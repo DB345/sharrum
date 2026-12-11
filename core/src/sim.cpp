@@ -19,6 +19,16 @@ Sim::Sim(World& w, Tuning t) : w_(w), t_(t) {
     if (unset)
         for (size_t p = 0; p < P.size(); ++p)
             if (P.owner[p] != kNoRealm) R.base_pop[P.owner[p]] += P.farmers[p] + P.artisans[p];
+    // splitmix64 of the seed for the other streams (xorshift must not start at 0)
+    auto derive = [](uint64_t z) {
+        z += 0x9E3779B97F4A7C15ULL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+        z ^= z >> 31;
+        return z ? z : 1;
+    };
+    if (w_.rng_people == 0) w_.rng_people = derive(w_.rng_state);
+    if (w_.rng_events == 0) w_.rng_events = derive(w_.rng_state ^ 0xE7E47ULL);
     noted_cut_.assign(R.size(), 0);
     noted_tax_.assign(R.size(), 0);
     if (w_.event_last_year.size() != w_.event_defs.size() * R.size())
@@ -34,11 +44,11 @@ void Sim::note(EventKind kind, RealmId r, std::string text) {
     w_.events.push_back({w_.cal.year, w_.cal.day, kind, r, std::move(text)});
 }
 
-float Sim::rand01() {
+float Sim::rand01(uint64_t& state) {
     // xorshift64* — deterministic, so a seed reproduces a whole history (and every bug).
-    uint64_t x = w_.rng_state;
+    uint64_t x = state;
     x ^= x >> 12; x ^= x << 25; x ^= x >> 27;
-    w_.rng_state = x;
+    state = x;
     return static_cast<float>((x * 0x2545F4914F6CDD1DULL) >> 40) / static_cast<float>(1ULL << 24);
 }
 
@@ -289,20 +299,33 @@ void Sim::trade_pass() {
 
     std::vector<float> health_sum(R.size(), 0.f), link_count(R.size(), 0.f);
     for (auto& l : w_.links) {
-        float cap = l.capacity * l.health;
-        auto flow = [&](std::vector<float>& stock) {
+        const float cap = l.capacity * l.health;
+        auto flow = [&](std::vector<float>& stock, float c) {
             float diff = stock[l.a] - stock[l.b];
-            float f = std::clamp(diff * 0.5f, -cap, cap);
+            float f = std::clamp(diff * 0.5f, -c, c);
             stock[l.a] -= f; stock[l.b] += f;
         };
-        flow(R.tin);
-        flow(R.copper);
+        flow(R.tin, cap * t_.tin_cargo_share);
+        flow(R.copper, cap);
         health_sum[l.a] += l.health; health_sum[l.b] += l.health;
         link_count[l.a] += 1.f; link_count[l.b] += 1.f;
         l.health = clamp01(l.health + t_.link_recovery);  // recover after this month's flow
     }
     for (size_t r = 0; r < R.size(); ++r)
         R.trade_disruption[r] = link_count[r] > 0 ? 1.f - health_sum[r] / link_count[r] : 0.f;
+
+    // Metal beyond a year's working is traded on, out of the region, or made into goods: stocks stay
+    // small enough that a realm cut off from the trade routes runs short within a year or two.
+    std::vector<float> artisans(R.size(), 0.f);
+    for (size_t p = 0; p < P.size(); ++p)
+        if (P.owner[p] != kNoRealm) artisans[P.owner[p]] += P.artisans[p];
+    for (size_t r = 0; r < R.size(); ++r) {
+        const float bronze = artisans[r] / 1000.f * t_.bronze_need_per_1000_artisans * R.bronze_need_mult[r] *
+                             t_.metal_reserve_months;
+        const float tin_keep = bronze * t_.tin_to_bronze, cu_keep = bronze * (1.f - t_.tin_to_bronze);
+        if (R.tin[r] > tin_keep) R.tin[r] -= (R.tin[r] - tin_keep) * t_.metal_export_rate;
+        if (R.copper[r] > cu_keep) R.copper[r] -= (R.copper[r] - cu_keep) * t_.metal_export_rate;
+    }
 }
 
 // ---- Bronze: smiths alloy tin + copper for the realm's artisans ----
@@ -334,13 +357,14 @@ void Sim::unrest_and_migration_pass() {
         float hunger = P.hunger[p];
         float ration_gap =
             (o != kNoRealm) ? clamp01(R.ration_shortfall[o] + R.austerity[o] * t_.austerity_unrest) : 0.f;
-        P.unrest[p] = clamp01(P.unrest[p] + hunger * t_.unrest_from_hunger + ration_gap * t_.ration_gap_unrest -
-                              t_.unrest_decay);
+        const float bronze_gap = (o != kNoRealm) ? R.bronze_shortfall[o] : 0.f;
+        P.unrest[p] = clamp01(P.unrest[p] + hunger * t_.unrest_from_hunger + ration_gap * t_.ration_gap_unrest +
+                              bronze_gap * t_.bronze_unrest - t_.unrest_decay);
         float fled = P.farmers[p] * hunger * t_.flee_rate;
         uint32_t a0 = P.adj_offset[p], a1 = P.adj_offset[p + 1];
         if (fled > 0.f && a1 > a0) {
             P.farmers[p] -= fled;
-            uint32_t pick = a0 + static_cast<uint32_t>(rand01() * (a1 - a0)) % (a1 - a0);
+            uint32_t pick = a0 + static_cast<uint32_t>(rand01(w_.rng_people) * (a1 - a0)) % (a1 - a0);
             incoming[P.adj[pick]] += fled;
         }
         // Refugees take up farming where there is food, or free land to work even in hard times.
@@ -368,6 +392,7 @@ void Sim::unrest_and_migration_pass() {
     for (size_t r = 0; r < R.size(); ++r) {
         R.avg_unrest[r] = count[r] > 0 ? unrest_sum[r] / count[r] : 0.f;
         // pop[] was summed before this month's arrivals; the gap is tiny and keeps the pass single.
+        R.base_pop[r] = std::max(R.base_pop[r], pop[r]);
         R.decline[r] = R.base_pop[r] > 0 ? clamp01(1.f - pop[r] / R.base_pop[r]) : 0.f;
     }
 }
@@ -387,7 +412,7 @@ void Sim::strain_pass() {
 }
 
 // ---- Events: each month, events whose conditions hold in a realm may fire there ----
-// RNG order: for each event in file order, for each eligible realm in index order, one chance roll while the
+// RNG (the event stream) order: for each event in file order, for each eligible realm in index order, one chance roll while the
 // conditions hold; on firing in an AI realm, one choice roll. Pending player events that time out roll as the AI.
 float Sim::event_var(EvVar v, RealmId r) const {
     const auto& R = w_.realm;
@@ -418,19 +443,21 @@ float Sim::event_var(EvVar v, RealmId r) const {
     }
 }
 
-bool Sim::event_conditions_hold(const EventDef& e, RealmId r) const {
-    for (const auto& c : e.conds) {
-        const float v = event_var(c.var, r);
-        bool ok = false;
-        switch (c.op) {
-            case '<': ok = v < c.value; break;
-            case '>': ok = v > c.value; break;
-            case 'l': ok = v <= c.value; break;
-            case 'g': ok = v >= c.value; break;
-            case '=': ok = v == c.value; break;
-        }
-        if (!ok) return false;
+bool Sim::condition_holds(const EvCond& c, RealmId r) const {
+    const float v = event_var(c.var, r);
+    switch (c.op) {
+        case '<': return v < c.value;
+        case '>': return v > c.value;
+        case 'l': return v <= c.value;
+        case 'g': return v >= c.value;
+        case '=': return v == c.value;
     }
+    return false;
+}
+
+bool Sim::event_conditions_hold(const EventDef& e, RealmId r) const {
+    for (const auto& c : e.conds)
+        if (!condition_holds(c, r)) return false;
     return true;
 }
 
@@ -470,7 +497,7 @@ void Sim::event_pass() {
             if (last != World::kNever && (e.once || w_.cal.year - last < std::max(1, e.cooldown_years))) continue;
             const RealmId id = static_cast<RealmId>(r);
             if (!event_conditions_hold(e, id)) continue;
-            if (rand01() >= e.chance) continue;
+            if (rand01(w_.rng_events) >= e.chance) continue;
             busy[r] = 1;
             fire(static_cast<uint16_t>(d), id);
         }
@@ -506,10 +533,12 @@ int Sim::ai_choice(const EventDef& e, RealmId r) {
         float v = e.choices[i].ai_base;
         for (auto [trait, mod] : e.choices[i].ai_traits)
             if (k.has(trait)) v += mod;
+        for (const auto& [cond, mod] : e.choices[i].ai_conds)
+            if (condition_holds(cond, r)) v += mod;
         wt[i] = std::max(t_.event_ai_min_weight, v);
         sum += wt[i];
     }
-    float roll = rand01() * sum;
+    float roll = rand01(w_.rng_events) * sum;
     for (size_t i = 0; i < wt.size(); ++i) {
         if (roll < wt[i]) return static_cast<int>(i);
         roll -= wt[i];

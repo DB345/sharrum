@@ -683,7 +683,7 @@ func _update_info() -> void:
 		lines.append("Food short %d%% · Bronze short %d%% · Trade disrupted %d%%" % [
 			roundi(r["food_shortfall"] * 100.0), roundi(r["bronze_shortfall"] * 100.0),
 			roundi(r["trade_disruption"] * 100.0)])
-		lines.append("Population lost since 1350 BCE: %d%%" % roundi(r["decline"] * 100.0))
+		lines.append("Population lost since its height: %d%%" % roundi(r["decline"] * 100.0))
 		if r["shock"] > 0.005:
 			lines.append("Shock from raids and disasters: %d%%" % roundi(r["shock"] * 100.0))
 	info_label.text = "\n".join(lines)

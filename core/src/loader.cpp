@@ -208,11 +208,20 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             ch.label = c[1];
             std::string bad = parse_effects(c[2], ch.effects);
             if (!bad.empty()) return "event_choices.csv: " + c[0] + ": " + bad;
-            // ai: "1; proud+1.5; cautious-0.5"
+            // ai: "1; proud+1.5; cautious-0.5; granary_months<12?-0.8"
             auto parts = split(c[3], ';', false);
             if (parts.empty()) return "event_choices.csv: " + c[0] + ": empty ai weight";
             ch.ai_base = num<float>(parts[0]);
             for (size_t i = 1; i < parts.size(); ++i) {
+                size_t q = parts[i].find('?');
+                if (q != std::string::npos) {
+                    std::vector<EvCond> cond;
+                    std::string bad = parse_conds(parts[i].substr(0, q), cond);
+                    if (!bad.empty() || cond.size() != 1)
+                        return "event_choices.csv: " + c[0] + ": bad ai weight '" + parts[i] + "' " + bad;
+                    ch.ai_conds.push_back({cond[0], num<float>(parts[i].substr(q + 1))});
+                    continue;
+                }
                 size_t at = parts[i].find_first_of("+-");
                 int t = at == std::string::npos ? -1 : trait_index(trim(parts[i].substr(0, at)));
                 if (t < 0) return "event_choices.csv: " + c[0] + ": bad ai weight '" + parts[i] + "'";

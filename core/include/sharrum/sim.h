@@ -12,6 +12,9 @@ struct Tuning {
     float bronze_need_per_1000_artisans = 2.0f;
     float tin_to_bronze = 0.10f;           // ~1 part tin to 9 parts copper
     float tin_income_per_source = 6.0f;    // tonnes of tin entering each tin-road realm per month
+    float tin_cargo_share = 0.05f;         // share of a link's capacity that can be tin (it's a small, precious cargo)
+    float metal_reserve_months = 12.f;     // tin and copper a realm keeps, in months of its smiths' need;
+    float metal_export_rate = 0.1f;        // ... the share of anything above that traded away each month
     float unrest_from_hunger = 0.25f;      // added per month at total shortfall
     float unrest_decay = 0.04f;
     float flee_rate = 0.03f;               // share of hungry farmers who leave per month
@@ -28,12 +31,14 @@ struct Tuning {
     float spoil_granary = 0.03f;           // palace granary lost per month
     float relief_rate = 0.15f;             // default share of the granary a palace sends out as relief per month
     float relief_reserve = 0.25f;          // years of staff rations the palace keeps back
-    float link_recovery = 0.03f;           // trade link health regained per month
+    float link_recovery = 0.01f;           // trade link health regained per month (a wrecked route takes ~8 years)
     float drought_chance_per_month = 0.02f;
     float aridity_peak = 0.25f;            // harvest loss at the height of the Late Bronze Age dry period
-    float strain_w_food = 30, strain_w_bronze = 10, strain_w_ration = 15,
-          strain_w_trade = 10, strain_w_unrest = 15, strain_w_decline = 20;
-    float collapse_threshold = 70.0f;      // Strain above this starts collapse events
+    // Strain weights (the parts add to more than 100: a realm needs most of them at once to reach it)
+    float strain_w_food = 40, strain_w_bronze = 20, strain_w_ration = 15,
+          strain_w_trade = 15, strain_w_unrest = 25, strain_w_decline = 30;
+    float collapse_threshold = 70.0f;      // Strain above this: "The Palace Falls" (events.csv uses strain>70)
+    float bronze_unrest = 0.03f;           // unrest per month at a total bronze shortage (idle smiths, no tools)
 
     // Palace staff and austerity
     float full_ration = 18.0f;             // tonnes per 1,000 palace staff per month that counts as no austerity
@@ -70,7 +75,7 @@ struct Tuning {
     float ai_note_tax_light = 0.15f, ai_note_tax_reset = 0.18f;
 
     // Events
-    float strain_w_shock = 25.f;           // Strain at full shock
+    float strain_w_shock = 35.f;           // Strain at full shock
     float shock_decay = 0.01f;             // shock lost per month
     float lean_food_raw = 0.10f;           // a month counts as lean above this food shortfall (before relief)
     int lean_months_for_year = 4;          // lean months that make a lean year
@@ -98,6 +103,7 @@ public:
     bool choose(int serial, int choice);         // false if no such pending event or choice
     bool fire_event(const std::string& id, RealmId r);  // fires now, ignoring conditions and chance (tests, modding)
     bool event_conditions_hold(const EventDef& e, RealmId r) const;
+    bool condition_holds(const EvCond& c, RealmId r) const;
     std::string fill(const std::string& text, RealmId r) const;  // {ruler}, {realm}
 
     const World& world() const { return w_; }
@@ -119,7 +125,8 @@ private:
     int ai_choice(const EventDef& e, RealmId r);
     void apply(const std::vector<EvEffect>& effects, RealmId r);
     float event_var(EvVar v, RealmId r) const;
-    float rand01();
+    float rand01() { return rand01(w_.rng_state); }
+    static float rand01(uint64_t& state);
     void note(EventKind kind, RealmId r, std::string text);
 
     World& w_;

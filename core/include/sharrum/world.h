@@ -76,8 +76,8 @@ struct Realms {
     std::vector<float> ration_shortfall;// 0..1
     std::vector<float> trade_disruption;// 0..1
     std::vector<float> avg_unrest;      // 0..1
-    std::vector<float> decline;         // 0..1, population lost since the start
-    std::vector<float> base_pop;        // farmers + artisans at the start
+    std::vector<float> decline;         // 0..1, population lost since the realm's height
+    std::vector<float> base_pop;        // farmers + artisans at the realm's height so far
     std::vector<float> strain;          // 0..100, the collapse meter
     std::vector<float> austerity;       // 0..1, how far palace rations sit below the full ration
     std::vector<float> food_raw;        // 0..1, food shortfall before famine relief
@@ -131,6 +131,7 @@ struct EventChoice {
     std::vector<EvEffect> effects;
     float ai_base = 1.f;                // AI weight: base plus a modifier per trait the ruler has
     std::vector<std::pair<Trait, float>> ai_traits;
+    std::vector<std::pair<EvCond, float>> ai_conds;   // "granary_months<12?-0.8": added while the condition holds
 };
 
 struct EventDef {
@@ -173,7 +174,11 @@ struct World {
     std::vector<TradeLink> links;
     std::vector<DroughtCell> droughts;
     Calendar cal;
-    uint64_t rng_state = 0x5A2E1350ULL;  // deterministic: same seed = same history
+    // Deterministic: same seed = same history. Three streams, so the weather and the kings' lives do not
+    // shift when a policy or a choice changes how often the other systems roll.
+    uint64_t rng_state = 0x5A2E1350ULL;  // climate and succession (the seed)
+    uint64_t rng_people = 0;             // migration; derived from the seed when 0
+    uint64_t rng_events = 0;             // events; derived from the seed when 0
     std::vector<SimEvent> events;        // appended by the sim; the game reads and clears it
     std::vector<EventDef> event_defs;    // loaded from events.csv (optional)
     std::vector<PendingEvent> pending;   // events waiting for a player's choice

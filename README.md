@@ -13,7 +13,7 @@ sharrum/
 
 | Part | Status |
 | --- | --- |
-| Core simulation + map index | Built and tested: all 59 checks pass, including rulers, succession, AI policy, events and full 1350-900 BCE era runs |
+| Core simulation + map index | Built and tested: all 64 checks pass, including rulers, succession, AI policy, events, the collapse and full 1350-900 BCE era runs |
 | GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
 | Godot project (`game/`) | Smoke test passes on Godot 4.5; the main scene renders and plays on Linux |
 
@@ -82,4 +82,4 @@ build-core/Release/sharrum_tests game/data core/tests/fixtures/provinces.rle
 - Most provinces still have placeholder names ("Province 134"); only those holding a known city are named.
 - Realm borders c. 1350 BCE are a first pass: Ahhiyawa, Wilusa, Seha, Arzawa, Hatti, Isuwa, Mitanni and Alashiya, with 126 provinces left to independent peoples (Kaska, Lukka, Thrace and others).
 - Population, grain and metal numbers are still placeholders.
-- Only 11 of the Event Writer's first 20 events are in: the rest need realms beyond the slice (Egypt, Assyria, Babylon, Elam, Ugarit, the Libyans, the Arameans) or armies and sieges (the fall of Wilusa).
+- Only 11 of the Event Writer's first 20 events are in (plus two collapse events): the rest need realms beyond the slice (Egypt, Assyria, Babylon, Elam, Ugarit, the Libyans, the Arameans) or armies and sieges (the fall of Wilusa).
