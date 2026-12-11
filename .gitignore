@@ -1,5 +1,11 @@
-build*/
-game/bin/*
-!game/bin/.gitkeep
-game/.godot/
+# .NET
+bin/
+obj/
+*.user
+# Godot
+.godot/
 *.import
+client/.godot/
+# Sim output
+reports/
+saves/
