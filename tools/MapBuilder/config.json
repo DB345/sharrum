@@ -1,0 +1,346 @@
+{
+  "$comment": "Map builder settings (build-time only; the game reads the generated content/ files).",
+  "source": {
+    "base_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/",
+    "files": [
+      "ne_10m_admin_1_states_provinces",
+      "ne_10m_admin_0_countries",
+      "ne_10m_populated_places_simple",
+      "ne_10m_geography_regions_polys",
+      "ne_10m_geography_marine_polys",
+      "ne_50m_land"
+    ]
+  },
+  "provinces": {
+    "target_count": 4000,
+    "min_count": 3500,
+    "max_count": 4500,
+    "merge_fraction": 0.4,
+    "max_merge_fraction": 0.9,
+    "pop_weight_km2_per_person": 0.006,
+    "empty_land_factor": 0.3,
+    "island_merge_distance_deg": 0.35,
+    "strait_distance_deg": 0.2,
+    "strait_max_per_province": 3,
+    "simplify_tolerance_deg": 0.025,
+    "precision_grid_deg": 1e-05,
+    "urban_city_population": 3000000,
+    "urban_max_area_km2": 40000,
+    "kmeans_samples_per_part": 60,
+    "seed": 1999,
+    "density_floor": 0.25,
+    "density_reference_per_km2": 25.0,
+    "fill_lake_km2": 20000
+  },
+  "areas": {
+    "target_size": 9,
+    "min_size": 5,
+    "max_size": 15
+  },
+  "regions": {
+    "target_areas": 9,
+    "max_areas": 14
+  },
+  "sea": {
+    "cell_deg": 0.25,
+    "lat_min": -70.0,
+    "lat_max": 85.0,
+    "target_count": 300,
+    "min_count": 270,
+    "max_count": 330,
+    "coast_spacing_km": 450,
+    "open_spacing_km": 1700,
+    "open_distance_km": 900,
+    "min_component_cells": 30,
+    "coast_search_cells": 2,
+    "simplify_tolerance_deg": 0.12
+  },
+  "projection": {
+    "kind": "miller",
+    "map_width": 4096.0,
+    "lat_top": 84.0,
+    "lat_bottom": -62.0
+  },
+  "owners_1999": {
+    "$comment": "admin-0 code -> 1999 owner code. Everything else goes to its sovereign. 'drop' removes the unit.",
+    "KOS": "SRB",
+    "MNE": "SRB",
+    "SDS": "SDN",
+    "SOL": "SOM",
+    "CYN": "CYP",
+    "SAH": "MAR",
+    "HKG": "CHN",
+    "MAC": "PRT",
+    "KAB": "KAZ",
+    "USG": "CUB",
+    "KAS": "IND",
+    "PSX": "PSX",
+    "TLS": "TLS",
+    "TWN": "TWN",
+    "ATA": "drop",
+    "PGA": "drop"
+  },
+  "province_owner_overrides": {
+    "$comment": "Province name -> owner, for 1999 borders inside an admin-0 unit.",
+    "Crimea": "UKR",
+    "Sevastopol": "UKR"
+  },
+  "country_status": {
+    "TLS": "transitional"
+  },
+  "capital_overrides": {
+    "$comment": "Owner code -> [lon, lat] of its 1999 capital where Natural Earth differs.",
+    "SRB": [
+      20.47,
+      44.82
+    ],
+    "SDN": [
+      32.53,
+      15.59
+    ],
+    "PSX": [
+      35.2,
+      31.9
+    ],
+    "TLS": [
+      125.57,
+      -8.56
+    ],
+    "KAZ": [
+      71.43,
+      51.13
+    ],
+    "NGA": [
+      7.49,
+      9.06
+    ],
+    "MMR": [
+      96.16,
+      16.8
+    ],
+    "CIV": [
+      -5.28,
+      6.82
+    ]
+  },
+  "chokepoints": [
+    {
+      "id": "hormuz",
+      "name": "Strait of Hormuz",
+      "point": [
+        56.45,
+        26.45
+      ],
+      "links": []
+    },
+    {
+      "id": "malacca",
+      "name": "Strait of Malacca",
+      "point": [
+        100.6,
+        2.9
+      ],
+      "links": []
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore Strait",
+      "point": [
+        104.1,
+        1.2
+      ],
+      "links": []
+    },
+    {
+      "id": "gibraltar",
+      "name": "Strait of Gibraltar",
+      "point": [
+        -5.6,
+        35.95
+      ],
+      "links": [
+        [
+          [
+            -6.6,
+            36.0
+          ],
+          [
+            -4.6,
+            36.15
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "bab_el_mandeb",
+      "name": "Bab-el-Mandeb",
+      "point": [
+        43.4,
+        12.6
+      ],
+      "links": [
+        [
+          [
+            42.6,
+            13.6
+          ],
+          [
+            44.2,
+            12.1
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "suez",
+      "name": "Suez Canal",
+      "point": [
+        32.35,
+        30.6
+      ],
+      "canal": true,
+      "links": [
+        [
+          [
+            32.3,
+            31.6
+          ],
+          [
+            32.55,
+            29.75
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "panama",
+      "name": "Panama Canal",
+      "point": [
+        -79.7,
+        9.1
+      ],
+      "canal": true,
+      "links": [
+        [
+          [
+            -79.9,
+            9.6
+          ],
+          [
+            -79.45,
+            8.65
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "bosporus",
+      "name": "Bosporus and Dardanelles",
+      "point": [
+        29.05,
+        41.1
+      ],
+      "links": [
+        [
+          [
+            29.3,
+            41.6
+          ],
+          [
+            28.6,
+            40.75
+          ]
+        ],
+        [
+          [
+            28.6,
+            40.75
+          ],
+          [
+            27.0,
+            40.65
+          ]
+        ],
+        [
+          [
+            27.0,
+            40.65
+          ],
+          [
+            25.9,
+            40.0
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "danish_straits",
+      "name": "Danish Straits",
+      "point": [
+        12.0,
+        55.9
+      ],
+      "links": [
+        [
+          [
+            11.2,
+            57.0
+          ],
+          [
+            12.9,
+            54.7
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "dover",
+      "name": "Strait of Dover",
+      "point": [
+        1.45,
+        51.0
+      ],
+      "links": [
+        [
+          [
+            0.9,
+            50.5
+          ],
+          [
+            2.2,
+            51.35
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "taiwan",
+      "name": "Taiwan Strait",
+      "point": [
+        119.6,
+        24.3
+      ],
+      "links": []
+    },
+    {
+      "id": "kerch",
+      "name": "Kerch Strait",
+      "point": [
+        36.55,
+        45.3
+      ],
+      "links": [
+        [
+          [
+            36.6,
+            45.6
+          ],
+          [
+            36.4,
+            44.9
+          ]
+        ]
+      ]
+    }
+  ]
+}

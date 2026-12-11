@@ -117,6 +117,14 @@ public static class Program
                 ["yearlyPulses"] = timing.Years,
                 ["stateHash"] = hash,
                 ["contentHash"] = content.ContentHash,
+                ["world"] = new JsonObject
+                {
+                    ["provinces"] = sim.Map.Provinces.Count,
+                    ["seaZones"] = sim.Map.SeaZones.Count,
+                    ["areas"] = sim.Map.Areas.Count,
+                    ["regions"] = sim.Map.Regions.Count,
+                    ["nations"] = sim.State.Nations.Count(n => n.Exists),
+                },
                 ["wallSeconds"] = Math.Round(wall.Elapsed.TotalSeconds, 3),
                 ["timing"] = timing.ToJson(),
                 ["commandsApplied"] = sim.State.CommandsApplied,

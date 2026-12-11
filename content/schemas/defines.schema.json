@@ -105,7 +105,9 @@
       "required": [
         "speed_days_per_second",
         "max_ticks_per_frame",
-        "default_seed"
+        "default_seed",
+        "map",
+        "terrain_colors"
       ],
       "properties": {
         "$comment": {
@@ -127,6 +129,160 @@
         "default_seed": {
           "type": "integer",
           "minimum": 0
+        },
+        "map": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sea_color",
+            "wasteland_color",
+            "coast_color",
+            "province_border_color",
+            "country_border_color",
+            "hover_color",
+            "selected_color",
+            "province_border_px",
+            "country_border_px",
+            "coast_px",
+            "highlight_px",
+            "province_borders_min_zoom",
+            "min_zoom",
+            "max_zoom",
+            "pan_speed_px",
+            "zoom_step",
+            "label_max_zoom",
+            "label_min_provinces"
+          ],
+          "properties": {
+            "sea_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "wasteland_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "coast_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "province_border_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "country_border_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "hover_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "selected_color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "province_border_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "country_border_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "coast_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "highlight_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "province_borders_min_zoom": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "min_zoom": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "max_zoom": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "pan_speed_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "zoom_step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "label_max_zoom": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "label_min_provinces": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "$comment": {
+              "type": "string"
+            }
+          }
+        },
+        "terrain_colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plains",
+            "forest",
+            "jungle",
+            "hills",
+            "mountains",
+            "desert",
+            "tundra",
+            "urban",
+            "marsh"
+          ],
+          "properties": {
+            "plains": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "forest": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "jungle": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "hills": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "mountains": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "desert": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "tundra": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "urban": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "marsh": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            }
+          }
         }
       }
     }

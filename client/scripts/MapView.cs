@@ -1,0 +1,278 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Meridian.Sim;
+using Meridian.Sim.Content;
+using Meridian.Sim.Map;
+
+namespace Meridian.Client;
+
+public enum MapMode { Political, Terrain }
+
+/// <summary>
+/// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
+/// hover/selection highlight. Reads state only through <see cref="ISimView"/>.
+/// </summary>
+public partial class MapView : Node2D
+{
+    private ISimView _view = null!;
+    private MapGeometry _geo = null!;
+    private Defines _defs = null!;
+    private MeshInstance2D _land = null!, _sea = null!, _waste = null!;
+    private BorderLayer _borders = null!;
+    private HighlightLayer _highlight = null!;
+    private LabelLayer _labels = null!;
+    private readonly Dictionary<int, MeshPart> _partById = new();
+    private List<int>[,] _pickGrid = new List<int>[0, 0];
+    private const int GridW = 256, GridH = 128;
+
+    public MapMode Mode { get; private set; } = MapMode.Political;
+    public MapGeometry Geometry => _geo;
+
+    public void Setup(ISimView view, MapGeometry geo, Defines defs)
+    {
+        _view = view;
+        _geo = geo;
+        _defs = defs;
+        foreach (var p in geo.Provinces) _partById[p.Id] = p;
+
+        var bg = new ColorRect { Color = DefColor("client.map.sea_color").Darkened(0.15f), Size = new Vector2(geo.Width * 3, geo.Height * 3), Position = new Vector2(-geo.Width, -geo.Height), ZIndex = -10 };
+        AddChild(bg);
+        _sea = new MeshInstance2D { Mesh = BuildMesh(geo.SeaZones, _ => SeaColor()) };
+        _waste = new MeshInstance2D { Mesh = BuildMesh(new[] { geo.Wasteland }, _ => DefColor("client.map.wasteland_color")) };
+        _land = new MeshInstance2D();
+        AddChild(_sea);
+        AddChild(_waste);
+        AddChild(_land);
+        _borders = new BorderLayer(this);
+        _labels = new LabelLayer(this);
+        _highlight = new HighlightLayer(this);
+        AddChild(_borders);
+        AddChild(_labels);
+        AddChild(_highlight);
+        BuildPickGrid();
+        Refresh();
+    }
+
+    public Color DefColor(string key) => new(_defs.GetString(key));
+    public float DefFloat(string key) => (float)_defs.GetDouble(key);
+    private Color SeaColor() => DefColor("client.map.sea_color");
+
+    public void SetMode(MapMode mode)
+    {
+        Mode = mode;
+        Refresh();
+    }
+
+    /// <summary>Recolours provinces and rebuilds borders (call when ownership or map mode changes).</summary>
+    public void Refresh()
+    {
+        _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
+        _borders.Rebuild();
+        _labels.Rebuild();
+    }
+
+    public Color ProvinceColor(int provinceId)
+    {
+        var map = _view.Map;
+        switch (Mode)
+        {
+            case MapMode.Terrain:
+                return DefColor("client.terrain_colors." + map.Province(provinceId).Terrain.ToString().ToLowerInvariant());
+            default:
+                var owner = _view.ProvinceOwner(provinceId);
+                return owner == 0 ? Colors.Gray : new Color(_view.Nation(owner).Color);
+        }
+    }
+
+    private static ArrayMesh BuildMesh(IEnumerable<MeshPart> parts, System.Func<int, Color> color)
+    {
+        var verts = new List<Vector2>();
+        var cols = new List<Color>();
+        var idx = new List<int>();
+        foreach (var p in parts)
+        {
+            int baseIndex = verts.Count;
+            var c = color(p.Id);
+            verts.AddRange(p.Vertices);
+            for (int i = 0; i < p.Vertices.Length; i++) cols.Add(c);
+            foreach (var k in p.Indices) idx.Add(baseIndex + k);
+        }
+        var mesh = new ArrayMesh();
+        if (verts.Count == 0) return mesh;
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = cols.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = idx.ToArray();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    // ------------------------------------------------------------------ picking
+
+    private void BuildPickGrid()
+    {
+        _pickGrid = new List<int>[GridW, GridH];
+        foreach (var p in _geo.Provinces)
+        {
+            var b = p.Bounds;
+            int x0 = Mathf.Clamp((int)(b.Position.X / _geo.Width * GridW), 0, GridW - 1);
+            int x1 = Mathf.Clamp((int)(b.End.X / _geo.Width * GridW), 0, GridW - 1);
+            int y0 = Mathf.Clamp((int)(b.Position.Y / _geo.Height * GridH), 0, GridH - 1);
+            int y1 = Mathf.Clamp((int)(b.End.Y / _geo.Height * GridH), 0, GridH - 1);
+            // provinces crossing the antimeridian span the whole width: index their triangles' cells only
+            if (x1 - x0 > GridW / 2) { x0 = 0; x1 = GridW - 1; }
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++)
+                    (_pickGrid[x, y] ??= new List<int>()).Add(p.Id);
+        }
+    }
+
+    /// <summary>The province under a map-space point, or 0.</summary>
+    public int ProvinceAt(Vector2 pt)
+    {
+        int gx = (int)(pt.X / _geo.Width * GridW), gy = (int)(pt.Y / _geo.Height * GridH);
+        if (gx < 0 || gy < 0 || gx >= GridW || gy >= GridH) return 0;
+        var list = _pickGrid[gx, gy];
+        if (list is null) return 0;
+        foreach (var id in list)
+        {
+            var p = _partById[id];
+            if (!p.Bounds.Grow(0.01f).HasPoint(pt)) continue;
+            for (int i = 0; i < p.Indices.Length; i += 3)
+                if (Geometry2D.PointIsInsideTriangle(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
+                    return id;
+        }
+        return 0;
+    }
+
+    public int Hovered { get => _highlight.Hovered; set { if (_highlight.Hovered != value) { _highlight.Hovered = value; _highlight.QueueRedraw(); } } }
+    public int Selected { get => _highlight.Selected; set { if (_highlight.Selected != value) { _highlight.Selected = value; _highlight.QueueRedraw(); } } }
+
+    public void OnZoomChanged()
+    {
+        _borders.QueueRedraw();
+        _labels.QueueRedraw();
+        _highlight.QueueRedraw();
+    }
+
+    public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
+
+    // ------------------------------------------------------------------ layers
+
+    /// <summary>Coastlines, province borders (when zoomed in) and country borders.</summary>
+    private partial class BorderLayer(MapView map) : Node2D
+    {
+        private Vector2[] _coast = System.Array.Empty<Vector2>(), _prov = System.Array.Empty<Vector2>(), _country = System.Array.Empty<Vector2>();
+
+        public void Rebuild()
+        {
+            var coast = new List<Vector2>();
+            var prov = new List<Vector2>();
+            var country = new List<Vector2>();
+            foreach (var b in map._geo.Borders)
+            {
+                List<Vector2> target;
+                if (b.B == 0) target = coast;
+                else if (map._view.ProvinceOwner(b.A) != map._view.ProvinceOwner(b.B)) target = country;
+                else target = prov;
+                for (int i = 0; i + 1 < b.Points.Length; i++)
+                {
+                    if (Mathf.Abs(b.Points[i].X - b.Points[i + 1].X) > map._geo.Width / 2) continue; // antimeridian
+                    target.Add(b.Points[i]);
+                    target.Add(b.Points[i + 1]);
+                }
+            }
+            _coast = coast.ToArray();
+            _prov = prov.ToArray();
+            _country = country.ToArray();
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            float z = map.Zoom;
+            if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0)
+                DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
+            if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
+            if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
+        }
+    }
+
+    /// <summary>Hover and selection outlines.</summary>
+    private partial class HighlightLayer(MapView map) : Node2D
+    {
+        public int Hovered, Selected;
+
+        public override void _Draw()
+        {
+            float w = map.DefFloat("client.map.highlight_px") / map.Zoom;
+            if (Hovered != 0 && Hovered != Selected) Outline(Hovered, map.DefColor("client.map.hover_color"), w);
+            if (Selected != 0) Outline(Selected, map.DefColor("client.map.selected_color"), w * 1.3f);
+        }
+
+        private void Outline(int id, Color c, float w)
+        {
+            var segs = new List<Vector2>();
+            foreach (var b in map._geo.Borders)
+            {
+                if (b.A != id && b.B != id) continue;
+                for (int i = 0; i + 1 < b.Points.Length; i++)
+                {
+                    if (Mathf.Abs(b.Points[i].X - b.Points[i + 1].X) > map._geo.Width / 2) continue;
+                    segs.Add(b.Points[i]);
+                    segs.Add(b.Points[i + 1]);
+                }
+            }
+            if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, w);
+        }
+    }
+
+    /// <summary>Country names at the centre of each country when zoomed out.</summary>
+    private partial class LabelLayer(MapView map) : Node2D
+    {
+        private readonly List<(string Text, Vector2 Pos, float Size)> _labels = new();
+
+        public void Rebuild()
+        {
+            _labels.Clear();
+            var m = map._view.Map;
+            var groups = new Dictionary<int, List<ProvinceDef>>();
+            foreach (var p in m.Provinces)
+            {
+                int o = map._view.ProvinceOwner(p.Id);
+                if (o == 0) continue;
+                if (!groups.TryGetValue(o, out var l)) groups[o] = l = new();
+                l.Add(p);
+            }
+            int minProvinces = (int)map.DefFloat("client.map.label_min_provinces");
+            foreach (var (owner, ps) in groups.OrderBy(g => g.Key))
+            {
+                if (ps.Count < minProvinces) continue;
+                // centre of the largest connected-ish cluster: area-weighted mean near the capital's longitude
+                var cap = m.Province(map._view.Nation(owner).Capital);
+                var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60).ToList();
+                double tw = near.Sum(p => (double)p.AreaKm2) + 1e-9;
+                double lon = near.Sum(p => p.Lon * p.AreaKm2) / tw, lat = near.Sum(p => p.Lat * p.AreaKm2) / tw;
+                float size = Mathf.Clamp(Mathf.Sqrt((float)tw) / 60f, 6f, 60f);
+                _labels.Add((map._view.Nation(owner).Name.ToUpperInvariant(), map._geo.Project(lon, lat), size));
+            }
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            if (map.Zoom > map.DefFloat("client.map.label_max_zoom")) return;
+            var font = ThemeDB.FallbackFont;
+            foreach (var (text, pos, size) in _labels)
+            {
+                int fs = Mathf.Max(1, (int)size);
+                var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
+                if (w.X * map.Zoom < 18) continue;
+                DrawStringOutline(font, pos - new Vector2(w.X / 2, -fs / 3f), text, HorizontalAlignment.Left, -1, fs, Mathf.Max(1, fs / 6), new Color(0, 0, 0, 0.55f));
+                DrawString(font, pos - new Vector2(w.X / 2, -fs / 3f), text, HorizontalAlignment.Left, -1, fs, new Color(1, 1, 1, 0.92f));
+            }
+        }
+    }
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "countries.json (MapBuilder + ContentForge). realRef is never displayed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "countries"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "countries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "realRef",
+          "name",
+          "adjective",
+          "status",
+          "capital",
+          "continent",
+          "subregion",
+          "color",
+          "flag"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "realRef": {
+            "type": "string",
+            "minLength": 2
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "adjective": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "sovereign",
+              "transitional"
+            ]
+          },
+          "capital": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "continent": {
+            "type": "string"
+          },
+          "subregion": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$"
+          },
+          "flag": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "colors",
+              "emblem",
+              "emblemColor"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{6}$"
+                }
+              },
+              "emblem": {
+                "type": "string"
+              },
+              "emblemColor": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

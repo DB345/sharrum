@@ -94,8 +94,8 @@ public class SaveLoadTests
     public void FileRoundTrip()
     {
         var sim = Simulation.NewGame(TestContent.Load(), 5);
-        sim.State.Ids.Next(EntityKinds.Nation);
-        sim.State.Ids.Next(EntityKinds.Nation);
+        sim.State.Ids.Next("test");
+        sim.State.Ids.Next("test");
         sim.RunUntil(new GameDate(1999, 3, 1));
         var path = Path.Combine(Path.GetTempPath(), $"meridian-{Guid.NewGuid():N}.sav");
         try
@@ -103,7 +103,8 @@ public class SaveLoadTests
             sim.Save(path);
             var loaded = Simulation.Load(path, TestContent.Load());
             Assert.Equal(sim.StateHash(), loaded.StateHash());
-            Assert.Equal(new EntityId(3), loaded.State.Ids.Next(EntityKinds.Nation));
+            Assert.Equal(new EntityId(3), loaded.State.Ids.Next("test"));
+            Assert.Equal(sim.State.Nations.Count + 1, loaded.State.Ids.Next(EntityKinds.Nation).Value);
         }
         finally { File.Delete(path); }
     }
@@ -181,6 +182,7 @@ public class CommandPipelineTests
     {
         Assert.NotEmpty(CommandRegistry.All);
         var state = new GameState { Rng = new Rng(1) };
+        state.Nations.Add(new Meridian.Sim.World.NationState { Id = 1, Name = "Test" });
         state.PendingCommands.Add(new QueuedCommand { Sequence = 1, Command = new AddVariableCommand { Name = "a", Delta = 1 } });
         var json = System.Text.Json.JsonSerializer.Serialize(state, SimJson.Options);
         Assert.Contains("\"$type\":\"core.add_variable\"", json);

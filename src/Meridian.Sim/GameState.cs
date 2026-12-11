@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Meridian.Sim.Commands;
 using Meridian.Sim.Core;
+using Meridian.Sim.World;
 
 namespace Meridian.Sim;
 
@@ -23,6 +24,15 @@ public sealed class GameState
         get => Rng.GetState();
         set => Rng = Rng.FromState(value);
     }
+
+    /// <summary>Nations by id (index = id - 1).</summary>
+    public List<NationState> Nations { get; set; } = new();
+
+    /// <summary>Province ownership and control by id (index = id - 1).</summary>
+    public List<ProvinceState> Provinces { get; set; } = new();
+
+    public NationState Nation(int id) => Nations[id - 1];
+    public ProvinceState Province(int id) => Provinces[id - 1];
 
     /// <summary>Generic named numbers (debug, tests and simple flags).</summary>
     public SortedDictionary<string, double> Variables { get; set; } = new(StringComparer.Ordinal);

@@ -28,6 +28,38 @@
       120
     ],
     "max_ticks_per_frame": 8,
-    "default_seed": 1
+    "default_seed": 1,
+    "map": {
+      "$comment": "Map presentation (client only).",
+      "sea_color": "#1b2f4a",
+      "wasteland_color": "#d4d7db",
+      "coast_color": "#0d1b2a",
+      "province_border_color": "#1a1a1a55",
+      "country_border_color": "#111111",
+      "hover_color": "#ffffff",
+      "selected_color": "#ffd23f",
+      "province_border_px": 1.0,
+      "country_border_px": 2.2,
+      "coast_px": 1.2,
+      "highlight_px": 2.5,
+      "province_borders_min_zoom": 1.2,
+      "min_zoom": 0.3,
+      "max_zoom": 40.0,
+      "pan_speed_px": 900.0,
+      "zoom_step": 1.15,
+      "label_max_zoom": 3.0,
+      "label_min_provinces": 3
+    },
+    "terrain_colors": {
+      "plains": "#b5c97a",
+      "forest": "#4f8a43",
+      "jungle": "#2b6b3a",
+      "hills": "#b8a072",
+      "mountains": "#8c7b6b",
+      "desert": "#e6d394",
+      "tundra": "#cdd9dc",
+      "urban": "#8a7f99",
+      "marsh": "#6a9a88"
+    }
   }
 }

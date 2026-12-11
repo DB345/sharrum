@@ -9,3 +9,4 @@ client/.godot/
 # Sim output
 reports/
 saves/
+tools/MapBuilder/cache/

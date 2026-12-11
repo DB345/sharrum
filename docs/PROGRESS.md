@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 1 — The world map (next)
+**Current phase:** Phase 2 — Time & UI shell (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -17,6 +17,22 @@
 - Benchmark (empty world): 0.0005 ms per daily tick. The budget is enforced from Phase 3.
 - Client: builds, launches under xvfb (Mesa llvmpipe), and shows the date advancing with pause/speed controls (screenshot via `scripts/client.sh`).
 
+### Phase 1 — The world map (2026-12-11)
+- `tools/MapBuilder` (Python) builds the map from Natural Earth: **4,012 land provinces** (from 4,593 admin-1 units, merged and split), **301 sea zones**, **12 chokepoints**, **494 areas**, **64 regions**, **6 continents**, **194 nations** with 1999 borders.
+- Each province has: name, 1999 owner/controller/cores, terrain (9 types), climate (6), elevation band (3), coastal flag and sea neighbours, land neighbours, straits, size and centroid.
+- `tools/ContentForge` (C#) gives every nation a generated fictional name and adjective, a political colour and a procedural flag. `realRef` is internal only.
+- Sim: `MapData` (static, cross-checked on load: ID ranges, symmetric adjacency, area membership, capitals) and world state (`NationState`, `ProvinceState`), exposed read-only through `ISimView`.
+- Client: renders the map from `content/map_geometry.bin.gz`. It has pan (drag/WASD/arrows), zoom to the cursor, hover and click, political and terrain map modes (buttons and Q/E), a read-only province panel with the owner's flag, and country labels.
+- `scripts/build_map.sh` rebuilds the map content (about 2 minutes; downloads about 70 MB once).
+
+**Definition of done, verified:**
+- `dotnet test`: 82/82 pass. New tests cover: province count 3,500–4,500; every province has an owner that exists and every country owns land; land, strait and sea adjacency are symmetric; no orphan provinces; every country has an urban capital it owns; no country name is real or a trivial misspelling; no province, area, region, sea zone, continent or chokepoint name equals a real country name; flags are unique; neighbouring countries have different colours; sea zones (250–350) are all connected except the Caspian; the GDD chokepoints are flagged with controlling provinces; areas, regions and continents nest; every terrain, climate and elevation appears; 1999 borders (Serbia and Montenegro, Sudan, Somalia, Ukraine with Crimea, Morocco, Cyprus, Hong Kong, Macau, East Timor); save/load still round-trips with the world state.
+- Observer to 2050 on seeds 1–5: no exceptions. The benchmark is still trivial (no systems use the map yet).
+- Client: screenshots of the world (political and terrain) and of Europe with a selected province, under xvfb.
+
+**Notes:**
+- Under xvfb with software rendering (Mesa llvmpipe) the client draws the whole world at about 7 FPS: about 330k map triangles plus about 211k border segments. That says little about a real GPU; the ≥60 FPS budget must be checked on the owner's machine (checklist below). If it is too slow, cache the borders in a mesh and add level-of-detail.
+
 ## In progress
 _(none)_
 
@@ -32,3 +48,10 @@ _(none)_
 2. Press Space, then 1–5. The date should advance faster at each speed, and Space should pause it again.
 3. Run `scripts/observe.sh` and open `reports/latest.json`. Check that the report shape is useful to you (it will grow with each phase).
 4. Edit `content/defines.json` with a typo (e.g. rename `hours_per_day`) and run the headless runner. Is the error message clear enough?
+
+### Phase 1
+1. **Does the map look right?** Zoom into Europe, the Middle East and East Asia. Are province sizes sensible (EU4-like detail in dense areas, big provinces in Siberia, the Sahara and the outback)? Tuning knobs: `tools/MapBuilder/config.json` → `provinces.pop_weight_km2_per_person`, `density_floor`, `target_count`.
+2. **Are borders readable?** Country borders (thick), province borders (thin, zoomed in) and coastlines. Does the political palette tell neighbours apart?
+3. **Is zoom/pan smooth on your machine (≥60 FPS)?** In the cloud container it could only be measured with software rendering.
+4. **Naming taste:** skim the country names (`content/countries.json`, or labels on the map). Rerun `dotnet run --project tools/ContentForge -- content --reroll` for a fresh set, or edit names directly (the tests will reject anything too close to a real name).
+5. Click a few provinces and check that terrain, climate and coastal sea names feel right (e.g. Alps → mountains, Sahara → desert, Amazon → jungle).

@@ -1,6 +1,9 @@
 using Meridian.Sim.Commands;
 using Meridian.Sim.Content;
 using Meridian.Sim.Core;
+using Meridian.Sim.Map;
+using Meridian.Sim.World;
+using System.Runtime.CompilerServices;
 using Meridian.Sim.Persistence;
 using Meridian.Sim.Systems;
 
@@ -19,6 +22,7 @@ public sealed class Simulation
 {
     public GameState State { get; }
     public ContentDatabase Content { get; }
+    public MapData Map { get; }
     public EventBus Events { get; } = new();
     public IReadOnlyList<ISimSystem> Systems { get; }
     public ISimView View { get; }
@@ -29,6 +33,9 @@ public sealed class Simulation
     {
         State = state;
         Content = content;
+        Map = MapFor(content);
+        if (state.Provinces.Count != Map.Provinces.Count)
+            throw new InvalidOperationException($"State has {state.Provinces.Count} provinces but the map has {Map.Provinces.Count}; the save does not match this content.");
         Systems = DefaultSystems().Concat(extraSystems ?? Array.Empty<ISimSystem>()).ToList();
         _hourly = Systems.OfType<IHourlySystem>().ToArray();
         View = new SimView(this);
@@ -51,7 +58,16 @@ public sealed class Simulation
             Rng = new Rng(seed),
             Clock = new Clock(d.GetDate("time.start_date"), d.GetDate("time.end_date"), d.GetInt("time.hours_per_day")),
         };
+        WorldSetup.Populate(state, MapFor(content));
         return new Simulation(state, content, extraSystems);
+    }
+
+    private static readonly ConditionalWeakTable<ContentDatabase, MapData> MapCache = new();
+
+    /// <summary>The map for a content set, loaded and cross-checked once.</summary>
+    public static MapData MapFor(ContentDatabase content)
+    {
+        lock (MapCache) return MapCache.GetValue(content, MapData.Load);
     }
 
     /// <summary>Resumes from a loaded state.</summary>
@@ -156,6 +172,14 @@ public interface ISimView
     long DaysElapsed { get; }
     int PendingCommandCount { get; }
     double GetVariable(string name);
+
+    /// <summary>The static map (provinces, sea zones, areas, regions, continents, 1999 countries). Immutable.</summary>
+    MapData Map { get; }
+    int NationCount { get; }
+    NationView Nation(int id);
+    int ProvinceOwner(int provinceId);
+    int ProvinceController(int provinceId);
+    IReadOnlyList<int> ProvinceCores(int provinceId);
     IReadOnlyList<KeyValuePair<string, double>> Variables { get; }
     string StateHash();
 }
@@ -173,4 +197,17 @@ internal sealed class SimView(Simulation sim) : ISimView
     public double GetVariable(string name) => S.Variables.TryGetValue(name, out var v) ? v : 0.0;
     public IReadOnlyList<KeyValuePair<string, double>> Variables => S.Variables.ToList();
     public string StateHash() => sim.StateHash();
+    public MapData Map => sim.Map;
+    public int NationCount => S.Nations.Count;
+    public NationView Nation(int id)
+    {
+        var n = S.Nation(id);
+        return new NationView(n.Id, n.Name, n.Adjective, n.Color, n.Flag, n.Capital, n.Status, n.Exists);
+    }
+    public int ProvinceOwner(int provinceId) => S.Province(provinceId).Owner;
+    public int ProvinceController(int provinceId) => S.Province(provinceId).Controller;
+    public IReadOnlyList<int> ProvinceCores(int provinceId) => S.Province(provinceId).Cores.ToArray();
 }
+
+/// <summary>Read-only snapshot of a nation for the client.</summary>
+public sealed record NationView(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists);
