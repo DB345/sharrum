@@ -210,7 +210,8 @@ void Sim::harvest_pass() {
         if (P.farmers[p] + P.artisans[p] + P.displaced[p] + P.palace_staff[p] < 100.f)
             P.farmers[p] = P.artisans[p] = P.displaced[p] = P.palace_staff[p] = 0.f;
         float f = P.farmers[p], cap = P.land_cap[p];
-        float working = f <= cap ? f : cap + (f - cap) * t_.over_cap_yield;
+        float working = f <= cap ? f * (1.f + t_.best_land_bonus * (1.f - (cap > 0.f ? f / cap : 1.f)))
+                                 : cap + (f - cap) * t_.over_cap_yield;
         float produced = working / 1000.f * P.grain_yield[p] *
                          kTerrainYield[static_cast<int>(P.terrain[p])] * P.climate_mult[p];
         RealmId o = P.owner[p];
@@ -334,9 +335,12 @@ void Sim::unrest_and_migration_pass() {
             uint32_t pick = a0 + static_cast<uint32_t>(rand01() * (a1 - a0)) % (a1 - a0);
             incoming[P.adj[pick]] += fled;
         }
-        if (hunger == 0.f) {
-            float settle = P.displaced[p] * 0.04f;  // refugees take up farming where there is food
+        // Refugees take up farming where there is food, or free land to work even in hard times.
+        if (hunger == 0.f || P.farmers[p] < P.land_cap[p]) {
+            float settle = P.displaced[p] * t_.settle_rate;
             P.displaced[p] -= settle; P.farmers[p] += settle;
+        }
+        if (hunger == 0.f) {
             float month_eat = (P.farmers[p] + P.artisans[p] + P.displaced[p]) / 1000.f * t_.ration_per_1000_pop;
             if (P.grain_store[p] >= 2.f * month_eat && P.farmers[p] < P.land_cap[p] * 1.1f) {
                 float grow = P.farmers[p] * t_.growth_rate + P.land_cap[p] * t_.resettle_rate;

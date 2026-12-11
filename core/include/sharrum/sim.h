@@ -14,11 +14,15 @@ struct Tuning {
     float unrest_from_hunger = 0.25f;      // added per month at total shortfall
     float unrest_decay = 0.04f;
     float flee_rate = 0.03f;               // share of hungry farmers who leave per month
+    float settle_rate = 0.04f;             // share of displaced people who take up farming per month
+                                           // (where there is food, or free land to farm)
     float famine_rate = 0.02f;             // share of hungry people who die per month
     float growth_rate = 0.0008f;           // monthly growth while stores hold 2+ months (~1% a year)
     float resettle_rate = 0.0004f;         // settlers per month as a share of land capacity
     float land_cap_mult = 1.3f;            // land capacity = starting farmers x this
     float over_cap_yield = 0.3f;           // yield of each farmer beyond capacity
+    float best_land_bonus = 0.1f;          // extra yield per farmer on empty land, falling to 0 at capacity:
+                                           // fewer farmers work only the best fields
     float spoil_local = 0.02f;             // village stores lost per month
     float spoil_granary = 0.03f;           // palace granary lost per month
     float relief_rate = 0.15f;             // default share of the granary a palace sends out as relief per month

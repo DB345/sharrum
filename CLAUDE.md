@@ -38,7 +38,7 @@ The full kickoff packet (pillars, systems, first 20 events, AI design, roadmap) 
 core/       engine-independent C++17 simulation (CMake). Never include Godot headers here.
   include/sharrum/  world.h (data-oriented state), sim.h (Tuning + Sim), map_index.h
   src/              sim.cpp (all monthly systems), loader.cpp (CSV), map_index.cpp, world.cpp
-  tests/            test_core.cpp (38 checks: era runs, rulers, succession, AI policy, austerity); fixtures/provinces.rle
+  tests/            test_core.cpp (41 checks: era runs and balance bands, rulers, succession, AI policy, austerity); fixtures/provinces.rle
   bench/            bench_year.cpp (budget: 1 game year < 60 s; currently ~0.7 ms at 2,500 provinces)
 extension/  GDExtension wrapper (godot-cpp 4.5 via CMake FetchContent): the SharrumSim class
 game/       Godot 4.5 project: scripts/main.gd, shaders/province_map.gdshader, tests/smoke_test.gd
@@ -61,10 +61,12 @@ godot --headless --path game --script res://tests/smoke_test.gd
 
 ## Status, December 2026
 
-- **Core:** builds; all 38 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
+- **Core:** builds; all 41 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
 - **Rulers and AI policy (ported from the JS play-test):** rulers load from `rulers.csv`; yearly succession (death risk rises after 35; heirs get two random traits and a name from the pool, with numerals); each non-player realm steers tax, rations and relief toward trait-driven targets (all numbers in `Tuning`). `Sim::set_player` marks a realm the AI leaves alone. Chronicle lines go to `World::events`.
 - **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene renders under a virtual display (OpenGL). Not yet built on Windows. GDScript API: `set_player_realm`, `set_realm_policy`, `take_events`, and `get_realm_info` with ruler, traits, tax, ration, relief and austerity. `main.gd` has a "Play as" picker, tax, ration and relief sliders, and a chronicle panel.
-- **Outcomes (five weather seeds, 1350-900 BCE):** with AI, realms keep 6-15% of their people at the low point vs 3-4% do-nothing; Hatti 7-19% vs 2%. Everyone recovers past the starting population by 900. The collapse is still near-total at the trough, and the JS play-test gives the same numbers: the earlier "lose about 30% instead of 97%" note did not hold when re-run. That is a balance question for the Simulationist.
+- **Balance pass 2 (December 2026):** two fixes to runaway famine. Farmers on underused land yield more (`best_land_bonus`, fewer farmers work the best fields), so a province under the dry period can find a smaller size it can feed instead of starving to nothing. Displaced people (refugees, palace staff who left) now take up farming wherever land is free, not only where nobody is hungry. Before, they ate the village grain without farming, which wiped out the small palace realms (Seha, Wilusa, Alashiya) on every run.
+- **Outcomes (five weather seeds, measured against 1250 BCE):** with AI the realms keep 47-66% of their people at the low point (do-nothing: 24-42%). Realms differ: the worst falls to 13-31%, the best keeps 62-79%; Ahhiyawa often falls hardest. All recover past 1250 levels by 900. The tests pin these bands.
+- **Strain peaks at 32-44 with AI**, never the collapse threshold of 70: famine alone can't push it there, because bronze and trade (20 of the 100 points) stay intact. Raids on trade (the Sea Peoples) should supply the rest once events and armies exist. Palace staff fall from 13,200 to a few hundred and never rebuild; rebuilding belongs to the Iron Age act.
 
 ## The JS play-test (frozen)
 
@@ -73,9 +75,8 @@ godot --headless --path game --script res://tests/smoke_test.gd
 ## Next steps, in order
 
 1. Build the extension on Windows and play it (Dante).
-2. Balance: the AI softens the collapse but realms still fall to about a tenth of their people.
-3. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
-4. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
+2. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
+3. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
 
 ## Conventions
 
