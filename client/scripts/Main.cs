@@ -19,8 +19,8 @@ namespace Meridian.Client;
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
-/// --mapmode political|terrain|climate|elevation|regions|continents, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources, --select PROVINCE_ID, --center LON LAT,
+/// --zoom Z, --ledger, --budget, --trade [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -33,6 +33,8 @@ public partial class Main : Node2D
     private Outliner _outliner = null!;
     private Ledger _ledger = null!;
     private BudgetPanel _budget = null!;
+    private TradePanel _trade = null!;
+    private Label _legend = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
     private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
@@ -75,6 +77,8 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
+        int tradeTab = -1;
+        string? resource = null;
         Vector2? center = null;
         float? zoom = null;
         for (int i = 0; i < args.Length; i++)
@@ -96,6 +100,11 @@ public partial class Main : Node2D
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--ledger": ledger = true; break;
                 case "--budget": budget = true; break;
+                case "--trade":
+                    tradeTab = 0;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var tab)) { tradeTab = tab; i++; }
+                    break;
+                case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
         }
@@ -129,6 +138,8 @@ public partial class Main : Node2D
         if (select > 0) SelectProvince(select);
         if (ledger) ToggleLedger();
         if (budget) ToggleBudget();
+        if (resource is not null && _snap.Market?.Goods.FirstOrDefault(g => g.Id == resource) is { } rg) _map.SetResourceGood(rg.Index);
+        if (tradeTab >= 0) { ToggleTrade(); _trade.ShowTab(tradeTab); }
         _runner.Paused = !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
@@ -156,6 +167,7 @@ public partial class Main : Node2D
         _topBar.SpeedChanged += s => _runner.Speed = s;
         _topBar.LedgerToggled += ToggleLedger;
         _topBar.BudgetToggled += ToggleBudget;
+        _topBar.TradeToggled += ToggleTrade;
         _topBar.AlertClicked += a =>
         {
             if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
@@ -208,6 +220,11 @@ public partial class Main : Node2D
         _budget.CommandIssued += c => _runner.Enqueue(c);
         _budget.CloseRequested += ToggleBudget;
 
+        _trade = new TradePanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - TradePanel.Width - 240), 56) };
+        layer.AddChild(_trade);
+        _trade.CommandIssued += c => _runner.Enqueue(c);
+        _trade.CloseRequested += ToggleTrade;
+
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
@@ -222,17 +239,20 @@ public partial class Main : Node2D
                 MapMode.Economy => "\nGDP per person, log scale.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
+                MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
                 _ => "",
             });
             modes.AddChild(b);
             _modeButtons[mm] = b;
         }
         _modeButtons[_map.Mode].ButtonPressed = true;
+        _legend = new Label { Visible = false, Position = new Vector2(12, vp.Y - 96), Modulate = new Color(1, 1, 1, 0.85f) };
+        layer.AddChild(_legend);
         modes.Position = new Vector2(vp.X - modes.GetCombinedMinimumSize().X - 12, vp.Y - 42);
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -243,20 +263,36 @@ public partial class Main : Node2D
 
     private void SetMapMode(MapMode mode)
     {
-        _map.SetMode(mode);
+        // pressing O again while in resources mode steps through the goods
+        if (mode == MapMode.Resources && _map.Mode == MapMode.Resources) _map.CycleResourceGood();
+        else _map.SetMode(mode);
         if (_modeButtons.TryGetValue(mode, out var b)) b.ButtonPressed = true;
+        UpdateLegend();
+    }
+
+    private void UpdateLegend()
+    {
+        _legend.Visible = _map.Mode == MapMode.Resources;
+        _legend.Text = _map.ResourceLegend;
     }
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"),
-        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"),
+        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"),
     };
 
     private void ToggleBudget()
     {
         _budget.Visible = !_budget.Visible;
         if (_budget.Visible && _snap is not null) _budget.Update(_snap);
+    }
+
+    private void ToggleTrade()
+    {
+        _trade.Visible = !_trade.Visible;
+        if (_trade.Visible && _snap is not null) _trade.Update(_snap);
+        _map.ShowRoutes(_trade.Visible ? _snap?.PlayerTrade : null);
     }
 
     private void ToggleLedger()
@@ -274,6 +310,12 @@ public partial class Main : Node2D
         _outliner.Update(snap);
         _ledger.Update(snap);
         if (_budget.Visible) _budget.Update(snap);
+        if (_trade.Visible)
+        {
+            _trade.Update(snap);
+            _map.ShowRoutes(snap.PlayerTrade);
+        }
+        if (_map.Mode == MapMode.Resources) UpdateLegend();
         if (_selected != 0) RefreshProvincePanel();
         if (_runner.Error is { } err)
         {
@@ -379,10 +421,18 @@ public partial class Main : Node2D
             $"Size: {p.AreaKm2:N0} km²\n" +
             $"Area: {area.Name}\nRegion: {region.Name}\nContinent: {continent.Name}\n" +
             $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "") + "\n\n" +
-            ProvinceEconomyText(snap, id);
+            ProvinceEconomyText(snap, id) + DepositText(snap, id);
         BuildInvestButtons(snap, id);
         _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
+    }
+
+    private static string DepositText(WorldSnapshot snap, int id)
+    {
+        if (snap.Market is not { } m) return "";
+        var lines = m.Deposits.Where(d => d.Province == id)
+            .Select(d => $"  {m.Goods[d.Good].Name}: {d.Capacity:N1} of {d.Potential:N1} units/yr worked").ToList();
+        return lines.Count == 0 ? "" : "\nDeposits:\n" + string.Join("\n", lines);
     }
 
     private TooltipContent? MapTooltip(int id)
@@ -431,10 +481,13 @@ public partial class Main : Node2D
                     case Key.Y: SetMapMode(MapMode.Economy); break;
                     case Key.U: SetMapMode(MapMode.Development); break;
                     case Key.P: SetMapMode(MapMode.Population); break;
+                    case Key.O: SetMapMode(MapMode.Resources); break;
+                    case Key.X: ToggleTrade(); break;
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
                     case Key.Escape:
-                        if (_budget.Visible) ToggleBudget();
+                        if (_trade.Visible) ToggleTrade();
+                        else if (_budget.Visible) ToggleBudget();
                         else if (_ledger.Visible) ToggleLedger();
                         else SelectProvince(0);
                         break;

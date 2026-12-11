@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deposits.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["deposits"],
+  "properties": {
+    "$comment": { "type": "string" },
+    "deposits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["province", "good", "output", "potential"],
+        "properties": {
+          "province": { "type": "integer", "minimum": 1 },
+          "good": { "type": "string" },
+          "output": { "type": "number", "minimum": 0 },
+          "potential": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

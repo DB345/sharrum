@@ -17,6 +17,8 @@
     "finance",
     "stability",
     "ai_economy",
+    "trade",
+    "ai_trade",
     "sanity"
   ],
   "properties": {
@@ -321,7 +323,6 @@
       "additionalProperties": false,
       "required": [
         "agriculture",
-        "resources",
         "manufacturing",
         "services",
         "tech",
@@ -329,7 +330,6 @@
         "tech_exponent",
         "infra_weight",
         "agri_terrain",
-        "resource_terrain",
         "shock_sd",
         "shock_reversion",
         "shock_min",
@@ -340,9 +340,6 @@
           "type": "string"
         },
         "agriculture": {
-          "type": "number"
-        },
-        "resources": {
           "type": "number"
         },
         "manufacturing": {
@@ -364,53 +361,6 @@
           "type": "number"
         },
         "agri_terrain": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "plains",
-            "forest",
-            "jungle",
-            "hills",
-            "mountains",
-            "desert",
-            "tundra",
-            "urban",
-            "marsh"
-          ],
-          "properties": {
-            "$comment": {
-              "type": "string"
-            },
-            "plains": {
-              "type": "number"
-            },
-            "forest": {
-              "type": "number"
-            },
-            "jungle": {
-              "type": "number"
-            },
-            "hills": {
-              "type": "number"
-            },
-            "mountains": {
-              "type": "number"
-            },
-            "desert": {
-              "type": "number"
-            },
-            "tundra": {
-              "type": "number"
-            },
-            "urban": {
-              "type": "number"
-            },
-            "marsh": {
-              "type": "number"
-            }
-          }
-        },
-        "resource_terrain": {
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -903,7 +853,13 @@
         "economy_range",
         "development_range",
         "population_range",
-        "economy_refresh_seconds"
+        "economy_refresh_seconds",
+        "resource_range",
+        "resource_empty_color",
+        "resource_unworked_color",
+        "route_color",
+        "route_rival_color",
+        "route_px"
       ],
       "properties": {
         "$comment": {
@@ -1195,6 +1151,35 @@
         "economy_refresh_seconds": {
           "type": "number",
           "minimum": 0
+        },
+        "resource_range": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "resource_empty_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+        },
+        "resource_unworked_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+        },
+        "route_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+        },
+        "route_rival_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+        },
+        "route_px": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },
@@ -1206,7 +1191,10 @@
         "max_population_growth",
         "bankrupt_window_years",
         "bankrupt_years_share",
-        "bankrupt_seed_share"
+        "bankrupt_seed_share",
+        "price_ceiling_years_share",
+        "oil_peak_window",
+        "oil_peak_seed_share"
       ],
       "properties": {
         "$comment": {
@@ -1233,6 +1221,269 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "price_ceiling_years_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "oil_peak_window": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "oil_peak_seed_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "trade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "price_floor",
+        "price_ceiling",
+        "price_adjust",
+        "expand_threshold",
+        "expand_rate",
+        "open_rate",
+        "retire_rate",
+        "retire_max",
+        "capacity_factor_min",
+        "capacity_factor_max",
+        "discovery_rate",
+        "adapt_threshold",
+        "adapt_rate",
+        "adapt_recover_below",
+        "adapt_recover_rate",
+        "open_market_premium",
+        "agreement_premium",
+        "transport_cost_per_1000km",
+        "gravity_km",
+        "land_cost_factor",
+        "strait_cost_factor",
+        "port_cost_km",
+        "sea_entry_factor",
+        "allocation_rounds",
+        "max_agreements",
+        "royalty_rate",
+        "shortage_penalty_max",
+        "shortage_alert",
+        "expand_step",
+        "expand_min_share",
+        "expand_cost_years",
+        "partners_kept",
+        "transition_midpoint",
+        "transition_width",
+        "transition_lag_poor",
+        "calibration_floor",
+        "start_spare_capacity"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "price_floor": {
+          "type": "number"
+        },
+        "price_ceiling": {
+          "type": "number"
+        },
+        "price_adjust": {
+          "type": "number"
+        },
+        "expand_threshold": {
+          "type": "number"
+        },
+        "expand_rate": {
+          "type": "number"
+        },
+        "open_rate": {
+          "type": "number"
+        },
+        "retire_rate": {
+          "type": "number"
+        },
+        "retire_max": {
+          "type": "number"
+        },
+        "capacity_factor_min": {
+          "type": "number"
+        },
+        "capacity_factor_max": {
+          "type": "number"
+        },
+        "discovery_rate": {
+          "type": "number"
+        },
+        "adapt_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 1
+        },
+        "adapt_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "adapt_recover_below": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "adapt_recover_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "open_market_premium": {
+          "type": "number"
+        },
+        "agreement_premium": {
+          "type": "number"
+        },
+        "transport_cost_per_1000km": {
+          "type": "number"
+        },
+        "gravity_km": {
+          "type": "number"
+        },
+        "land_cost_factor": {
+          "type": "number"
+        },
+        "strait_cost_factor": {
+          "type": "number"
+        },
+        "port_cost_km": {
+          "type": "number"
+        },
+        "sea_entry_factor": {
+          "type": "number"
+        },
+        "allocation_rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_agreements": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "royalty_rate": {
+          "type": "number"
+        },
+        "shortage_penalty_max": {
+          "type": "number"
+        },
+        "shortage_alert": {
+          "type": "number"
+        },
+        "expand_step": {
+          "type": "number"
+        },
+        "expand_min_share": {
+          "type": "number"
+        },
+        "expand_cost_years": {
+          "type": "number"
+        },
+        "partners_kept": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transition_midpoint": {
+          "type": "number"
+        },
+        "transition_width": {
+          "type": "number"
+        },
+        "transition_lag_poor": {
+          "type": "number"
+        },
+        "calibration_floor": {
+          "type": "number"
+        },
+        "start_spare_capacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        }
+      }
+    },
+    "ai_trade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "import_share_trigger",
+        "shortage_trigger",
+        "max_rival_share",
+        "max_partner_share",
+        "accept_base",
+        "accept_value_weight",
+        "rival_penalty",
+        "full_penalty",
+        "drop_ratio",
+        "expand_trigger",
+        "expand_treasury_months",
+        "rivals_max",
+        "rival_gdp_ratio",
+        "rival_max_km"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "import_share_trigger": {
+          "type": "number"
+        },
+        "shortage_trigger": {
+          "type": "number"
+        },
+        "max_rival_share": {
+          "type": "number"
+        },
+        "max_partner_share": {
+          "type": "number"
+        },
+        "accept_base": {
+          "type": "number"
+        },
+        "accept_value_weight": {
+          "type": "number"
+        },
+        "rival_penalty": {
+          "type": "number"
+        },
+        "full_penalty": {
+          "type": "number"
+        },
+        "drop_ratio": {
+          "type": "number"
+        },
+        "expand_trigger": {
+          "type": "number"
+        },
+        "expand_treasury_months": {
+          "type": "number"
+        },
+        "rivals_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_gdp_ratio": {
+          "type": "number"
+        },
+        "rival_max_km": {
+          "type": "number"
         }
       }
     }

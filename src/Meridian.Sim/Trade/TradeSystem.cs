@@ -1,0 +1,136 @@
+using Meridian.Sim.Economy;
+using Meridian.Sim.Systems;
+
+namespace Meridian.Sim.Trade;
+
+/// <summary>Monthly, after the economy pulse: clears the world market (see <see cref="TradeModel"/>).</summary>
+public sealed class TradeSystem : ISimSystem
+{
+    public string Name => "trade";
+
+    public void OnMonth(Simulation sim)
+    {
+        TradeModel.For(sim).Clear(sim, dynamics: true);
+        sim.State.EconomyRevision++;
+    }
+}
+
+/// <summary>
+/// Trade AI for every nation except the player's, every ai_trade.interval_months (staggered by nation id):
+/// drops agreements with rivals; signs an agreement with the best non-rival supplier of its most pressing need
+/// (shortages, then open-market imports, then strategic goods bought from rivals), dropping its weakest agreement
+/// if all slots are used; and expands its own mines when short of a good it can dig.
+/// The AI never offers agreements to the player (offers to the player arrive with diplomacy, Phase 7).
+/// </summary>
+public sealed class TradeAiSystem : ISimSystem
+{
+    public string Name => "trade_ai";
+
+    public void OnMonth(Simulation sim)
+    {
+        var s = sim.State;
+        if (s.Market.Price.Length == 0) return;
+        var p = TradeParams.For(sim.Content);
+        var d = s.Clock.Date;
+        int month = (d.Year - 1999) * 12 + d.Month;
+        foreach (var n in s.Nations)
+        {
+            if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
+            if ((month + n.Id) % p.AiInterval != 0) continue;
+            Decide(sim, n.Id);
+        }
+    }
+
+    /// <summary>One round of trade decisions for a nation.</summary>
+    public static void Decide(Simulation sim, int nation)
+    {
+        var s = sim.State;
+        var p = TradeParams.For(sim.Content);
+        var cat = GoodsCatalog.For(sim.Content);
+        var me = s.Nation(nation);
+        var t = me.Trade;
+        var price = s.Market.Price;
+
+        // Never trade on agreement terms with a rival.
+        foreach (var other in TradeActions.Partners(s.Market, nation).ToList())
+            if (TradeActions.AreRivals(s, nation, other)) TradeActions.Cancel(s, nation, other);
+
+        // Most pressing need.
+        int need = -1;
+        double needValue = 0;
+        foreach (var g in cat.Goods)
+        {
+            int i = g.Index;
+            double d = t.Demand[i];
+            if (d <= 0) continue;
+            double v = 0;
+            if (t.Shortage[i] > p.AiShortageTrigger) v += 3 * d * t.Shortage[i] * price[i];
+            double open = t.Imports[i] - t.AgreementImports[i];
+            if (open / d > p.AiImportShareTrigger) v += open * price[i];
+            if (g.Strategic && t.RivalShare[i] > p.AiMaxRivalShare) v += 2 * t.RivalShare[i] * d * price[i];
+            if (v > needValue) { needValue = v; need = i; }
+        }
+        if (need >= 0) TrySign(sim, p, nation, need);
+
+        // Open mines when short of something the nation can dig.
+        var e = me.Economy;
+        if (e.DefaultMonthsLeft > 0 || e.Austerity > 0) return;
+        foreach (var g in cat.Goods)
+        {
+            if (g.Source != GoodSource.Deposits) continue;
+            int i = g.Index;
+            double d = t.Demand[i];
+            if (d <= 0) continue;
+            bool short_ = t.Shortage[i] > p.AiShortageTrigger || t.Imports[i] / d > p.AiExpandTrigger || price[i] > g.BasePrice * (1 + 2 * p.ExpandThreshold);
+            if (!short_) continue;
+            var (units, cost) = TradeActions.ExpandQuote(sim, nation, i);
+            if (units <= 0) continue;
+            if (e.Treasury - cost < p.AiExpandTreasuryMonths * Math.Max(0, e.Expenses)) continue;
+            TradeActions.Expand(sim, nation, i);
+            break;
+        }
+    }
+
+    private static void TrySign(Simulation sim, TradeParams p, int nation, int good)
+    {
+        var s = sim.State;
+        var routes = TradeRoutes.For(sim);
+        var t = s.Nation(nation).Trade;
+        double want = Math.Max(TradeActions.Need(t, good), t.Imports[good] - t.AgreementImports[good]);
+        if (want <= 0) return;
+        int best = 0;
+        double bestScore = 0;
+        var current = new HashSet<int>(TradeActions.Partners(s.Market, nation));
+        foreach (var b in s.Nations)
+        {
+            // The player answers proposals themselves (diplomacy will let the AI ask them in a later phase).
+            if (b.Id == nation || b.Id == s.PlayerNation || !b.Exists || b.Economy.Gdp <= 0) continue;
+            if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
+            double surplus = TradeActions.Surplus(b.Trade, good);
+            if (surplus <= 0) continue;
+            double km = routes.CostBetween(b.Id, nation);
+            if (!double.IsFinite(km)) continue;
+            double score = Math.Min(surplus, want) * Math.Exp(-km / p.GravityKm);
+            // Do not lean on one partner for most of a good.
+            if (t.TopSupplier[good] == b.Id && t.TopSupplierShare[good] > p.AiMaxPartnerShare) score *= 0.25;
+            if (score > bestScore && TradeActions.Accepts(sim, nation, b.Id)) { bestScore = score; best = b.Id; }
+        }
+        if (best == 0) return;
+        int max = TradeActions.MaxAgreements(p, s.Nation(nation).Economy);
+        if (TradeActions.AgreementCount(s.Market, nation) >= max)
+        {
+            // Replace the weakest agreement if the new one is clearly worth more.
+            double candidate = TradeActions.TradePotential(s, nation, best);
+            int weakest = 0;
+            double weakestValue = double.MaxValue;
+            foreach (var other in TradeActions.Partners(s.Market, nation))
+            {
+                double v = t.Partners.FirstOrDefault(x => x.Nation == other)?.Total ?? 0;
+                if (v < weakestValue) { weakestValue = v; weakest = other; }
+            }
+            if (weakest == 0 || weakestValue >= p.AiDropRatio * candidate) return;
+            TradeActions.Cancel(s, nation, weakest);
+        }
+        TradeActions.Sign(s, nation, best);
+    }
+}

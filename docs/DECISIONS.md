@@ -136,3 +136,47 @@ Record every design or technical choice here: date, decision, reason. Do not rel
   - The ledger gains population, GDP, GDP per person, tier, stability and rating columns.
 - **Sanity checks** live in the headless runner. Observer reports gain an `economy` block (yearly world series, per-nation start/end figures, per-run checks), and `--sanity` aggregates the reports across seeds. Thresholds are in `defines.json` → `sanity`.
 - **Known tuning item:** growth compounds with no ceiling, so by about 2160 every nation is post-industrial and output is about 140× its 1999 level. The brakes are planned for later phases (climate, automation, wars, resources). Revisit drift with diminishing returns if those are not enough.
+
+## Phase 4 — Resources & trade (2026-12-11, Claude)
+- **Thirteen goods** in `content/resources.json`:
+  - Extracted from deposits (9): oil, gas, coal, uranium, iron ore, bauxite, rare earths, lithium, cobalt.
+  - Made from sector output (4): food (agriculture), steel and aluminum (industry, using ore, coal and gas as inputs), semiconductors (tech, using rare earths and cobalt).
+  - Water is deferred to the climate phase: it is not traded in bulk and belongs with drought.
+- **Units:** for every good, 1999 world output = 1,000 units, and the base price = 1999 world value / 1,000 (billions per unit). This keeps every good on the same scale for the AI, the map and the panel, and makes "units" read as per-mille of 1999 world output.
+- **Deposits** (`content/deposits.json`, 699 deposits in 595 provinces) are built by `tools/MapBuilder/build_resources.py` from `resources_config.json`:
+  - Inputs: approximate 1999 production shares and about-2020 reserve shares per country (USGS, BP Statistical Review and IAEA figures, rounded).
+  - With [lon, lat] hints, deposits go to the nearest provinces (3 per hint, within 900 km). Otherwise provinces are picked by terrain suitability × size, with a stable hash jitter.
+  - Reserves set each deposit's potential (at least 1.25× output). Countries with reserves but no 1999 output start at zero and can open mines.
+  - `scripts/build_map.sh` runs it after the map build.
+- **Resources leave the GDP formula.** The old terrain-based "resources" sector is replaced by deposit capacity × utilisation × base price. At setup, `TradeSetup` trims a nation's deposits if their value would exceed 70% of its 1999 GDP target (`calibration_floor`), so the start GDP still matches the World Bank exactly.
+- **Market model** (monthly, `TradeModel.Clear`):
+  - Demand: 1999 final demand split by user (sectors, military, households = population × income^η), times an efficiency trend, an energy-transition factor and a price factor (p/base)^−ε applied to all demand. Made goods also demand their inputs.
+  - Price moves 30% a month (in log space) toward the clearing price, within [0.3, 4] × base (`trade.price_floor`/`price_ceiling`).
+  - Allocation: home first, then agreement partners (gravity-weighted iterative fitting), then the open market (gravity on route cost), then a final pro-rata pass.
+  - Import costs: an open-market premium (8%) plus transport per 1,000 km × bulk.
+  - GDP effects: terms of trade ((production − use) × (price − base)) minus import costs, capped at −50% of output. Shortages cut the user sectors' output (capped at 50%), and a food shortage lowers stability. 25% of resource sales go to the budget as royalties.
+- **Capacity responds to price:** while the price is over base +5%, mines expand toward their potential; well below base they retire (up to 6% a year). Potential grows with a discovery factor (0.8% a year, a `TechHooks` stub). There is **no depletion**: reserves are a ceiling, not a stock. Depletion would make the 200-year run hinge on reserve data we only have roughly.
+- **Long-run demand adaptation:** while a good's price stays above 1.5× base, its demand shrinks month by month (substitution, recycling), faster near the ceiling. It recovers slowly once the price falls back under 1.1×. Without this, GDP growing about 100× by 2200 pinned lithium, cobalt, uranium, rare earths and semiconductors at the price ceiling from about 2060, with unmet demand thousands of times world output. With it, they settle at about 1.6× base. Phase 5 technology can replace this with explicit substitutes.
+- **Energy transition is a stub** (`TechHooks.EnergyTransition`): a logistic curve centred on 2046 (width 8 years), lagged up to 12 years for poor nations. Oil, gas and coal demand fall with it; lithium, cobalt, rare earths and uranium rise. Oil demand peaks in 2031–2033 on seeds 1–5. Phase 5 replaces the curve with research.
+- **Routes:** Dijkstra over provinces and sea zones, capital to capital:
+  - land edges cost 3× their distance; strait crossings 1.5×;
+  - entering or leaving the sea costs 1,500 km-equivalent (raised from 300, which let routes cut across the Kra Isthmus by land);
+  - routes record the chokepoints they pass;
+  - they are recomputed only when owners, capitals or closures change.
+- **Suez fix:** the map builder had no Mediterranean–Red Sea link, so routes went around Africa. `config.json` now has `zone_links` for Suez, which join the two sea zones without carving land. `seazones.json` was patched in place (same bytes otherwise).
+- **Chokepoint closure is a state hook only** (`MarketState.ClosedChokepoints`). Blockades that set it arrive with naval warfare (Phase 9). Traffic and each nation's exposure are already tracked and shown.
+- **Rivals are a stub:** up to 3 per nation, the nearest (within 3,500 km) of similar GDP (within 4×). Diplomacy (Phase 6) will replace this with opinion.
+- **Trade AI** (every 3 months, staggered by nation, not the player):
+  - cancels agreements with rivals;
+  - finds its most pressing need (shortage, open-market import share, or a strategic good mostly from rivals);
+  - signs with the best accepting non-rival supplier, replacing its weakest agreement when its slots (5–14 by modernization) are full;
+  - opens mines when short and the treasury allows.
+  - Acceptance is a scored breakdown (trade value, rivalry, slots), shown to the player as a tooltip.
+  - **The AI never proposes to the player** (there is no diplomacy inbox yet). It also never picks the player as a partner (a bug found in the screenshots: AI nations were signing with the player unasked).
+- **Save format** stays at version 1: the new state is plain arrays and lists that serialize with the rest, and nothing has been released.
+- **Client:**
+  - Resources map mode (O; press again to step through goods): colour = the largest worked deposit, brightness = capacity on a log scale, grey = unworked.
+  - Trade panel (X or the top bar button): world market, our goods (with an Expand button), agreements (propose/cancel, candidates with acceptance tooltips) and chokepoints.
+  - While the panel is open, the map draws routes to the top partners (red for rivals).
+  - The province panel lists deposits.
+  - Oil's colour changed from near-black to amber so it shows on the dark map.

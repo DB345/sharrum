@@ -168,6 +168,35 @@ public class RunnerTests
     }
 
     [Fact]
+    public void SnapshotCarriesTheMarketAndPlayerTrade()
+    {
+        var sim = NewSim();
+        var observer = new SnapshotBuilder(sim).Build(true, 1);
+        Assert.NotNull(observer.Market);
+        Assert.Null(observer.PlayerTrade);
+        var m = observer.Market!;
+        Assert.Equal(sim.State.Market.Price.Length, m.Goods.Length);
+        Assert.All(m.Goods, g => Assert.True(g.Price > 0 && g.Supply > 0 && g.Demand > 0));
+        Assert.NotEmpty(m.Deposits);
+        Assert.All(m.Deposits, d => Assert.True(d.Capacity >= 0 && d.Potential >= d.Capacity - 1e-9 && m.Goods[d.Good].Mined));
+        Assert.Contains(observer.TopBar, i => i.Key == "oil");
+
+        sim.Enqueue(new SetPlayerNationCommand { Nation = 10 });
+        sim.ApplyPendingCommands();
+        var snap = new SnapshotBuilder(sim).Build(true, 1);
+        var t = snap.PlayerTrade!;
+        Assert.Equal(10, t.Nation);
+        Assert.Equal(m.Goods.Length, t.Goods.Length);
+        Assert.Contains(snap.TopBar, i => i.Key == "trade");
+        Assert.InRange(t.Agreements, 0, t.MaxAgreements);
+        Assert.Equal(Trade.TradeActions.AgreementCount(sim.State.Market, 10), t.Agreements);
+        Assert.All(t.Partners, p => Assert.Equal(Trade.TradeActions.HasAgreement(sim.State.Market, 10, p.Nation), p.Agreement));
+        Assert.All(t.Candidates, c => Assert.False(Trade.TradeActions.HasAgreement(sim.State.Market, 10, c.Nation)));
+        Assert.All(t.Candidates, c => Assert.Equal(c.Accepts, c.Acceptance.Total > 0));
+        if (t.TradeEffect.Additive) Assert.Equal(t.TradeEffect.Total, t.TradeEffect.Lines.Sum(l => l.Value), 1e-6);
+    }
+
+    [Fact]
     public void ObserverGetsAPromptAndRejectionsRaiseAlerts()
     {
         using var runner = new SimRunner(NewSim());

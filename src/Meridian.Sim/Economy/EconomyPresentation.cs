@@ -74,7 +74,8 @@ public sealed class EconomyPresentation : IPresentationSource
         var e = n.Economy;
         yield return new TopBarItem("treasury", "Treasury", e.Treasury, new Breakdown("Last month (billions)", e.Balance, "N2",
             ImmutableArray.Create(
-                new BreakdownLine("Taxes", e.Revenue),
+                new BreakdownLine("Taxes", e.Revenue - e.Royalties),
+                new BreakdownLine("Resource royalties", e.Royalties),
                 new BreakdownLine("Administration", -e.SpendAdministration),
                 new BreakdownLine("Military", -e.SpendMilitary),
                 new BreakdownLine("Development", -e.SpendDevelopment),
@@ -106,7 +107,8 @@ public sealed class EconomyPresentation : IPresentationSource
         new BreakdownLine("Resources", e.Resources),
         new BreakdownLine("Manufacturing", e.Manufacturing),
         new BreakdownLine("Services", e.Services),
-        new BreakdownLine("Tech", e.TechSector)));
+        new BreakdownLine("Tech", e.TechSector),
+        new BreakdownLine("Trade (prices and import costs)", e.TradeAdjustment)));
 
     public static Breakdown AgeGroups(NationEconomy e) => new("Population by age", e.Population, "N0", ImmutableArray.Create(
         new BreakdownLine("Children (0-14)", e.Young),
@@ -192,7 +194,8 @@ public sealed class EconomyPresentation : IPresentationSource
             e.Treasury, e.Debt, e.DebtRatio, p.RatingNames[e.Rating], e.InterestRate, EconomyModel.MarketRate(p, e.Rating),
             e.DevelopmentFund, e.AutoInvest, e.DefaultMonthsLeft, e.Austerity,
             e.Stability, new Breakdown("Stability is moving toward", stab.Sum(l => l.Value), "+0.00;-0.00;0.00", stab.Select(l => new BreakdownLine(l.Label, l.Value)).ToImmutableArray()),
-            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue))),
+            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue - e.Royalties),
+                new BreakdownLine("Resource royalties", e.Royalties))),
             new Breakdown("Spending (billions per month)", e.Expenses, "N2", ImmutableArray.Create(
                 new BreakdownLine("Administration", e.SpendAdministration),
                 new BreakdownLine("Military", e.SpendMilitary),

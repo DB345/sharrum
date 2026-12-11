@@ -39,7 +39,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -67,6 +67,8 @@ public sealed class SnapshotBuilder
         var ledger = mapChanged || econChanged || nations != _last!.Nations ? BuildLedger(owner, nations) : _last.Ledger;
         var provinceEconomy = _last is null || rev != _last.EconomyRevision ? Economy.EconomyPresentation.Provinces(_sim) : _last.ProvinceEconomy;
         var playerEconomy = econChanged || mapChanged ? Economy.EconomyPresentation.Player(_sim, player) : _last!.PlayerEconomy;
+        var market = econChanged || mapChanged ? Trade.TradePresentation.Market(_sim, player) : _last!.Market;
+        var playerTrade = econChanged || mapChanged ? Trade.TradePresentation.Player(_sim, player) : _last!.PlayerTrade;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -88,6 +90,8 @@ public sealed class SnapshotBuilder
             EconomyRevision = rev,
             ProvinceEconomy = provinceEconomy,
             PlayerEconomy = playerEconomy,
+            Market = market,
+            PlayerTrade = playerTrade,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

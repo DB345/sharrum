@@ -42,6 +42,8 @@ public sealed class NationEconomy
     public double Manufacturing { get; set; }
     public double Services { get; set; }
     public double TechSector { get; set; }
+    /// <summary>Terms of trade minus import costs (Trade), part of GDP.</summary>
+    public double TradeAdjustment { get; set; }
     public double Population { get; set; }
     public double Young { get; set; }
     public double Working { get; set; }
@@ -62,6 +64,8 @@ public sealed class NationEconomy
     public double SpendSocial { get; set; }
     public double SpendAdministration { get; set; }
     public double Interest { get; set; }
+    /// <summary>State share of resource sales (part of <see cref="Revenue"/>).</summary>
+    public double Royalties { get; set; }
     public double Balance { get; set; }
     /// <summary>Social spending (share of GDP) needed to keep pensioners and services funded.</summary>
     public double SocialRequired { get; set; }
@@ -124,7 +128,7 @@ public static class EconomyModel
         double tech = human > p.TechThreshold ? p.Tech * Math.Pow(human - p.TechThreshold, p.TechExponent) : 0;
         return new SectorOutput(
             p.Agriculture * p.AgriTerrain[t],
-            p.Resources * p.ResourceTerrain[t],
+            0, // the resources sector comes from deposits (Trade)
             p.Manufacturing * industry * manuInfra,
             p.Services * human * servInfra,
             tech).Scale(workers);
@@ -208,6 +212,7 @@ public static class EconomyModel
         if (e.DefaultMonthsLeft > 0) lines.Add(("Debt default", p.DefaultPenalty));
         if (e.Austerity > 0) lines.Add(("Forced spending cuts", p.ArrearsPenalty * e.Austerity));
         if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
+        if (n.Trade.ShortageStability != 0) lines.Add(("Shortages", n.Trade.ShortageStability));
         return lines;
     }
 

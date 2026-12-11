@@ -26,7 +26,7 @@ public sealed class EconomySystem : ISimSystem
             Demography(p, state, n.Economy, ids);
             Drift(p, state, n.Economy, ids);
             Aggregate(p, sim.Map, state, n, ids);
-            Budget(p, n.Economy);
+            Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12);
             AutoInvest(p, sim.Map, state, n.Economy, ids);
             var e = n.Economy;
             e.Stability = Math.Clamp(e.Stability + (EconomyModel.StabilityTargetValue(p, n) - e.Stability) * p.StabAdjust, p.StabMin, p.StabMax);
@@ -86,22 +86,46 @@ public sealed class EconomySystem : ISimSystem
         }
     }
 
-    /// <summary>Recomputes province GDP and the nation's totals (GDP, sectors, cohorts, development, tier).</summary>
+    /// <summary>
+    /// Recomputes province GDP and the nation's totals (GDP, sectors, cohorts, development, tier). Sector output is cut
+    /// by last month's shortages; the resources sector is deposit output at base prices; terms of trade and import
+    /// costs from the last market clearing are added and spread over provinces by their output.
+    /// </summary>
     public static void Aggregate(EconomyParams p, MapData map, GameState state, NationState n, List<int> ids)
     {
         var e = n.Economy;
+        var t = n.Trade;
+        var basePrice = state.Market.BasePrice;
+        double Pen(Trade.GoodUser u) => t.Penalty.Length > (int)u ? 1 - t.Penalty[(int)u] : 1;
+        double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {
             var s = state.Province(id);
             var o = EconomyModel.Output(p, map.Province(id), s, e);
+            double r = 0;
+            foreach (var d in s.Deposits)
+            {
+                double util = t.Utilization.Length > d.Good ? t.Utilization[d.Good] : 1;
+                r += d.Capacity * util * (basePrice.Length > d.Good ? basePrice[d.Good] : 0);
+            }
+            o = new SectorOutput(o.Agriculture * ka, r, o.Manufacturing * km, o.Services * ks, o.Tech * kt);
             s.Gdp = o.Total;
             agri += o.Agriculture; res += o.Resources; manu += o.Manufacturing; serv += o.Services; tech += o.Tech;
             young += s.Young; working += s.Working; old += s.Old;
             devWeighted += s.Population * (s.Infrastructure + s.Industry + s.HumanCapital) / 3;
         }
         e.Agriculture = agri; e.Resources = res; e.Manufacturing = manu; e.Services = serv; e.TechSector = tech;
-        e.Gdp = agri + res + manu + serv + tech;
+        double output = agri + res + manu + serv + tech;
+        // Terms of trade and import costs; a collapse in trade cannot take more than most of the economy.
+        double adj = Math.Max(t.TermsOfTrade - t.ImportCosts, -0.5 * output);
+        e.TradeAdjustment = adj;
+        e.Gdp = output + adj;
+        if (output > 0 && adj != 0)
+        {
+            double k = e.Gdp / output;
+            foreach (var id in ids) state.Province(id).Gdp *= k;
+        }
         e.Young = young; e.Working = working; e.Old = old;
         e.Population = young + working + old;
         e.GdpPerCapita = e.Population > 0 ? e.Gdp * 1e9 / e.Population : 0;
@@ -112,11 +136,15 @@ public sealed class EconomySystem : ISimSystem
     }
 
     /// <summary>One month of revenue and spending, then borrowing or repayment, debt service and default.</summary>
-    public static void Budget(EconomyParams p, NationEconomy e)
+    public static void Budget(EconomyParams p, NationEconomy e) => Budget(p, e, 0);
+
+    /// <param name="royalties">State share of resource sales this month (billions).</param>
+    public static void Budget(EconomyParams p, NationEconomy e, double royalties)
     {
         double month = e.Gdp / 12;
         bool inDefault = e.DefaultMonthsLeft > 0;
-        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e);
+        e.Royalties = Math.Max(0, royalties);
+        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties;
         e.SpendAdministration = month * p.Administration;
         e.SpendMilitary = month * e.Military;
         e.SpendDevelopment = month * e.Development;

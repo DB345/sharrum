@@ -93,9 +93,8 @@
     }
   },
   "gdp": {
-    "$comment": "Output per worker by sector (model units; each nation is calibrated so 1999 GDP matches the start data).",
+    "$comment": "Output per worker by sector (model units; each nation is calibrated so 1999 GDP matches the start data). The resources sector comes from deposits (trade).",
     "agriculture": 0.3,
-    "resources": 0.05,
     "manufacturing": 0.1,
     "services": 0.225,
     "tech": 0.045,
@@ -112,17 +111,6 @@
       "tundra": 0.1,
       "urban": 0.2,
       "marsh": 0.7
-    },
-    "resource_terrain": {
-      "plains": 0.6,
-      "forest": 1.0,
-      "jungle": 0.8,
-      "hills": 1.3,
-      "mountains": 1.6,
-      "desert": 1.5,
-      "tundra": 1.5,
-      "urban": 0.2,
-      "marsh": 0.8
     },
     "shock_sd": 0.015,
     "shock_reversion": 0.1,
@@ -363,7 +351,74 @@
       1.0,
       2000.0
     ],
-    "economy_refresh_seconds": 0.5
+    "economy_refresh_seconds": 0.5,
+    "resource_range": [2.0, 300.0],
+    "resource_empty_color": "#26292e",
+    "resource_unworked_color": "#5c6068",
+    "route_color": "#ffd23fcc",
+    "route_rival_color": "#ff6a5acc",
+    "route_px": 2.0
+  },
+  "trade": {
+    "$comment": "Resources and trade (GDD 7.4-7.5). Prices are multiples of each good's base price (resources.json); rates are per year; distances are km-equivalent route costs.",
+    "price_floor": 0.3,
+    "price_ceiling": 4.0,
+    "price_adjust": 0.3,
+    "expand_threshold": 0.05,
+    "expand_rate": 0.25,
+    "open_rate": 0.004,
+    "retire_rate": 0.3,
+    "retire_max": 0.06,
+    "capacity_factor_min": 0.25,
+    "capacity_factor_max": 8.0,
+    "discovery_rate": 0.008,
+    "adapt_threshold": 1.5,
+    "adapt_rate": 0.02,
+    "adapt_recover_below": 1.1,
+    "adapt_recover_rate": 0.002,
+    "open_market_premium": 0.08,
+    "agreement_premium": 0.0,
+    "transport_cost_per_1000km": 0.004,
+    "gravity_km": 9000.0,
+    "land_cost_factor": 3.0,
+    "strait_cost_factor": 1.5,
+    "port_cost_km": 1500.0,
+    "sea_entry_factor": 0.5,
+    "allocation_rounds": 4,
+    "max_agreements": [
+      5.0,
+      14.0
+    ],
+    "royalty_rate": 0.25,
+    "shortage_penalty_max": 0.5,
+    "shortage_alert": 0.02,
+    "expand_step": 0.1,
+    "expand_min_share": 0.05,
+    "expand_cost_years": 4.0,
+    "partners_kept": 8,
+    "transition_midpoint": 2046.0,
+    "transition_width": 8.0,
+    "transition_lag_poor": 12.0,
+    "calibration_floor": 0.3,
+    "start_spare_capacity": 0.015
+  },
+  "ai_trade": {
+    "$comment": "Trade AI: every interval_months (staggered by nation) it signs agreements to cover shortages and imports, avoids depending on rivals, and opens mines when short.",
+    "interval_months": 3,
+    "import_share_trigger": 0.15,
+    "shortage_trigger": 0.005,
+    "max_rival_share": 0.3,
+    "max_partner_share": 0.6,
+    "accept_base": -0.05,
+    "accept_value_weight": 200.0,
+    "rival_penalty": -3.0,
+    "full_penalty": -3.0,
+    "drop_ratio": 0.5,
+    "expand_trigger": 0.1,
+    "expand_treasury_months": 2.0,
+    "rivals_max": 3,
+    "rival_gdp_ratio": 4.0,
+    "rival_max_km": 3500.0
   },
   "sanity": {
     "$comment": "Thresholds for the headless observer's sanity checks (ROADMAP).",
@@ -371,6 +426,12 @@
     "max_population_growth": 5.0,
     "bankrupt_window_years": 10,
     "bankrupt_years_share": 0.8,
-    "bankrupt_seed_share": 0.2
+    "bankrupt_seed_share": 0.2,
+    "price_ceiling_years_share": 0.25,
+    "oil_peak_window": [
+      2030.0,
+      2060.0
+    ],
+    "oil_peak_seed_share": 0.8
   }
 }

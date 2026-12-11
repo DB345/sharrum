@@ -28,6 +28,9 @@ public sealed class ProvinceState
 
     /// <summary>GDP of this province, billions of 1999 US$ per year, as of the last monthly pulse (or investment).</summary>
     public double Gdp { get; set; }
+
+    /// <summary>Deposits worked here, sorted by good.</summary>
+    public List<Trade.DepositState> Deposits { get; set; } = new();
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>
@@ -46,6 +49,9 @@ public sealed class NationState
     public int StartCountry { get; set; }
 
     public Economy.NationEconomy Economy { get; set; } = new();
+    public Trade.NationTrade Trade { get; set; } = new();
+    /// <summary>Up to three rival nations, sorted by id (set at game start; diplomacy can change them later).</summary>
+    public List<int> Rivals { get; set; } = new();
 }
 
 /// <summary>Creates the 1999 world from the map content.</summary>

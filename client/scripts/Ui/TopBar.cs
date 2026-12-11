@@ -18,6 +18,7 @@ public partial class TopBar : PanelContainer
     public event Action<Alert>? AlertDismissed;
     public event Action? LedgerToggled;
     public event Action? BudgetToggled;
+    public event Action? TradeToggled;
 
     private FlagView _flag = null!;
     private Label _nation = null!, _date = null!, _speedPips = null!;
@@ -57,6 +58,9 @@ public partial class TopBar : PanelContainer
         var budget = SmallButton("Budget", "Budget and finances (F).");
         budget.Pressed += () => BudgetToggled?.Invoke();
         row.AddChild(budget);
+        var trade = SmallButton("Trade", "Trade (X): world prices, our goods, trade agreements and chokepoints.");
+        trade.Pressed += () => TradeToggled?.Invoke();
+        row.AddChild(trade);
         var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
         ledger.Pressed += () => LedgerToggled?.Invoke();
         row.AddChild(ledger);

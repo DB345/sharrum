@@ -131,11 +131,13 @@ internal static class Sanity
         var bankruptCounts = new SortedDictionary<int, int>();
         var names = new Dictionary<int, string>();
         var perSeed = new JsonArray();
+        var trades = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
             var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
             var econ = root["economy"]!.AsObject();
+            if (root["trade"] is JsonObject tr) trades.Add(tr);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -149,6 +151,8 @@ internal static class Sanity
         }
         var overShare = bankruptCounts.Where(kv => kv.Value > maxSeedShare * reports.Count).ToList();
         ok &= overShare.Count == 0;
+        var (tradeOk, tradeResult) = TradeReport.CrossSeed(trades, d);
+        ok &= tradeOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -156,12 +160,15 @@ internal static class Sanity
             ["perSeed"] = perSeed,
             ["bankruptTooOften"] = new JsonArray(overShare.Select(kv => (JsonNode?)new JsonObject
                 { ["id"] = kv.Key, ["name"] = names.GetValueOrDefault(kv.Key), ["seeds"] = kv.Value }).ToArray()),
+            ["trade"] = tradeResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
         foreach (var x in perSeed)
             Console.WriteLine($"  {x!["report"]}: population {(x["populationPlausible"]!.GetValue<bool>() ? "ok" : "FAIL " + x["populationFailing"]!.ToJsonString())}, tiers {(x["tiersShiftUp"]!.GetValue<bool>() ? "ok" : "FAIL")}");
         foreach (var kv in overShare) Console.WriteLine($"  bankrupt in {kv.Value} seeds: {names.GetValueOrDefault(kv.Key)} (#{kv.Key})");
+        Console.WriteLine($"  trade: prices in bounds {tradeResult["pricesInBounds"]}, not stuck at ceiling {tradeResult["pricesNotStuckAtCeiling"]}, " +
+                          $"oil demand peaked in window in {tradeResult["oilPeakSeeds"]}/{trades.Count} seeds (peak years {tradeResult["oilPeakYears"]!.ToJsonString()})");
         return ok ? 0 : 4;
     }
 }

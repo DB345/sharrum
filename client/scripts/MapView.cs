@@ -8,8 +8,8 @@ using Meridian.Sim.Presentation;
 
 namespace Meridian.Client;
 
-/// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population }
+/// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -51,7 +51,9 @@ public partial class MapView : Node2D
         _borders = new BorderLayer(this);
         _labels = new LabelLayer(this);
         _highlight = new HighlightLayer(this);
+        _routes = new RouteLayer(this);
         AddChild(_borders);
+        AddChild(_routes);
         AddChild(_labels);
         AddChild(_highlight);
         BuildPickGrid();
@@ -68,6 +70,54 @@ public partial class MapView : Node2D
         Refresh();
     }
 
+    /// <summary>The good shown in the resources map mode: -1 for all mined goods, else a market good index.</summary>
+    public int ResourceGood { get; private set; } = -1;
+
+    /// <summary>Steps the resources filter: all goods, then each mined good in turn, then back to all.</summary>
+    public void CycleResourceGood()
+    {
+        var mined = _snap.Market?.Goods.Where(g => g.Mined).Select(g => g.Index).ToList() ?? new List<int>();
+        int at = mined.IndexOf(ResourceGood);
+        ResourceGood = at + 1 < mined.Count ? mined[at + 1] : -1;
+        if (Mode == MapMode.Resources) Refresh();
+    }
+
+    public void SetResourceGood(int good)
+    {
+        ResourceGood = good;
+        if (Mode == MapMode.Resources) Refresh();
+    }
+
+    /// <summary>The legend line for the resources mode.</summary>
+    public string ResourceLegend => _snap.Market is not { } m ? "" :
+        ResourceGood < 0 ? "Resources: all goods (colour = largest worked deposit, brightness = size). Press O to show one good."
+                         : $"Resources: {m.Goods[ResourceGood].Name} (brightness = worked capacity; grey = unworked deposit). O: next good.";
+
+    private Dictionary<int, (int Good, double Capacity, double Potential)>? _deposits;
+
+    private void BuildDeposits()
+    {
+        _deposits = new();
+        if (_snap.Market is not { } m) return;
+        foreach (var d in m.Deposits)
+        {
+            if (ResourceGood >= 0 && d.Good != ResourceGood) continue;
+            // in "all goods" the province shows its largest deposit, by worked capacity at base value
+            double weight = d.Capacity * m.Goods[d.Good].BasePrice;
+            if (_deposits.TryGetValue(d.Province, out var cur) && cur.Capacity * m.Goods[cur.Good].BasePrice >= weight) continue;
+            _deposits[d.Province] = (d.Good, d.Capacity, d.Potential);
+        }
+    }
+
+    private Color ResourceColor(int provinceId)
+    {
+        if (_deposits is null || !_deposits.TryGetValue(provinceId, out var d)) return DefColor("client.resource_empty_color");
+        if (d.Capacity <= 0) return DefColor("client.resource_unworked_color");
+        var full = new Color(_snap.Market!.Goods[d.Good].Color);
+        float t = (float)System.Math.Clamp(LogPosition("client.resource_range", d.Capacity), 0, 1);
+        return DefColor("client.resource_empty_color").Lerp(full, 0.35f + 0.65f * t);
+    }
+
     /// <summary>Takes a new snapshot; redraws only if ownership or nation colours changed.</summary>
     public void Update(WorldSnapshot snap)
     {
@@ -80,7 +130,7 @@ public partial class MapView : Node2D
 
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
-    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources;
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
     private Color Gradient(string key, double t)
@@ -111,6 +161,7 @@ public partial class MapView : Node2D
     /// <summary>Recolours provinces and rebuilds borders (call when ownership or map mode changes).</summary>
     public void Refresh()
     {
+        if (Mode == MapMode.Resources) BuildDeposits();
         _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
         _drawnRevision = _snap.EconomyRevision;
         _lastRefreshMs = Time.GetTicksMsec();
@@ -143,6 +194,8 @@ public partial class MapView : Node2D
             }
             case MapMode.Population:
                 return Gradient("client.population_colors", LogPosition("client.population_range", _snap.ProvinceEconomy.Population[provinceId - 1] / System.Math.Max(1, p.AreaKm2)));
+            case MapMode.Resources:
+                return ResourceColor(provinceId);
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
@@ -226,6 +279,7 @@ public partial class MapView : Node2D
         _borders.QueueRedraw();
         _labels.QueueRedraw();
         _highlight.QueueRedraw();
+        _routes.QueueRedraw();
     }
 
     public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
@@ -268,6 +322,44 @@ public partial class MapView : Node2D
                 DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
             if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
             if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
+        }
+    }
+
+    private RouteLayer _routes = null!;
+
+    /// <summary>Shows (or with null hides) the player's trade routes to their partners.</summary>
+    public void ShowRoutes(PlayerTrade? trade)
+    {
+        if (ReferenceEquals(_routes.Trade, trade)) return;
+        _routes.Trade = trade;
+        _routes.QueueRedraw();
+    }
+
+    /// <summary>Trade routes from the player's capital to each partner (yellow; red for rivals), width by trade value.</summary>
+    private partial class RouteLayer(MapView map) : Node2D
+    {
+        public PlayerTrade? Trade;
+
+        public override void _Draw()
+        {
+            if (Trade is null || Trade.Partners.Length == 0) return;
+            double top = Trade.Partners.Max(p => p.Exports + p.Imports);
+            float w = map.DefFloat("client.route_px") / map.Zoom;
+            foreach (var p in Trade.Partners)
+            {
+                if (p.Route.Length < 2) continue;
+                var c = map.DefColor(p.Rival ? "client.route_rival_color" : "client.route_color");
+                float width = w * (0.5f + 1.5f * (float)((p.Exports + p.Imports) / System.Math.Max(top, 1e-9)));
+                var segs = new List<Vector2>();
+                var prev = map._geo.Project(p.Route[0].Lon, p.Route[0].Lat);
+                for (int i = 1; i < p.Route.Length; i++)
+                {
+                    var next = map._geo.Project(p.Route[i].Lon, p.Route[i].Lat);
+                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    prev = next;
+                }
+                if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, width);
+            }
         }
     }
 

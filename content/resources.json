@@ -1,0 +1,99 @@
+{
+  "$comment": "Tradeable goods (GDD 7.4). Quantities are units per year; 1999 world output of every good is 1,000 units. basePrice is billions of 1999 US$ per unit (1999 world market value / 1,000). demand: shares of 1999 world demand by user (sectors by output, military by spending, households by population x income^householdIncomeElasticity). source: deposits (extracted), agriculture, industry or tech (made from development). inputs: units of another good per unit made. transition: demand change at full energy transition (-0.9 = 90% less). efficiency: yearly fall in use per unit of output. shortage: output lost per 100% shortage, by sector. Water is left to the climate phase.",
+  "goods": [
+    {
+      "id": "oil", "name": "Oil", "source": "deposits", "basePrice": 0.476, "elasticity": 0.3, "bulk": 1.0,
+      "potentialMultiplier": 2.4, "strategic": true, "color": "#f0a830",
+      "demand": { "agriculture": 0.05, "resources": 0.05, "manufacturing": 0.25, "services": 0.12, "military": 0.05, "households": 0.48 },
+      "householdIncomeElasticity": 0.6, "transition": -0.92, "efficiency": 0.008,
+      "shortage": { "agriculture": 0.25, "manufacturing": 0.3, "services": 0.2, "tech": 0.1, "military": 0.6 }
+    },
+    {
+      "id": "gas", "name": "Natural gas", "source": "deposits", "basePrice": 0.2, "elasticity": 0.3, "bulk": 1.6,
+      "potentialMultiplier": 3.5, "strategic": true, "color": "#7fb3d5",
+      "demand": { "agriculture": 0.08, "manufacturing": 0.35, "services": 0.17, "households": 0.4 },
+      "householdIncomeElasticity": 0.5, "transition": -0.7, "efficiency": 0.008,
+      "shortage": { "agriculture": 0.15, "manufacturing": 0.15, "services": 0.08, "tech": 0.05 }
+    },
+    {
+      "id": "coal", "name": "Coal", "source": "deposits", "basePrice": 0.135, "elasticity": 0.35, "bulk": 2.5,
+      "potentialMultiplier": 3.0, "strategic": false, "color": "#6e4b2a",
+      "demand": { "manufacturing": 0.45, "services": 0.4, "households": 0.15 },
+      "householdIncomeElasticity": 0.3, "transition": -0.95, "efficiency": 0.01,
+      "shortage": { "manufacturing": 0.1, "services": 0.05 }
+    },
+    {
+      "id": "uranium", "name": "Uranium", "source": "deposits", "basePrice": 0.003, "elasticity": 0.25, "bulk": 0.2,
+      "potentialMultiplier": 4.0, "strategic": true, "color": "#9be15d",
+      "demand": { "services": 0.7, "tech": 0.25, "military": 0.05 },
+      "householdIncomeElasticity": 0.5, "transition": 0.8, "efficiency": 0.005,
+      "shortage": { "services": 0.03, "tech": 0.03, "military": 0.05 }
+    },
+    {
+      "id": "iron_ore", "name": "Iron ore", "source": "deposits", "basePrice": 0.025, "elasticity": 0.35, "bulk": 3.0,
+      "potentialMultiplier": 5.0, "strategic": false, "color": "#a0522d",
+      "demand": { "manufacturing": 1.0 },
+      "householdIncomeElasticity": 0.5, "transition": 0.0, "efficiency": 0.006,
+      "shortage": { "manufacturing": 0.02 }
+    },
+    {
+      "id": "bauxite", "name": "Bauxite", "source": "deposits", "basePrice": 0.003, "elasticity": 0.35, "bulk": 3.0,
+      "potentialMultiplier": 5.0, "strategic": false, "color": "#d98c5f",
+      "demand": { "manufacturing": 1.0 },
+      "householdIncomeElasticity": 0.5, "transition": 0.0, "efficiency": 0.006,
+      "shortage": { "manufacturing": 0.01 }
+    },
+    {
+      "id": "rare_earths", "name": "Rare earths", "source": "deposits", "basePrice": 0.0005, "elasticity": 0.2, "bulk": 0.1,
+      "potentialMultiplier": 25.0, "strategic": true, "color": "#c86dd7",
+      "demand": { "manufacturing": 0.6, "tech": 0.25, "military": 0.15 },
+      "householdIncomeElasticity": 0.5, "transition": 4.0, "efficiency": 0.004,
+      "shortage": { "manufacturing": 0.04, "tech": 0.08, "military": 0.15 }
+    },
+    {
+      "id": "lithium", "name": "Lithium", "source": "deposits", "basePrice": 0.0003, "elasticity": 0.2, "bulk": 0.3,
+      "potentialMultiplier": 120.0, "strategic": true, "color": "#e8e8a0",
+      "demand": { "manufacturing": 0.5, "tech": 0.3, "households": 0.2 },
+      "householdIncomeElasticity": 0.8, "transition": 40.0, "efficiency": 0.004,
+      "shortage": { "manufacturing": 0.03, "tech": 0.05 }
+    },
+    {
+      "id": "cobalt", "name": "Cobalt", "source": "deposits", "basePrice": 0.001, "elasticity": 0.2, "bulk": 0.3,
+      "potentialMultiplier": 20.0, "strategic": true, "color": "#3d6bd6",
+      "demand": { "manufacturing": 0.55, "tech": 0.3, "military": 0.15 },
+      "householdIncomeElasticity": 0.5, "transition": 6.0, "efficiency": 0.004,
+      "shortage": { "manufacturing": 0.02, "tech": 0.05, "military": 0.1 }
+    },
+    {
+      "id": "food", "name": "Food", "source": "agriculture", "basePrice": 1.0, "elasticity": 0.15, "bulk": 1.5,
+      "productionTilt": 1.0, "strategic": true, "color": "#6dbb4a",
+      "demand": { "households": 1.0 },
+      "householdIncomeElasticity": 0.15, "transition": 0.0, "efficiency": 0.0,
+      "shortage": { "agriculture": 0.05, "services": 0.05 }, "stability": -4.0
+    },
+    {
+      "id": "steel", "name": "Steel", "source": "industry", "basePrice": 0.237, "elasticity": 0.3, "bulk": 1.2,
+      "productionTilt": 1.5, "strategic": false, "color": "#8a9bb0",
+      "inputs": { "iron_ore": 1.0, "coal": 0.15 },
+      "demand": { "resources": 0.05, "manufacturing": 0.55, "services": 0.25, "military": 0.05, "households": 0.1 },
+      "householdIncomeElasticity": 0.4, "transition": 0.1, "efficiency": 0.012,
+      "shortage": { "manufacturing": 0.25, "services": 0.06, "military": 0.3 }
+    },
+    {
+      "id": "aluminum", "name": "Aluminum", "source": "industry", "basePrice": 0.031, "elasticity": 0.3, "bulk": 0.9,
+      "productionTilt": 1.0, "strategic": false, "color": "#c0c7cf",
+      "inputs": { "bauxite": 1.0, "gas": 0.02 },
+      "demand": { "manufacturing": 0.7, "services": 0.15, "military": 0.05, "households": 0.1 },
+      "householdIncomeElasticity": 0.5, "transition": 0.6, "efficiency": 0.008,
+      "shortage": { "manufacturing": 0.08, "military": 0.1 }
+    },
+    {
+      "id": "semiconductors", "name": "Semiconductors", "source": "tech", "basePrice": 0.149, "elasticity": 0.25, "bulk": 0.05,
+      "productionTilt": 0.0, "strategic": true, "color": "#36c9b4",
+      "inputs": { "rare_earths": 0.25, "cobalt": 0.05 },
+      "demand": { "manufacturing": 0.45, "services": 0.15, "tech": 0.2, "military": 0.05, "households": 0.15 },
+      "householdIncomeElasticity": 1.0, "transition": 1.5, "efficiency": -0.01,
+      "shortage": { "manufacturing": 0.12, "services": 0.04, "tech": 0.3, "military": 0.3 }
+    }
+  ]
+}

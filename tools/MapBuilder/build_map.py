@@ -842,6 +842,14 @@ def build_sea(cfg, land50, marine, provinces):
                 links.append((z1, z2))
                 zadj[z1].add(z2)
                 zadj[z2].add(z1)
+        # Joins between zones the raster does not connect (e.g. a canal whose ends fall in one zone).
+        for (p1, p2) in c.get("zone_links", []):
+            c1, c2 = to_cell(*p1), to_cell(*p2)
+            z1, z2 = zone[c1], zone[c2]
+            if z1 != z2:
+                links.append((z1, z2))
+                zadj[z1].add(z2)
+                zadj[z2].add(z1)
         lon, lat = c["point"]
         ctrl = []
         pt = Point(lon, lat)

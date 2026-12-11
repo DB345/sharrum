@@ -128,6 +128,41 @@
 - Growth has no long-run ceiling: by 2160 every nation is post-industrial (see DECISIONS). The brakes arrive with later systems.
 - There is no migration yet, so rich countries shrink slowly (the USA falls to 265 m by 2050). Migration is a §6 item for a later phase.
 
+### Phase 4 — Resources & trade (2026-12-11)
+- **Built:** 13 goods, 699 deposits, a monthly world market with prices, allocation over routes, agreements, chokepoints, shortages and GDP effects; trade AI; resources map mode; trade panel; shortage and dependency alerts. Design notes are in DECISIONS.
+- **Tests:** 129 pass (17 trade tests and a runner snapshot test are new), covering:
+  - the start matches 1999 data exactly (GDP and world output);
+  - deposits are valid and placed near their hints;
+  - prices rise under shortage and stay in bounds;
+  - agreements give partners priority, respect slots and are never made with rivals;
+  - AI nations never sign with the player;
+  - routes go through Suez and Hormuz where they should;
+  - shortages cut output and food shortages lower stability;
+  - mine expansion costs money and adds capacity;
+  - long-run adaptation;
+  - the energy transition curve;
+  - commands validate;
+  - save/load round-trips with trade state.
+- **Observer to 2050, seeds 1–5:** sanity passes on every seed (population, tiers, prices in bounds, prices not stuck at the ceiling).
+  - Oil demand peaks in 2031–2033 in 5/5 seeds and falls to about 1,050 units by 2050.
+  - About 820 agreements by 2050.
+  - 2050 price indices: oil 0.86, gas 0.93, uranium 1.4–1.6, lithium 1.15–1.35, cobalt 1.35–1.4; most others about 1.05.
+  - World GDP: $134–147 tn.
+- **Full 1999→2200 run:** 53 s, stable. Prices settle at about 1.6× base for the transition minerals, with unmet demand under 0.5%.
+- **Bench (`--enforce`):** every budget is met.
+  - Monthly pulse: 18 ms (budget 150).
+  - One game year: 0.22 s (budget 5).
+  - Projected full run: 0.73 min (budget 20).
+  - Monthly snapshot: 2.3 ms (budget 20).
+  - Speed 5: 3.0 s per year (budget 60).
+- **Client:** screenshots in `docs/screenshots/phase4_*.png`:
+  - trade panel (agreements and world market);
+  - resources map (oil, and all goods over the Middle East).
+
+**Notes:**
+- Trade value is goods only (services trade is not modelled), so "trade is 3% of GDP" for a big importer reads low next to real figures.
+- Rivals are a distance-and-size stub until diplomacy.
+
 ## In progress
 _(none)_
 
@@ -167,3 +202,10 @@ _(none)_
 4. **Map modes Y/U/P:** do the economy, development and population maps look like the real world in 1999 and evolve sensibly as you run to 2050?
 5. **Pacing:** run an observer game to 2050 at speed 5. Do China and India rise fast enough for your taste? Knobs: `development.drift`, `drift_catchup`, `payback_years`.
 6. **Ledger:** sort by GDP and GDP per person. Is the ranking believable for 1999 and for 2050?
+
+### Phase 4
+1. **Play a big importer** (the East Asian island nation, or the big Western European one). Open trade (X). Do the import bills and the "main supplier" column feel right? Propose agreements to the best candidates and watch "via deals" rise over a few months.
+2. **Resources map (O, press again to cycle):** are oil, gas, iron ore and lithium where you expect? Tuning: `tools/MapBuilder/resources_config.json`, then `scripts/build_map.sh`.
+3. **Shortage pressure:** as an oil importer, cancel all your agreements and run a few years. Do the shortage alerts and GDP hit feel strong enough? Knobs: `trade.open_market_premium`, `shortage_penalty_max`, `resources.json` sensitivities.
+4. **Energy transition pacing:** run an observer to 2060 and watch the oil price index in the top bar tooltip. Oil demand should peak in the early 2030s. Knobs: `trade.transition_midpoint`, `transition_width`.
+5. **Chokepoints tab:** are the busiest straits plausible (Hormuz, Malacca/Sunda, Suez)? Is your own exposure a useful number?

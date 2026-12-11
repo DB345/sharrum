@@ -58,6 +58,40 @@ public sealed record PlayerEconomy(
     public double InvestCost(int province, int track) => InvestCosts[(province - 1) * 3 + track];
 }
 
+/// <summary>A good on the world market. Price and base are billions per unit; volumes are units per year.</summary>
+public sealed record MarketGood(int Index, string Id, string Name, string Color, bool Strategic, bool Mined,
+    double Price, double BasePrice, double Supply, double Demand, double Traded, double Unmet, int NationsShort)
+{
+    public double PriceIndex => BasePrice > 0 ? Price / BasePrice : 0;
+}
+
+/// <summary>A chokepoint, its trade traffic (billions per year), whether it is closed and who holds its shores.</summary>
+public sealed record ChokepointRow(string Id, string Name, double Traffic, bool Closed, string Controllers, double PlayerExposure);
+
+/// <summary>The world market (prices, volumes, chokepoints) and every deposit (for the resource map mode).</summary>
+public sealed record MarketSnapshot(ImmutableArray<MarketGood> Goods, ImmutableArray<ChokepointRow> Chokepoints,
+    ImmutableArray<ProvinceDeposit> Deposits, int Agreements);
+
+/// <summary>A worked deposit: capacity and potential in units per year.</summary>
+public sealed record ProvinceDeposit(int Province, int Good, double Capacity, double Potential);
+
+/// <summary>The player's position in one good. Expand* is the next mine expansion (0 units when none is possible).</summary>
+public sealed record PlayerGood(int Good, double Capacity, double Production, double Demand, double Imports, double Exports,
+    double AgreementImports, double Shortage, int TopSupplier, string TopSupplierName, double TopSupplierShare, double RivalShare,
+    double ExpandUnits, double ExpandCost);
+
+/// <summary>A trade partner: trade value both ways (billions per year), whether there is an agreement, and the route.</summary>
+public sealed record PlayerPartner(int Nation, string Name, double Exports, double Imports, bool Agreement, bool Rival, double RouteKm,
+    ImmutableArray<(double Lon, double Lat)> Route);
+
+/// <summary>A nation the player could sign with: its yearly trade potential and how it would answer.</summary>
+public sealed record AgreementCandidate(int Nation, string Name, double Potential, bool Accepts, Breakdown Acceptance);
+
+/// <summary>The player's trade, for the trade panel.</summary>
+public sealed record PlayerTrade(int Nation, ImmutableArray<PlayerGood> Goods, ImmutableArray<PlayerPartner> Partners,
+    ImmutableArray<AgreementCandidate> Candidates, int Agreements, int MaxAgreements, ImmutableArray<string> Rivals,
+    double ExportValue, double ImportValue, double Openness, Breakdown TradeEffect);
+
 /// <summary>A nation as seen by the client.</summary>
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
 
@@ -79,6 +113,10 @@ public sealed class WorldSnapshot
     public required ImmutableArray<int> ProvinceController { get; init; }
     /// <summary>Changes whenever any province's owner or controller changes (cheap "redraw the map" check).</summary>
     public required long MapVersion { get; init; }
+    /// <summary>World market and deposits (rebuilt with the economy).</summary>
+    public MarketSnapshot? Market { get; init; }
+    /// <summary>The player's trade (null while observing).</summary>
+    public PlayerTrade? PlayerTrade { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

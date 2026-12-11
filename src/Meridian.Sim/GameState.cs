@@ -49,4 +49,7 @@ public sealed class GameState
 
     /// <summary>Bumped whenever economic figures change (monthly pulse, budget or investment commands); the UI rebuilds economy views on change.</summary>
     public long EconomyRevision { get; set; }
+
+    /// <summary>World market: prices, agreements, closed chokepoints.</summary>
+    public Trade.MarketState Market { get; set; } = new();
 }

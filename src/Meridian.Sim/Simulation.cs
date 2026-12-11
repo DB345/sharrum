@@ -28,6 +28,10 @@ public sealed class Simulation
     public ISimView View { get; }
 
     private readonly IHourlySystem[] _hourly;
+    private readonly double[] _monthlyMs;
+
+    /// <summary>Wall-clock milliseconds spent in each system's monthly pulse since this object was created (diagnostics only; not game state).</summary>
+    public IReadOnlyList<(string System, double Ms)> MonthlyTimings() => Systems.Select((s, i) => (s.Name, _monthlyMs[i])).ToList();
 
     private Simulation(GameState state, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems)
     {
@@ -38,6 +42,7 @@ public sealed class Simulation
             throw new InvalidOperationException($"State has {state.Provinces.Count} provinces but the map has {Map.Provinces.Count}; the save does not match this content.");
         Systems = DefaultSystems().Concat(extraSystems ?? Array.Empty<ISimSystem>()).ToList();
         _hourly = Systems.OfType<IHourlySystem>().ToArray();
+        _monthlyMs = new double[Systems.Count];
         View = new SimView(this);
         foreach (var s in Systems) s.Initialize(this);
     }
@@ -46,7 +51,9 @@ public sealed class Simulation
     public static IEnumerable<ISimSystem> DefaultSystems()
     {
         yield return new Economy.EconomyAiSystem();
+        yield return new Trade.TradeAiSystem();
         yield return new Economy.EconomySystem();
+        yield return new Trade.TradeSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -61,7 +68,9 @@ public sealed class Simulation
         };
         WorldSetup.Populate(state, MapFor(content));
         Economy.EconomySetup.Initialize(state, MapFor(content), content);
-        return new Simulation(state, content, extraSystems);
+        var sim = new Simulation(state, content, extraSystems);
+        Trade.TradeSetup.Initialize(sim);
+        return sim;
     }
 
     private static readonly ConditionalWeakTable<ContentDatabase, MapData> MapCache = new();
@@ -122,7 +131,12 @@ public sealed class Simulation
         Events.Publish(new DayStartedEvent(State.Clock.Date));
         if ((pulses & PulseKind.Monthly) != 0)
         {
-            foreach (var s in Systems) s.OnMonth(this);
+            for (int i = 0; i < Systems.Count; i++)
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Systems[i].OnMonth(this);
+                _monthlyMs[i] += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            }
             Events.Publish(new MonthStartedEvent(State.Clock.Date));
         }
         if ((pulses & PulseKind.Yearly) != 0)
