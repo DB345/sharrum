@@ -67,7 +67,7 @@ godot --headless --path game --export-release "Linux" ../build-export/linux/shar
 emcmake cmake -S extension -B build-web-release -DGODOTCPP_THREADS=OFF -DGODOTCPP_TARGET=template_release
 cmake --build build-web-release
 godot --headless --path game --export-release "Web" ../build-export/web/index.html
-python3 tools/package_web.py build-export/web    # splits the 41 MB engine file for hosts with a 32 MiB limit
+# build-export/web is a static site (no threads, so no special headers); serve it from any web host.
 ```
 
 ## Status, December 2026
