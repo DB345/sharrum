@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "defines.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "time",
+    "heartbeat",
+    "perf",
+    "client"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "$schema": {
+      "type": "string"
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_date",
+        "end_date",
+        "hours_per_day"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "start_date": {
+          "$ref": "#/$defs/date"
+        },
+        "end_date": {
+          "$ref": "#/$defs/date"
+        },
+        "hours_per_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        }
+      }
+    },
+    "heartbeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "monthly_step",
+        "walk_limit"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "monthly_step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "walk_limit": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "perf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "daily_tick_ms",
+        "monthly_pulse_ms",
+        "year_seconds",
+        "full_run_minutes",
+        "tolerance"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "daily_tick_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "monthly_pulse_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "year_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "full_run_minutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "speed_days_per_second",
+        "max_ticks_per_frame",
+        "default_seed"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "speed_days_per_second": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "max_ticks_per_frame": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "default_seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

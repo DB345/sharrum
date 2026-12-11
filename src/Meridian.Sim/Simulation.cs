@@ -1,0 +1,176 @@
+using Meridian.Sim.Commands;
+using Meridian.Sim.Content;
+using Meridian.Sim.Core;
+using Meridian.Sim.Persistence;
+using Meridian.Sim.Systems;
+
+namespace Meridian.Sim;
+
+/// <summary>
+/// Runs a campaign: owns the state, the content, the event bus and the systems.
+/// One call to <see cref="Step"/> simulates one day:
+/// 1. apply queued commands (sequence order);
+/// 2. hourly sub-steps, if any hourly system has active engagements;
+/// 3. daily systems;
+/// 4. advance the date; on entering the 1st of a month run monthly systems, on 1 January then yearly systems;
+/// events are flushed after each stage.
+/// </summary>
+public sealed class Simulation
+{
+    public GameState State { get; }
+    public ContentDatabase Content { get; }
+    public EventBus Events { get; } = new();
+    public IReadOnlyList<ISimSystem> Systems { get; }
+    public ISimView View { get; }
+
+    private readonly IHourlySystem[] _hourly;
+
+    private Simulation(GameState state, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems)
+    {
+        State = state;
+        Content = content;
+        Systems = DefaultSystems().Concat(extraSystems ?? Array.Empty<ISimSystem>()).ToList();
+        _hourly = Systems.OfType<IHourlySystem>().ToArray();
+        View = new SimView(this);
+        foreach (var s in Systems) s.Initialize(this);
+    }
+
+    /// <summary>The standard systems, in run order.</summary>
+    public static IEnumerable<ISimSystem> DefaultSystems()
+    {
+        yield return new HeartbeatSystem();
+    }
+
+    /// <summary>Starts a new campaign at time.start_date.</summary>
+    public static Simulation NewGame(ContentDatabase content, ulong seed, IEnumerable<ISimSystem>? extraSystems = null)
+    {
+        var d = content.Defines;
+        var state = new GameState
+        {
+            Seed = seed,
+            Rng = new Rng(seed),
+            Clock = new Clock(d.GetDate("time.start_date"), d.GetDate("time.end_date"), d.GetInt("time.hours_per_day")),
+        };
+        return new Simulation(state, content, extraSystems);
+    }
+
+    /// <summary>Resumes from a loaded state.</summary>
+    public static Simulation FromState(GameState state, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems = null)
+        => new(state, content, extraSystems);
+
+    public static Simulation Load(string path, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems = null)
+    {
+        var loaded = SaveGame.Read(path);
+        return FromState(loaded.State, content, extraSystems);
+    }
+
+    public void Save(string path) => SaveGame.Write(path, State, Content.ContentHash);
+
+    public string StateHash() => StateHasher.Hash(State);
+
+    /// <summary>Queues a command for the next tick. Returns its sequence number.</summary>
+    public long Enqueue(ICommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var seq = State.NextCommandSequence++;
+        State.PendingCommands.Add(new QueuedCommand { Sequence = seq, Command = command });
+        return seq;
+    }
+
+    /// <summary>Simulates one day. Returns the pulses that fired.</summary>
+    public PulseKind Step()
+    {
+        ApplyCommands();
+
+        if (_hourly.Length > 0)
+        {
+            bool any = false;
+            foreach (var h in _hourly) any |= h.HasActiveWork(this);
+            if (any)
+            {
+                State.Clock.RunSubSteps(hour =>
+                {
+                    foreach (var h in _hourly)
+                        if (h.HasActiveWork(this)) h.OnHour(this, hour);
+                    Events.Flush();
+                });
+            }
+        }
+
+        foreach (var s in Systems) s.OnDay(this);
+        Events.Flush();
+
+        var pulses = State.Clock.AdvanceDay();
+        Events.Publish(new DayStartedEvent(State.Clock.Date));
+        if ((pulses & PulseKind.Monthly) != 0)
+        {
+            foreach (var s in Systems) s.OnMonth(this);
+            Events.Publish(new MonthStartedEvent(State.Clock.Date));
+        }
+        if ((pulses & PulseKind.Yearly) != 0)
+        {
+            foreach (var s in Systems) s.OnYear(this);
+            Events.Publish(new YearStartedEvent(State.Clock.Date));
+        }
+        Events.Flush();
+        return pulses;
+    }
+
+    /// <summary>Steps until the given date (exclusive of further days) or the campaign end, whichever is first.</summary>
+    public void RunUntil(GameDate date)
+    {
+        while (State.Clock.Date < date && !State.Clock.IsFinished) Step();
+    }
+
+    private void ApplyCommands()
+    {
+        if (State.PendingCommands.Count == 0) return;
+        var batch = State.PendingCommands.OrderBy(c => c.Sequence).ToList();
+        State.PendingCommands.Clear();
+        foreach (var q in batch)
+        {
+            var reason = q.Command.Validate(State);
+            if (reason is null)
+            {
+                q.Command.Apply(State);
+                State.CommandsApplied++;
+            }
+            else
+            {
+                State.CommandsRejected++;
+                Events.Publish(new CommandRejectedEvent(q.Sequence, CommandRegistry.NameOf(q.Command), reason));
+            }
+        }
+        Events.Flush();
+    }
+}
+
+/// <summary>Read-only view of the simulation for the client and tools. Never exposes mutable state.</summary>
+public interface ISimView
+{
+    ulong Seed { get; }
+    GameDate Date { get; }
+    GameDate StartDate { get; }
+    GameDate EndDate { get; }
+    bool IsFinished { get; }
+    long DaysElapsed { get; }
+    int PendingCommandCount { get; }
+    double GetVariable(string name);
+    IReadOnlyList<KeyValuePair<string, double>> Variables { get; }
+    string StateHash();
+}
+
+internal sealed class SimView(Simulation sim) : ISimView
+{
+    private GameState S => sim.State;
+    public ulong Seed => S.Seed;
+    public GameDate Date => S.Clock.Date;
+    public GameDate StartDate => S.Clock.StartDate;
+    public GameDate EndDate => S.Clock.EndDate;
+    public bool IsFinished => S.Clock.IsFinished;
+    public long DaysElapsed => S.Clock.DaysElapsed;
+    public int PendingCommandCount => S.PendingCommands.Count;
+    public double GetVariable(string name) => S.Variables.TryGetValue(name, out var v) ? v : 0.0;
+    public IReadOnlyList<KeyValuePair<string, double>> Variables => S.Variables.ToList();
+    public string StateHash() => sim.StateHash();
+}

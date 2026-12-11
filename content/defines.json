@@ -1,0 +1,33 @@
+{
+  "$comment": "Every tunable number in Project Meridian. Keys are read as section.key (e.g. time.hours_per_day). Add new keys to schemas/defines.schema.json too.",
+  "time": {
+    "start_date": "1999-01-01",
+    "end_date": "2200-01-01",
+    "hours_per_day": 24
+  },
+  "heartbeat": {
+    "$comment": "Phase 0 placeholder system; removed once real systems use the RNG.",
+    "monthly_step": 1.0,
+    "walk_limit": 100.0
+  },
+  "perf": {
+    "$comment": "Performance budget (ROADMAP.md). Enforced from Phase 3; a phase fails if exceeded by more than tolerance.",
+    "daily_tick_ms": 8.0,
+    "monthly_pulse_ms": 150.0,
+    "year_seconds": 5.0,
+    "full_run_minutes": 20.0,
+    "tolerance": 0.2
+  },
+  "client": {
+    "$comment": "Client-only presentation settings. Speed 5 must finish a game year in under 60 s (GDD 3).",
+    "speed_days_per_second": [
+      1,
+      3,
+      8,
+      20,
+      120
+    ],
+    "max_ticks_per_frame": 8,
+    "default_seed": 1
+  }
+}

@@ -1,0 +1,25 @@
+; Engine configuration file.
+; Project Meridian client: rendering, input and UI only. All game logic lives in src/Meridian.Sim.
+
+config_version=5
+
+[application]
+
+config/name="Project Meridian"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="Meridian.Client"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

@@ -1,0 +1,95 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Meridian.Sim.Persistence;
+
+/// <summary>
+/// Saved games: gzip-compressed JSON with a versioned envelope.
+/// <code>{ "format": "meridian-save", "version": N, "contentHash": "...", "stateHash": "...", "state": { ... } }</code>
+/// Older versions are upgraded step by step through <see cref="Migrations"/> before deserializing.
+/// </summary>
+public static class SaveGame
+{
+    public const string Format = "meridian-save";
+
+    /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
+    public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>();
+
+    public static byte[] Serialize(GameState state, string contentHash)
+    {
+        var stateNode = JsonSerializer.SerializeToNode(state, SimJson.Options)!;
+        var envelope = new JsonObject
+        {
+            ["format"] = Format,
+            ["version"] = CurrentVersion,
+            ["contentHash"] = contentHash,
+            ["stateHash"] = StateHasher.Hash(state),
+            ["state"] = stateNode,
+        };
+        using var ms = new MemoryStream();
+        using (var gz = new GZipStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+        using (var writer = new Utf8JsonWriter(gz))
+            envelope.WriteTo(writer);
+        return ms.ToArray();
+    }
+
+    public static void Write(string path, GameState state, string contentHash)
+    {
+        var full = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        var tmp = full + ".tmp";
+        File.WriteAllBytes(tmp, Serialize(state, contentHash));
+        File.Move(tmp, full, overwrite: true);
+    }
+
+    public sealed record Loaded(GameState State, string ContentHash, int OriginalVersion);
+
+    public static Loaded Deserialize(byte[] data)
+    {
+        JsonObject envelope;
+        try
+        {
+            using var ms = new MemoryStream(data);
+            using var gz = new GZipStream(ms, CompressionMode.Decompress);
+            envelope = JsonNode.Parse(gz)?.AsObject() ?? throw new InvalidDataException("Save file is empty.");
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException or InvalidOperationException)
+        {
+            throw new InvalidDataException("Not a readable Meridian save file: " + ex.Message, ex);
+        }
+
+        if ((string?)envelope["format"] != Format) throw new InvalidDataException($"Not a Meridian save file (format '{envelope["format"]}').");
+        int version = (int?)envelope["version"] ?? throw new InvalidDataException("Save file has no version.");
+        if (version > CurrentVersion) throw new InvalidDataException($"Save version {version} is newer than this build supports ({CurrentVersion}).");
+        var stateNode = envelope["state"]?.AsObject() ?? throw new InvalidDataException("Save file has no state.");
+
+        for (int v = version; v < CurrentVersion; v++)
+        {
+            if (!Migrations.TryGetValue(v, out var migrate)) throw new InvalidDataException($"No migration from save version {v} to {v + 1}.");
+            migrate(stateNode);
+        }
+
+        var state = stateNode.Deserialize<GameState>(SimJson.Options) ?? throw new InvalidDataException("Save state is empty.");
+        if (version == CurrentVersion && (string?)envelope["stateHash"] is { } expected && expected != StateHasher.Hash(state))
+            throw new InvalidDataException("Save file is corrupt: state hash does not match.");
+        return new Loaded(state, (string?)envelope["contentHash"] ?? "", version);
+    }
+
+    public static Loaded Read(string path) => Deserialize(File.ReadAllBytes(path));
+}
+
+/// <summary>Deterministic hash of the full game state.</summary>
+public static class StateHasher
+{
+    /// <summary>SHA-256 (first 16 bytes, hex) of the canonical JSON serialization of the state.</summary>
+    public static string Hash(GameState state)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        return Convert.ToHexString(SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+    }
+}
