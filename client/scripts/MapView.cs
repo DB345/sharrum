@@ -4,18 +4,21 @@ using Godot;
 using Meridian.Sim;
 using Meridian.Sim.Content;
 using Meridian.Sim.Map;
+using Meridian.Sim.Presentation;
 
 namespace Meridian.Client;
 
-public enum MapMode { Political, Terrain }
+/// <summary>Map modes, in switcher order. Keys: Q E R T G C.</summary>
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
-/// hover/selection highlight. Reads state only through <see cref="ISimView"/>.
+/// hover/selection highlight. Reads the static map and the latest <see cref="WorldSnapshot"/>; never the live sim.
 /// </summary>
 public partial class MapView : Node2D
 {
-    private ISimView _view = null!;
+    private MapData _mapData = null!;
+    private WorldSnapshot _snap = null!;
     private MapGeometry _geo = null!;
     private Defines _defs = null!;
     private MeshInstance2D _land = null!, _sea = null!, _waste = null!;
@@ -29,9 +32,10 @@ public partial class MapView : Node2D
     public MapMode Mode { get; private set; } = MapMode.Political;
     public MapGeometry Geometry => _geo;
 
-    public void Setup(ISimView view, MapGeometry geo, Defines defs)
+    public void Setup(MapData mapData, WorldSnapshot snap, MapGeometry geo, Defines defs)
     {
-        _view = view;
+        _mapData = mapData;
+        _snap = snap;
         _geo = geo;
         _defs = defs;
         foreach (var p in geo.Provinces) _partById[p.Id] = p;
@@ -64,6 +68,24 @@ public partial class MapView : Node2D
         Refresh();
     }
 
+    /// <summary>Takes a new snapshot; redraws only if ownership or nation colours changed.</summary>
+    public void Update(WorldSnapshot snap)
+    {
+        var old = _snap;
+        _snap = snap;
+        if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+    }
+
+    private int OwnerOf(int provinceId) => _snap.ProvinceOwner[provinceId - 1];
+
+    /// <summary>The group whose outline is drawn as a thick border in the current mode.</summary>
+    private int GroupOf(int provinceId) => Mode switch
+    {
+        MapMode.Regions => _mapData.Area(_mapData.Province(provinceId).Area).Region,
+        MapMode.Continents => _mapData.Region(_mapData.Area(_mapData.Province(provinceId).Area).Region).Continent,
+        _ => OwnerOf(provinceId),
+    };
+
     /// <summary>Recolours provinces and rebuilds borders (call when ownership or map mode changes).</summary>
     public void Refresh()
     {
@@ -74,16 +96,27 @@ public partial class MapView : Node2D
 
     public Color ProvinceColor(int provinceId)
     {
-        var map = _view.Map;
+        var p = _mapData.Province(provinceId);
         switch (Mode)
         {
             case MapMode.Terrain:
-                return DefColor("client.terrain_colors." + map.Province(provinceId).Terrain.ToString().ToLowerInvariant());
+                return DefColor("client.terrain_colors." + p.Terrain.ToString().ToLowerInvariant());
+            case MapMode.Climate:
+                return DefColor("client.climate_colors." + p.Climate.ToString().ToLowerInvariant());
+            case MapMode.Elevation:
+                return DefColor("client.elevation_colors." + p.Elevation.ToString().ToLowerInvariant());
+            case MapMode.Regions:
+            case MapMode.Continents:
+                return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
             default:
-                var owner = _view.ProvinceOwner(provinceId);
-                return owner == 0 ? Colors.Gray : new Color(_view.Nation(owner).Color);
+                var owner = OwnerOf(provinceId);
+                return owner == 0 ? Colors.Gray : new Color(_snap.Nation(owner).Color);
         }
     }
+
+    /// <summary>Distinct, stable colours for numbered groups (golden-angle hues).</summary>
+    private static Color Palette(int i, float saturation)
+        => Color.FromHsv((i * 0.6180339f) % 1f, saturation, 0.55f + 0.3f * ((i * 7) % 3) / 2f);
 
     private static ArrayMesh BuildMesh(IEnumerable<MeshPart> parts, System.Func<int, Color> color)
     {
@@ -175,7 +208,7 @@ public partial class MapView : Node2D
             {
                 List<Vector2> target;
                 if (b.B == 0) target = coast;
-                else if (map._view.ProvinceOwner(b.A) != map._view.ProvinceOwner(b.B)) target = country;
+                else if (map.GroupOf(b.A) != map.GroupOf(b.B)) target = country;
                 else target = prov;
                 for (int i = 0; i + 1 < b.Points.Length; i++)
                 {
@@ -237,11 +270,13 @@ public partial class MapView : Node2D
         public void Rebuild()
         {
             _labels.Clear();
-            var m = map._view.Map;
+            QueueRedraw();
+            if (map.Mode != MapMode.Political) return;
+            var m = map._mapData;
             var groups = new Dictionary<int, List<ProvinceDef>>();
             foreach (var p in m.Provinces)
             {
-                int o = map._view.ProvinceOwner(p.Id);
+                int o = map.OwnerOf(p.Id);
                 if (o == 0) continue;
                 if (!groups.TryGetValue(o, out var l)) groups[o] = l = new();
                 l.Add(p);
@@ -251,12 +286,12 @@ public partial class MapView : Node2D
             {
                 if (ps.Count < minProvinces) continue;
                 // centre of the largest connected-ish cluster: area-weighted mean near the capital's longitude
-                var cap = m.Province(map._view.Nation(owner).Capital);
+                var cap = m.Province(map._snap.Nation(owner).Capital);
                 var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60).ToList();
                 double tw = near.Sum(p => (double)p.AreaKm2) + 1e-9;
                 double lon = near.Sum(p => p.Lon * p.AreaKm2) / tw, lat = near.Sum(p => p.Lat * p.AreaKm2) / tw;
                 float size = Mathf.Clamp(Mathf.Sqrt((float)tw) / 60f, 6f, 60f);
-                _labels.Add((map._view.Nation(owner).Name.ToUpperInvariant(), map._geo.Project(lon, lat), size));
+                _labels.Add((map._snap.Nation(owner).Name.ToUpperInvariant(), map._geo.Project(lon, lat), size));
             }
             QueueRedraw();
         }

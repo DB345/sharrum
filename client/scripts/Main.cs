@@ -1,39 +1,50 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using Meridian.Client.Ui;
 using Meridian.Sim;
+using Meridian.Sim.Commands;
 using Meridian.Sim.Content;
+using Meridian.Sim.Map;
+using Meridian.Sim.Presentation;
+using Meridian.Sim.Runtime;
 
 namespace Meridian.Client;
 
 /// <summary>
-/// Client entry point: creates the simulation, the map view, the camera and the UI shell.
-/// Advances the sim in real time (pause, speeds 1-5) and shows state through the read-only <see cref="ISimView"/>.
-/// No game logic lives here. Command-line (after "--"): --seed N, --run, --mapmode political|terrain,
-/// --select PROVINCE_ID, --center LON LAT, --zoom Z, --screenshot PATH, --quit-after-frames N.
+/// Client entry point. Starts the simulation on its own thread (<see cref="SimRunner"/>), then each frame
+/// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
+/// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
+/// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
+/// --mapmode political|terrain|climate|elevation|regions|continents, --select PROVINCE_ID, --center LON LAT,
+/// --zoom Z, --ledger, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
-    private Simulation _sim = null!;
-    private ISimView _view = null!;
+    private SimRunner _runner = null!;
+    private MapData _mapData = null!;
     private Defines _defs = null!;
     private MapView _map = null!;
     private Camera2D _camera = null!;
-    private Label _date = null!, _speed = null!, _status = null!;
+    private TopBar _topBar = null!;
+    private Outliner _outliner = null!;
+    private Ledger _ledger = null!;
     private PanelContainer _provincePanel = null!;
-    private Label _provinceTitle = null!, _provinceBody = null!;
+    private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
+    private Button _playAs = null!;
     private FlagView _flag = null!;
-    private double[] _speeds = Array.Empty<double>();
-    private int _maxTicksPerFrame;
-    private int _speedIndex = 1;
-    private bool _paused = true;
-    private double _accumulator;
+    private readonly Dictionary<MapMode, Button> _modeButtons = new();
+    private readonly Dictionary<string, int> _dismissedUntil = new();
+    private WorldSnapshot? _snap;
+    private int _selected;
     private bool _dragging;
-    private string? _screenshotPath;
+    private string? _screenshotPath, _pinTooltip;
     private int _quitAfterFrames = -1;
     private int _frames;
     private float _zoomStep, _minZoom, _maxZoom, _panSpeed;
+    private int _dismissDays;
 
     public override void _Ready()
     {
@@ -59,38 +70,50 @@ public partial class Main : Node2D
 
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
-        int select = 0;
+        int select = 0, nation = 0, speed = 1, advance = 0;
+        bool run = false, ledger = false;
         Vector2? center = null;
         float? zoom = null;
         for (int i = 0; i < args.Length; i++)
         {
             string Next() => args[++i];
+            int NextInt() => int.Parse(Next(), CultureInfo.InvariantCulture);
             switch (args[i])
             {
                 case "--seed": seed = ulong.Parse(Next(), CultureInfo.InvariantCulture); break;
+                case "--nation": nation = NextInt(); break;
+                case "--run": run = true; break;
+                case "--speed": speed = NextInt(); break;
+                case "--advance": advance = NextInt(); break;
                 case "--screenshot": _screenshotPath = Next(); break;
-                case "--quit-after-frames": _quitAfterFrames = int.Parse(Next(), CultureInfo.InvariantCulture); break;
-                case "--run": _paused = false; break;
+                case "--quit-after-frames": _quitAfterFrames = NextInt(); break;
                 case "--mapmode": mode = Next(); break;
-                case "--select": select = int.Parse(Next(), CultureInfo.InvariantCulture); break;
+                case "--select": select = NextInt(); break;
                 case "--center": center = geo.Project(double.Parse(Next(), CultureInfo.InvariantCulture), double.Parse(Next(), CultureInfo.InvariantCulture)); break;
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
+                case "--ledger": ledger = true; break;
+                case "--tooltip": _pinTooltip = Next(); break;
             }
         }
 
-        _speeds = _defs.GetDoubleList("client.speed_days_per_second").ToArray();
-        _maxTicksPerFrame = _defs.GetInt("client.max_ticks_per_frame");
         _zoomStep = (float)_defs.GetDouble("client.map.zoom_step");
         _minZoom = (float)_defs.GetDouble("client.map.min_zoom");
         _maxZoom = (float)_defs.GetDouble("client.map.max_zoom");
         _panSpeed = (float)_defs.GetDouble("client.map.pan_speed_px");
-        _sim = Simulation.NewGame(content, seed);
-        _view = _sim.View;
+        _dismissDays = _defs.GetInt("ui.alert_dismiss_days");
+
+        var sim = Simulation.NewGame(content, seed);
+        _mapData = sim.Map;
+        _runner = new SimRunner(sim, speed);
+        if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
+        if (advance > 0) _runner.AdvanceAsync(advance).Wait();
+        if (nation > 0) WaitForSnapshot(s => s.PlayerNation == nation);
+        _snap = _runner.Snapshot;
 
         _map = new MapView();
         AddChild(_map);
-        _map.Setup(_view, geo, _defs);
-        if (mode == "terrain") _map.SetMode(MapMode.Terrain);
+        _map.Setup(_mapData, _snap, geo, _defs);
+        if (Enum.TryParse<MapMode>(mode, ignoreCase: true, out var m)) _map.SetMode(m);
 
         _camera = new Camera2D { Position = center ?? new Vector2(geo.Width / 2, geo.Height / 2) };
         AddChild(_camera);
@@ -100,38 +123,49 @@ public partial class Main : Node2D
 
         BuildUi();
         if (select > 0) SelectProvince(select);
-        UpdateLabels();
+        if (ledger) ToggleLedger();
+        _runner.Paused = !run;
+        ApplySnapshot(_runner.Snapshot, force: true);
     }
+
+    private void WaitForSnapshot(Func<WorldSnapshot, bool> condition)
+    {
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (!condition(_runner.Snapshot) && DateTime.UtcNow < until) System.Threading.Thread.Sleep(2);
+    }
+
+    public override void _ExitTree() => _runner?.Dispose();
 
     // ------------------------------------------------------------------ UI
 
     private void BuildUi()
     {
+        AddChild(Tooltips.Create((float)_defs.GetDouble("client.tooltip_delay_s")));
         var layer = new CanvasLayer();
         AddChild(layer);
+        var vp = GetViewportRect().Size;
 
-        var bar = new PanelContainer();
-        bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
-        layer.AddChild(bar);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 24);
-        bar.AddChild(row);
-        row.AddChild(new Label { Text = "  PROJECT MERIDIAN" });
-        _date = new Label();
-        _speed = new Label();
-        row.AddChild(_date);
-        row.AddChild(_speed);
-        var political = new Button { Text = "Political (Q)", FocusMode = Control.FocusModeEnum.None };
-        political.Pressed += () => _map.SetMode(MapMode.Political);
-        var terrain = new Button { Text = "Terrain (E)", FocusMode = Control.FocusModeEnum.None };
-        terrain.Pressed += () => _map.SetMode(MapMode.Terrain);
-        row.AddChild(political);
-        row.AddChild(terrain);
-        _status = new Label();
-        row.AddChild(_status);
+        _topBar = new TopBar();
+        layer.AddChild(_topBar);
+        _topBar.PauseToggled += () => _runner.Paused = !_runner.Paused;
+        _topBar.SpeedChanged += s => _runner.Speed = s;
+        _topBar.LedgerToggled += ToggleLedger;
+        _topBar.AlertClicked += a =>
+        {
+            if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
+            else if (a.TargetNation > 0 && _snap is not null) FocusProvince(_snap.Nation(a.TargetNation).Capital);
+        };
+        _topBar.AlertDismissed += a =>
+        {
+            if (_snap is not null) _dismissedUntil[a.Key] = _snap.Date.DayNumber + _dismissDays;
+            ApplySnapshot(_snap!, force: true);
+        };
 
-        _provincePanel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(320, 0) };
-        _provincePanel.Position = new Vector2(GetViewportRect().Size.X - 340, 48);
+        _outliner = new Outliner { Position = new Vector2(vp.X - 232, 56) };
+        layer.AddChild(_outliner);
+        _outliner.ProvinceClicked += FocusProvince;
+
+        _provincePanel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(320, 0), Position = new Vector2(12, 56) };
         layer.AddChild(_provincePanel);
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 8);
@@ -146,56 +180,132 @@ public partial class Main : Node2D
         head.AddChild(_provinceTitle);
         _provinceBody = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300, 0) };
         col.AddChild(_provinceBody);
-
-        var help = new Label
+        _playAs = new Button { FocusMode = Control.FocusModeEnum.None };
+        _playAs.Pressed += () =>
         {
-            Text = "Drag (right/middle mouse) or WASD/arrows: pan    Wheel: zoom    Click: select    Esc: deselect    Space: pause    1-5: speed    Q/E: map mode",
-            Position = new Vector2(12, GetViewportRect().Size.Y - 30),
+            if (_selected == 0 || _snap is null) return;
+            int owner = _snap.ProvinceOwner[_selected - 1];
+            _runner.Enqueue(new SetPlayerNationCommand { Nation = _snap.PlayerNation == owner ? 0 : owner });
         };
-        layer.AddChild(help);
+        Tooltips.Attach(_playAs, "Lead this nation (or return to observing if you already do).");
+        col.AddChild(_playAs);
+
+        _ledger = new Ledger { Visible = false, Position = new Vector2((vp.X - Ledger.Width) / 2, 80) };
+        layer.AddChild(_ledger);
+        _ledger.ProvinceClicked += FocusProvince;
+        _ledger.CloseRequested += ToggleLedger;
+
+        var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
+        modes.AddThemeConstantOverride("separation", 4);
+        layer.AddChild(modes);
+        var group = new ButtonGroup();
+        foreach (var (mm, key) in new[] { (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"), (MapMode.Continents, "C") })
+        {
+            var b = new Button { Text = $"{mm} ({key})", ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
+            var mode = mm;
+            b.Pressed += () => SetMapMode(mode);
+            Tooltips.Attach(b, $"{mm} map mode ({key})");
+            modes.AddChild(b);
+            _modeButtons[mm] = b;
+        }
+        _modeButtons[_map.Mode].ButtonPressed = true;
+        modes.Position = new Vector2(vp.X - modes.GetCombinedMinimumSize().X - 12, vp.Y - 42);
+
+        layer.AddChild(new Label
+        {
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger",
+            Name = "Help",
+            Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
+            Modulate = new Color(1, 1, 1, 0.7f),
+        });
+        _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
+        layer.AddChild(_errorLabel);
+    }
+
+    private void SetMapMode(MapMode mode)
+    {
+        _map.SetMode(mode);
+        if (_modeButtons.TryGetValue(mode, out var b)) b.ButtonPressed = true;
+    }
+
+    private void ToggleLedger()
+    {
+        _ledger.Visible = !_ledger.Visible;
+        if (_ledger.Visible) _ledger.Rebuild();
+    }
+
+    private void ApplySnapshot(WorldSnapshot snap, bool force = false)
+    {
+        if (!force && ReferenceEquals(snap, _snap)) return;
+        _snap = snap;
+        _map.Update(snap);
+        _topBar.Update(snap, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
+        _outliner.Update(snap);
+        _ledger.Update(snap);
+        if (_selected != 0) RefreshProvincePanel();
+        if (_runner.Error is { } err)
+        {
+            _errorLabel.Text = "Simulation stopped: " + err.Message;
+            _errorLabel.Visible = true;
+        }
+        if (_pinTooltip is not null && snap.TopBar.FirstOrDefault(t => t.Key == _pinTooltip) is { } item)
+            Tooltips.Pin(new TooltipContent(null, item.Breakdown), new Vector2(240, 48));
+    }
+
+    private void FocusProvince(int id)
+    {
+        if (id <= 0) return;
+        var p = _mapData.Province(id);
+        _camera.Position = _map.Geometry.Project(p.Lon, p.Lat);
+        if (_camera.Zoom.X < 3) SetZoom(3);
+        SelectProvince(id);
     }
 
     private void SelectProvince(int id)
     {
+        _selected = id;
         _map.Selected = id;
         if (id == 0)
         {
             _provincePanel.Visible = false;
             return;
         }
-        var m = _view.Map;
+        RefreshProvincePanel();
+        _provincePanel.Visible = true;
+    }
+
+    private void RefreshProvincePanel()
+    {
+        var snap = _snap!;
+        int id = _selected;
+        var m = _mapData;
         var p = m.Province(id);
-        var owner = _view.Nation(_view.ProvinceOwner(id));
-        var controller = _view.ProvinceController(id);
+        var owner = snap.Nation(snap.ProvinceOwner[id - 1]);
+        var controller = snap.Nation(snap.ProvinceController[id - 1]);
         var area = m.Area(p.Area);
         var region = m.Region(area.Region);
         var continent = m.Continent(region.Continent);
         _provinceTitle.Text = p.Name;
         _flag.Flag = owner.Flag;
-        var cores = string.Join(", ", _view.ProvinceCores(id).Select(c => _view.Nation(c).Name));
         _provinceBody.Text =
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +
-            $"Controller: {_view.Nation(controller).Name}\n" +
-            $"Cores: {cores}\n" +
+            $"Controller: {controller.Name}\n" +
             (owner.Capital == id ? "Capital of " + owner.Name + "\n" : "") +
             $"Terrain: {p.Terrain}   Climate: {p.Climate}   Elevation: {p.Elevation}\n" +
             $"Coastal: {(p.Coastal ? "yes, on " + string.Join(", ", p.SeaNeighbors.Select(z => m.SeaZone(z).Name)) : "no")}\n" +
             $"Size: {p.AreaKm2:N0} km²\n" +
             $"Area: {area.Name}\nRegion: {region.Name}\nContinent: {continent.Name}\n" +
             $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "");
-        _provincePanel.Visible = true;
+        _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
     }
 
-    private void UpdateLabels()
+    private TooltipContent? MapTooltip(int id)
     {
-        if (_view is null) return;
-        _date.Text = _view.Date.ToString();
-        _speed.Text = _paused ? "PAUSED" : $"Speed {_speedIndex}";
-        int hovered = _map.Hovered;
-        _status.Text = hovered != 0
-            ? $"{_view.Map.Province(hovered).Name} ({_view.Nation(_view.ProvinceOwner(hovered)).Name})"
-            : $"{_view.Map.Provinces.Count} provinces, {_view.NationCount} nations";
+        if (id == 0 || _snap is null) return null;
+        var p = _mapData.Province(id);
+        var owner = _snap.Nation(_snap.ProvinceOwner[id - 1]);
+        return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²";
     }
 
     // ------------------------------------------------------------------ input & camera
@@ -207,19 +317,39 @@ public partial class Main : Node2D
         _map.OnZoomChanged();
     }
 
+    private bool _mouseOverMap;
+
+    // Mouse motion reaches _UnhandledInput only when no UI control took it, so this tracks "over the map".
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventMouseMotion) _mouseOverMap = false;
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_sim is null) return;
+        if (_runner is null) return;
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } key:
-                if (key.Keycode == Key.Space) _paused = !_paused;
-                else if (key.Keycode >= Key.Key1 && key.Keycode <= Key.Key5) _speedIndex = (int)(key.Keycode - Key.Key1) + 1;
-                else if (key.Keycode == Key.Q) _map.SetMode(MapMode.Political);
-                else if (key.Keycode == Key.E) _map.SetMode(MapMode.Terrain);
-                else if (key.Keycode == Key.Escape) SelectProvince(0);
-                else return;
-                UpdateLabels();
+                switch (key.Keycode)
+                {
+                    case Key.Space: _runner.Paused = !_runner.Paused; break;
+                    case >= Key.Key1 and <= Key.Key5: _runner.Speed = (int)(key.Keycode - Key.Key1) + 1; break;
+                    case Key.Equal or Key.KpAdd: _runner.Speed++; break;
+                    case Key.Minus or Key.KpSubtract: _runner.Speed--; break;
+                    case Key.Q: SetMapMode(MapMode.Political); break;
+                    case Key.E: SetMapMode(MapMode.Terrain); break;
+                    case Key.R: SetMapMode(MapMode.Climate); break;
+                    case Key.T: SetMapMode(MapMode.Elevation); break;
+                    case Key.G: SetMapMode(MapMode.Regions); break;
+                    case Key.C: SetMapMode(MapMode.Continents); break;
+                    case Key.L: ToggleLedger(); break;
+                    case Key.Escape:
+                        if (_ledger.Visible) ToggleLedger();
+                        else SelectProvince(0);
+                        break;
+                    default: return;
+                }
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseButton mb when mb.Pressed && (mb.ButtonIndex == MouseButton.WheelUp || mb.ButtonIndex == MouseButton.WheelDown):
@@ -236,15 +366,15 @@ public partial class Main : Node2D
                 SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
             case InputEventMouseMotion motion:
+                _mouseOverMap = true;
                 if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
-                _map.Hovered = _map.ProvinceAt(GetGlobalMousePosition());
                 break;
         }
     }
 
     public override void _Process(double delta)
     {
-        if (_sim is null) return;
+        if (_runner is null) return;
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
@@ -254,19 +384,12 @@ public partial class Main : Node2D
         var geo = _map.Geometry;
         _camera.Position = new Vector2(Mathf.Clamp(_camera.Position.X, 0, geo.Width), Mathf.Clamp(_camera.Position.Y, 0, geo.Height));
 
-        if (!_paused && !_view.IsFinished)
-        {
-            _accumulator += delta * _speeds[_speedIndex - 1];
-            int ticks = 0;
-            while (_accumulator >= 1.0 && ticks < _maxTicksPerFrame && !_view.IsFinished)
-            {
-                _sim.Step();
-                _accumulator -= 1.0;
-                ticks++;
-            }
-            if (ticks == _maxTicksPerFrame) _accumulator = Math.Min(_accumulator, 1.0);
-        }
-        UpdateLabels();
+        // Hover: only when the mouse is over the map, not over a UI control.
+        int hovered = _mouseOverMap ? _map.ProvinceAt(GetGlobalMousePosition()) : 0;
+        _map.Hovered = hovered;
+        Tooltips.Hover(hovered, () => MapTooltip(hovered));
+
+        ApplySnapshot(_runner.Snapshot);
 
         _frames++;
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))
@@ -276,7 +399,7 @@ public partial class Main : Node2D
         }
         if (_quitAfterFrames > 0 && _frames >= _quitAfterFrames)
         {
-            GD.Print($"FPS: {Engine.GetFramesPerSecond():F1}");
+            GD.Print($"FPS: {Engine.GetFramesPerSecond():F1}  date: {_snap?.Date}  ticks: {_runner.TicksRun}");
             GetTree().Quit();
         }
     }

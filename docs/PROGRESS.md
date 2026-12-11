@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 2 — Time & UI shell (next)
+**Current phase:** Phase 3 — Population & core economy (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -33,6 +33,38 @@
 **Notes:**
 - Under xvfb with software rendering (Mesa llvmpipe) the client draws the whole world at about 7 FPS: about 330k map triangles plus about 211k border segments. That says little about a real GPU; the ≥60 FPS budget must be checked on the owner's machine (checklist below). If it is too slow, cache the borders in a mesh and add level-of-detail.
 
+### Phase 2 — Time & UI shell (2026-12-11)
+- `SimRunner` runs the simulation on its own thread. The client reads immutable `WorldSnapshot`s and sends commands and requests (pause, speed 1–5, save, advance).
+- `SnapshotBuilder` and `IPresentationSource` let systems add top bar items, alerts and outliner sections. Every top bar number has a tooltip breakdown.
+- Player nation: `core.set_player_nation`, with "Play as" in the province panel; the game starts as observer.
+- Client UI shell:
+  - Top bar: flag, nation, values with breakdown tooltips, alert icons (left click to go there, right click to dismiss), ledger button, date with long-date tooltip, and −/pause/+ with speed pips.
+  - Outliner skeleton.
+  - Nations ledger (sortable; L).
+  - Map mode switcher: political, terrain, climate, elevation, regions, continents (Q E R T G C).
+  - Shared tooltip system, including map hover.
+- Client command line adds `--nation`, `--speed`, `--advance`, `--ledger` and `--tooltip KEY` for screenshots.
+
+**Definition of done, verified:**
+- `dotnet test`: 95/95 pass, four times in a row. New tests:
+  - the runner starts paused; pausing halts the sim (no ticks and no date change for 400 ms);
+  - speed 5 runs ≥80% of 120 days/s, with tick and snapshot times within budget, in an empty world;
+  - speeds are ordered and clamped;
+  - commands apply while paused without advancing time;
+  - runner and direct simulation give identical hashes;
+  - unchanged snapshot data is shared, and ownership changes bump `MapVersion` and the nation counts;
+  - top bar breakdowns add up;
+  - observer and refused-order alerts appear;
+  - the ledger covers every living nation;
+  - save from the runner round-trips;
+  - dispose stops the thread.
+- Observer to 2050 on seeds 1–5: no exceptions.
+- Bench (`--enforce`): every budget is OK. Snapshot build is 0.03 ms (budget 2 ms). Speed 5 in real time is 3.0 s per game year (budget 60 s).
+- Client: screenshots under xvfb in `docs/screenshots/phase2_*.png`:
+  - top bar with a land-by-terrain breakdown tooltip and the province panel with "Stop playing";
+  - the observer view with the nations ledger, an alert icon and the regions map mode;
+  - the climate map mode with a provinces tooltip.
+
 ## In progress
 _(none)_
 
@@ -55,3 +87,12 @@ _(none)_
 3. **Is zoom/pan smooth on your machine (≥60 FPS)?** In the cloud container it could only be measured with software rendering.
 4. **Naming taste:** skim the country names (`content/countries.json`, or labels on the map). Rerun `dotnet run --project tools/ContentForge -- content --reroll` for a fresh set, or edit names directly (the tests will reject anything too close to a real name).
 5. Click a few provinces and check that terrain, climate and coastal sea names feel right (e.g. Alps → mountains, Sahara → desert, Amazon → jungle).
+
+### Phase 2
+1. **Speed feel:** press Space, then try 1–5 and +/−. Is speed 1 slow enough for a war and speed 5 fast enough for peacetime? (Change `runner.speed_days_per_second`.) The date should stop dead on pause.
+2. **Play as:** click a province, press "Play as …". The top bar should switch to that nation's flag, name and figures, and the green "+" observer alert should disappear.
+3. **Tooltips:** hover each top bar value. Each should explain itself (provinces by continent, land by terrain). Is the hover delay (`client.tooltip_delay_s` = 0.35 s) right? Hover the map: no tooltip should show through the panels.
+4. **Alerts:** left click the observer alert; right click to dismiss it. Is that the interaction you want?
+5. **Ledger (L):** sort by each column, and double-click a nation to jump to its capital.
+6. **Map modes:** cycle Q E R T G C. Are the region and continent groupings useful to see?
+7. **Responsiveness:** with the sim at speed 5, panning and zooming should stay smooth (the sim is on its own thread now).

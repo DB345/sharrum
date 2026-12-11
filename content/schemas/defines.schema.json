@@ -5,6 +5,8 @@
   "additionalProperties": false,
   "required": [
     "time",
+    "runner",
+    "ui",
     "heartbeat",
     "perf",
     "client"
@@ -41,6 +43,58 @@
         }
       }
     },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "speed_days_per_second",
+        "max_catchup_days",
+        "idle_wait_ms"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "speed_days_per_second": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "max_catchup_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "idle_wait_ms": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rejected_command_alert_days",
+        "alert_dismiss_days"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "rejected_command_alert_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "alert_dismiss_days": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "heartbeat": {
       "type": "object",
       "additionalProperties": false,
@@ -70,7 +124,9 @@
         "monthly_pulse_ms",
         "year_seconds",
         "full_run_minutes",
-        "tolerance"
+        "tolerance",
+        "snapshot_ms",
+        "speed5_year_seconds"
       ],
       "properties": {
         "$comment": {
@@ -96,6 +152,14 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "snapshot_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speed5_year_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },
@@ -103,28 +167,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "speed_days_per_second",
-        "max_ticks_per_frame",
         "default_seed",
         "map",
-        "terrain_colors"
+        "terrain_colors",
+        "tooltip_delay_s",
+        "climate_colors",
+        "elevation_colors"
       ],
       "properties": {
         "$comment": {
           "type": "string"
-        },
-        "speed_days_per_second": {
-          "type": "array",
-          "minItems": 5,
-          "maxItems": 5,
-          "items": {
-            "type": "number",
-            "exclusiveMinimum": 0
-          }
-        },
-        "max_ticks_per_frame": {
-          "type": "integer",
-          "minimum": 1
         },
         "default_seed": {
           "type": "integer",
@@ -279,6 +331,77 @@
               "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
             },
             "marsh": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            }
+          }
+        },
+        "tooltip_delay_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "climate_colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tropical",
+            "arid",
+            "subtropical",
+            "temperate",
+            "boreal",
+            "polar"
+          ],
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "tropical": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "arid": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "subtropical": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "temperate": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "boreal": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "polar": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            }
+          }
+        },
+        "elevation_colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lowland",
+            "upland",
+            "highland"
+          ],
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "lowland": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "upland": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+            },
+            "highland": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
             }

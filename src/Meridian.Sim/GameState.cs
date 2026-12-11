@@ -43,4 +43,7 @@ public sealed class GameState
     public long NextCommandSequence { get; set; } = 1;
     public long CommandsApplied { get; set; }
     public long CommandsRejected { get; set; }
+
+    /// <summary>The nation the human plays (0 = observer). AI systems skip it.</summary>
+    public int PlayerNation { get; set; }
 }

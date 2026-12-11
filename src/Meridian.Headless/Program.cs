@@ -216,6 +216,26 @@ internal static class Bench
         }
         wall.Stop();
 
+        // Snapshot cost: what the sim thread spends publishing state to the client after each tick.
+        var builder = new Meridian.Sim.Presentation.SnapshotBuilder(sim);
+        for (int i = 0; i < 50; i++) builder.Build(false, 5);
+        var snapWatch = Stopwatch.StartNew();
+        const int snapRuns = 500;
+        for (int i = 0; i < snapRuns; i++) builder.Build(false, 5);
+        double snapshotMs = snapWatch.Elapsed.TotalMilliseconds / snapRuns;
+
+        // Speed 5 in real time on the runner thread (GDD 3: a game year in under 60 s).
+        double speed5YearSeconds;
+        using (var runner = new Meridian.Sim.Runtime.SimRunner(Simulation.NewGame(content, opt.Seed), speed: 5, paused: false))
+        {
+            Thread.Sleep(200);
+            long r0 = runner.TicksRun;
+            var rw = Stopwatch.StartNew();
+            Thread.Sleep(2000);
+            double rate = (runner.TicksRun - r0) / rw.Elapsed.TotalSeconds;
+            speed5YearSeconds = rate > 0 ? 365.0 / rate : double.PositiveInfinity;
+        }
+
         double perYear = years > 0 ? wall.Elapsed.TotalSeconds / years : 0;
         double projectedFullMin = perYear * (clock.EndDate.Year - clock.StartDate.Year) / 60.0;
         double tol = 1.0 + d.GetDouble("perf.tolerance");
@@ -226,6 +246,8 @@ internal static class Bench
             ("avg monthly pulse (ms)", timing.AvgMonthlyMs, d.GetDouble("perf.monthly_pulse_ms")),
             ("one game year (s)", perYear, d.GetDouble("perf.year_seconds")),
             ("projected 1999-2200 run (min)", projectedFullMin, d.GetDouble("perf.full_run_minutes")),
+            ("snapshot build (ms)", snapshotMs, d.GetDouble("perf.snapshot_ms")),
+            ("speed 5 game year, real time (s)", speed5YearSeconds, d.GetDouble("perf.speed5_year_seconds")),
         };
 
         Console.WriteLine($"Benchmark: seed {opt.Seed}, {years} years ({timing.Days} days) in {wall.Elapsed.TotalSeconds:F3}s");

@@ -1,0 +1,212 @@
+using System.Diagnostics;
+using Meridian.Sim.Commands;
+using Meridian.Sim.Presentation;
+using Meridian.Sim.Runtime;
+
+namespace Meridian.Sim.Tests;
+
+/// <summary>Timing-sensitive tests run alone so other tests do not steal the CPU they measure.</summary>
+[CollectionDefinition("Timing", DisableParallelization = true)]
+public class TimingCollection { }
+
+[Collection("Timing")]
+public class RunnerTests
+{
+    private static Simulation NewSim(ulong seed = 1) => Simulation.NewGame(TestContent.Load(), seed);
+
+    private static void WaitFor(Func<bool> condition, int timeoutMs = 10_000)
+    {
+        var sw = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (sw.ElapsedMilliseconds > timeoutMs) throw new TimeoutException("Condition not met in time.");
+            Thread.Sleep(5);
+        }
+    }
+
+    [Fact]
+    public void StartsPausedAndDoesNotTick()
+    {
+        using var runner = new SimRunner(NewSim());
+        var start = runner.Snapshot.Date;
+        Thread.Sleep(300);
+        Assert.True(runner.Snapshot.Paused);
+        Assert.Equal(0, runner.TicksRun);
+        Assert.Equal(start, runner.Snapshot.Date);
+    }
+
+    [Fact]
+    public void PausingHaltsTheSim()
+    {
+        using var runner = new SimRunner(NewSim(), speed: 5);
+        runner.Paused = false;
+        WaitFor(() => runner.TicksRun >= 10);
+        runner.Paused = true;
+        WaitFor(() => runner.Snapshot.Paused);
+        long ticks = runner.TicksRun;
+        var date = runner.Snapshot.Date;
+        Thread.Sleep(400);
+        Assert.Equal(ticks, runner.TicksRun);
+        Assert.Equal(date, runner.Snapshot.Date);
+        Assert.Equal(date, runner.QueryAsync(s => s.State.Clock.Date).Result);
+
+        runner.Paused = false;
+        WaitFor(() => runner.TicksRun > ticks);
+    }
+
+    [Fact]
+    public void SpeedFiveMeetsTheBudgetWithAnEmptyWorld()
+    {
+        var sim = NewSim();
+        var d = sim.Content.Defines;
+        using var runner = new SimRunner(sim, speed: 5, paused: false);
+        double target = runner.DaysPerSecond(5);
+        // GDD 3: speed 5 finishes a game year in under 60 s.
+        Assert.True(365.0 / target < d.GetDouble("perf.speed5_year_seconds"), $"speed 5 is set to {target} days/s, slower than a year a minute");
+
+        Thread.Sleep(200); // warm-up
+        long t0 = runner.TicksRun;
+        var sw = Stopwatch.StartNew();
+        Thread.Sleep(1500);
+        double rate = (runner.TicksRun - t0) / sw.Elapsed.TotalSeconds;
+        Assert.True(rate >= target * 0.8, $"speed 5 ran {rate:F0} days/s; target {target}");
+
+        var (avgTick, _, avgSnap, _) = runner.Timings();
+        double tol = 1 + d.GetDouble("perf.tolerance");
+        Assert.True(avgTick <= d.GetDouble("perf.daily_tick_ms") * tol, $"tick {avgTick:F3} ms");
+        Assert.True(avgSnap <= d.GetDouble("perf.snapshot_ms") * tol, $"snapshot {avgSnap:F3} ms");
+    }
+
+    [Fact]
+    public void SpeedsAreOrdered()
+    {
+        using var runner = new SimRunner(NewSim());
+        for (int s = 2; s <= SimRunner.SpeedCount; s++)
+            Assert.True(runner.DaysPerSecond(s) > runner.DaysPerSecond(s - 1));
+        runner.Speed = 9;
+        Assert.Equal(5, runner.Speed);
+        runner.Speed = 0;
+        Assert.Equal(1, runner.Speed);
+    }
+
+    [Fact]
+    public void CommandsWhilePausedApplyAtOnceWithoutAdvancingTime()
+    {
+        using var runner = new SimRunner(NewSim());
+        var date = runner.Snapshot.Date;
+        runner.Enqueue(new SetPlayerNationCommand { Nation = 5 });
+        WaitFor(() => runner.Snapshot.PlayerNation == 5);
+        Assert.Equal(date, runner.Snapshot.Date);
+        Assert.Equal(0, runner.TicksRun);
+    }
+
+    [Fact]
+    public void RunnerMatchesDirectSimulation()
+    {
+        var direct = NewSim(7);
+        direct.Enqueue(new SetPlayerNationCommand { Nation = 3 });
+        direct.Enqueue(new SetVariableCommand { Name = "x", Value = 2 });
+        for (int i = 0; i < 400; i++) direct.Step();
+
+        using var runner = new SimRunner(NewSim(7));
+        runner.Enqueue(new SetPlayerNationCommand { Nation = 3 });
+        runner.Enqueue(new SetVariableCommand { Name = "x", Value = 2 });
+        runner.AdvanceAsync(400).Wait();
+        Assert.Equal(direct.StateHash(), runner.QueryAsync(s => s.StateHash()).Result);
+        Assert.Equal(direct.State.Clock.Date, runner.Snapshot.Date);
+    }
+
+    [Fact]
+    public void SnapshotsAreImmutableAndShareUnchangedData()
+    {
+        using var runner = new SimRunner(NewSim());
+        var a = runner.Snapshot;
+        runner.AdvanceAsync(3).Wait();
+        WaitFor(() => runner.Snapshot.Date != a.Date);
+        var b = runner.Snapshot;
+        Assert.NotSame(a, b);
+        Assert.Equal(a.MapVersion, b.MapVersion);
+        Assert.Equal(a.ProvinceOwner, b.ProvinceOwner); // same backing array: nothing changed hands
+        Assert.Equal(a.Date.AddDays(3), b.Date);
+    }
+
+    [Fact]
+    public void SnapshotReflectsOwnershipChanges()
+    {
+        var sim = NewSim();
+        var builder = new SnapshotBuilder(sim);
+        var a = builder.Build(true, 1);
+        int from = sim.State.Provinces[0].Owner;
+        int to = from == 1 ? 2 : 1;
+        sim.State.Provinces[0].Owner = to;
+        var b = builder.Build(true, 1);
+        Assert.Equal(a.MapVersion + 1, b.MapVersion);
+        Assert.Equal(from, a.ProvinceOwner[0]);
+        Assert.Equal(to, b.ProvinceOwner[0]);
+        Assert.Equal(a.Nation(to).Provinces + 1, b.Nation(to).Provinces);
+        Assert.Equal(a.Nation(from).Provinces - 1, b.Nation(from).Provinces);
+    }
+
+    [Fact]
+    public void TopBarBreakdownsAddUp()
+    {
+        var sim = NewSim();
+        sim.Enqueue(new SetPlayerNationCommand { Nation = 10 });
+        sim.ApplyPendingCommands();
+        var snap = new SnapshotBuilder(sim).Build(true, 1);
+        Assert.Equal(10, snap.PlayerNation);
+        foreach (var item in snap.TopBar.Where(i => i.Value is not null && i.Breakdown is { Additive: true }))
+            Assert.Equal(item.Value!.Value, item.Breakdown!.Lines.Sum(l => l.Value), 0);
+        Assert.Equal(snap.Nation(10).Provinces, snap.TopBar.Single(i => i.Key == "provinces").Value);
+    }
+
+    [Fact]
+    public void ObserverGetsAPromptAndRejectionsRaiseAlerts()
+    {
+        using var runner = new SimRunner(NewSim());
+        Assert.Contains(runner.Snapshot.Alerts, a => a.Key == "observer");
+        runner.Enqueue(new SetPlayerNationCommand { Nation = 99_999 });
+        WaitFor(() => runner.Snapshot.Alerts.Any(a => a.Key.StartsWith("command_rejected:")));
+        runner.Enqueue(new SetPlayerNationCommand { Nation = 2 });
+        WaitFor(() => runner.Snapshot.PlayerNation == 2);
+        Assert.DoesNotContain(runner.Snapshot.Alerts, a => a.Key == "observer");
+    }
+
+    [Fact]
+    public void LedgerListsEveryLivingNation()
+    {
+        var sim = NewSim();
+        var snap = new SnapshotBuilder(sim).Build(true, 1);
+        Assert.Equal(sim.State.Nations.Count(n => n.Exists), snap.Ledger.Length);
+        Assert.Equal(sim.Map.Provinces.Count, snap.Ledger.Sum(r => r.Provinces) + snap.ProvinceOwner.Count(o => o == 0));
+        Assert.All(snap.Ledger, r => Assert.False(string.IsNullOrEmpty(r.Capital)));
+    }
+
+    [Fact]
+    public void SaveFromRunnerRoundTrips()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"meridian-runner-{Guid.NewGuid():N}.sav");
+        try
+        {
+            using var runner = new SimRunner(NewSim(3));
+            runner.AdvanceAsync(45).Wait();
+            runner.SaveAsync(path).Wait();
+            var hash = runner.QueryAsync(s => s.StateHash()).Result;
+            var loaded = Simulation.Load(path, TestContent.Load());
+            Assert.Equal(hash, loaded.StateHash());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void DisposeStopsTheThread()
+    {
+        var runner = new SimRunner(NewSim(), speed: 5, paused: false);
+        WaitFor(() => runner.TicksRun > 0);
+        runner.Dispose();
+        long t = runner.TicksRun;
+        Thread.Sleep(100);
+        Assert.Equal(t, runner.TicksRun);
+        Assert.Throws<ObjectDisposedException>(() => runner.Enqueue(new SetVariableCommand { Name = "a" }));
+    }
+}

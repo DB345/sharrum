@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Meridian.Sim.Presentation;
+
+namespace Meridian.Client.Ui;
+
+/// <summary>
+/// The strip across the top: player flag and name, top bar values (each with a breakdown tooltip),
+/// alert icons, the date and the speed controls. Everything it shows comes from the snapshot.
+/// </summary>
+public partial class TopBar : PanelContainer
+{
+    public event Action? PauseToggled;
+    public event Action<int>? SpeedChanged;
+    public event Action<Alert>? AlertClicked;
+    public event Action<Alert>? AlertDismissed;
+    public event Action? LedgerToggled;
+
+    private FlagView _flag = null!;
+    private Label _nation = null!, _date = null!, _speedPips = null!;
+    private Button _pause = null!;
+    private HBoxContainer _items = null!, _alerts = null!;
+    private readonly Dictionary<string, Label> _itemLabels = new();
+    private WorldSnapshot? _snap;
+    private string _alertSignature = "";
+
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        AddChild(row);
+
+        _flag = new FlagView { CustomMinimumSize = new Vector2(42, 28) };
+        row.AddChild(_flag);
+        _nation = new Label { CustomMinimumSize = new Vector2(110, 0) };
+        _nation.AddThemeFontSizeOverride("font_size", 18);
+        row.AddChild(_nation);
+        Tooltips.Attach(_nation, () => _snap is null ? null : _snap.PlayerNation == 0
+            ? "Observing. Select a province and press \"Play as\" to lead its nation."
+            : $"You lead {_snap.Nation(_snap.PlayerNation).Name}.");
+
+        // Values sit in a clipping strip that takes the free width, so the date and speed controls never get pushed off screen.
+        var strip = new Control { ClipContents = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+        row.AddChild(strip);
+        _items = new HBoxContainer();
+        _items.SetAnchorsPreset(LayoutPreset.LeftWide);
+        _items.AddThemeConstantOverride("separation", 14);
+        strip.AddChild(_items);
+        _alerts = new HBoxContainer();
+        _alerts.AddThemeConstantOverride("separation", 4);
+        row.AddChild(_alerts);
+
+        var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
+        ledger.Pressed += () => LedgerToggled?.Invoke();
+        row.AddChild(ledger);
+
+        _date = new Label { CustomMinimumSize = new Vector2(104, 0), HorizontalAlignment = HorizontalAlignment.Center };
+        _date.AddThemeFontSizeOverride("font_size", 18);
+        row.AddChild(_date);
+        Tooltips.Attach(_date, () => _snap is null ? null : $"{LongDate(_snap)}\nTick {_snap.Tick}");
+
+        var slower = SmallButton("-", "Slower (-)");
+        slower.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) - 1);
+        row.AddChild(slower);
+        _pause = SmallButton("Play", "Pause or resume (Space)");
+        _pause.CustomMinimumSize = new Vector2(58, 0);
+        _pause.Pressed += () => PauseToggled?.Invoke();
+        row.AddChild(_pause);
+        var faster = SmallButton("+", "Faster (+)");
+        faster.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) + 1);
+        row.AddChild(faster);
+        _speedPips = new Label { CustomMinimumSize = new Vector2(64, 0) };
+        row.AddChild(_speedPips);
+        Tooltips.Attach(_speedPips, () => _snap is null ? null : $"Speed {_snap.Speed} of 5 (keys 1-5)");
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
+    }
+
+    private static Button SmallButton(string text, string tip)
+    {
+        var b = new Button { Text = text, FocusMode = FocusModeEnum.None };
+        Tooltips.Attach(b, tip);
+        return b;
+    }
+
+    private static string LongDate(WorldSnapshot s)
+        => new DateTime(s.Date.Year, s.Date.Month, s.Date.Day).ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Update(WorldSnapshot snap, Func<Alert, bool> isDismissed)
+    {
+        _snap = snap;
+        if (snap.PlayerNation == 0)
+        {
+            _flag.Visible = false;
+            _nation.Text = "Observer";
+        }
+        else
+        {
+            var n = snap.Nation(snap.PlayerNation);
+            _flag.Visible = true;
+            _flag.Flag = n.Flag;
+            _nation.Text = n.Name;
+        }
+
+        _date.Text = snap.Date.ToString();
+        _pause.Text = snap.Finished ? "End" : snap.Paused ? "Play" : "Pause";
+        _speedPips.Text = new string('●', snap.Speed) + new string('○', 5 - snap.Speed);
+        _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
+
+        foreach (var item in snap.TopBar)
+        {
+            if (!_itemLabels.TryGetValue(item.Key, out var label))
+            {
+                label = new Label { MouseFilter = MouseFilterEnum.Stop };
+                var key = item.Key;
+                Tooltips.Attach(label, () =>
+                {
+                    var it = _snap?.TopBar.FirstOrDefault(t => t.Key == key);
+                    return it is null ? null : new TooltipContent(it.Value is null ? $"{it.Label}: not simulated yet." : null, it.Breakdown);
+                });
+                _items.AddChild(label);
+                _itemLabels[item.Key] = label;
+            }
+            label.Text = $"{item.Label}: {(item.Value is { } v ? Tooltips.Format(v, item.Breakdown?.Format ?? "N0") : "—")}";
+            label.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
+        }
+
+        var visible = snap.Alerts.Where(a => !isDismissed(a)).ToList();
+        var signature = string.Join("|", visible.Select(a => a.Key));
+        if (signature != _alertSignature)
+        {
+            _alertSignature = signature;
+            foreach (var c in _alerts.GetChildren()) c.QueueFree();
+            foreach (var a in visible) _alerts.AddChild(AlertIcon(a));
+        }
+    }
+
+    private Button AlertIcon(Alert a)
+    {
+        var b = new Button { Text = a.Severity switch { AlertSeverity.Danger => "!!", AlertSeverity.Warning => "!", AlertSeverity.Opportunity => "+", _ => "i" }, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(30, 0) };
+        var color = a.Severity switch
+        {
+            AlertSeverity.Danger => new Color(0.75f, 0.15f, 0.12f),
+            AlertSeverity.Warning => new Color(0.8f, 0.55f, 0.1f),
+            AlertSeverity.Opportunity => new Color(0.2f, 0.6f, 0.3f),
+            _ => new Color(0.25f, 0.45f, 0.7f),
+        };
+        var style = new StyleBoxFlat { BgColor = color };
+        style.SetCornerRadiusAll(4);
+        b.AddThemeStyleboxOverride("normal", style);
+        b.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = color.Lightened(0.2f) });
+        Tooltips.Attach(b, () => $"{a.Title}\n{a.Description}\n\nLeft click: go there. Right click: dismiss.");
+        b.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { Pressed: true } mb)
+            {
+                if (mb.ButtonIndex == MouseButton.Left) AlertClicked?.Invoke(a);
+                else if (mb.ButtonIndex == MouseButton.Right) AlertDismissed?.Invoke(a);
+            }
+        };
+        return b;
+    }
+}

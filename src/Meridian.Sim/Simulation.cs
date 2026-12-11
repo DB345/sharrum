@@ -138,6 +138,12 @@ public sealed class Simulation
         while (State.Clock.Date < date && !State.Clock.IsFinished) Step();
     }
 
+    /// <summary>
+    /// Applies queued commands now, without advancing time. Used while paused so orders take effect at once.
+    /// Equivalent to the first stage of <see cref="Step"/>, so replays stay deterministic.
+    /// </summary>
+    public void ApplyPendingCommands() => ApplyCommands();
+
     private void ApplyCommands()
     {
         if (State.PendingCommands.Count == 0) return;
@@ -171,6 +177,7 @@ public interface ISimView
     bool IsFinished { get; }
     long DaysElapsed { get; }
     int PendingCommandCount { get; }
+    int PlayerNation { get; }
     double GetVariable(string name);
 
     /// <summary>The static map (provinces, sea zones, areas, regions, continents, 1999 countries). Immutable.</summary>
@@ -194,6 +201,7 @@ internal sealed class SimView(Simulation sim) : ISimView
     public bool IsFinished => S.Clock.IsFinished;
     public long DaysElapsed => S.Clock.DaysElapsed;
     public int PendingCommandCount => S.PendingCommands.Count;
+    public int PlayerNation => S.PlayerNation;
     public double GetVariable(string name) => S.Variables.TryGetValue(name, out var v) ? v : 0.0;
     public IReadOnlyList<KeyValuePair<string, double>> Variables => S.Variables.ToList();
     public string StateHash() => sim.StateHash();

@@ -1,0 +1,228 @@
+using System.Collections.Immutable;
+using Meridian.Sim.Core;
+using Meridian.Sim.Map;
+
+namespace Meridian.Sim.Presentation;
+
+/// <summary>
+/// Lets a system add to what the client shows: top bar values, alerts and outliner sections.
+/// Systems that implement it are picked up automatically by <see cref="SnapshotBuilder"/>.
+/// Implementations only read the simulation; they run on the sim thread.
+/// </summary>
+public interface IPresentationSource
+{
+    /// <summary>Top bar values for the viewing nation (ctx.Nation, 0 = observer).</summary>
+    IEnumerable<TopBarItem> TopBar(PresentationContext ctx) => Array.Empty<TopBarItem>();
+    IEnumerable<Alert> Alerts(PresentationContext ctx) => Array.Empty<Alert>();
+    IEnumerable<OutlinerSection> Outliner(PresentationContext ctx) => Array.Empty<OutlinerSection>();
+}
+
+/// <summary>What a presentation source is asked about. <see cref="MapVersion"/> changes whenever a province changes hands, so sources can cache map-derived figures.</summary>
+public readonly record struct PresentationContext(Simulation Sim, int Nation, long MapVersion);
+
+/// <summary>
+/// Builds <see cref="WorldSnapshot"/>s from a live simulation. Runs on the sim thread. Keeps no game state:
+/// only caches (ledger, nation list) that it rebuilds when the map changes, and a log of recent command
+/// rejections taken from the event bus for alerts.
+/// </summary>
+public sealed class SnapshotBuilder
+{
+    private readonly Simulation _sim;
+    private readonly IPresentationSource[] _sources;
+    private readonly List<(GameDate Date, CommandRejectedEvent Event)> _rejections = new();
+    private readonly int _rejectedAlertDays;
+    private WorldSnapshot? _last;
+    private long _mapVersion;
+    private long _tick;
+
+    public SnapshotBuilder(Simulation sim)
+    {
+        _sim = sim;
+        _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
+        _sources = new IPresentationSource[] { new CorePresentation() }
+            .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
+        sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
+    }
+
+    public WorldSnapshot Build(bool paused, int speed)
+    {
+        var s = _sim.State;
+        int n = s.Provinces.Count;
+        var owner = new int[n];
+        var controller = new int[n];
+        for (int i = 0; i < n; i++)
+        {
+            owner[i] = s.Provinces[i].Owner;
+            controller[i] = s.Provinces[i].Controller;
+        }
+
+        bool mapChanged = _last is null || !owner.AsSpan().SequenceEqual(_last.ProvinceOwner.AsSpan())
+                                         || !controller.AsSpan().SequenceEqual(_last.ProvinceController.AsSpan());
+        if (mapChanged && _last is not null) _mapVersion++;
+
+        var nations = mapChanged || NationsChanged() ? BuildNations(owner) : _last!.Nations;
+        var ledger = mapChanged || _last is null || nations != _last.Nations ? BuildLedger(owner, nations) : _last.Ledger;
+
+        var today = s.Clock.Date;
+        _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
+
+        int player = s.PlayerNation;
+        var ctx = new PresentationContext(_sim, player, _mapVersion);
+        var snap = new WorldSnapshot
+        {
+            Tick = ++_tick,
+            Date = today,
+            Paused = paused,
+            Speed = speed,
+            Finished = s.Clock.IsFinished,
+            PlayerNation = player,
+            ProvinceOwner = mapChanged ? ImmutableArray.Create(owner) : _last!.ProvinceOwner,
+            ProvinceController = mapChanged ? ImmutableArray.Create(controller) : _last!.ProvinceController,
+            MapVersion = _mapVersion,
+            Nations = nations,
+            Ledger = ledger,
+            TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
+            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
+            Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
+        };
+        _last = snap;
+        return snap;
+    }
+
+    private bool NationsChanged()
+    {
+        var prev = _last!.Nations;
+        var s = _sim.State;
+        if (prev.Length != s.Nations.Count) return true;
+        for (int i = 0; i < prev.Length; i++)
+        {
+            var a = prev[i];
+            var b = s.Nations[i];
+            if (a.Name != b.Name || a.Color != b.Color || a.Exists != b.Exists || a.Capital != b.Capital || a.Status != b.Status || !ReferenceEquals(a.Flag, b.Flag))
+                return true;
+        }
+        return false;
+    }
+
+    private ImmutableArray<NationSnapshot> BuildNations(int[] owner)
+    {
+        var s = _sim.State;
+        var map = _sim.Map;
+        var count = new int[s.Nations.Count + 1];
+        var area = new double[s.Nations.Count + 1];
+        for (int i = 0; i < owner.Length; i++)
+        {
+            count[owner[i]]++;
+            area[owner[i]] += map.Provinces[i].AreaKm2;
+        }
+        return s.Nations.Select(x => new NationSnapshot(x.Id, x.Name, x.Adjective, x.Color, x.Flag, x.Capital, x.Status, x.Exists,
+            count[x.Id], (long)area[x.Id])).ToImmutableArray();
+    }
+
+    private ImmutableArray<LedgerNationRow> BuildLedger(int[] owner, ImmutableArray<NationSnapshot> nations)
+    {
+        var map = _sim.Map;
+        var coastal = new int[nations.Length + 1];
+        for (int i = 0; i < owner.Length; i++)
+            if (map.Provinces[i].Coastal) coastal[owner[i]]++;
+        return nations.Where(x => x.Exists).Select(x =>
+        {
+            var cap = x.Capital > 0 ? map.Province(x.Capital) : null;
+            var continent = cap is null ? "" : map.Continent(map.Region(map.Area(cap.Area).Region).Continent).Name;
+            return new LedgerNationRow(x.Id, x.Name, x.Provinces, x.AreaKm2, coastal[x.Id], cap?.Name ?? "", continent);
+        }).ToImmutableArray();
+    }
+
+    private IEnumerable<Alert> RejectionAlerts()
+    {
+        foreach (var (date, e) in _rejections)
+            yield return new Alert($"command_rejected:{e.Sequence}", AlertSeverity.Warning, "Order refused",
+                $"{date}: {e.CommandType} was refused. {e.Reason}");
+    }
+}
+
+/// <summary>Presentation for what exists from Phase 2: territory figures, the nation outliner entry and basic alerts.</summary>
+internal sealed class CorePresentation : IPresentationSource
+{
+    private (int Nation, long MapVersion) _cachedFor = (-1, -1);
+    private TopBarItem[] _cached = Array.Empty<TopBarItem>();
+
+    public IEnumerable<TopBarItem> TopBar(PresentationContext ctx)
+    {
+        if (_cachedFor != (ctx.Nation, ctx.MapVersion))
+        {
+            _cached = BuildTopBar(ctx.Sim, ctx.Nation).ToArray();
+            _cachedFor = (ctx.Nation, ctx.MapVersion);
+        }
+        return _cached;
+    }
+
+    private static IEnumerable<TopBarItem> BuildTopBar(Simulation sim, int nation)
+    {
+        var map = sim.Map;
+        var s = sim.State;
+        var provinces = new List<ProvinceDef>();
+        foreach (var p in s.Provinces)
+            if (nation == 0 ? p.Owner != 0 : p.Owner == nation) provinces.Add(map.Province(p.Id));
+
+        if (nation == 0)
+        {
+            int alive = s.Nations.Count(x => x.Exists);
+            yield return new TopBarItem("nations", "Nations", alive, new Breakdown("Nations", alive, "N0",
+                s.Nations.Where(x => x.Exists).GroupBy(x => x.Status).OrderBy(g => g.Key, StringComparer.Ordinal)
+                    .Select(g => new BreakdownLine(Capitalize(g.Key), g.Count())).ToImmutableArray()));
+        }
+
+        yield return new TopBarItem("provinces", "Provinces", provinces.Count, new Breakdown("Provinces", provinces.Count, "N0",
+            provinces.GroupBy(p => map.Region(map.Area(p.Area).Region).Continent).OrderBy(g => g.Key)
+                .Select(g => new BreakdownLine(map.Continent(g.Key).Name, g.Count())).ToImmutableArray()));
+
+        double km2 = provinces.Sum(p => (double)p.AreaKm2);
+        yield return new TopBarItem("territory", "Land km²", km2, new Breakdown("Territory by terrain (km²)", km2, "N0",
+            provinces.GroupBy(p => p.Terrain).OrderBy(g => g.Key)
+                .Select(g => new BreakdownLine(g.Key.ToString(), g.Sum(p => (double)p.AreaKm2))).ToImmutableArray()));
+
+        int coastal = provinces.Count(p => p.Coastal);
+        yield return new TopBarItem("coastal", "Coastal", coastal, new Breakdown("Coastal provinces", coastal, "N0",
+            ImmutableArray.Create(new BreakdownLine("On the sea", coastal), new BreakdownLine("Landlocked", provinces.Count - coastal)), Additive: false));
+
+        // Slots for systems that arrive later; they replace these once they implement IPresentationSource.
+        foreach (var (key, label, phase) in new[] { ("treasury", "Treasury", 3), ("stability", "Stability", 3), ("manpower", "Manpower", 6) })
+            yield return new TopBarItem(key, label, null, new Breakdown(label, 0, "N0",
+                ImmutableArray.Create(new BreakdownLine($"Not simulated yet (Phase {phase})", 0)), Additive: false));
+    }
+
+    public IEnumerable<Alert> Alerts(PresentationContext ctx)
+    {
+        var (sim, nation) = (ctx.Sim, ctx.Nation);
+        if (nation == 0)
+        {
+            yield return new Alert("observer", AlertSeverity.Opportunity, "No nation chosen",
+                "You are observing. Select a province and press \"Play as\" to lead its nation.");
+            yield break;
+        }
+        var n = sim.State.Nation(nation);
+        if (n.Status == "transitional")
+            yield return new Alert("transitional", AlertSeverity.Info, "Transitional administration",
+                $"{n.Name} is governed by a transitional administration.", TargetProvince: n.Capital);
+    }
+
+    public IEnumerable<OutlinerSection> Outliner(PresentationContext ctx)
+    {
+        var (sim, nation) = (ctx.Sim, ctx.Nation);
+        var entries = ImmutableArray<OutlinerEntry>.Empty;
+        if (nation != 0)
+        {
+            var n = sim.State.Nation(nation);
+            if (n.Capital > 0) entries = entries.Add(new OutlinerEntry("Capital", sim.Map.Province(n.Capital).Name, n.Capital));
+        }
+        yield return new OutlinerSection("nation", "Nation", entries);
+        // Empty skeleton sections; later phases fill them.
+        yield return new OutlinerSection("armies", "Armies", ImmutableArray<OutlinerEntry>.Empty);
+        yield return new OutlinerSection("fleets", "Fleets", ImmutableArray<OutlinerEntry>.Empty);
+        yield return new OutlinerSection("wars", "Wars", ImmutableArray<OutlinerEntry>.Empty);
+        yield return new OutlinerSection("construction", "Construction", ImmutableArray<OutlinerEntry>.Empty);
+    }
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+}

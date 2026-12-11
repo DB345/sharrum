@@ -5,6 +5,23 @@
     "end_date": "2200-01-01",
     "hours_per_day": 24
   },
+  "runner": {
+    "$comment": "Real-time runner (sim thread). Speed 5 must finish a game year in under 60 s (GDD 3).",
+    "speed_days_per_second": [
+      1,
+      3,
+      8,
+      20,
+      120
+    ],
+    "max_catchup_days": 8,
+    "idle_wait_ms": 50
+  },
+  "ui": {
+    "$comment": "Presentation data the sim derives for the client (alerts, ledger).",
+    "rejected_command_alert_days": 30,
+    "alert_dismiss_days": 90
+  },
   "heartbeat": {
     "$comment": "Phase 0 placeholder system; removed once real systems use the RNG.",
     "monthly_step": 1.0,
@@ -16,18 +33,12 @@
     "monthly_pulse_ms": 150.0,
     "year_seconds": 5.0,
     "full_run_minutes": 20.0,
-    "tolerance": 0.2
+    "tolerance": 0.2,
+    "snapshot_ms": 2.0,
+    "speed5_year_seconds": 60.0
   },
   "client": {
-    "$comment": "Client-only presentation settings. Speed 5 must finish a game year in under 60 s (GDD 3).",
-    "speed_days_per_second": [
-      1,
-      3,
-      8,
-      20,
-      120
-    ],
-    "max_ticks_per_frame": 8,
+    "$comment": "Client-only presentation settings.",
     "default_seed": 1,
     "map": {
       "$comment": "Map presentation (client only).",
@@ -60,6 +71,20 @@
       "tundra": "#cdd9dc",
       "urban": "#8a7f99",
       "marsh": "#6a9a88"
+    },
+    "tooltip_delay_s": 0.35,
+    "climate_colors": {
+      "tropical": "#2f9e5b",
+      "arid": "#e0b24f",
+      "subtropical": "#a4c95a",
+      "temperate": "#5f9fc4",
+      "boreal": "#3f6c8a",
+      "polar": "#e8eef2"
+    },
+    "elevation_colors": {
+      "lowland": "#7fb069",
+      "upland": "#d8c27a",
+      "highland": "#9b6f4e"
     }
   }
 }

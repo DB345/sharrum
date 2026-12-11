@@ -40,3 +40,20 @@ public sealed class AddVariableCommand : ICommand
         state.Variables[Name] = v + Delta;
     }
 }
+
+/// <summary>Chooses the nation the human plays (0 = observe only).</summary>
+[CommandType("core.set_player_nation")]
+public sealed class SetPlayerNationCommand : ICommand
+{
+    public int Nation { get; set; }
+
+    public string? Validate(GameState state)
+    {
+        if (Nation == 0) return null;
+        if (Nation < 0 || Nation > state.Nations.Count) return $"Nation {Nation} does not exist.";
+        if (!state.Nation(Nation).Exists) return $"{state.Nation(Nation).Name} no longer exists.";
+        return null;
+    }
+
+    public void Apply(GameState state) => state.PlayerNation = Nation;
+}
