@@ -4,13 +4,14 @@ extends SceneTree
 
 func _init() -> void:
 	var sim := SharrumSim.new()
-	var data_dir := ProjectSettings.globalize_path("res://data")
+	var data_dir := "res://data"
 	var err: String = sim.load_world(data_dir)
 	if err != "":
 		printerr("FAIL load_world: ", err)
 		quit(1)
 		return
-	var img := Image.load_from_file(ProjectSettings.globalize_path("res://data/map/provinces.png"))
+	var img := Image.new()
+	img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://data/map/provinces.png"))
 	err = sim.load_map(img, data_dir.path_join("map/definition.csv"))
 	if err != "":
 		printerr("FAIL load_map: ", err)

@@ -30,5 +30,8 @@ struct MapIndex {
 // Returns an empty string on success, or an error message.
 std::string build_map_index(const World& world, const std::string& definition_csv,
                             const uint8_t* rgb, int width, int height, MapIndex& out);
+// The same, from the text of definition.csv instead of its path.
+std::string build_map_index_from_text(const World& world, const std::string& definition_text,
+                                      const uint8_t* rgb, int width, int height, MapIndex& out);
 
 }  // namespace sharrum

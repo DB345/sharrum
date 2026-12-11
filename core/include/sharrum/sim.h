@@ -1,5 +1,6 @@
 // Sharrum simulation core — systems and the tick loop.
 #pragma once
+#include <functional>
 #include <string>
 #include "sharrum/world.h"
 
@@ -105,10 +106,18 @@ private:
     std::vector<uint8_t> noted_cut_, noted_tax_;
 };
 
-// Loads a world from CSV files in `dir` (realms.csv, provinces.csv, adjacency.csv, trade_links.csv,
-// and rulers.csv if present; realms without a row get an unnamed ruler).
+// Reads a data file by name (e.g. "realms.csv") into `contents`; returns false if it does not exist.
+// The game supplies one that reads through the engine (files packed into an export are not on disk).
+using ReadFile = std::function<bool(const std::string& name, std::string& contents)>;
+
+// Reads files from a folder on disk.
+ReadFile read_from_dir(const std::string& dir);
+
+// Loads a world from realms.csv, provinces.csv, adjacency.csv, trade_links.csv,
+// and rulers.csv if present (realms without a row get an unnamed ruler).
 // Returns an empty string on success, or an error message.
-std::string load_world(const std::string& dir, World& out);
+std::string load_world(const ReadFile& read, World& out);
+std::string load_world(const std::string& dir, World& out);  // = load_world(read_from_dir(dir), out)
 
 // Builds a synthetic world for performance tests: a grid of `n` provinces split among `realms` realms.
 World make_synthetic_world(int n, int realms, uint64_t seed);

@@ -45,10 +45,21 @@ godot --headless --import
 godot --headless --script res://tests/smoke_test.gd
 ```
 
+## Exporting a playable build
+
+Release exports need a second, release build of the extension (the editor uses the first):
+
+```
+cmake -S extension -B build-ext-release -DGODOTCPP_TARGET=template_release
+cmake --build build-ext-release --config Release
+```
+
+Then use Godot's Project > Export (presets for Web and Linux are included; install the export templates when Godot asks). The web build and its extra steps are in `CLAUDE.md`.
+
 ## Controls
 
-- Left-click a province to see its population, grain, unrest and its realm's Strain.
-- Use the mouse wheel to zoom, and right- or middle-drag to pan.
+- Click or tap a province to see its population, grain, unrest and its realm's Strain.
+- Drag to pan; use the mouse wheel or pinch to zoom.
 - Space pauses; keys 1–3 or the buttons set the speed.
 - The map-mode dropdown switches between Realms, Strain, Grain stores, Unrest and Drought.
 - "Debug: drought over Anatolia" lets you watch Hatti's Strain climb.

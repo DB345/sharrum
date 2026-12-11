@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <string>
 
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
@@ -44,9 +45,25 @@ void SharrumSim::_bind_methods() {
                          &SharrumSim::start_drought);
 }
 
+namespace {
+// Reads through Godot, so res:// paths work in exported games (where data lives in the .pck) as well as
+// ordinary paths on disk.
+bool read_godot_file(const String &path, std::string &contents) {
+    if (!FileAccess::file_exists(path)) return false;
+    PackedByteArray bytes = FileAccess::get_file_as_bytes(path);
+    contents.assign(reinterpret_cast<const char *>(bytes.ptr()), static_cast<size_t>(bytes.size()));
+    return true;
+}
+}  // namespace
+
 String SharrumSim::load_world(const String &data_dir) {
     world_ = sharrum::World{};
-    std::string err = sharrum::load_world(to_std(data_dir), world_);
+    sim_.reset();
+    std::string err = sharrum::load_world(
+        [&data_dir](const std::string &name, std::string &contents) {
+            return read_godot_file(data_dir.path_join(to_godot(name)), contents);
+        },
+        world_);
     if (!err.empty()) return to_godot(err);
     sim_ = std::make_unique<sharrum::Sim>(world_);
     return "";
@@ -62,8 +79,10 @@ String SharrumSim::load_map(const Ref<Image> &province_image, const String &defi
     rgb->decompress();
     rgb->convert(Image::FORMAT_RGB8);
     PackedByteArray bytes = rgb->get_data();
-    std::string err = sharrum::build_map_index(world_, to_std(definition_csv), bytes.ptr(), rgb->get_width(),
-                                               rgb->get_height(), map_);
+    std::string text;
+    if (!read_godot_file(definition_csv, text)) return "cannot open " + definition_csv;
+    std::string err = sharrum::build_map_index_from_text(world_, text, bytes.ptr(), rgb->get_width(),
+                                                         rgb->get_height(), map_);
     return to_godot(err);
 }
 

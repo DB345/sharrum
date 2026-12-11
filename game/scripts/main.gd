@@ -1,7 +1,8 @@
 extends Node2D
 ## Sharrum prototype: shows the province map, runs the simulation clock and lets you inspect provinces.
-## Controls: left-click a province, mouse wheel to zoom, right- or middle-drag to pan,
+## Controls: click or tap a province; drag to pan; mouse wheel or pinch to zoom;
 ## space to pause, 1-3 for speed. "Play as" hands one realm's tax, rations and relief to you.
+## On narrow screens (phones) the panels become tabs along the bottom.
 
 const DAYS_PER_STEP := [0, 1, 5, 20]   # pause, normal, fast, fastest (days per 0.1 s)
 const STEP_SECONDS := 0.1
@@ -14,6 +15,9 @@ const REALM_COLORS := {
 const NO_REALM_COLOR := Color(0.55, 0.52, 0.45, 0.18)   # independent lands: barely tinted
 const TINT_ALPHA := 0.55
 const CHRONICLE_LINES := 10
+const COMPACT_WIDTH := 820.0     # below this many logical pixels wide, use the phone layout
+const DRAG_THRESHOLD := 10.0     # pixels a press may move and still count as a click
+const MAX_ZOOM := 8.0
 
 var sim: SharrumSim
 var background: Sprite2D
@@ -28,6 +32,14 @@ var info_label: Label
 var mode_button: OptionButton
 var play_button: OptionButton
 var ctl_panel: PanelContainer
+var ctl_box: VBoxContainer
+var ctl_sliders: VBoxContainer
+var bar: HFlowContainer
+var info_panel: PanelContainer
+var chron_panel: PanelContainer
+var tabs: TabContainer
+var tab_scrolls: Array[ScrollContainer] = []
+var compact := false
 var ctl_title: Label
 var ctl_stats: Label
 var tax_slider: HSlider
@@ -44,17 +56,27 @@ var speed := 0
 var acc := 0.0
 var selected := -1
 var panning := false
+var left_down := false
+var drag_moved := false
+var press_pos := Vector2.ZERO
+var touches := {}            # touch index -> position
+var pinch_dist := 0.0
+var pinch_zoom := 1.0
 
 
 func _ready() -> void:
+	# Phones and browsers report high-density screens; scale the interface to match.
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		get_window().content_scale_factor = maxf(1.0, DisplayServer.screen_get_scale())
 	sim = SharrumSim.new()
-	var data_dir := ProjectSettings.globalize_path("res://data")
+	var data_dir := "res://data"
 	var err: String = sim.load_world(data_dir)
 	if err != "":
 		_fatal("Could not load the world: " + err)
 		return
-	var map_img := Image.load_from_file(ProjectSettings.globalize_path("res://data/map/provinces.png"))
-	if map_img == null:
+	# provinces.png is kept as a raw file (not imported), so its colours stay exact and it ships with exports.
+	var map_img := Image.new()
+	if map_img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://data/map/provinces.png")) != OK:
 		_fatal("Could not read data/map/provinces.png")
 		return
 	err = sim.load_map(map_img, data_dir.path_join("map/definition.csv"))
@@ -63,16 +85,19 @@ func _ready() -> void:
 		return
 	_build_map()
 	_build_ui()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+	_fit_camera()
 	_refresh()
 
 
 func _build_map() -> void:
 	var index_img: Image = sim.get_index_image()
-	var painting := Image.load_from_file(ProjectSettings.globalize_path("res://data/map/background.jpg"))
+	var painting: Texture2D = load("res://data/map/background.jpg")
 	if painting != null:
 		background = Sprite2D.new()
 		background.centered = false
-		background.texture = ImageTexture.create_from_image(painting)
+		background.texture = painting
 		add_child(background)
 	map_sprite = Sprite2D.new()
 	map_sprite.centered = false
@@ -87,24 +112,33 @@ func _build_map() -> void:
 	add_child(map_sprite)
 
 	camera = Camera2D.new()
-	camera.position = Vector2(1100, 740)   # centre of the playable slice
-	camera.zoom = Vector2(0.75, 0.75)
 	add_child(camera)
 	camera.make_current()
+
+
+func _panel_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.10, 0.07, 0.86)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(10)
+	return sb
 
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	var style := _panel_style()
 
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(12, 10)
-	bar.add_theme_constant_override("separation", 10)
+	bar = HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 10)
+	bar.add_theme_constant_override("v_separation", 6)
 	layer.add_child(bar)
 
 	date_label = Label.new()
-	date_label.custom_minimum_size = Vector2(190, 0)
+	date_label.custom_minimum_size = Vector2(270, 0)   # fits "1350 BCE, month 12  (paused)", so buttons stay put
 	date_label.add_theme_font_size_override("font_size", 20)
+	date_label.add_theme_constant_override("outline_size", 6)
+	date_label.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04))
 	bar.add_child(date_label)
 
 	for i in DAYS_PER_STEP.size():
@@ -120,7 +154,7 @@ func _build_ui() -> void:
 	bar.add_child(mode_button)
 
 	var drought := Button.new()
-	drought.text = "Debug: drought over Anatolia"
+	drought.text = "Drought (debug)"
 	drought.pressed.connect(func() -> void:
 		sim.start_drought(34.5, 39.2, 4.0, 0.8, 36)
 		_refresh())
@@ -135,30 +169,46 @@ func _build_ui() -> void:
 
 	_build_controls(layer)
 	_build_chronicle(layer)
+	ctl_panel.add_theme_stylebox_override("panel", style)
+	chron_panel.add_theme_stylebox_override("panel", style)
 
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12, 60)
-	panel.custom_minimum_size = Vector2(330, 0)
-	layer.add_child(panel)
+	info_panel = PanelContainer.new()
+	info_panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(info_panel)
 	info_label = Label.new()
-	info_label.text = "Click a province."
-	panel.add_child(info_label)
+	info_label.text = "Tap a province."
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_panel.add_child(info_label)
+
+	# Phone layout: the same three panels' contents, as tabs along the bottom.
+	tabs = TabContainer.new()
+	tabs.add_theme_stylebox_override("panel", style)
+	tabs.visible = false
+	layer.add_child(tabs)
+	for title in ["Province", "Your realm", "Chronicle"]:
+		var sc := ScrollContainer.new()
+		sc.name = title
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		tabs.add_child(sc)
+		tab_scrolls.append(sc)
 
 
 func _build_controls(layer: CanvasLayer) -> void:
 	ctl_panel = PanelContainer.new()
-	ctl_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	ctl_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	ctl_panel.offset_top = 60
-	ctl_panel.offset_right = -12
-	ctl_panel.custom_minimum_size = Vector2(360, 0)
 	ctl_panel.visible = false
 	layer.add_child(ctl_panel)
-	var box := VBoxContainer.new()
-	ctl_panel.add_child(box)
+	ctl_box = VBoxContainer.new()
+	ctl_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ctl_panel.add_child(ctl_box)
+	var box := ctl_box
 	ctl_title = Label.new()
 	ctl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctl_title.text = "You are watching. Choose a realm under \"Watch only\" to rule it."
 	box.add_child(ctl_title)
+	ctl_sliders = VBoxContainer.new()
+	ctl_sliders.visible = false
+	box.add_child(ctl_sliders)
 	var rows := [
 		["Grain tax", 0.0, 50.0, 1.0],
 		["Palace rations", 0.0, 100.0, 5.0],
@@ -182,7 +232,7 @@ func _build_controls(layer: CanvasLayer) -> void:
 		var value := Label.new()
 		value.custom_minimum_size = Vector2(100, 0)
 		line.add_child(value)
-		box.add_child(line)
+		ctl_sliders.add_child(line)
 		sliders.append(slider)
 		values.append(value)
 	tax_slider = sliders[0]
@@ -192,22 +242,67 @@ func _build_controls(layer: CanvasLayer) -> void:
 	ration_value = values[1]
 	relief_value = values[2]
 	ctl_stats = Label.new()
-	box.add_child(ctl_stats)
+	ctl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctl_sliders.add_child(ctl_stats)
 
 
 func _build_chronicle(layer: CanvasLayer) -> void:
-	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	panel.offset_left = 12
-	panel.offset_bottom = -12
-	panel.custom_minimum_size = Vector2(480, 0)
-	layer.add_child(panel)
+	chron_panel = PanelContainer.new()
+	layer.add_child(chron_panel)
 	chronicle_label = Label.new()
 	chronicle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	chronicle_label.custom_minimum_size = Vector2(480, 0)
+	chronicle_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chronicle_label.text = "Chronicle"
-	panel.add_child(chronicle_label)
+	chron_panel.add_child(chronicle_label)
+
+
+# Places the panels for the screen: side panels on wide screens, bottom tabs on narrow ones.
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	compact = vp.x < COMPACT_WIDTH
+	bar.position = Vector2(8, 8)
+	bar.size = Vector2(vp.x - 16, 0)
+	bar.reset_size()
+	bar.size.x = vp.x - 16
+	await get_tree().process_frame     # let the bar wrap before measuring it
+	var top := bar.position.y + bar.size.y + 8
+	var contents: Array[Control] = [info_label, ctl_box, chronicle_label]
+	var panels: Array[PanelContainer] = [info_panel, ctl_panel, chron_panel]
+	for i in 3:
+		var holder: Control = tab_scrolls[i] if compact else panels[i]
+		if contents[i].get_parent() != holder:
+			contents[i].get_parent().remove_child(contents[i])
+			holder.add_child(contents[i])
+	tabs.visible = compact
+	info_panel.visible = not compact
+	chron_panel.visible = not compact
+	ctl_panel.visible = not compact and sim.get_player_realm() >= 0
+	if compact:
+		var h := clampf(vp.y * 0.4, 160.0, vp.y - top - 40.0)
+		tabs.position = Vector2(0, vp.y - h)
+		tabs.size = Vector2(vp.x, h)
+		for c in contents:
+			c.custom_minimum_size = Vector2(vp.x - 36, 0)
+	else:
+		info_panel.position = Vector2(12, top)
+		info_panel.size = Vector2(340, 0)
+		info_label.custom_minimum_size = Vector2(340, 0)
+		ctl_box.custom_minimum_size = Vector2(360, 0)
+		ctl_panel.reset_size()
+		ctl_panel.position = Vector2(vp.x - 12 - 360, top)
+		chronicle_label.custom_minimum_size = Vector2(480, 0)
+		chron_panel.reset_size()
+		chron_panel.position = Vector2(12, vp.y - 12 - chron_panel.size.y)
+		if not chronicle_label.resized.is_connected(_place_chronicle):
+			chronicle_label.resized.connect(_place_chronicle)
+	_clamp_camera()
+
+
+func _place_chronicle() -> void:
+	if compact:
+		return
+	chron_panel.reset_size()
+	chron_panel.position.y = get_viewport().get_visible_rect().size.y - 12 - chron_panel.size.y
 
 
 func _on_play_as(index: int) -> void:
@@ -216,7 +311,12 @@ func _on_play_as(index: int) -> void:
 	if realm >= 0:
 		var r: Dictionary = sim.get_realm_info(realm)
 		_add_chronicle("You now rule %s in the name of %s." % [r["name"], r["ruler"]])
-	ctl_panel.visible = realm >= 0
+	ctl_panel.visible = realm >= 0 and not compact
+	ctl_sliders.visible = realm >= 0
+	if realm < 0:
+		ctl_title.text = "You are watching. Choose a realm under \"Watch only\" to rule it."
+	if compact and realm >= 0:
+		tabs.current_tab = 1
 	_sync_sliders()
 	_refresh()
 
@@ -289,20 +389,56 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if camera == null:
 		return
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed:
+			touches[t.index] = t.position
+		else:
+			touches.erase(t.index)
+		if touches.size() == 2:
+			var p: Array = touches.values()
+			pinch_dist = (p[0] as Vector2).distance_to(p[1])
+			pinch_zoom = camera.zoom.x
+			drag_moved = true          # a pinch is never a tap
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		touches[d.index] = d.position
+		if touches.size() == 2 and pinch_dist > 0.0:
+			var p: Array = touches.values()
+			_set_zoom(pinch_zoom * (p[0] as Vector2).distance_to(p[1]) / pinch_dist)
+	elif event is InputEventMagnifyGesture:
+		_set_zoom(camera.zoom.x * (event as InputEventMagnifyGesture).factor)
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			camera.zoom = (camera.zoom * 1.15).clamp(Vector2(0.3, 0.3), Vector2(8, 8))
+			_set_zoom(camera.zoom.x * 1.15)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			camera.zoom = (camera.zoom / 1.15).clamp(Vector2(0.3, 0.3), Vector2(8, 8))
+			_set_zoom(camera.zoom.x / 1.15)
 		elif mb.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			panning = mb.pressed
-		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			var local := map_sprite.to_local(get_global_mouse_position())
-			selected = sim.province_at(int(local.x), int(local.y))
-			_refresh()
-	elif event is InputEventMouseMotion and panning:
-		camera.position -= (event as InputEventMouseMotion).relative / camera.zoom
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			# Left button (or a finger): drag to pan, or press and release in place to select.
+			if mb.pressed:
+				left_down = true
+				drag_moved = false
+				press_pos = mb.position
+			elif left_down:
+				left_down = false
+				if not drag_moved:
+					var local := map_sprite.to_local(get_global_mouse_position())
+					selected = sim.province_at(int(local.x), int(local.y))
+					if compact and selected >= 0:
+						tabs.current_tab = 0
+					_refresh()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		# Pointer events arrive in window pixels; the map and interface are scaled by content_scale_factor.
+		var scale := get_window().content_scale_factor
+		if left_down and not drag_moved and mm.position.distance_to(press_pos) > DRAG_THRESHOLD * scale:
+			drag_moved = true
+		if panning or (left_down and drag_moved and touches.size() < 2):
+			camera.position -= mm.relative / scale / camera.zoom
+			_clamp_camera()
 	elif event is InputEventKey:
 		var key := event as InputEventKey
 		if not key.pressed or key.echo:
@@ -312,6 +448,40 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1: _set_speed(1)
 			KEY_2: _set_speed(2)
 			KEY_3: _set_speed(3)
+
+
+# The camera never shows past the edge of the painted map.
+func _map_size() -> Vector2:
+	return background.texture.get_size() if background != null else map_sprite.texture.get_size()
+
+
+func _min_zoom() -> float:
+	var vp := get_viewport().get_visible_rect().size
+	var m := _map_size()
+	return maxf(vp.x / m.x, vp.y / m.y)
+
+
+func _set_zoom(z: float) -> void:
+	z = clampf(z, _min_zoom(), MAX_ZOOM)
+	camera.zoom = Vector2(z, z)
+	_clamp_camera()
+
+
+func _clamp_camera() -> void:
+	if camera == null:
+		return
+	if camera.zoom.x < _min_zoom():
+		camera.zoom = Vector2.ONE * _min_zoom()
+	var half := get_viewport().get_visible_rect().size / camera.zoom / 2.0
+	var m := _map_size()
+	camera.position = camera.position.clamp(half, m - half)
+
+
+# Starts on the playable slice: the Aegean and Anatolia.
+func _fit_camera() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	camera.position = Vector2(1100, 760)
+	_set_zoom(minf(0.75, vp.x / 1600.0))
 
 
 func _set_speed(s: int) -> void:
@@ -377,7 +547,7 @@ func _heat(t: float) -> Color:
 
 func _update_info() -> void:
 	if selected < 0:
-		info_label.text = "Click a province."
+		info_label.text = "Tap a province."
 		return
 	var p: Dictionary = sim.get_province_info(selected)
 	var lines := PackedStringArray()

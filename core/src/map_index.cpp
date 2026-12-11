@@ -3,20 +3,17 @@
 #include "parse.h"
 
 #include <fstream>
+#include <iterator>
 #include <unordered_map>
 
 namespace sharrum {
 
-static std::string build_map_index_impl(const World& world, const std::string& definition_csv,
-                            const uint8_t* rgb, int width, int height, MapIndex& out) {
-    std::ifstream f(definition_csv);
-    if (!f) return "cannot open " + definition_csv;
+static std::string build_map_index_impl(const World& world, const std::string& text,
+                                        const uint8_t* rgb, int width, int height, MapIndex& out) {
 
     std::unordered_map<uint32_t, uint16_t> by_colour;  // 0xRRGGBB -> cell value
-    std::string line;
     bool header_seen = false;
-    while (std::getline(f, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
+    for (std::string line : parse::lines(text)) {
         if (line.empty()) continue;
         if (line.rfind("# bounds,", 0) == 0) {
             auto b = parse::split(line.substr(9), ',');
@@ -51,13 +48,21 @@ static std::string build_map_index_impl(const World& world, const std::string& d
     return "";
 }
 
-std::string build_map_index(const World& world, const std::string& definition_csv,
-                            const uint8_t* rgb, int width, int height, MapIndex& out) {
+std::string build_map_index_from_text(const World& world, const std::string& definition_text,
+                                      const uint8_t* rgb, int width, int height, MapIndex& out) {
     try {
-        return build_map_index_impl(world, definition_csv, rgb, width, height, out);
+        return build_map_index_impl(world, definition_text, rgb, width, height, out);
     } catch (const std::exception& e) {
         return std::string("definition.csv: ") + e.what();
     }
+}
+
+std::string build_map_index(const World& world, const std::string& definition_csv,
+                            const uint8_t* rgb, int width, int height, MapIndex& out) {
+    std::ifstream f(definition_csv, std::ios::binary);
+    if (!f) return "cannot open " + definition_csv;
+    std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return build_map_index_from_text(world, text, rgb, width, height, out);
 }
 
 }  // namespace sharrum

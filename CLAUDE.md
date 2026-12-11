@@ -57,12 +57,24 @@ build-core/sharrum_bench 2500 60 10
 cmake -S extension -B build-ext && cmake --build build-ext --config Release   # writes game/bin/
 godot --headless --path game --import      # once per fresh clone: registers the extension
 godot --headless --path game --script res://tests/smoke_test.gd
+
+# Release exports need a second extension build (godot-cpp target template_release -> game/bin/*sharrum.release.*);
+# the editor and debug exports use the default (template_debug) build. Mixing them crashes the game.
+cmake -S extension -B build-ext-release -DGODOTCPP_TARGET=template_release && cmake --build build-ext-release --config Release
+godot --headless --path game --export-release "Linux" ../build-export/linux/sharrum.x86_64
+
+# Web (Emscripten 4.0.11, matching Godot 4.5's web templates; no threads):
+emcmake cmake -S extension -B build-web-release -DGODOTCPP_THREADS=OFF -DGODOTCPP_TARGET=template_release
+cmake --build build-web-release
+godot --headless --path game --export-release "Web" ../build-export/web/index.html
+python3 tools/package_web.py build-export/web    # splits the 41 MB engine file for hosts with a 32 MiB limit
 ```
 
 ## Status, December 2026
 
 - **Core:** builds; all 41 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
 - **Rulers and AI policy (ported from the JS play-test):** rulers load from `rulers.csv`; yearly succession (death risk rises after 35; heirs get two random traits and a name from the pool, with numerals); each non-player realm steers tax, rations and relief toward trait-driven targets (all numbers in `Tuning`). `Sim::set_player` marks a realm the AI leaves alone. Chronicle lines go to `World::events`.
+- **Web build:** works in Chromium on desktop and phone sizes: the interface scales with the screen, narrow screens get bottom tabs (Province, Your realm, Chronicle), and you drag to pan and pinch to zoom. Release exports for Linux and Web run.
 - **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene renders under a virtual display (OpenGL). Not yet built on Windows. GDScript API: `set_player_realm`, `set_realm_policy`, `take_events`, and `get_realm_info` with ruler, traits, tax, ration, relief and austerity. `main.gd` has a "Play as" picker, tax, ration and relief sliders, and a chronicle panel.
 - **Balance pass 2 (December 2026):** two fixes to runaway famine. Farmers on underused land yield more (`best_land_bonus`, fewer farmers work the best fields), so a province under the dry period can find a smaller size it can feed instead of starving to nothing. Displaced people (refugees, palace staff who left) now take up farming wherever land is free, not only where nobody is hungry. Before, they ate the village grain without farming, which wiped out the small palace realms (Seha, Wilusa, Alashiya) on every run.
 - **Outcomes (five weather seeds, measured against 1250 BCE):** with AI the realms keep 47-66% of their people at the low point (do-nothing: 24-42%). Realms differ: the worst falls to 13-31%, the best keeps 62-79%; Ahhiyawa often falls hardest. All recover past 1250 levels by 900. The tests pin these bands.
@@ -75,7 +87,7 @@ godot --headless --path game --script res://tests/smoke_test.gd
 ## Next steps, in order
 
 1. Build the extension on Windows and play it (Dante).
-2. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
+2. Dante plays the web build on his phone and reports what feels wrong.
 3. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
 
 ## Conventions
@@ -84,4 +96,5 @@ godot --headless --path game --script res://tests/smoke_test.gd
 - Same seed, same history: the RNG is xorshift64* in `World::rng_state`. Keep the order of RNG calls stable, and update tests when it changes.
 - Historical names: use attested names where known. Leave a ruler's name blank when unknown; it shows as "King of X".
 - Dates in the code use negative years for BCE.
+- Game data is read through Godot (`FileAccess`), never from disk paths: exported games keep `res://` inside the .pck. Data CSVs and `provinces.png` use the "keep" importer so they ship as raw files and the ID colours stay exact.
 - Parse numbers with `core/src/parse.h` (`std::from_chars`), never `std::stof` or stream `>>`: those follow the process locale, and inside Godot stream parsing crashed the game (godot-cpp links libstdc++ statically).

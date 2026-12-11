@@ -4,3 +4,4 @@ game/bin/*
 game/.godot/
 *.import
 !game/data/**/*.csv.import
+!game/data/map/provinces.png.import

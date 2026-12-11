@@ -1,6 +1,7 @@
 // CSV loading for game data. Plain text on purpose: modders edit these files directly.
 #include <cmath>
 #include <fstream>
+#include <iterator>
 
 #include "parse.h"
 #include "sharrum/sim.h"
@@ -15,12 +16,11 @@ using parse::trim;
 using Rows = std::vector<std::vector<std::string>>;
 
 // Reads a CSV with a header row. Lines starting with '#' are comments.
-bool read_csv(const std::string& path, Rows& rows, std::string& err) {
-    std::ifstream f(path);
-    if (!f) { err = "cannot open " + path; return false; }
-    std::string line;
+bool read_csv(const ReadFile& read, const std::string& name, Rows& rows, std::string& err) {
+    std::string text;
+    if (!read(name, text)) { err = "cannot open " + name; return false; }
     bool header = true;
-    while (std::getline(f, line)) {
+    for (std::string line : parse::lines(text)) {
         line = trim(line);
         if (line.empty() || line[0] == '#') continue;
         if (header) { header = false; continue; }
@@ -41,11 +41,11 @@ Terrain parse_terrain(const std::string& s) {
 
 }  // namespace
 
-static std::string load_world_impl(const std::string& dir, World& w) {
+static std::string load_world_impl(const ReadFile& read, World& w) {
     std::string err;
     Rows realms, provs, adj, links;
-    if (!read_csv(dir + "/realms.csv", realms, err) || !read_csv(dir + "/provinces.csv", provs, err) ||
-        !read_csv(dir + "/adjacency.csv", adj, err) || !read_csv(dir + "/trade_links.csv", links, err))
+    if (!read_csv(read, "realms.csv", realms, err) || !read_csv(read, "provinces.csv", provs, err) ||
+        !read_csv(read, "adjacency.csv", adj, err) || !read_csv(read, "trade_links.csv", links, err))
         return err;
 
     // realms.csv: key,name,capital_id,tin_source,granary,tin,copper,tax_rate,ration
@@ -107,7 +107,7 @@ static std::string load_world_impl(const std::string& dir, World& w) {
 
     // rulers.csv (optional): realm,name,age,traits,name_pool  (traits and names separated by ';')
     Rows rulers;
-    if (std::ifstream(dir + "/rulers.csv") && !read_csv(dir + "/rulers.csv", rulers, err)) return err;
+    read_csv(read, "rulers.csv", rulers, err);   // optional: a missing file leaves rows empty
     for (auto& c : rulers) {
         if (c.size() < 4) return "rulers.csv: expected at least 4 columns for " + (c.empty() ? "a row" : c[0]);
         int r = w.realm_index(c[0]);
@@ -133,9 +133,20 @@ static std::string load_world_impl(const std::string& dir, World& w) {
     return "";
 }
 
-std::string load_world(const std::string& dir, World& w) {
+ReadFile read_from_dir(const std::string& dir) {
+    return [dir](const std::string& name, std::string& contents) {
+        std::ifstream f(dir + "/" + name, std::ios::binary);
+        if (!f) return false;
+        contents.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        return true;
+    };
+}
+
+std::string load_world(const std::string& dir, World& w) { return load_world(read_from_dir(dir), w); }
+
+std::string load_world(const ReadFile& read, World& w) {
     try {
-        return load_world_impl(dir, w);
+        return load_world_impl(read, w);
     } catch (const std::exception& e) {   // a malformed number in a data file
         return std::string("data error: ") + e.what();
     }

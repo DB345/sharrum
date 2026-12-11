@@ -7,8 +7,10 @@ reloadable = true
 [libraries]
 
 windows.debug.x86_64 = "res://bin/sharrum.dll"
-windows.release.x86_64 = "res://bin/sharrum.dll"
+windows.release.x86_64 = "res://bin/sharrum.release.dll"
 linux.debug.x86_64 = "res://bin/libsharrum.so"
-linux.release.x86_64 = "res://bin/libsharrum.so"
+linux.release.x86_64 = "res://bin/libsharrum.release.so"
 macos.debug = "res://bin/libsharrum.dylib"
-macos.release = "res://bin/libsharrum.dylib"
+macos.release = "res://bin/libsharrum.release.dylib"
+web.debug.wasm32 = "res://bin/libsharrum.wasm"
+web.release.wasm32 = "res://bin/libsharrum.release.wasm"
