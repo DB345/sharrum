@@ -67,10 +67,20 @@ int World::culture_index(const std::string& k) const {
     return -1;
 }
 
+int World::memory_kind_index(const std::string& k) const {
+    for (size_t i = 0; i < memory_kinds.size(); ++i)
+        if (memory_kinds[i].key == k) return static_cast<int>(i);
+    return -1;
+}
+
 float World::culture_distance(CultureId a, CultureId b) const {
     if (a == b) return 0.f;
     if (a >= cultures.size() || b >= cultures.size()) return 1.f;
     return cultures[a].family == cultures[b].family ? 0.5f : 1.f;
+}
+
+std::string World::king_of(RealmId r) const {
+    return realm.ruler[r].name.empty() ? ruler_title(r) : ruler_title(r) + " of " + realm.name[r];
 }
 
 int World::realm_index(const std::string& k) const {

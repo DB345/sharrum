@@ -3,6 +3,7 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <vector>
 
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -49,6 +50,11 @@ void SharrumSim::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_pending_events"), &SharrumSim::get_pending_events);
     ClassDB::bind_method(D_METHOD("choose_event", "serial", "choice"), &SharrumSim::choose_event);
     ClassDB::bind_method(D_METHOD("fire_event", "id", "realm"), &SharrumSim::fire_event);
+    ClassDB::bind_method(D_METHOD("get_relations", "realm"), &SharrumSim::get_relations);
+    ClassDB::bind_method(D_METHOD("send_gift", "from", "to", "tonnes"), &SharrumSim::send_gift);
+    ClassDB::bind_method(D_METHOD("send_grain", "from", "to", "tonnes"), &SharrumSim::send_grain);
+    ClassDB::bind_method(D_METHOD("propose_pact", "from", "to"), &SharrumSim::propose_pact);
+    ClassDB::bind_method(D_METHOD("break_pact", "from", "to"), &SharrumSim::break_pact);
     ClassDB::bind_method(D_METHOD("start_drought", "lon", "lat", "radius", "severity", "months"),
                          &SharrumSim::start_drought);
 }
@@ -267,6 +273,7 @@ Array SharrumSim::take_events() {
         d["year"] = e.year;
         d["month"] = e.day / 30 + 1;
         d["realm"] = e.realm == sharrum::kNoRealm ? -1 : static_cast<int>(e.realm);
+        d["other"] = e.other == sharrum::kNoRealm ? -1 : static_cast<int>(e.other);
         d["kind"] = static_cast<int>(e.kind);
         d["text"] = to_godot(e.text);
         out.push_back(d);
@@ -305,8 +312,9 @@ Array SharrumSim::get_pending_events() const {
         Dictionary d;
         d["serial"] = pe.serial;
         d["realm"] = static_cast<int>(pe.realm);
-        d["title"] = to_godot(e.title);
-        d["text"] = to_godot(sim_->fill(e.text, pe.realm));
+        d["other"] = pe.other == sharrum::kNoRealm ? -1 : static_cast<int>(pe.other);
+        d["title"] = to_godot(sim_->fill(e.title, pe.realm, pe.other));
+        d["text"] = to_godot(sim_->fill(e.text, pe.realm, pe.other));
         Array labels, hints;
         for (const auto &c : e.choices) {
             labels.push_back(to_godot(c.label));
@@ -319,6 +327,62 @@ Array SharrumSim::get_pending_events() const {
         out.push_back(d);
     }
     return out;
+}
+
+Array SharrumSim::get_relations(int realm) const {
+    Array out;
+    const int n = static_cast<int>(world_.realm.size());
+    if (!sim_ || realm < 0 || realm >= n) return out;
+    const auto a = static_cast<sharrum::RealmId>(realm);
+    std::vector<std::pair<float, int>> order;
+    for (int b = 0; b < n; ++b)
+        if (b != realm) order.push_back({-sim_->opinion(a, static_cast<sharrum::RealmId>(b)), b});
+    std::sort(order.begin(), order.end());
+    for (auto [neg, b] : order) {
+        const auto bb = static_cast<sharrum::RealmId>(b);
+        Dictionary d;
+        d["realm"] = b;
+        d["name"] = to_godot(world_.realm.name[bb]);
+        d["ruler"] = to_godot(world_.ruler_title(bb));
+        d["opinion"] = -neg;
+        d["their_opinion"] = sim_->opinion(bb, a);
+        d["pact"] = world_.has_pact(a, bb);
+        Array mem;   // what each king remembers of the other, strongest first
+        for (const auto &m : world_.memories) {
+            const bool ours = m.holder == a && m.about == bb, theirs = m.holder == bb && m.about == a;
+            if (!ours && !theirs) continue;
+            const auto v = static_cast<int>(std::lround(m.value));
+            mem.push_back(to_godot((ours ? "You remember " : "They remember ") + world_.memory_kinds[m.kind].name +
+                                   " (" + (v >= 0 ? "+" : "") + std::to_string(v) + ")"));
+        }
+        d["memories"] = mem;
+        out.push_back(d);
+    }
+    return out;
+}
+
+namespace {
+bool two_realms(const sharrum::World &w, int a, int b) {
+    const int n = static_cast<int>(w.realm.size());
+    return a >= 0 && b >= 0 && a < n && b < n && a != b;
+}
+}  // namespace
+
+void SharrumSim::send_gift(int from, int to, float tonnes) {
+    if (sim_ && two_realms(world_, from, to))
+        sim_->send_gift(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
+}
+void SharrumSim::send_grain(int from, int to, float tonnes) {
+    if (sim_ && two_realms(world_, from, to))
+        sim_->send_grain(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
+}
+bool SharrumSim::propose_pact(int from, int to) {
+    return sim_ && two_realms(world_, from, to) &&
+           sim_->propose_pact(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to));
+}
+void SharrumSim::break_pact(int from, int to) {
+    if (sim_ && two_realms(world_, from, to))
+        sim_->break_pact(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to));
 }
 
 bool SharrumSim::choose_event(int serial, int choice) { return sim_ && sim_->choose(serial, choice); }

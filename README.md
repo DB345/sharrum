@@ -13,7 +13,7 @@ sharrum/
 
 | Part | Status |
 | --- | --- |
-| Core simulation + map index | Built and tested: all 73 checks pass, including rulers, succession, AI policy, events, the collapse, culture and language and full 1350-900 BCE era runs |
+| Core simulation + map index | Built and tested: all 85 checks pass, including rulers, succession, AI policy, events, the collapse, culture and language, diplomacy and full 1350-900 BCE era runs |
 | GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
 | Godot project (`game/`) | Smoke test passes on Godot 4.5; the main scene renders and plays on Linux |
 

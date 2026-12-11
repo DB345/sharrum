@@ -57,15 +57,24 @@ public:
     // Sets a realm's grain tax (0..1), palace ration (tonnes per 1,000 staff a month) and famine relief (0..1).
     // The AI overwrites these each month unless the realm is the player's.
     void set_realm_policy(int realm, float tax_rate, float ration, float relief);
-    // Chronicle lines since the last call: [{year, month, realm, kind, text}], oldest first. Clears the log.
+    // Chronicle lines since the last call: [{year, month, realm, other, kind, text}] (other: -1, or a letter's receiver), oldest first. Clears the log.
     Array take_events();
 
-    // Events waiting for the player's choice: [{serial, realm, title, text, choices: [label, ...], hints: [...]}].
+    // Events waiting for the player's choice: [{serial, realm, other (-1 or a letter's writer), title, text, choices: [label, ...], hints: [...]}].
     // Unanswered events are decided as the AI would after a few months, so pause the game while one is open.
     Array get_pending_events() const;
     bool choose_event(int serial, int choice);
     // Fires an event now by its id in events.csv, ignoring its conditions (debugging and tests).
     bool fire_event(const String &id, int realm);
+
+    // Diplomacy, as seen by `realm`'s king: [{realm, name, ruler, opinion, their_opinion, pact, memories: [text]}]
+    // for every other realm, best friends first.
+    Array get_relations(int realm) const;
+    // The player's own diplomacy. Gifts are copper in tonnes; a proud king counts them against your stock.
+    void send_gift(int from, int to, float tonnes);
+    void send_grain(int from, int to, float tonnes);
+    bool propose_pact(int from, int to);   // true if the other king swears
+    void break_pact(int from, int to);
 
     // Debug and event hooks.
     void start_drought(float lon, float lat, float radius, float severity, int months);

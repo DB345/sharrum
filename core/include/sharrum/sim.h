@@ -84,6 +84,27 @@ struct Tuning {
     float culture_shift_at = 0.5f;         // a minority this large becomes the majority: the province changes language
     float minority_min = 0.002f;           // below this the minority has merged in
 
+    // Diplomacy (checked every third month; treaties and gifts once a year)
+    float pact_opinion = 20.f;             // opinion bonus between treaty partners
+    float same_culture_opinion = 10.f, related_culture_opinion = 5.f;
+    float paranoid_opinion = -10.f, generous_opinion = 5.f;   // the holder's traits colour every opinion
+    float pact_propose_at = 35.f;          // an AI king offers brotherhood above this opinion...
+    float pact_accept_at = 25.f;           // ... and accepts it above this one
+    float pact_break_at = -15.f, pact_break_at_pious = -40.f;
+    float pact_link_recovery = 2.f;        // a treaty partner's trade route recovers this many times faster
+    float gift_chance = 0.08f;             // per year, for a king with a full granary (generous x2, paranoid x0.5)
+    // Greeting gifts are copper (Alashiya sent Pharaoh 500 talents, EA 35), as a share of the giver's stock.
+    float gift_share = 0.1f, gift_share_generous = 0.2f, gift_share_stingy = 0.04f;  // stingy: ambitious or paranoid
+    float gift_insults_below = 0.07f;      // a proud king takes a gift below this share of the giver's copper as an insult
+    float gift_opinion = 8.f, gift_opinion_lavish = 12.f, insult_opinion = -12.f, grain_aid_opinion = 25.f;
+    float talents_per_tonne = 33.f;        // a talent was about 30 kg
+    float gift_min_granary_months = 12.f;
+    float aid_ask_food_raw = 0.15f;        // a king asks for grain when this hungry...
+    float aid_ask_granary_months = 4.f;    // ... and his granary holds fewer months than this
+    int aid_ask_cooldown_years = 2;
+    float aid_giver_min_months = 6.f;      // only realms with this much in store are asked
+    float aid_ask_min_opinion = -10.f;     // nobody begs from an enemy
+
     // Events
     float strain_w_shock = 35.f;           // Strain at full shock
     float shock_decay = 0.01f;             // shock lost per month
@@ -113,8 +134,17 @@ public:
     bool choose(int serial, int choice);         // false if no such pending event or choice
     bool fire_event(const std::string& id, RealmId r);  // fires now, ignoring conditions and chance (tests, modding)
     bool event_conditions_hold(const EventDef& e, RealmId r) const;
-    bool condition_holds(const EvCond& c, RealmId r) const;
-    std::string fill(const std::string& text, RealmId r) const;  // {ruler}, {realm}
+    std::string fill(const std::string& text, RealmId r, RealmId other = kNoRealm) const;  // {ruler} {realm} {other} {other_ruler}
+
+    // Diplomacy. opinion(a, b): how a's king regards b.
+    float opinion(RealmId a, RealmId b) const;
+    void add_memory(RealmId holder, RealmId about, uint16_t kind, float value);
+    void send_grain(RealmId from, RealmId to, float tonnes);  // aid if the receiver is hungry, else a gift
+    void send_gift(RealmId from, RealmId to, float tonnes);   // copper; a proud king counts it
+    bool propose_pact(RealmId from, RealmId to);              // the receiver accepts above pact_accept_at
+    void break_pact(RealmId from, RealmId to);
+    void set_pact(RealmId a, RealmId b, bool on);
+    bool fire_letter(const std::string& id, RealmId r, RealmId other);  // r answers a letter from other
 
     const World& world() const { return w_; }
     const Tuning& tuning() const { return t_; }
@@ -132,11 +162,14 @@ private:
     void arrive(size_t p, CultureId c, float n);   // n people of culture c join province p (before they're added)
     void strain_pass();
     void event_pass();
-    void fire(uint16_t def, RealmId r);
-    void resolve(uint16_t def, RealmId r, int choice);
-    int ai_choice(const EventDef& e, RealmId r);
-    void apply(const std::vector<EvEffect>& effects, RealmId r);
-    float event_var(EvVar v, RealmId r) const;
+    void diplomacy_pass();
+    void letter(const std::string& key, RealmId from, RealmId to, float amount);
+    void fire(uint16_t def, RealmId r, RealmId other = kNoRealm);
+    void resolve(uint16_t def, RealmId r, int choice, RealmId other);
+    int ai_choice(const EventDef& e, RealmId r, RealmId other);
+    void apply(const std::vector<EvEffect>& effects, RealmId r, RealmId other = kNoRealm);
+    float event_var(EvVar v, RealmId r, RealmId other) const;
+    bool condition_holds(const EvCond& c, RealmId r, RealmId other) const;
     float rand01() { return rand01(w_.rng_state); }
     static float rand01(uint64_t& state);
     void note(EventKind kind, RealmId r, std::string text);
@@ -145,6 +178,7 @@ private:
     Tuning t_;
     // Chronicle state for the AI policy notes: a realm is noted once when it crosses a threshold.
     std::vector<uint8_t> noted_cut_, noted_tax_;
+    std::vector<int> last_aid_ask_;   // year each realm last asked for grain
 };
 
 // Reads a data file by name (e.g. "realms.csv") into `contents`; returns false if it does not exist.

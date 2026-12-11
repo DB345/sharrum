@@ -64,6 +64,29 @@ func _init() -> void:
 		return
 	var last: Array = sim.take_events()
 	print("Chronicle: ", last[-1]["text"])
+	# Diplomacy: relations, a gift, a letter.
+	var rels: Array = sim.get_relations(hatti)
+	if rels.size() != sim.get_realm_count() - 1 or not rels[0].has("their_opinion"):
+		printerr("FAIL get_relations: ", rels)
+		quit(1)
+		return
+	var friend: int = rels[0]["realm"]
+	var before: float = sim.get_relations(hatti)[0]["their_opinion"]
+	sim.send_gift(hatti, friend, sim.get_realm_info(hatti)["copper"] * 0.2)
+	var after: Dictionary = sim.get_relations(hatti)[0]
+	var gift_line: Array = sim.take_events()
+	if gift_line.is_empty() or gift_line[-1]["other"] != friend:
+		printerr("FAIL send_gift: ", gift_line)
+		quit(1)
+		return
+	print("Diplomacy: %s (%+d -> %+d)" % [gift_line[-1]["text"], before, after["their_opinion"]])
+	if sim.fire_event("aid_request", hatti):   # a letter needs a writer
+		printerr("FAIL a letter fired without a writer")
+		quit(1)
+		return
+	sim.take_events()
+	for p in sim.get_pending_events():
+		sim.choose_event(p["serial"], 1)
 	sim.set_player_realm(-1)
 	print("PASS")
 	quit(0)

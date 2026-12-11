@@ -1,0 +1,9 @@
+# What kings remember about each other. decay_per_year: share of the opinion it gives that fades each year;
+# inherit: share an heir keeps when the king who holds the memory dies ("some grudges last generations").
+key,name,decay_per_year,inherit
+gift,a greeting gift,0.25,0.2
+insult,an insulting gift,0.15,0.3
+grain_aid,grain sent in a famine,0.08,0.5
+aid_refused,grain refused in a famine,0.12,0.4
+pact_refused,a refused brotherhood,0.2,0.2
+oath_broken,a broken oath,0.02,0.8

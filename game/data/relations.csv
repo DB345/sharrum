@@ -1,0 +1,14 @@
+# Standing opinions c. 1350 BCE, before gifts and grudges (opinion points, -100..100). pact 1 = sworn brothers.
+# Hatti and Mitanni are at war over Syria (Suppiluliuma I against Tushratta); Isuwa sits between them and leans
+# to Mitanni; Arzawa has just raided Hatti and courts Egypt (the Amarna letters EA 31-32); Ahhiyawa backs Arzawa
+# on the coast; the Luwian states of the west lean on Hatti.
+a,b,a_of_b,b_of_a,pact
+hatti,mitanni,-40,-40,0
+hatti,arzawa,-20,-25,0
+hatti,isuwa,-15,-10,0
+isuwa,mitanni,20,15,0
+hatti,alashiya,10,10,0
+hatti,wilusa,10,10,0
+hatti,seha,5,0,0
+ahhiyawa,arzawa,15,15,0
+ahhiyawa,hatti,-5,-5,0

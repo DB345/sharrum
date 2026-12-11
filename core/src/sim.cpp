@@ -29,6 +29,9 @@ Sim::Sim(World& w, Tuning t) : w_(w), t_(t) {
     };
     if (w_.rng_people == 0) w_.rng_people = derive(w_.rng_state);
     if (w_.rng_events == 0) w_.rng_events = derive(w_.rng_state ^ 0xE7E47ULL);
+    last_aid_ask_.assign(R.size(), World::kNever);
+    if (w_.relation_base.size() != R.size() * R.size()) w_.relation_base.assign(R.size() * R.size(), 0.f);
+    if (w_.pact.size() != R.size() * R.size()) w_.pact.assign(R.size() * R.size(), 0);
     noted_cut_.assign(R.size(), 0);
     noted_tax_.assign(R.size(), 0);
     if (w_.event_last_year.size() != w_.event_defs.size() * R.size())
@@ -84,6 +87,7 @@ void Sim::tick_month() {
     unrest_and_migration_pass();
     strain_pass();
     event_pass();
+    diplomacy_pass();
 }
 
 void Sim::start_drought(float x, float y, float radius, float severity, int months) {
@@ -121,6 +125,8 @@ void Sim::succession_pass() {
         k.traits[1] = static_cast<Trait>(b);
         k.age = t_.heir_age_min + static_cast<int>(rand01() * t_.heir_age_span);
         k.reign = 0;
+        for (auto& m : w_.memories)   // the heir keeps part of his father's gratitude and grudges
+            if (m.holder == r) m.value *= w_.memory_kinds[m.kind].inherit;
         if (!k.name_pool.empty()) {
             size_t n = static_cast<size_t>(rand01() * k.name_pool.size()) % k.name_pool.size();
             k.name_uses.resize(k.name_pool.size(), 0);
@@ -309,7 +315,8 @@ void Sim::trade_pass() {
         flow(R.copper, cap);
         health_sum[l.a] += l.health; health_sum[l.b] += l.health;
         link_count[l.a] += 1.f; link_count[l.b] += 1.f;
-        l.health = clamp01(l.health + t_.link_recovery);  // recover after this month's flow
+        // recover after this month's flow; sworn brothers repair the road between them faster
+        l.health = clamp01(l.health + t_.link_recovery * (w_.has_pact(l.a, l.b) ? t_.pact_link_recovery : 1.f));
     }
     for (size_t r = 0; r < R.size(); ++r)
         R.trade_disruption[r] = link_count[r] > 0 ? 1.f - health_sum[r] / link_count[r] : 0.f;
@@ -462,9 +469,9 @@ void Sim::strain_pass() {
 }
 
 // ---- Events: each month, events whose conditions hold in a realm may fire there ----
-// RNG (the event stream) order: for each event in file order, for each eligible realm in index order, one chance roll while the
+// RNG (the event stream) order: for each event in file order (letters excepted), for each eligible realm in index order, one chance roll while the
 // conditions hold; on firing in an AI realm, one choice roll. Pending player events that time out roll as the AI.
-float Sim::event_var(EvVar v, RealmId r) const {
+float Sim::event_var(EvVar v, RealmId r, RealmId other) const {
     const auto& R = w_.realm;
     switch (v) {
         case EvVar::FoodRaw: return R.food_raw[r];
@@ -489,6 +496,14 @@ float Sim::event_var(EvVar v, RealmId r) const {
         }
         case EvVar::TinSource: return R.tin_source[r];
         case EvVar::Shock: return R.shock[r];
+        case EvVar::Opinion: return other < R.size() ? opinion(r, other) : 0.f;
+        case EvVar::TheirOpinion: return other < R.size() ? opinion(other, r) : 0.f;
+        case EvVar::Pact: return other < R.size() && w_.has_pact(r, other) ? 1.f : 0.f;
+        case EvVar::Pacts: {
+            float n = 0.f;
+            for (size_t b = 0; b < R.size(); ++b) n += w_.has_pact(r, static_cast<RealmId>(b));
+            return n;
+        }
         case EvVar::Minority: {   // share of the realm's people who are an unassimilated minority
             float m = 0.f, n = 0.f;
             for (size_t p = 0; p < w_.prov.size(); ++p) {
@@ -502,8 +517,8 @@ float Sim::event_var(EvVar v, RealmId r) const {
     }
 }
 
-bool Sim::condition_holds(const EvCond& c, RealmId r) const {
-    const float v = event_var(c.var, r);
+bool Sim::condition_holds(const EvCond& c, RealmId r, RealmId other) const {
+    const float v = event_var(c.var, r, other);
     switch (c.op) {
         case '<': return v < c.value;
         case '>': return v > c.value;
@@ -516,14 +531,18 @@ bool Sim::condition_holds(const EvCond& c, RealmId r) const {
 
 bool Sim::event_conditions_hold(const EventDef& e, RealmId r) const {
     for (const auto& c : e.conds)
-        if (!condition_holds(c, r)) return false;
+        if (!condition_holds(c, r, kNoRealm)) return false;
     return true;
 }
 
-std::string Sim::fill(const std::string& text, RealmId r) const {
+std::string Sim::fill(const std::string& text, RealmId r, RealmId other) const {
     std::string out;
+    const bool has_other = other < w_.realm.size();
     for (size_t i = 0; i < text.size();) {
-        if (text.compare(i, 7, "{ruler}") == 0) { out += w_.ruler_title(r); i += 7; }
+        if (has_other && text.compare(i, 13, "{other_ruler}") == 0) { out += w_.ruler_title(other); i += 13; }
+        else if (has_other && text.compare(i, 12, "{other_king}") == 0) { out += w_.king_of(other); i += 12; }
+        else if (has_other && text.compare(i, 7, "{other}") == 0) { out += w_.realm.name[other]; i += 7; }
+        else if (text.compare(i, 7, "{ruler}") == 0) { out += w_.ruler_title(r); i += 7; }
         else if (text.compare(i, 7, "{realm}") == 0) { out += w_.realm.name[r]; i += 7; }
         else out += text[i++];
     }
@@ -542,13 +561,14 @@ void Sim::event_pass() {
         if (++pe.months_waiting < t_.event_timeout_months) { ++i; continue; }
         const PendingEvent done = pe;
         w_.pending.erase(w_.pending.begin() + static_cast<long>(i));
-        resolve(done.def, done.realm, ai_choice(w_.event_defs[done.def], done.realm));
+        resolve(done.def, done.realm, ai_choice(w_.event_defs[done.def], done.realm, done.other), done.other);
     }
 
     std::vector<uint8_t> busy(nr, 0);   // one event per realm per month; a player realm waits for its answer
     for (const auto& pe : w_.pending) busy[pe.realm] = 1;
     for (size_t d = 0; d < w_.event_defs.size(); ++d) {
         const EventDef& e = w_.event_defs[d];
+        if (e.letter) continue;   // letters are written by diplomacy_pass
         for (size_t r = 0; r < nr; ++r) {
             if (busy[r]) continue;
             if (!e.realms.empty() && std::find(e.realms.begin(), e.realms.end(), r) == e.realms.end()) continue;
@@ -563,28 +583,39 @@ void Sim::event_pass() {
     }
 }
 
-void Sim::fire(uint16_t d, RealmId r) {
+void Sim::fire(uint16_t d, RealmId r, RealmId other) {
     const EventDef& e = w_.event_defs[d];
     w_.event_last_year[d * w_.realm.size() + r] = w_.cal.year;
-    apply(e.effects, r);
+    apply(e.effects, r, other);
     if (e.choices.empty()) {
-        std::string line = fill(e.text, r);
+        std::string line = fill(e.text, r, other);
         if (!line.empty() && line[0] >= 'a' && line[0] <= 'z') line[0] = static_cast<char>(line[0] - 'a' + 'A');
         note(EventKind::Event, r, e.title + ". " + line);
         return;
     }
-    if (w_.realm.player[r]) w_.pending.push_back({w_.next_event_serial++, d, r, 0});
-    else resolve(d, r, ai_choice(e, r));
+    if (w_.realm.player[r]) w_.pending.push_back({w_.next_event_serial++, d, r, other, 0});
+    else resolve(d, r, ai_choice(e, r, other), other);
+}
+
+bool Sim::fire_letter(const std::string& id, RealmId r, RealmId other) {
+    if (r >= w_.realm.size() || other >= w_.realm.size() || r == other) return false;
+    for (size_t d = 0; d < w_.event_defs.size(); ++d)
+        if (w_.event_defs[d].id == id) { fire(static_cast<uint16_t>(d), r, other); return true; }
+    return false;
 }
 
 bool Sim::fire_event(const std::string& id, RealmId r) {
     if (r >= w_.realm.size()) return false;
     for (size_t d = 0; d < w_.event_defs.size(); ++d)
-        if (w_.event_defs[d].id == id) { fire(static_cast<uint16_t>(d), r); return true; }
+        if (w_.event_defs[d].id == id) {
+            if (w_.event_defs[d].letter) return false;   // a letter needs a writer: fire_letter
+            fire(static_cast<uint16_t>(d), r);
+            return true;
+        }
     return false;
 }
 
-int Sim::ai_choice(const EventDef& e, RealmId r) {
+int Sim::ai_choice(const EventDef& e, RealmId r, RealmId other) {
     const Ruler& k = w_.realm.ruler[r];
     std::vector<float> wt(e.choices.size());
     float sum = 0.f;
@@ -593,7 +624,7 @@ int Sim::ai_choice(const EventDef& e, RealmId r) {
         for (auto [trait, mod] : e.choices[i].ai_traits)
             if (k.has(trait)) v += mod;
         for (const auto& [cond, mod] : e.choices[i].ai_conds)
-            if (condition_holds(cond, r)) v += mod;
+            if (condition_holds(cond, r, other)) v += mod;
         wt[i] = std::max(t_.event_ai_min_weight, v);
         sum += wt[i];
     }
@@ -611,22 +642,23 @@ bool Sim::choose(int serial, int choice) {
         if (pe.serial != serial) continue;
         if (choice < 0 || choice >= static_cast<int>(w_.event_defs[pe.def].choices.size())) return false;
         w_.pending.erase(w_.pending.begin() + static_cast<long>(i));
-        resolve(pe.def, pe.realm, choice);
+        resolve(pe.def, pe.realm, choice, pe.other);
         return true;
     }
     return false;
 }
 
-void Sim::resolve(uint16_t d, RealmId r, int choice) {
+void Sim::resolve(uint16_t d, RealmId r, int choice, RealmId other) {
     const EventDef& e = w_.event_defs[d];
     const EventChoice& c = e.choices[static_cast<size_t>(choice)];
-    apply(c.effects, r);   // the chronicle names the ruler who chose, so note after effects that cannot kill him
-    std::string line = fill(c.result.empty() ? c.label : c.result, r);
+    apply(c.effects, r, other);   // the chronicle names the ruler who chose, so note after effects that cannot kill him
+    std::string line = fill(c.result.empty() ? c.label : c.result, r, other);
     if (!line.empty() && line[0] >= 'a' && line[0] <= 'z') line[0] = static_cast<char>(line[0] - 'a' + 'A');
-    note(EventKind::Event, r, e.title + ". " + line);
+    note(e.letter ? EventKind::Letter : EventKind::Event, r, e.title + ". " + line);
+    if (e.letter) w_.events.back().other = other;
 }
 
-void Sim::apply(const std::vector<EvEffect>& effects, RealmId r) {
+void Sim::apply(const std::vector<EvEffect>& effects, RealmId r, RealmId other) {
     auto& P = w_.prov; auto& R = w_.realm;
     auto change = [](float& x, const EvEffect& f) {
         x = f.op == '*' ? x * f.value : (f.op == '=' ? f.value : x + f.value);
@@ -660,6 +692,18 @@ void Sim::apply(const std::vector<EvEffect>& effects, RealmId r) {
                     if (P.owner[p] == r) P.grain_store[p] += give * (P.farmers[p] + P.artisans[p] + P.displaced[p]) / eat;
                 break;
             }
+            case EvTarget::SendGrain:
+                if (other < R.size()) send_grain(r, other, R.granary[r] * clamp01(f.value));   // remembered, and noted
+                break;
+            case EvTarget::Memory:
+                if (other < R.size()) add_memory(other, r, f.memory, f.value);
+                break;
+            case EvTarget::Pact:
+                if (other < R.size()) {
+                    if (f.value > 0.f) set_pact(r, other, true);
+                    else if (w_.has_pact(r, other)) break_pact(r, other);
+                }
+                break;
             case EvTarget::Newcomers: {   // settle on the coast if the realm has one, else anywhere
                 bool coast = false;
                 for (size_t p = 0; p < P.size(); ++p) coast |= P.owner[p] == r && P.has_port[p];

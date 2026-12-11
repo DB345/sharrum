@@ -52,6 +52,9 @@ var relief_value: Label
 var chronicle_label: Label
 var chronicle: PackedStringArray = []
 var syncing := false
+var dip_realm: OptionButton     # the other king, for the player's diplomacy
+var dip_label: Label
+var pact_button: Button
 var event_panel: PanelContainer
 var event_title: Label
 var event_text: Label
@@ -269,6 +272,74 @@ func _build_controls(layer: CanvasLayer) -> void:
 	ctl_stats = Label.new()
 	ctl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ctl_sliders.add_child(ctl_stats)
+	_build_diplomacy()
+
+
+# The brotherhood of kings: gifts, grain and treaties with one other realm at a time.
+func _build_diplomacy() -> void:
+	ctl_sliders.add_child(HSeparator.new())
+	var line := HBoxContainer.new()
+	var caption := Label.new()
+	caption.text = "Write to"
+	caption.custom_minimum_size = Vector2(110, 0)
+	line.add_child(caption)
+	dip_realm = OptionButton.new()
+	dip_realm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for r in sim.get_realm_count():
+		dip_realm.add_item(sim.get_realm_info(r)["name"], r)
+	dip_realm.select(-1)   # until the player picks, show the best friend
+	dip_realm.item_selected.connect(func(_i: int) -> void: _update_controls())
+	line.add_child(dip_realm)
+	ctl_sliders.add_child(line)
+	dip_label = Label.new()
+	dip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctl_sliders.add_child(dip_label)
+	var buttons := HFlowContainer.new()
+	var gift := Button.new()
+	gift.text = "Send copper"
+	gift.tooltip_text = "A tenth of your copper as a greeting gift. A proud king counts it."
+	gift.pressed.connect(_on_diplomacy.bind("gift"))
+	buttons.add_child(gift)
+	var grain := Button.new()
+	grain.text = "Send grain"
+	grain.tooltip_text = "A tenth of your granary. Grain in a famine is long remembered."
+	grain.pressed.connect(_on_diplomacy.bind("grain"))
+	buttons.add_child(grain)
+	pact_button = Button.new()
+	pact_button.pressed.connect(_on_diplomacy.bind("pact"))
+	buttons.add_child(pact_button)
+	ctl_sliders.add_child(buttons)
+
+
+func _dip_target() -> int:
+	return dip_realm.get_item_id(dip_realm.selected) if dip_realm.selected >= 0 else -1
+
+
+func _on_diplomacy(what: String) -> void:
+	var me: int = sim.get_player_realm()
+	var other := _dip_target()
+	if me < 0 or other < 0 or other == me:
+		return
+	var r: Dictionary = sim.get_realm_info(me)
+	match what:
+		"gift":
+			sim.send_gift(me, other, r["copper"] * 0.1)
+		"grain":
+			sim.send_grain(me, other, r["granary"] * 0.1)
+		"pact":
+			if _relation(me, other).get("pact", false):
+				sim.break_pact(me, other)
+			else:
+				sim.propose_pact(me, other)
+	_drain_events()
+	_update_controls()
+
+
+func _relation(me: int, other: int) -> Dictionary:
+	for rel in sim.get_relations(me):
+		if rel["realm"] == other:
+			return rel
+	return {}
 
 
 func _build_chronicle(layer: CanvasLayer) -> void:
@@ -423,6 +494,7 @@ func _on_play_as(index: int) -> void:
 		_add_chronicle("You now rule %s in the name of %s." % [r["name"], r["ruler"]])
 	ctl_panel.visible = realm >= 0 and not compact
 	ctl_sliders.visible = realm >= 0
+	dip_realm.select(-1)
 	if realm < 0:
 		ctl_title.text = "You are watching. Choose a realm under \"Watch only\" to rule it."
 	if compact and realm >= 0:
@@ -467,6 +539,22 @@ func _update_controls() -> void:
 	ctl_stats.text = "Strain %d / 100 · Granary %d t\nFood short %d%% · Unrest %d%% · Austerity %d%%" % [
 		roundi(r["strain"]), r["granary"], roundi(r["food_shortfall"] * 100.0),
 		roundi(r["avg_unrest"] * 100.0), roundi(r["austerity"] * 100.0)]
+	var other := _dip_target()
+	if other < 0 or other == realm:   # nobody writes to himself: pick the best friend
+		var rels: Array = sim.get_relations(realm)
+		if not rels.is_empty():
+			dip_realm.select(dip_realm.get_item_index(rels[0]["realm"]))
+			other = rels[0]["realm"]
+	var rel := _relation(realm, other)
+	if rel.is_empty():
+		return
+	var lines := ["%s: you think %+d of them, they think %+d of you%s" % [rel["ruler"], roundi(rel["opinion"]),
+		roundi(rel["their_opinion"]), " · sworn brothers" if rel["pact"] else ""]]
+	lines[0] = lines[0].left(1).to_upper() + lines[0].substr(1)
+	for m in rel["memories"].slice(0, 3):
+		lines.append(m)
+	dip_label.text = "\n".join(lines)
+	pact_button.text = "Break the oath" if rel["pact"] else "Offer brotherhood"
 
 
 func _add_chronicle(text: String) -> void:

@@ -5,7 +5,8 @@
 #   (values: food_raw food_shortfall unrest strain granary_months tin bronze_shortfall trade_disruption decline
 #    austerity lean_years ruler_age reign year aridity ports tin_source shock; years are negative BCE).
 # chance: per month while the conditions hold. effects (on firing, before the choice): see event_choices.csv.
-# Text may use {ruler} and {realm}.
+# Text may use {ruler} and {realm}. realms = letter: written by diplomacy, not by chance; the realm answers a letter from
+# {other} ({other_ruler}), and conditions may use opinion, their_opinion and pact.
 id,realms,conditions,chance,cooldown_years,once,effects,title,text
 grain_ships,hatti,food_raw>0.15 & granary_months<6 & year>=-1250,0.15,10,0,,Grain Ships for Hatti,"The granaries of Hatti run low. Pharaoh has grain to spare and ships to carry it, at a price in gold and pride."
 ships_coming,,ports>=3 & year>=-1210 & year<=-1150,0.05,4,0,links-0.3,The Ships Are Coming,"Ships have been seen off the coast of {realm}, burning towns as they come, and our own ships are away. The king of Ugarit wrote the same words to Alashiya before his city fell."
@@ -21,3 +22,6 @@ smiths_secret,,trade_disruption>0.5 & year>=-1200,0.02,0,1,,The Smith's Secret,"
 # Collapse. Not among the first 20: these follow from the Strain meter and the raids.
 raiders_land,,ports>=3 & bronze_shortfall>0.3 & year>=-1210 & year<=-1150,0.25,6,0,shock+0.4; unrest+0.25; granary*0.7; links-0.2; farmers*0.95,Raiders Land,"With no bronze for spears and arrowheads, the coast of {realm} cannot be held. Raiders burn the harbour towns."
 palace_falls,,strain>70,0.5,0,1,granary*0.4; staff*0.5; links-0.5,The Palace Falls,"The palace of {realm} burns. Its storerooms are looted, its scribes scatter, and the villages stop sending grain."
+# Letters. The formula is the Amarna letters' own: "Say to ..., my brother: thus says ..., your brother."
+aid_request,letter,,0,0,0,,A Letter from {other},"Say to {ruler}, my brother: thus says {other_ruler}, your brother. The rains have failed in {other} and my people are hungry. Send me grain, and I will not forget it."
+pact_offer,letter,,0,0,0,,A Treaty of Brotherhood,"{other_king} offers a treaty of brotherhood, sworn before the gods of both lands: each king a brother to the other, each to help the other in need."

@@ -123,23 +123,28 @@ struct DroughtCell {
 // A condition compares a realm value with a number ("food_raw>0.15"); an effect changes one ("granary*0.5").
 enum class EvVar : uint8_t {
     FoodRaw, FoodShortfall, Unrest, Strain, GranaryMonths, Tin, BronzeShortfall, TradeDisruption, Decline,
-    Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Minority, Count
+    Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Minority,
+    Opinion, TheirOpinion, Pact, Pacts, Count
 };
 constexpr const char* kEvVarNames[] = {"food_raw", "food_shortfall", "unrest", "strain", "granary_months", "tin",
                                        "bronze_shortfall", "trade_disruption", "decline", "austerity", "lean_years",
                                        "ruler_age", "reign", "year", "aridity", "ports", "tin_source", "shock",
-                                       "minority"};
+                                       "minority", "opinion", "their_opinion", "pact", "pacts"};
+// opinion: this realm's king's opinion of the other realm in a letter event; their_opinion: the other's of us;
+// pact: 1 if the two are bound by treaty; pacts: how many treaties this realm has.
 struct EvCond { EvVar var; char op; float value; };       // op: '<', '>', 'l' (<=), 'g' (>=), '='
 
 enum class EvTarget : uint8_t {
     Granary, Tin, Copper, Bronze, Unrest, Farmers, Staff, Artisans, Links, Shock, Tax, BronzeNeed, Drought, Feed,
-    Newcomers, Count
+    Newcomers, SendGrain, Memory, Pact, Count
 };
 constexpr const char* kEvTargetNames[] = {"granary", "tin", "copper", "bronze", "unrest", "farmers", "staff",
                                           "artisans", "links", "shock", "tax", "bronze_need", "drought", "feed",
-                                          "newcomers"};
+                                          "newcomers", "send_grain", "memory", "pact"};
+// send_grain+share: that share of our granary goes to the other realm. memory:<kind>+value: the other realm's
+// king remembers what we did. pact+1 swears a treaty with the other realm, pact-1 breaks it.
 // op: '+' (a '-' is stored as + negative), '*', '='. "newcomers:sea_peoples+0.04" settles people of a culture.
-struct EvEffect { EvTarget target; char op; float value; CultureId culture = kNoCulture; };
+struct EvEffect { EvTarget target; char op; float value; CultureId culture = kNoCulture; uint16_t memory = 0; };
 
 struct EventChoice {
     std::string label;                  // the button: "Beg Egypt for grain"
@@ -157,6 +162,7 @@ struct EventDef {
     float chance = 0.f;                 // per month while the conditions hold
     int cooldown_years = 0;             // before it can fire again in the same realm
     bool once = false;                  // at most once per realm per game
+    bool letter = false;                // fired by diplomacy with another realm (chance 0); text may use {other}, {other_ruler}
     std::vector<EvEffect> effects;      // applied when it fires, before the choice
     std::vector<EventChoice> choices;
 };
@@ -166,16 +172,30 @@ struct PendingEvent {
     int serial;
     uint16_t def;
     RealmId realm;
+    RealmId other = kNoRealm;           // the realm that wrote, for letters
     int months_waiting = 0;
 };
 
 // Notable things the simulation did, for the chronicle. The game drains World::events.
-enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event, CultureShift };
+enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event, CultureShift, Letter };
+
+// ---- Diplomacy: kings remember favours and insults ----
+struct MemoryKind {
+    std::string key, name;              // "grain_aid", "sent grain in a famine"
+    float decay = 0.1f;                 // share lost per year
+    float inherit = 0.5f;               // share an heir keeps when the king who holds it dies
+};
+struct Memory {
+    RealmId holder, about;              // the king of `holder` remembers what `about` did
+    uint16_t kind;
+    float value;                        // opinion points, + or -
+};
 struct SimEvent {
     int year, day;
     EventKind kind;
     RealmId realm;
     std::string text;   // ready-to-show chronicle line
+    RealmId other = kNoRealm;   // for letters: the realm written to
 };
 
 struct Calendar {
@@ -189,6 +209,11 @@ struct World {
     Realms realm;
     std::vector<TradeLink> links;
     std::vector<Culture> cultures;
+    std::vector<MemoryKind> memory_kinds;
+    std::vector<Memory> memories;
+    std::vector<float> relation_base;    // [a * realms + b]: a's standing view of b (relations.csv), opinion points
+    std::vector<uint8_t> pact;           // [a * realms + b], symmetric: bound by a treaty of brotherhood
+    std::vector<std::pair<std::string, std::string>> letters;  // chronicle templates by key (letters.csv)
     std::vector<DroughtCell> droughts;
     Calendar cal;
     // Deterministic: same seed = same history. Three streams, so the weather and the kings' lives do not
@@ -207,9 +232,12 @@ struct World {
     int province_index(uint32_t external_id) const;
     int realm_index(const std::string& key) const;
     int culture_index(const std::string& key) const;
+    int memory_kind_index(const std::string& key) const;
+    bool has_pact(RealmId a, RealmId b) const { return pact.size() > size_t(a) * realm.size() + b && pact[a * realm.size() + b]; }
     // 0 same culture, 0.5 same language family, 1 unrelated (or unknown)
     float culture_distance(CultureId a, CultureId b) const;
     std::string ruler_title(RealmId r) const;   // "Suppiluliuma I", or "the King of Isuwa" when unnamed
+    std::string king_of(RealmId r) const;       // "Suppiluliuma I of Hatti", or "the King of Isuwa"
 };
 
 }  // namespace sharrum

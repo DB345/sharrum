@@ -61,11 +61,18 @@ std::string parse_effects(const World& w, const std::string& text, std::vector<E
         if (at == std::string::npos || at == 0) return "bad effect '" + part + "'";
         std::string name = trim(part.substr(0, at));
         CultureId culture = kNoCulture;
-        if (size_t colon = name.find(':'); colon != std::string::npos) {   // "newcomers:sea_peoples"
-            int c = w.culture_index(trim(name.substr(colon + 1)));
-            if (c < 0) return "effect '" + part + "': unknown culture";
-            culture = static_cast<CultureId>(c);
+        int memory = -1;
+        if (size_t colon = name.find(':'); colon != std::string::npos) {   // "newcomers:sea_peoples", "memory:gift"
+            const std::string arg = trim(name.substr(colon + 1));
             name = trim(name.substr(0, colon));
+            if (name == "memory") {
+                memory = w.memory_kind_index(arg);
+                if (memory < 0) return "effect '" + part + "': unknown memory kind (memories.csv)";
+            } else {
+                int c = w.culture_index(arg);
+                if (c < 0) return "effect '" + part + "': unknown culture";
+                culture = static_cast<CultureId>(c);
+            }
         }
         int t = -1;
         for (int j = 0; j < static_cast<int>(EvTarget::Count); ++j)
@@ -82,7 +89,10 @@ std::string parse_effects(const World& w, const std::string& text, std::vector<E
         if ((target == EvTarget::Newcomers) != (culture != kNoCulture))
             return "effect '" + part + "': write newcomers:<culture>+share, and a culture only for newcomers";
         if (target == EvTarget::Newcomers && op != '+') return "effect '" + part + "': newcomers takes '+'";
-        out.push_back({target, op, v, culture});
+        if ((target == EvTarget::Memory) != (memory >= 0)) return "effect '" + part + "': write memory:<kind>+value";
+        if ((target == EvTarget::SendGrain || target == EvTarget::Memory || target == EvTarget::Pact) && op != '+')
+            return "effect '" + part + "': takes + or -";
+        out.push_back({target, op, v, culture, static_cast<uint16_t>(memory < 0 ? 0 : memory)});
     }
     return "";
 }
@@ -219,6 +229,33 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         w.realm.ruler[r] = std::move(k);
     }
 
+    // Diplomacy (all optional). memories.csv: key,name,decay_per_year,inherit
+    const size_t nr = w.realm.size();
+    w.relation_base.assign(nr * nr, 0.f);
+    w.pact.assign(nr * nr, 0);
+    Rows mems, rels, letters;
+    read_csv(read, "memories.csv", mems, err);
+    for (auto& c : mems) {
+        if (c.size() < 4) return "memories.csv: expected key,name,decay_per_year,inherit";
+        w.memory_kinds.push_back({c[0], c[1], num<float>(c[2]), num<float>(c[3])});
+    }
+    // relations.csv: a,b,a_of_b,b_of_a,pact (standing opinions c. 1350; pact 1 = sworn brothers)
+    read_csv(read, "relations.csv", rels, err);
+    for (auto& c : rels) {
+        if (c.size() < 4) return "relations.csv: expected a,b,a_of_b,b_of_a[,pact]";
+        int a = w.realm_index(c[0]), b = w.realm_index(c[1]);
+        if (a < 0 || b < 0) return "relations.csv: unknown realm in " + c[0] + "," + c[1];
+        w.relation_base[a * nr + b] = num<float>(c[2]);
+        w.relation_base[b * nr + a] = num<float>(c[3]);
+        if (c.size() > 4 && num<int>(c[4])) w.pact[a * nr + b] = w.pact[b * nr + a] = 1;
+    }
+    // letters.csv: key,text (chronicle lines for diplomacy: {from} {to} {from_ruler} {to_ruler} {amount})
+    read_csv(read, "letters.csv", letters, err);
+    for (auto& c : letters) {
+        if (c.size() < 2) return "letters.csv: expected key,text";
+        w.letters.push_back({c[0], c[1]});
+    }
+
     // events.csv (optional): id,realms,conditions,chance,cooldown_years,once,effects,title,text
     // event_choices.csv: event,label,effects,ai,result
     Rows events, choices;
@@ -228,7 +265,8 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             if (c.size() < 9) return "events.csv: expected 9 columns for " + (c.empty() ? "a row" : c[0]);
             EventDef e;
             e.id = c[0];
-            for (const auto& k : split(c[1], ';', false)) {
+            e.letter = c[1] == "letter";
+            for (const auto& k : split(e.letter ? std::string() : c[1], ';', false)) {
                 int r = w.realm_index(k);
                 if (r < 0) return "events.csv: unknown realm '" + k + "' in " + e.id;
                 e.realms.push_back(static_cast<RealmId>(r));

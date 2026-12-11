@@ -332,9 +332,9 @@ int main(int argc, char** argv) {
 
     {   // Events: loaded from data, fired from conditions, decided by the AI or waiting for the player.
         World w = load(dir);
-        CHECK(w.event_defs.size() == 13, "loads 13 events");
+        CHECK(w.event_defs.size() == 15, "loads 15 events, 2 of them letters");
         bool choices_ok = true;
-        for (auto& e : w.event_defs) choices_ok &= e.choices.empty() || e.choices.size() >= 2;
+        for (auto& e : w.event_defs) choices_ok &= (e.choices.empty() && !e.letter) || e.choices.size() >= 2;
         CHECK(choices_ok, "every event offers no choice or at least two");
 
         Sim s(w);
@@ -390,6 +390,92 @@ int main(int argc, char** argv) {
         std::printf("      seed 7: %zu events, %d raids\n", a.first.size(), raids);
         CHECK(raids >= 5 && raid_years, "raids from the sea come between 1210 and 1150 BCE");
         CHECK(pylos <= 1, "a once-only event fires at most once");
+    }
+
+    {   // Diplomacy: kings remember favours and insults, swear brotherhood and break oaths.
+        World w = load(dir);
+        Sim s(w);
+        const RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
+        const RealmId mitanni = static_cast<RealmId>(w.realm_index("mitanni"));
+        const RealmId ahh = static_cast<RealmId>(w.realm_index("ahhiyawa"));
+        CHECK(w.memory_kinds.size() == 6 && !w.letters.empty(), "loads 6 kinds of memory and the letter lines");
+        auto& R = w.realm;
+        for (auto r : {hatti, mitanni, ahh}) R.ruler[r].traits[0] = R.ruler[r].traits[1] = Trait::None;
+        const float o0 = s.opinion(mitanni, hatti);
+        R.copper[hatti] = 100.f;
+        s.send_gift(hatti, mitanni, 10.f);
+        CHECK(R.copper[hatti] == 90.f && s.opinion(mitanni, hatti) > o0, "a greeting gift moves copper and is remembered");
+        R.ruler[ahh].traits[0] = Trait::Proud;
+        const float a0 = s.opinion(ahh, hatti);
+        s.send_gift(hatti, ahh, 1.f);
+        CHECK(s.opinion(ahh, hatti) < a0, "a proud king counts a small gift as an insult");
+        bool named = false, doubled = false;
+        for (auto& e : w.events) {
+            named |= e.kind == EventKind::Letter && e.other == mitanni;
+            doubled |= e.text.find("of Ahhiyawa of Ahhiyawa") != std::string::npos ||
+                       e.text.find("of Mitanni of Mitanni") != std::string::npos;
+        }
+        CHECK(named && !doubled, "letters are noted for both realms and name an unnamed king once");
+
+        const size_t before = w.memories.size();
+        s.add_memory(mitanni, hatti, static_cast<uint16_t>(w.memory_kind_index("gift")), 5.f);
+        CHECK(w.memories.size() == before, "a second memory of the same kind adds to the first");
+
+        s.set_pact(hatti, mitanni, true);
+        CHECK(w.has_pact(mitanni, hatti), "a treaty binds both realms");
+        const float bound = s.opinion(mitanni, hatti);
+        s.break_pact(hatti, mitanni);
+        CHECK(!w.has_pact(mitanni, hatti) && s.opinion(mitanni, hatti) < bound - 30.f, "a broken oath is a deep grudge");
+
+        // Memories fade by the year; an heir keeps only part of his father's.
+        float grudge = 0.f;
+        for (auto& m : w.memories) if (m.holder == mitanni && m.about == hatti && w.memory_kinds[m.kind].key == "oath_broken") grudge = m.value;
+        World w2 = w;
+        Sim s2(w2);
+        w2.event_defs.clear();
+        s2.run_days(30 * 360);
+        float later = 0.f, gift_left = 0.f;
+        for (auto& m : w2.memories) {
+            if (m.holder == mitanni && m.about == hatti && w2.memory_kinds[m.kind].key == "oath_broken") later = m.value;
+            if (m.holder == mitanni && m.about == hatti && w2.memory_kinds[m.kind].key == "gift") gift_left = m.value;
+        }
+        CHECK(later < 0.f && later > grudge && gift_left == 0.f,
+              "over 30 years a gift is forgotten, a broken oath only fades");
+    }
+
+    {   // A hungry realm writes for grain; a player king gets the letter to answer.
+        World w = load(dir);
+        Sim s(w);
+        const RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
+        const RealmId mitanni = static_cast<RealmId>(w.realm_index("mitanni"));
+        s.set_player(hatti, true);
+        CHECK(s.fire_letter("aid_request", hatti, mitanni) && w.pending.size() == 1 && w.pending[0].other == mitanni,
+              "a letter to a player waits for an answer and knows who wrote");
+        w.realm.granary[hatti] = 1000.f;
+        const float g0 = w.realm.granary[hatti], m0 = w.realm.granary[mitanni];
+        const float o0 = s.opinion(mitanni, hatti);
+        CHECK(s.choose(w.pending[0].serial, 0) && w.realm.granary[hatti] < g0 && w.realm.granary[mitanni] > m0 &&
+              s.opinion(mitanni, hatti) > o0, "sending grain moves it and earns gratitude");
+        CHECK(s.fire_letter("pact_offer", hatti, mitanni) && s.choose(w.pending.back().serial, 0) &&
+              w.has_pact(hatti, mitanni), "a player can swear brotherhood when offered");
+    }
+
+    {   // Over the era the AI makes friends and enemies.
+        World w = load(dir);
+        Sim s(w);
+        int gifts = 0, aid = 0, pacts_sworn = 0;
+        for (int y = 0; y < 450; ++y) {
+            s.run_days(360);
+            for (auto& e : w.events) {
+                if (e.kind != EventKind::Letter) continue;
+                gifts += e.text.find("greeting gift") != std::string::npos;
+                aid += e.text.find("grain to") != std::string::npos;
+                pacts_sworn += e.text.find("swear brotherhood") != std::string::npos;
+            }
+            w.events.clear();
+        }
+        std::printf("      diplomacy: %d gifts, %d famine shipments, %d treaties\n", gifts, aid, pacts_sworn);
+        CHECK(gifts > 50 && gifts < 600 && aid > 0 && aid < 80 && pacts_sworn >= 1, "kings exchange gifts, some famine grain, and treaties");
     }
 
     {   // Culture and language

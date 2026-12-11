@@ -4,6 +4,8 @@
 #   trade links), shock (0..1, fades; adds to Strain), tax, bronze_need (multiplier), drought (=severity, over the capital),
 #   feed (+share of the granary handed out to the villages), newcomers:<culture> (+share of the farmers, settling
 #   on the coast as a minority of that culture, see cultures.csv).
+#   In letters: send_grain (+share of our granary to {other}), memory:<kind> (+/- opinion {other} remembers,
+#   see memories.csv), pact (+1 swear brotherhood with {other}, -1 break it).
 #   ops: + - * (and = for drought).
 # ai: base weight, then trait+/-modifier and condition?+/-modifier (e.g. granary_months<12?-0.8), separated by ';'. result: the chronicle line ({ruler}, {realm}).
 event,label,effects,ai,result
@@ -35,3 +37,7 @@ smiths_secret,Fund the new metal,granary*0.85; bronze_need*0.6,1; builder+1; amb
 smiths_secret,Cling to bronze,shock+0.05,1; proud+0.5; pious+0.5,"{ruler} trusts in bronze, as the kings before him did."
 palace_falls,Rule from the citadel,unrest+0.1; shock+0.1,1; proud+1.5; ambitious+0.5,"{ruler} holds what is left of {realm} from behind the citadel walls."
 palace_falls,Let the villages rule themselves,staff*0.2; tax*0.5; unrest-0.3; shock-0.2,1; cautious+1; generous+0.5; food_raw>0.3?+1,"{ruler} lets the villages of {realm} go their own way. Writing is forgotten there for generations."
+aid_request,Send grain,send_grain+0.1,1; generous+1; pious+0.5; pact=1?+1.5; opinion<0?-0.8; granary_months<12?-0.8,"{ruler} answers the plea of {other_ruler}."
+aid_request,Refuse,memory:aid_refused-15,1; paranoid+0.5; ambitious+0.3; opinion<0?+0.5,"{ruler} has no grain to spare for {other}."
+pact_offer,Swear brotherhood,pact+1,1,"{ruler} and {other_king} swear brotherhood."
+pact_offer,Decline,memory:pact_refused-8,0.3,"{ruler} declines the brotherhood of {other}."

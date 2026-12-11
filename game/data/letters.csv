@@ -1,0 +1,11 @@
+# Chronicle lines for diplomacy. {from_king} "Tushratta I of Mitanni" (or "the King of Isuwa"), {from_ruler}, {from},
+# the same for {to...}, {amount} (tonnes), {talents} (of copper). Kings of the age called each other "brother"
+# and counted each other's gifts (the Amarna letters).
+key,text
+gift,"{from_king} sends {talents} talents of copper to his brother {to_king} as a greeting gift."
+insulting_gift,"{to_king} counts the {talents} talents of copper sent by {from_king}, and is insulted."
+grain_gift,"{from_king} sends {amount} tonnes of grain to his brother {to_king}."
+grain_aid,"{from_king} sends {amount} tonnes of grain to the hungry of {to}."
+pact,"{from_king} and {to_king} swear brotherhood before the gods of both lands."
+pact_refused,"{from_king} will not call {to_king} his brother."
+pact_broken,"{from_king} breaks his oath to {to_king}."
