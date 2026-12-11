@@ -1,0 +1,10 @@
+# Realms of the first playable slice, c. 1350 BCE (from map draft 2). Numbers are placeholders.
+key,name,capital_id,tin_source,granary,tin,copper,tax_rate,ration
+ahhiyawa,Ahhiyawa,36,0,2100,7,40,0.2,18
+wilusa,Wilusa,164,0,600,3,15,0.2,18
+seha,Seha River Land,134,0,240,2,9,0.2,18
+arzawa,Arzawa,202,0,1500,6,30,0.2,18
+hatti,Hatti,135,0,2340,8,44,0.2,18
+isuwa,Isuwa,25,0,300,2,10,0.2,18
+mitanni,Mitanni,111,1,780,20,18,0.2,18
+alashiya,Alashiya,171,0,180,2,8,0.2,18

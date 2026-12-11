@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharrum play-test</title>
+<meta name="claude:search" content="A phone-friendly play-test build of Sharrum, a Bronze Age grand strategy game set from 1350 BCE. You pan and pinch a painted parchment map of the Aegean and Anatolia, run the clock, tap provinces to inspect grain, unrest and their realm's Strain, rule one realm by setting its grain tax, palace rations and famine relief, and trigger droughts or trade raids to test the economy. It looks like an antique atlas with a game interface around it, similar to a Paradox-style strategy map.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a royal scribe's war-room tablet — terse, warm, legible at a glance.
+   IDEA: the clay-and-parchment campaign map of a Great King, with a ledger beside it.
+   PICTURE: the painted map itself, live-tinted by the simulation, filling most of the screen.
+   COLOUR and TYPE: parchment #efe4c6, ink #2a1c12, royal oxblood #7a1f1a, lapis #2f5d8a; Cinzel caps for names, EB Garamond for text.
+   LAYOUT: map first and largest; ledger panel right on wide screens, below on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e7d9b6,#16100b);--panel:light-dark(#f3ead1,#221911);--ink:light-dark(#2a1c12,#eadcbc);--soft:light-dark(#6b5640,#b39f80);--line:light-dark(#c9b68d,#4a3a28);--red:light-dark(#7a1f1a,#d36a55);--lapis:light-dark(#2f5d8a,#7fa8d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "EB Garamond",Georgia,serif;overflow:hidden}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--panel);border-bottom:2px solid var(--red)}
+.brand{font:700 22px/1 Cinzel,serif;letter-spacing:.06em;color:var(--red)}
+.date{font:600 19px/1 Cinzel,serif;white-space:nowrap}
+.speeds{display:flex;gap:4px;margin-inline-start:auto}
+.speeds button,.chip,.act{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:transparent;border-radius:8px;cursor:pointer}
+.speeds button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fbf3df}
+button:focus-visible,select:focus-visible{outline:3px solid var(--lapis);outline-offset:2px}
+.stage{position:relative;overflow:hidden;touch-action:none;background:#7d9fa3;cursor:grab}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world img,.world canvas{position:absolute;left:0;top:0;width:3040px;height:2315px;display:block;user-select:none;-webkit-user-drag:none}
+.world canvas{image-rendering:pixelated}
+.load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font:600 18px Cinzel,serif;text-align:center;padding:20px}
+.hint{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);padding:4px 10px;border-radius:6px;font-size:14px;color:var(--soft);pointer-events:none}
+.side{overflow-y:auto;background:var(--panel);border-inline-start:1px solid var(--line);padding:14px 16px 28px}
+h2{font:700 15px/1.2 Cinzel,serif;letter-spacing:.05em;color:var(--red);margin:18px 0 8px}
+h2:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,58fr) minmax(0,42fr)}.side{border-inline-start:0;border-top:2px solid var(--red)}.brand{font-size:19px}.date{font-size:16px}.speeds button{padding:0 8px}}
+</style>
+<div class="app">
+  <header class="top">
+    <span class="brand">Sharrum</span>
+    <span class="date" id="date">1350 BCE</span>
+    <div class="speeds" role="group" aria-label="Game speed">
+      <button data-s="0" aria-pressed="true" aria-label="Pause">❚❚</button>
+      <button data-s="1" aria-pressed="false" aria-label="Play">▶</button>
+      <button data-s="2" aria-pressed="false" aria-label="Fast">▶▶</button>
+      <button data-s="3" aria-pressed="false" aria-label="Fastest">▶▶▶</button>
+    </div>
+  </header>
+  <main class="stage" id="stage" aria-label="Map of the Aegean and Anatolia">
+    <div class="world" id="world"><img id="paint" alt="" src="map.jpg"><canvas id="ov" width="1520" height="1158"></canvas></div>
+    <div class="load" id="load">Unrolling the map…</div>
+    <div class="hint">Drag to pan · pinch or scroll to zoom · tap a province</div>
+  </main>
+
+<style>
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:light-dark(#fbf5e4,#1b140e)}
+.pname{font:700 20px/1.15 Cinzel,serif}
+.sub{color:var(--soft);font-style:italic}
+.kv{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 12px;margin-top:8px}
+.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.realms{display:grid;gap:7px}
+.rrow{display:grid;grid-template-columns:130px minmax(0,1fr) 34px;align-items:center;gap:8px;font-size:15px}
+.rrow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:light-dark(#e2d4ae,#33261a);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .3s}
+.rrow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px}
+.log{list-style:none;margin:0;padding:0;font-size:15px;display:grid;gap:5px}
+.log li{border-inline-start:3px solid var(--line);padding-inline-start:8px}
+.log li.bad{border-color:var(--red)}
+.log time{color:var(--soft);font-size:13px;display:block}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.act{width:100%;text-align:center;line-height:1.15;padding:8px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.pick{width:100%;min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fbf5e4,#1b140e)}
+.ctl{margin-top:10px;display:grid;gap:10px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}
+.ctl label b{font-weight:600}.ctl label output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--red)}
+.ctl .why{grid-column:1/-1;font-size:13px;color:var(--soft);line-height:1.3}
+.ctl .stat{font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+.rrow small{display:block;font-size:12.5px;color:var(--soft);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+  <aside class="side">
+    <h2>Map mode</h2>
+    <div class="chips" id="modes" role="group" aria-label="Map mode"></div>
+    <h2>Play as</h2>
+    <select id="who" class="pick" aria-label="Realm you control"><option value="-1">Watch only (every realm run by its king)</option></select>
+    <div id="ctl" class="ctl" hidden></div>
+    <h2>Province</h2>
+    <div class="card" id="info"><span class="sub">Tap a province on the map.</span></div>
+    <h2>Strain of the realms</h2>
+    <div class="realms" id="realms"></div>
+    <h2>Test the collapse</h2>
+    <div class="acts">
+      <button class="act" id="drought">Drought over Anatolia</button>
+      <button class="act" id="raid">Raid the tin road</button>
+      <button class="act" id="rain">Bring back the rain</button>
+      <button class="act" id="skip">Skip ahead 25 years</button>
+      <button class="act" id="reset">Restart 1350 BCE</button>
+    </div>
+    <h2>Chronicle</h2>
+    <ul class="log" id="log"><li>The Great Kings call each other brother. The year is 1350 BCE.</li></ul>
+    <p class="note">Play-test build. The simulation is a JavaScript copy of the C++ core with the same rules; population and resource numbers are placeholders. Each realm's king sets its tax, rations and famine relief by his personality; pick a realm under Play as to set them yourself. The great dry period runs about 1250 to 950 BCE. Map draft 2.</p>
+  </aside>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REALM_COL={ahhiyawa:'#5b7fa6',wilusa:'#c9a43a',seha:'#96aa5a',arzawa:'#d0813f',hatti:'#a8443a',isuwa:'#786ea0',mitanni:'#7d5aa6',alashiya:'#3f8f8a'};
+const TERRAIN=['Plains','Hills','Mountains','Desert','River valley','Coastal','Marsh'];
+const TY=[1.0,0.75,0.35,0.15,1.4,0.85,0.6];
+const T={ration:18,bronzeNeed:2,tinShare:0.1,tinIncome:6,unrestHunger:0.25,unrestDecay:0.04,flee:0.03,linkRec:0.03,droughtChance:0.02,growth:0.0008,resettle:0.0004,famine:0.02,landCap:1.3,overCapYield:0.3,spoilLocal:0.02,spoilGranary:0.03,aridityPeak:0.25,reliefRate:0.15,reliefReserve:0.25,w:[30,10,15,10,15,20]};
+const STEP=[0,1,5,20];
+const MODES=['Realms','Strain','Grain','Unrest','Drought'];
+const W2=1520,H2=1158;
+
+let D,P,R,links,adjOff,adjL,droughts,cal,rs,speed=0,mode=0,sel=-1,lastStrain=[],player=-1;
+
+// ---------- simulation (mirrors core/src/sim.cpp) ----------
+const M64=0xFFFFFFFFFFFFFFFFn;
+function rand(){let x=rs;x^=x>>12n;x^=(x<<25n)&M64;x^=x>>27n;rs=x;return Number(((x*0x2545F4914F6CDD1Dn)&M64)>>40n)/16777216}
+const c01=v=>v<0?0:v>1?1:v;
+
+function init(){
+  const n=D.provinces.length;
+  P={name:[],owner:new Int16Array(n),terrain:new Uint8Array(n),x:new Float64Array(n),y:new Float64Array(n),farmers:new Float64Array(n),palace:new Float64Array(n),artisans:new Float64Array(n),displaced:new Float64Array(n),yield:new Float64Array(n),store:new Float64Array(n),cap:new Float64Array(n),hunger:new Float64Array(n),eat:new Float64Array(n),copper:new Float64Array(n),port:new Uint8Array(n),unrest:new Float64Array(n),climate:new Float64Array(n).fill(1),n};
+  D.provinces.forEach((p,i)=>{P.name[i]=p[1];P.owner[i]=p[2];P.terrain[i]=p[3];P.x[i]=p[4];P.y[i]=p[5];P.farmers[i]=p[6];P.palace[i]=p[7];P.artisans[i]=p[8];P.yield[i]=p[9];P.copper[i]=p[10];P.port[i]=p[12];P.store[i]=(p[6]+p[8])/1000*18*3;P.cap[i]=p[6]*T.landCap});
+  const m=D.realms.length;
+  R={key:[],name:[],capital:[],tinSrc:[],granary:[],tin:[],copper:[],bronze:new Array(m).fill(0),tax:[],ration:[],food:new Array(m).fill(0),bronzeShort:new Array(m).fill(0),rationShort:new Array(m).fill(0),trade:new Array(m).fill(0),unrest:new Array(m).fill(0),decline:new Array(m).fill(0),basePop:new Array(m).fill(0),strain:new Array(m).fill(0),relief:new Array(m).fill(T.reliefRate),austerity:new Array(m).fill(0),foodRaw:new Array(m).fill(0),staffNeed:new Array(m).fill(0),reliefGiven:new Array(m).fill(0),ruler:[],flags:[],n:m};
+  D.realms.forEach((r,i)=>{R.key[i]=r[0];R.name[i]=r[1];R.capital[i]=r[2];R.tinSrc[i]=r[3];R.granary[i]=r[4];R.tin[i]=r[5];R.copper[i]=r[6];R.tax[i]=r[7];R.ration[i]=r[8]});
+  for(let p=0;p<n;p++)if(P.owner[p]>=0)R.basePop[P.owner[p]]+=P.farmers[p]+P.artisans[p];
+  for(const [r,name,age,traits,pool] of D.rulers){R.ruler[r]={name:name||null,num:1,age,traits:[...traits],pool:[...pool],used:{}};if(name)R.ruler[r].used[name]=1;R.flags[r]={}}
+  links=D.links.map(l=>({a:l[0],b:l[1],cap:l[2],h:1}));
+  const lists=Array.from({length:n},()=>[]);
+  for(const [a,b] of D.adjacency){lists[a].push(b);lists[b].push(a)}
+  adjOff=new Int32Array(n+1);const flat=[];
+  lists.forEach((l,i)=>{adjOff[i]=flat.length;flat.push(...l)});adjOff[n]=flat.length;adjL=Int32Array.from(flat);
+  droughts=[];cal={year:-1350,day:0};rs=0x5A2E1350n;lastStrain=new Array(m).fill(0);
+}
+function tickDay(){if(cal.day%30===0)month();if(++cal.day>=360){cal.day=0;cal.year++}}
+function month(){if(cal.day===0)succession();policyAI();climate();harvest();palace();trade();bronze();unrestPass();strain();chronicle()}
+// ---- Rulers: personality decides policy (Personality Engine, first pass) ----
+const has=(r,t)=>R.ruler[r].traits.includes(t);
+const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+function rulerName(r){const k=R.ruler[r];return k.name?`${k.name} ${ROMAN[k.num]||k.num}`:`the King of ${R.name[r]}`}
+function succession(){
+  const TR=['ambitious','cautious','proud','pious','paranoid','generous','builder'];
+  for(let r=0;r<R.n;r++){const k=R.ruler[r];k.age++;
+    const risk=k.age<35?0.01:Math.min(0.5,0.01+(k.age-35)*0.008);
+    if(rand()<risk){const old=rulerName(r);const a=Math.floor(rand()*TR.length);let b=Math.floor(rand()*(TR.length-1));if(b>=a)b++;
+      k.traits=[TR[a],TR[b]];k.age=18+Math.floor(rand()*17);
+      if(k.pool.length){const nm=k.pool[Math.floor(rand()*k.pool.length)];k.used[nm]=(k.used[nm]||0)+1;k.name=nm;k.num=k.used[nm]}else{k.name=null}
+      note(`${old} of ${R.name[r]} dies. ${rulerName(r)} takes the throne (${k.traits.join(', ')}).`,false)}}
+}
+function policyAI(){
+  for(let r=0;r<R.n;r++){if(r===player)continue;
+    const months=R.granary[r]/Math.max(1,R.staffNeed[r]+R.reliefGiven[r]),crisis=Math.max(R.foodRaw[r],R.unrest[r]);
+    let tax=.2+(has(r,'ambitious')?.05:0)+(has(r,'builder')?.04:0)+(has(r,'cautious')?.03:0)-(has(r,'generous')?.05:0);
+    if(crisis>.05){let cut=.1*Math.min(1,crisis*3);if(has(r,'generous'))cut*=1.5;if(has(r,'proud')||has(r,'ambitious'))cut*=.5;tax-=cut}
+    tax=Math.max(.08,Math.min(.35,tax));
+    const relief=.15+(has(r,'generous')?.1:0)+(has(r,'pious')?.05:0)-(has(r,'paranoid')?.05:0)-(has(r,'ambitious')?.03:0);
+    let ration=T.ration;const cutAt=has(r,'cautious')?12:6;
+    if(months<cutAt)ration=T.ration*(has(r,'proud')?.9:.7);
+    if(months<2)ration=T.ration*(has(r,'proud')?.8:.55);
+    R.tax[r]+=(tax-R.tax[r])*.1;R.relief[r]+=(relief-R.relief[r])*.1;R.ration[r]+=(ration-R.ration[r])*.15;
+    const f=R.flags[r];
+    if(R.ration[r]<T.ration*.85&&!f.cut){f.cut=1;note(`${rulerName(r)} cuts the palace rations of ${R.name[r]}.`,true)}
+    if(R.ration[r]>T.ration*.97&&f.cut){f.cut=0;note(`${rulerName(r)} restores full palace rations.`,false)}
+    if(R.tax[r]<.15&&!f.tax){f.tax=1;note(`${rulerName(r)} lightens the grain tax to feed the villages.`,false)}
+    if(R.tax[r]>.18&&f.tax)f.tax=0;
+  }
+}
+// The Late Bronze Age dry period: harvests everywhere fall from about 1250 BCE, worst 1180-1050, easing by 950.
+function aridity(){const y=-cal.year,k=T.aridityPeak;return y>=1250?0:y>=1180?k*(1250-y)/70:y>=1050?k:y>=950?k*(y-950)/100:0}
+function startDrought(x,y,r,s,mo){droughts.push({x,y,r,s:c01(s),dx:0,dy:0,m:mo})}
+function climate(){
+  if(rand()<T.droughtChance){const p=Math.floor(rand()*P.n)%P.n;const d={x:P.x[p],y:P.y[p],r:2+rand()*4,s:.25+rand()*.35,dx:(rand()-.5)*.3,dy:(rand()-.5)*.3,m:6+Math.floor(rand()*30)};droughts.push(d);note(`The rains fail near ${placeName(p)}.`,d.s>.45)}
+  for(const d of droughts){d.x+=d.dx;d.y+=d.dy;d.m--}
+  droughts=droughts.filter(d=>d.m>0);
+  const dry=1-aridity();for(let p=0;p<P.n;p++){let m=dry;for(const d of droughts){const dx=P.x[p]-d.x,dy=P.y[p]-d.y,ds=Math.hypot(dx,dy);if(ds<d.r)m*=1-d.s*(1-ds/d.r)}P.climate[p]=m}
+}
+function harvest(){
+  const need=new Array(R.n).fill(0),miss=new Array(R.n).fill(0);
+  for(let p=0;p<P.n;p++){
+    P.store[p]*=1-T.spoilLocal;
+    if(P.farmers[p]+P.artisans[p]+P.displaced[p]+P.palace[p]<100){P.farmers[p]=P.artisans[p]=P.displaced[p]=P.palace[p]=0}
+    const f=P.farmers[p],c=P.cap[p],work=f<=c?f:c+(f-c)*T.overCapYield;
+    const prod=work/1000*P.yield[p]*TY[P.terrain[p]]*P.climate[p],o=P.owner[p];
+    const taxed=o>=0?prod*R.tax[o]:0;if(o>=0)R.granary[o]+=taxed;
+    P.store[p]+=prod-taxed;
+    const eat=(P.farmers[p]+P.artisans[p]+P.displaced[p])/1000*T.ration,got=Math.min(eat,P.store[p]);
+    P.store[p]-=got;P.eat[p]=eat;P.hunger[p]=eat>0?(eat-got)/eat:0;
+  }
+  for(let r=0;r<R.n;r++)R.granary[r]*=1-T.spoilGranary;
+}
+function palace(){
+  const staff=new Array(R.n).fill(0);
+  for(let p=0;p<P.n;p++)if(P.owner[p]>=0)staff[P.owner[p]]+=P.palace[p];
+  for(let r=0;r<R.n;r++){const need=staff[r]/1000*R.ration[r],paid=Math.min(need,R.granary[r]);R.granary[r]-=paid;R.rationShort[r]=need>0?1-paid/need:0;R.staffNeed[r]=staff[r]/1000*T.ration;R.austerity[r]=c01(1-R.ration[r]/T.ration)}
+  for(let p=0;p<P.n;p++){const o=P.owner[p];if(o<0)continue;const l=P.palace[p]*c01(R.rationShort[o]+R.austerity[o]*.3)*.05;P.palace[p]-=l;P.displaced[p]+=l}
+  // Famine relief: the palace opens its granary to hungry provinces, keeping a reserve for its own staff.
+  const budget=R.granary.map((g,r)=>g*R.relief[r]),reserve=staff.map((s,r)=>s/1000*R.ration[r]*12*T.reliefReserve),need=new Array(R.n).fill(0),miss=new Array(R.n).fill(0),raw=new Array(R.n).fill(0),given=new Array(R.n).fill(0);
+  for(let p=0;p<P.n;p++){const o=P.owner[p];if(o<0)continue;let gap=P.hunger[p]*P.eat[p];raw[o]+=gap;
+    if(gap>0){const give=Math.min(gap,budget[o],Math.max(0,R.granary[o]-reserve[o]));R.granary[o]-=give;budget[o]-=give;given[o]+=give;gap-=give;P.hunger[p]=P.eat[p]>0?gap/P.eat[p]:0}
+    need[o]+=P.eat[p];miss[o]+=gap}
+  for(let r=0;r<R.n;r++){R.food[r]=need[r]>0?miss[r]/need[r]:0;R.foodRaw[r]=need[r]>0?raw[r]/need[r]:0;R.reliefGiven[r]=given[r]}
+}
+function trade(){
+  for(let r=0;r<R.n;r++)if(R.tinSrc[r])R.tin[r]+=T.tinIncome;
+  for(let p=0;p<P.n;p++)if(P.owner[p]>=0)R.copper[P.owner[p]]+=P.copper[p];
+  const hs=new Array(R.n).fill(0),lc=new Array(R.n).fill(0);
+  for(const l of links){
+    const cap=l.cap*l.h;
+    for(const st of [R.tin,R.copper]){const f=Math.max(-cap,Math.min(cap,(st[l.a]-st[l.b])*.5));st[l.a]-=f;st[l.b]+=f}
+    hs[l.a]+=l.h;hs[l.b]+=l.h;lc[l.a]++;lc[l.b]++;l.h=c01(l.h+T.linkRec);
+  }
+  for(let r=0;r<R.n;r++)R.trade[r]=lc[r]>0?1-hs[r]/lc[r]:0;
+}
+function bronze(){
+  const art=new Array(R.n).fill(0);
+  for(let p=0;p<P.n;p++)if(P.owner[p]>=0)art[P.owner[p]]+=P.artisans[p];
+  const ts=T.tinShare,cs=1-ts;
+  for(let r=0;r<R.n;r++){
+    const need=art[r]/1000*T.bronzeNeed,want=Math.max(0,need*2-R.bronze[r]),can=Math.min(R.tin[r]/ts,R.copper[r]/cs),make=Math.min(want,can);
+    R.tin[r]-=make*ts;R.copper[r]-=make*cs;R.bronze[r]+=make;
+    const used=Math.min(need,R.bronze[r]);R.bronze[r]-=used;R.bronzeShort[r]=need>0?1-used/need:0;
+  }
+}
+function unrestPass(){
+  const us=new Array(R.n).fill(0),cn=new Array(R.n).fill(0),inc=new Float64Array(P.n);
+  for(let p=0;p<P.n;p++){
+    const o=P.owner[p],hunger=P.hunger[p],gap=o>=0?c01(R.rationShort[o]+R.austerity[o]*.3):0;
+    P.unrest[p]=c01(P.unrest[p]+hunger*T.unrestHunger+gap*.05-T.unrestDecay);
+    const fled=P.farmers[p]*hunger*T.flee,a0=adjOff[p],a1=adjOff[p+1];
+    if(fled>0&&a1>a0){P.farmers[p]-=fled;inc[adjL[a0+Math.floor(rand()*(a1-a0))%(a1-a0)]]+=fled}
+    if(hunger===0){const s=P.displaced[p]*.04;P.displaced[p]-=s;P.farmers[p]+=s;
+      const monthEat=(P.farmers[p]+P.artisans[p]+P.displaced[p])/1000*T.ration;if(P.store[p]>=2*monthEat&&P.farmers[p]<P.cap[p]*1.1)P.farmers[p]+=Math.max(P.farmers[p]<100?150:0,P.farmers[p]*T.growth+P.cap[p]*T.resettle)}
+    else{P.farmers[p]*=1-hunger*T.famine;P.displaced[p]*=1-hunger*T.famine;P.artisans[p]*=1-hunger*T.famine}
+    if(o>=0){us[o]+=P.unrest[p];cn[o]++}
+  }
+  for(let p=0;p<P.n;p++)P.displaced[p]+=inc[p];
+  const pop=new Array(R.n).fill(0);for(let p=0;p<P.n;p++)if(P.owner[p]>=0)pop[P.owner[p]]+=P.farmers[p]+P.artisans[p];
+  for(let r=0;r<R.n;r++){R.unrest[r]=cn[r]>0?us[r]/cn[r]:0;R.decline[r]=R.basePop[r]>0?c01(1-pop[r]/R.basePop[r]):0}
+}
+function strain(){const w=T.w;for(let r=0;r<R.n;r++){const t=w[0]*R.food[r]+w[1]*R.bronzeShort[r]+w[2]*c01(R.rationShort[r]+R.austerity[r]*.4)+w[3]*R.trade[r]+w[4]*R.unrest[r]+w[5]*R.decline[r];R.strain[r]=Math.max(0,Math.min(100,.7*R.strain[r]+.3*t))}}
+
+// ---------- chronicle ----------
+const dateText=()=>`${-cal.year} BCE · month ${Math.floor(cal.day/30)+1}`;
+const dryText=()=>{const a=aridity();return a>0?` · harvests −${Math.round(a*100)}%`:''};
+function placeName(p){const n=P.name[p];if(!/^Province /.test(n))return n;const o=P.owner[p];return o>=0?`the lands of ${R.name[o]}`:'the independent hills'}
+function note(text,bad){const li=document.createElement('li');if(bad)li.className='bad';li.innerHTML=`<time>${esc(dateText())}</time>`;li.append(text);const log=$('log');log.prepend(li);while(log.children.length>40)log.lastChild.remove()}
+function chronicle(){
+  if(cal.day===0){const y=-cal.year;const era={1250:['The rains have grown unreliable across the lands of the Great Kings.',true],1180:['The great drought deepens. Harvests everywhere are a quarter short.',true],1050:['The rains begin, slowly, to return.',false],950:['The rains are as they were in the days of the old kings.',false]}[y];if(era)note(era[0],era[1])}
+  for(let r=0;r<R.n;r++){
+    const s=R.strain[r],o=lastStrain[r];
+    for(const [lim,msg] of [[40,'is straining: granaries thin and tempers short.'],[70,'passes the collapse threshold. Palaces are at risk.']]){
+      if(s>=lim&&o<lim)note(`${R.name[r]} ${msg}`,true);
+      if(s<lim-8&&o>=lim-8&&lim===40)note(`${R.name[r]} steadies.`,false);
+    }
+    lastStrain[r]=s;
+  }
+}
+
+// ---------- map rendering ----------
+let cell,edge,ovCtx,ovImg;
+function buildIndex(img){
+  const c=document.createElement('canvas');c.width=3040;c.height=2315;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(img,0,0);const px=x.getImageData(0,0,3040,2315).data;
+  const byCol=new Map();D.provinces.forEach((p,i)=>byCol.set(parseInt(p[13],16),i+2));
+  cell=new Uint16Array(W2*H2);
+  for(let y=0;y<H2;y++)for(let xx=0;xx<W2;xx++){const k=((y*2)*3040+xx*2)*4;cell[y*W2+xx]=byCol.get((px[k]<<16)|(px[k+1]<<8)|px[k+2])||0}
+  edge=new Uint8Array(W2*H2);
+  for(let y=0;y<H2;y++)for(let xx=0;xx<W2;xx++){const i=y*W2+xx,v=cell[i];if(v<2)continue;
+    if((xx+1<W2&&cell[i+1]!==v)||(xx>0&&cell[i-1]!==v)||(y+1<H2&&cell[i+W2]!==v)||(y>0&&cell[i-W2]!==v))edge[i]=1}
+  ovCtx=$('ov').getContext('2d');ovImg=ovCtx.createImageData(W2,H2);
+}
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const G1=hex('#5e9156'),G2=hex('#d6b23e'),G3=hex('#a8302a');
+const heat=t=>{t=c01(t);return t<.5?lerp(G1,G2,t*2):lerp(G2,G3,(t-.5)*2)};
+function palette(){
+  const pal=new Array(P.n+2).fill(null);let top=1;
+  if(mode===2)for(let p=0;p<P.n;p++)top=Math.max(top,P.store[p]);
+  for(let p=0;p<P.n;p++){
+    const o=P.owner[p];let c=[140,133,115],a=.18;
+    if(mode===0){if(o>=0){c=hex(REALM_COL[R.key[o]]||'#8f8a7c');a=.55}}
+    else if(mode===1){if(o>=0){c=heat(R.strain[o]/100);a=.6}}
+    else if(mode===2){c=heat(1-P.store[p]/top);a=.6}
+    else if(mode===3){c=heat(P.unrest[p]);a=.6}
+    else{c=heat(1-P.climate[p]);a=.6}
+    if(p===sel){c=lerp(c,[255,244,214],.5);a=.85}
+    pal[p+2]=[c[0],c[1],c[2],Math.round(a*255)];
+  }
+  return pal;
+}
+function draw(){
+  const pal=palette(),d=ovImg.data;
+  for(let i=0;i<cell.length;i++){const v=cell[i],k=i*4;
+    if(v<2){d[k+3]=0;continue}
+    if(edge[i]){d[k]=61;d[k+1]=41;d[k+2]=26;d[k+3]=215;continue}
+    const c=pal[v];d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=c[3]}
+  ovCtx.putImageData(ovImg,0,0);
+}
+
+// ---------- side panel ----------
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+function panel(){
+  $('date').textContent=dateText()+dryText();
+  $('realms').innerHTML=R.key.map((k,r)=>{const s=R.strain[r],c=heat(s/100);return `<div class="rrow"><b><span class="sw" style="background:${REALM_COL[k]}"></span>${esc(R.name[r])}${r===player?' (you)':''}<small>${esc(rulerName(r))}</small></b><div class="bar"><i style="width:${Math.max(2,s)}%;background:rgb(${c.map(Math.round)})"></i></div><em>${Math.round(s)}</em></div>`}).join('');
+  if(sel<0)return;
+  const p=sel,o=P.owner[p],rows=[['Farmers',fmt(P.farmers[p])],['Palace staff',fmt(P.palace[p])],['Artisans',fmt(P.artisans[p])],['Displaced people',fmt(P.displaced[p])],['Local grain',fmt(P.store[p])+' t'],['Harvest',Math.round(P.climate[p]*100)+'% of normal'],['Land capacity',fmt(P.cap[p])],['Unrest',Math.round(P.unrest[p]*100)+'%']];
+  let html=`<div class="pname">${esc(P.name[p])}</div><div class="sub">${esc(TERRAIN[P.terrain[p]])}${P.port[p]?' · coastal':''} · ${o>=0?esc(R.name[o]):'Independent peoples'}</div><div class="kv">${rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+  if(o>=0){const rr=[['Strain',Math.round(R.strain[o])+' / 100'],['Palace granary',fmt(R.granary[o])+' t'],['Tin · copper',`${R.tin[o].toFixed(1)} · ${R.copper[o].toFixed(1)} t`],['Bronze stock',R.bronze[o].toFixed(1)+' t'],['Food short',Math.round(R.food[o]*100)+'%'],['Bronze short',Math.round(R.bronzeShort[o]*100)+'%'],['Trade disrupted',Math.round(R.trade[o]*100)+'%'],['Population lost',Math.round(R.decline[o]*100)+'%'],['Grain tax',Math.round(R.tax[o]*100)+'%'],['Palace rations',Math.round(R.ration[o]/T.ration*100)+'%']];
+    html+=`<h2 style="margin:12px 0 0">${esc(R.name[o])}</h2><div class="sub">${esc(rulerName(o))} · ${esc(R.ruler[o].traits.join(', '))}, age ${R.ruler[o].age}</div><div class="kv">${rr.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>`}
+  $('info').innerHTML=html;
+}
+function ctlStats(){if(player<0)return;const months=R.granary[player]/Math.max(1,R.staffNeed[player]);
+  $('ctlstat').textContent=`Granary ${fmt(R.granary[player])} t, about ${months>99?'99+':Math.round(months)} months of palace rations. Villages short of food: ${Math.round(R.foodRaw[player]*100)}% before relief, ${Math.round(R.food[player]*100)}% after.`}
+function refresh(){draw();panel();ctlStats()}
+
+// ---------- pan, zoom, tap ----------
+const stage=$('stage'),world=$('world');let tx=0,ty=0,sc=.5;
+function apply(){const w=stage.clientWidth,h=stage.clientHeight,min=Math.max(w/3040,h/2315);sc=Math.max(min,Math.min(3,sc));tx=Math.min(0,Math.max(w-3040*sc,tx));ty=Math.min(0,Math.max(h-2315*sc,ty));world.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`}
+function zoomAt(cx,cy,f){const wx=(cx-tx)/sc,wy=(cy-ty)/sc;sc*=f;apply();tx=cx-wx*sc;ty=cy-wy*sc;apply()}
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;sc=Math.max(w/2150,h/900,Math.max(w/3040,h/2315));tx=w/2-1110*sc;ty=h/2-740*sc;apply()}
+const pts=new Map();let down=null,pinch=null;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)down={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};else{down=null;const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+stage.addEventListener('pointermove',e=>{const pt=pts.get(e.pointerId);if(!pt)return;const dx=e.clientX-pt.x,dy=e.clientY-pt.y;pt.x=e.clientX;pt.y=e.clientY;
+  if(pts.size===1){tx+=dx;ty+=dy;apply();if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down.moved=true}
+  else if(pinch&&pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=stage.getBoundingClientRect();zoomAt((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,d/pinch.d);pinch.d=d}});
+function up(e){pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+  if(down&&!down.moved&&pts.size===0&&performance.now()-down.t<500&&cell){const r=stage.getBoundingClientRect(),wx=(e.clientX-r.left-tx)/sc,wy=(e.clientY-r.top-ty)/sc;
+    const v=cell[Math.floor(wy/2)*W2+Math.floor(wx/2)]||0;sel=v>=2?v-2:-1;if(sel<0)$('info').innerHTML='<span class="sub">That is sea or land outside the playable slice. Tap a province.</span>';refresh()}
+  if(pts.size===0)down=null}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);down=null;pinch=null});
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.15:1/1.15)},{passive:false});
+const ro=new ResizeObserver(()=>apply());ro.observe(stage);
+
+// ---------- controls ----------
+$('modes').innerHTML=MODES.map((m,i)=>`<button class="chip" data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=+b.dataset.m;for(const c of $('modes').children)c.setAttribute('aria-pressed',c===b);if(cell)draw()});
+document.querySelector('.speeds').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSpeed(+b.dataset.s)});
+function setSpeed(s){speed=s;for(const b of document.querySelectorAll('.speeds button'))b.setAttribute('aria-pressed',+b.dataset.s===s)}
+document.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();setSpeed(speed?0:1)}else if('123'.includes(e.key))setSpeed(+e.key)});
+$('drought').onclick=()=>{startDrought(34.5,39.2,4,.8,36);note('A great drought settles over central Anatolia.',true);if(cell)refresh()};
+$('raid').onclick=()=>{const mi=R.key.indexOf('mitanni');for(const l of links)if(l.a===mi||l.b===mi)l.h=0;note('Raiders close every road out of Mitanni. The tin stops.',true);if(cell)refresh()};
+$('rain').onclick=()=>{droughts=[];note('The rains return.',false);if(cell)refresh()};
+$('skip').onclick=()=>{for(let i=0;i<360*25;i++)tickDay();refresh()};
+$('reset').onclick=()=>{init();sel=-1;$('log').innerHTML='';note('The Great Kings call each other brother.',false);$('info').innerHTML='<span class="sub">Tap a province on the map.</span>';buildCtl();if(cell)refresh()};
+setInterval(()=>{if(!speed||!cell)return;for(let i=0;i<STEP[speed];i++)tickDay();refresh()},100);
+
+// ---------- play as a realm ----------
+function buildCtl(){const c=$('ctl');if(player<0){c.hidden=true;c.innerHTML='';return}c.hidden=false;
+  c.innerHTML=`<label><b>Grain tax</b><output id="otax"></output><input id="itax" type="range" min="5" max="40" step="1"><span class="why">More fills the palace granary; less leaves more food in the villages.</span></label>
+  <label><b>Palace rations</b><output id="orat"></output><input id="irat" type="range" min="50" max="100" step="5"><span class="why">Cutting saves grain but angers scribes, craftsmen and guards; some leave.</span></label>
+  <label><b>Famine relief</b><output id="orel"></output><input id="irel" type="range" min="0" max="40" step="1"><span class="why">Share of the granary sent each month to hungry villages.</span></label>
+  <div class="stat" id="ctlstat"></div>`;
+  const sync=()=>{$('itax').value=Math.round(R.tax[player]*100);$('irat').value=Math.round(R.ration[player]/T.ration*20)*5;$('irel').value=Math.round(R.relief[player]*100);
+    $('otax').textContent=$('itax').value+'%';$('orat').textContent=$('irat').value+'%';$('orel').textContent=$('irel').value+'% a month'};
+  sync();
+  $('itax').oninput=e=>{R.tax[player]=e.target.value/100;sync()};
+  $('irat').oninput=e=>{R.ration[player]=T.ration*e.target.value/100;sync()};
+  $('irel').oninput=e=>{R.relief[player]=e.target.value/100;sync()};
+  ctlStats()}
+$('who').addEventListener('change',e=>{player=+e.target.value;if(player>=0)note(`You now rule ${R.name[player]} in the name of ${rulerName(player)}.`,false);buildCtl();if(cell)refresh()});
+
+// ---------- boot ----------
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+Promise.all([fetch('data.json').then(r=>r.json()),loadImg('ids.png'),new Promise(ok=>{const p=$('paint');p.complete?ok():p.onload=ok})])
+.then(([d,ids])=>{D=d;init();$('who').insertAdjacentHTML('beforeend',R.name.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join(''));buildIndex(ids);fit();refresh();$('load').remove()})
+.catch(err=>{$('load').textContent='The map could not load. Close and reopen the page to try again.';console.error(err)});
+}
+</script>
+</body>
+</html>

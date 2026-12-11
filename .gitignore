@@ -1,0 +1,5 @@
+build*/
+game/bin/*
+!game/bin/.gitkeep
+game/.godot/
+*.import

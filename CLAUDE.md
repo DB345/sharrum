@@ -1,0 +1,94 @@
+# Sharrum: project briefing for Claude Code
+
+Sharrum is a historical grand strategy game set from about 1350 to 900 BCE in the Late Bronze Age Mediterranean and Near East. It runs in three acts: the golden age of the Great Kings, the Bronze Age Collapse, and rebuilding into the Iron Age. Dante (the owner) is building it with an AI "studio" for passive income. He directs; the studio does the work.
+
+## How Dante works
+
+- Keep replies concise. He often works from his phone.
+- The studio staff (below) speak only when he calls them. Don't run them as scheduled tasks.
+- He makes the big calls: setting, scope, title, anything public. Never post devlogs or create store pages without his go-ahead.
+- He wants to "go big," but the producer is a Gardener, so flag scope creep yourself.
+
+## The studio (personas Dante hired)
+
+| Role | Hire | Stance |
+| --- | --- | --- |
+| Creative Director | The Historian | Grounded, deep historical simulation |
+| Lead Systems Designer | The Simulationist | Emergent economy: pops, grain, trade, climate |
+| Technical Director | The Architect + Performance Hawk | Data-driven and moddable, built for 2,000+ provinces at speed |
+| AI Programmer | Personality Engine + Chess Engine | Traits pick goals, a planner picks moves, no cheating |
+| World and Narrative | The Event Writer | Many branching, historically based events |
+| Art Director | The Cartographer | A hand-painted parchment map is the star |
+| Producer | The Gardener | Playtest-driven; grow outward from a slice |
+| Marketing | The Devlogger | Devlogs and wishlists (on hold) |
+
+The full kickoff packet (pillars, systems, first 20 events, AI design, roadmap) is a Claude doc: https://claude.ai/artifact/Mxs8UE5GZj1nb2xCwfUJEo
+
+## Decisions made
+
+- **Title:** Sharrum (Akkadian for "king"); still needs Steam and trademark checks.
+- **Span:** 1350 to 900 BCE.
+- **Engine:** Godot 4.5 with the simulation core in C++ from day one, rather than porting from C# later.
+- **First slice:** the Aegean and Anatolia, 260 land provinces and 26 sea zones (map draft 2). Grow outward from there.
+- **Devlog:** on hold.
+
+## Layout
+
+```
+core/       engine-independent C++17 simulation (CMake). Never include Godot headers here.
+  include/sharrum/  world.h (data-oriented state), sim.h (Tuning + Sim), map_index.h
+  src/              sim.cpp (all monthly systems), loader.cpp (CSV), map_index.cpp, world.cpp
+  tests/            test_core.cpp (23 checks, including a full 1350-900 BCE era run); fixtures/provinces.rle
+  bench/            bench_year.cpp (budget: 1 game year < 60 s; currently ~0.7 ms at 2,500 provinces)
+extension/  GDExtension wrapper (godot-cpp 4.5 via CMake FetchContent): the SharrumSim class
+game/       Godot 4.5 project: scripts/main.gd, shaders/province_map.gdshader, tests/smoke_test.gd
+  data/     realms.csv, provinces.csv, adjacency.csv, trade_links.csv, rulers.csv,
+            map/provinces.png (ID map), map/definition.csv, map/background.jpg, map/sea_zones.csv
+tools/      convert_map_draft.py (map draft 2 JSON -> game CSVs); playtest/ (frozen JS prototype, see below)
+```
+
+## Build and test
+
+```
+cmake -S core -B build-core -DCMAKE_BUILD_TYPE=Release && cmake --build build-core -j
+build-core/sharrum_tests game/data core/tests/fixtures/provinces.rle
+build-core/sharrum_bench 2500 60 10
+
+cmake -S extension -B build-ext && cmake --build build-ext --config Release   # writes game/bin/
+godot --headless --path game --script res://tests/smoke_test.gd
+```
+
+## Status, December 2026
+
+- **Core:** builds; all 23 tests pass. Systems, in monthly order: climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations, trade, unrest, decline).
+- **Extension and Godot project:** written but **never compiled or run**; the first cloud session could not download Godot. Expect small fixes.
+- **Do-nothing history (no AI):** calm until about 1230 BCE, collapse 1180-1120, recovery by 900. Too total for the palace kingdoms (Hatti falls to about 2% of its people), because no ruler adapts.
+
+## The JS play-test (frozen)
+
+`tools/playtest/index.html` is a phone play-test that copied the core into JavaScript. Dante decided to **stop maintaining the JS copy**; the C++ core is the single source of truth. The live page is https://claude.ai/artifact/K7iceJixSwSytFLAzQDffb (it shows the balance-pass-1 version).
+
+The playtest file in this repo is newer than the live page. It holds **unported work to bring into C++**:
+
+- Rulers loaded from `game/data/rulers.csv`: name, numeral, age, two traits, name pool.
+- Yearly succession: death risk rises after age 35; heirs get random traits and a name from the pool.
+- `policyAI`: each month a non-player realm moves its tax, palace rations and famine relief toward trait-driven targets, smoothed 10-15% a month. The rule details are in the file.
+- Austerity: cut rations count partly toward unrest, Strain and palace staff leaving.
+- New realm fields: relief, austerity, foodRaw (shortfall before relief), staffNeed, reliefGiven.
+- A player-controlled realm that the AI skips.
+
+With AI, five weather seeds give varied outcomes. Palace realms lose about 30% overall instead of 97%, and the worst realm's Strain peaks at 53-64.
+
+## Next steps, in order
+
+1. Port rulers, succession, AI policy and austerity to C++, plus tests: AI realms lose less than the do-nothing run, succession is deterministic, and a player realm is never touched by the AI.
+2. Fetch godot-cpp, compile the extension, run the headless smoke test, and fix what breaks. Expose player policy setters and ruler info to GDScript, and add tax, ration and relief sliders plus a "Play as" picker to `main.gd`.
+3. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
+4. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
+
+## Conventions
+
+- All tunable numbers live in `Tuning` (sim.h) or the CSVs; no magic numbers in systems.
+- Same seed, same history: the RNG is xorshift64* in `World::rng_state`. Keep the order of RNG calls stable, and update tests when it changes.
+- Historical names: use attested names where known. Leave a ruler's name blank when unknown; it shows as "King of X".
+- Dates in the code use negative years for BCE.

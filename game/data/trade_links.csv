@@ -1,0 +1,14 @@
+# realm,realm,capacity (tonnes per month at full health)
+a,b,capacity
+ahhiyawa,wilusa,10
+ahhiyawa,arzawa,15
+ahhiyawa,alashiya,12
+wilusa,seha,6
+seha,arzawa,8
+wilusa,hatti,6
+arzawa,hatti,10
+alashiya,hatti,10
+alashiya,mitanni,8
+hatti,mitanni,15
+hatti,isuwa,8
+isuwa,mitanni,8
