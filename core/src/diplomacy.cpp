@@ -162,7 +162,7 @@ void Sim::diplomacy_pass() {
         // Greeting gifts: the brotherhood of kings.
         if (months_in_store(r) > t_.gift_min_granary_months && R.copper[r] > 0.f) {
             float chance = t_.gift_chance * (k.has(Trait::Generous) ? 2.f : 1.f) * (k.has(Trait::Paranoid) ? 0.5f : 1.f);
-            if (rand01(w_.rng_events) < chance) {
+            if (rand01(w_.rng_events) < chance && R.points[r][static_cast<int>(Pool::Messengers)] >= t_.gift_cost) {
                 int target = -1;
                 float best = 0.f;
                 for (size_t b = 0; b < n; ++b) {
@@ -171,7 +171,7 @@ void Sim::diplomacy_pass() {
                     const float o = opinion(r, bb);
                     if (o > best) { best = o; target = static_cast<int>(b); }
                 }
-                if (target >= 0) {
+                if (target >= 0 && spend(r, Pool::Messengers, t_.gift_cost)) {
                     const bool stingy = (k.has(Trait::Ambitious) || k.has(Trait::Paranoid)) &&
                                         !R.ruler[target].has(Trait::Proud);   // even a miser knows a proud king counts
                     const float share = k.has(Trait::Generous) ? t_.gift_share_generous
@@ -198,8 +198,10 @@ void Sim::diplomacy_pass() {
         }
         if (offer >= 0) {
             const RealmId to = static_cast<RealmId>(offer);
-            if (R.player[to]) fire_letter("pact_offer", to, r);
-            else propose_pact(r, to);
+            if (spend(r, Pool::Messengers, t_.pact_cost)) {
+                if (R.player[to]) fire_letter("pact_offer", to, r);
+                else propose_pact(r, to);
+            }
         }
     }
 }

@@ -9,7 +9,8 @@ endif()
 
 # The simulation core is a plain C++ library with no engine dependency.
 # Later it is wrapped as a Godot GDExtension; the core itself never includes Godot headers.
-add_library(sharrum_core STATIC src/world.cpp src/sim.cpp src/diplomacy.cpp src/loader.cpp src/map_index.cpp)
+add_library(sharrum_core STATIC src/world.cpp src/sim.cpp src/diplomacy.cpp
+    src/decrees.cpp src/loader.cpp src/map_index.cpp)
 target_include_directories(sharrum_core PUBLIC include)
 set_target_properties(sharrum_core PROPERTIES POSITION_INDEPENDENT_CODE ON)  # linked into a shared library
 if(MSVC)

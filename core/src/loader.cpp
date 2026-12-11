@@ -1,4 +1,5 @@
 // CSV loading for game data. Plain text on purpose: modders edit these files directly.
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <fstream>
@@ -84,7 +85,9 @@ std::string parse_effects(const World& w, const std::string& text, std::vector<E
         if (op == '-') { op = '+'; v = -v; }
         const bool people = target == EvTarget::Farmers || target == EvTarget::Staff || target == EvTarget::Artisans;
         if (people && op != '*') return "effect '" + part + "': people change only by '*'";
-        if ((target == EvTarget::Drought) != (op == '=')) return "effect '" + part + "': use '=' only for drought";
+        if (target == EvTarget::Drought && op != '=') return "effect '" + part + "': drought takes '=' (drought=0.6)";
+        if (op == '=' && target != EvTarget::Drought && target != EvTarget::Guard)
+            return "effect '" + part + "': use '=' only for drought and guard";
         if (target == EvTarget::Feed && op != '+') return "effect '" + part + "': feed takes '+' (a share of the granary)";
         if ((target == EvTarget::Newcomers) != (culture != kNoCulture))
             return "effect '" + part + "': write newcomers:<culture>+share, and a culture only for newcomers";
@@ -108,6 +111,35 @@ Terrain parse_terrain(const std::string& s) {
 }
 
 }  // namespace
+
+// AI weights: "1; proud+1.5; cautious-0.5; granary_months<12?-0.8"
+std::string parse_ai(const std::string& text, float& base, std::vector<std::pair<Trait, float>>& traits,
+                     std::vector<std::pair<EvCond, float>>& conds) {
+    auto parts = split(text, ';', false);
+    if (parts.empty()) return "empty ai weight";
+    base = num<float>(parts[0]);
+    for (size_t i = 1; i < parts.size(); ++i) {
+        size_t q = parts[i].find('?');
+        if (q != std::string::npos) {
+            std::vector<EvCond> cond;
+            std::string bad = parse_conds(parts[i].substr(0, q), cond);
+            if (!bad.empty() || cond.size() != 1) return "bad ai weight '" + parts[i] + "' " + bad;
+            conds.push_back({cond[0], num<float>(parts[i].substr(q + 1))});
+            continue;
+        }
+        size_t at = parts[i].find_first_of("+-");
+        int t = at == std::string::npos ? -1 : trait_index(trim(parts[i].substr(0, at)));
+        if (t < 0) return "bad ai weight '" + parts[i] + "'";
+        traits.push_back({static_cast<Trait>(t), num<float>(parts[i].substr(at))});
+    }
+    return "";
+}
+
+uint64_t fnv1a(const std::string& s) {   // stable across platforms, unlike std::hash
+    uint64_t h = 0xCBF29CE484222325ULL;
+    for (unsigned char c : s) { h ^= c; h *= 0x100000001B3ULL; }
+    return h;
+}
 
 static std::string load_world_impl(const ReadFile& read, World& w) {
     std::string err;
@@ -223,6 +255,13 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             k.traits[i] = static_cast<Trait>(t);
         }
         if (c.size() > 4) k.name_pool = split(c[4], ';', false);
+        // skills: "tablets;messengers;chariots" (0-5), or rolled from his name and traits
+        Sim::roll_skills(k, fnv1a(c[0] + "/" + c[1]));
+        if (c.size() > 5 && !trim(c[5]).empty()) {
+            auto s = split(c[5], ';', false);
+            if (s.size() != kPools) return "rulers.csv: " + c[0] + ": skills must be tablets;messengers;chariots";
+            for (int i = 0; i < kPools; ++i) k.skill[i] = static_cast<uint8_t>(std::clamp(num<int>(s[i]), 0, kSkillMax));
+        }
         k.name_uses.assign(k.name_pool.size(), 0);
         for (size_t i = 0; i < k.name_pool.size(); ++i)
             if (k.name_pool[i] == k.name) k.name_uses[i] = 1;   // the reigning king is "I"
@@ -289,27 +328,32 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             ch.label = c[1];
             std::string bad = parse_effects(w, c[2], ch.effects);
             if (!bad.empty()) return "event_choices.csv: " + c[0] + ": " + bad;
-            // ai: "1; proud+1.5; cautious-0.5; granary_months<12?-0.8"
-            auto parts = split(c[3], ';', false);
-            if (parts.empty()) return "event_choices.csv: " + c[0] + ": empty ai weight";
-            ch.ai_base = num<float>(parts[0]);
-            for (size_t i = 1; i < parts.size(); ++i) {
-                size_t q = parts[i].find('?');
-                if (q != std::string::npos) {
-                    std::vector<EvCond> cond;
-                    std::string bad = parse_conds(parts[i].substr(0, q), cond);
-                    if (!bad.empty() || cond.size() != 1)
-                        return "event_choices.csv: " + c[0] + ": bad ai weight '" + parts[i] + "' " + bad;
-                    ch.ai_conds.push_back({cond[0], num<float>(parts[i].substr(q + 1))});
-                    continue;
-                }
-                size_t at = parts[i].find_first_of("+-");
-                int t = at == std::string::npos ? -1 : trait_index(trim(parts[i].substr(0, at)));
-                if (t < 0) return "event_choices.csv: " + c[0] + ": bad ai weight '" + parts[i] + "'";
-                ch.ai_traits.push_back({static_cast<Trait>(t), num<float>(parts[i].substr(at))});
-            }
+            bad = parse_ai(c[3], ch.ai_base, ch.ai_traits, ch.ai_conds);
+            if (!bad.empty()) return "event_choices.csv: " + c[0] + ": " + bad;
             ch.result = c[4];
             e->choices.push_back(std::move(ch));
+        }
+    }
+    // decrees.csv (optional): key,pool,cost,target,conditions,effects,ai,name,text,desc
+    Rows decrees;
+    if (read_csv(read, "decrees.csv", decrees, err)) {
+        for (auto& c : decrees) {
+            if (c.size() < 10) return "decrees.csv: expected 10 columns for " + (c.empty() ? "a row" : c[0]);
+            DecreeDef d;
+            d.key = c[0];
+            int pool = -1;
+            for (int i = 0; i < kPools; ++i) if (c[1] == kPoolNames[i]) pool = i;
+            if (pool < 0) return "decrees.csv: " + d.key + ": unknown pool '" + c[1] + "'";
+            d.pool = static_cast<Pool>(pool);
+            d.cost = num<float>(c[2]);
+            if (c[3] != "self" && c[3] != "realm") return "decrees.csv: " + d.key + ": target must be self or realm";
+            d.needs_other = c[3] == "realm";
+            std::string bad = parse_conds(c[4], d.conds);
+            if (bad.empty()) bad = parse_effects(w, c[5], d.effects);
+            if (bad.empty()) bad = parse_ai(c[6], d.ai_base, d.ai_traits, d.ai_conds);
+            if (!bad.empty()) return "decrees.csv: " + d.key + ": " + bad;
+            d.name = c[7]; d.text = c[8]; d.desc = c[9];
+            w.decrees.push_back(std::move(d));
         }
     }
     err.clear();

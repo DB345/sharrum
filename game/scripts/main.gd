@@ -52,6 +52,10 @@ var relief_value: Label
 var chronicle_label: Label
 var chronicle: PackedStringArray = []
 var syncing := false
+var points_label: Label
+var decree_buttons := {}        # decree key -> Button
+var gift_button: Button
+var grain_button: Button
 var dip_realm: OptionButton     # the other king, for the player's diplomacy
 var dip_label: Label
 var pact_button: Button
@@ -272,7 +276,37 @@ func _build_controls(layer: CanvasLayer) -> void:
 	ctl_stats = Label.new()
 	ctl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ctl_sliders.add_child(ctl_stats)
+	_build_decrees()
 	_build_diplomacy()
+
+
+# The king's points and the decrees he can spend them on.
+func _build_decrees() -> void:
+	ctl_sliders.add_child(HSeparator.new())
+	points_label = Label.new()
+	points_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	points_label.tooltip_text = "Tablets: the palace scribes. Messengers: letters and envoys between courts. " + \
+		"Chariots: the king's soldiers. Each fills every month by the king's skill in it."
+	points_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	ctl_sliders.add_child(points_label)
+	var flow := HFlowContainer.new()
+	for d in sim.get_decrees(0):
+		if d["needs_other"]:
+			continue   # envoys go with the diplomacy buttons
+		var b := Button.new()
+		b.tooltip_text = d["desc"]
+		b.pressed.connect(_on_decree.bind(d["key"]))
+		flow.add_child(b)
+		decree_buttons[d["key"]] = b
+	ctl_sliders.add_child(flow)
+
+
+func _on_decree(key: String) -> void:
+	var me: int = sim.get_player_realm()
+	if me >= 0 and sim.enact_decree(me, key, _dip_target()):
+		_drain_events()
+		_update_controls()
+		_refresh()
 
 
 # The brotherhood of kings: gifts, grain and treaties with one other realm at a time.
@@ -295,16 +329,22 @@ func _build_diplomacy() -> void:
 	dip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ctl_sliders.add_child(dip_label)
 	var buttons := HFlowContainer.new()
-	var gift := Button.new()
-	gift.text = "Send copper"
-	gift.tooltip_text = "A tenth of your copper as a greeting gift. A proud king counts it."
-	gift.pressed.connect(_on_diplomacy.bind("gift"))
-	buttons.add_child(gift)
-	var grain := Button.new()
-	grain.text = "Send grain"
-	grain.tooltip_text = "A tenth of your granary. Grain in a famine is long remembered."
-	grain.pressed.connect(_on_diplomacy.bind("grain"))
-	buttons.add_child(grain)
+	gift_button = Button.new()
+	gift_button.tooltip_text = "A tenth of your copper as a greeting gift. A proud king counts it."
+	gift_button.pressed.connect(_on_diplomacy.bind("gift"))
+	buttons.add_child(gift_button)
+	grain_button = Button.new()
+	grain_button.tooltip_text = "A tenth of your granary. Grain in a famine is long remembered."
+	grain_button.pressed.connect(_on_diplomacy.bind("grain"))
+	buttons.add_child(grain_button)
+	for d in sim.get_decrees(0):
+		if not d["needs_other"]:
+			continue
+		var b := Button.new()
+		b.tooltip_text = d["desc"]
+		b.pressed.connect(_on_decree.bind(d["key"]))
+		buttons.add_child(b)
+		decree_buttons[d["key"]] = b
 	pact_button = Button.new()
 	pact_button.pressed.connect(_on_diplomacy.bind("pact"))
 	buttons.add_child(pact_button)
@@ -321,14 +361,19 @@ func _on_diplomacy(what: String) -> void:
 	if me < 0 or other < 0 or other == me:
 		return
 	var r: Dictionary = sim.get_realm_info(me)
+	var messengers: float = r["pools"]["messengers"]["points"]
 	match what:
 		"gift":
-			sim.send_gift(me, other, r["copper"] * 0.1)
+			if not sim.send_gift(me, other, r["copper"] * 0.1):
+				_add_chronicle("You need %d messengers to send a gift." % r["gift_cost"])
 		"grain":
-			sim.send_grain(me, other, r["granary"] * 0.1)
+			if not sim.send_grain(me, other, r["granary"] * 0.1):
+				_add_chronicle("You need %d messengers to send grain." % r["grain_cost"])
 		"pact":
 			if _relation(me, other).get("pact", false):
 				sim.break_pact(me, other)
+			elif messengers < r["pact_cost"]:
+				_add_chronicle("You need %d messengers to offer brotherhood." % r["pact_cost"])
 			else:
 				sim.propose_pact(me, other)
 	_drain_events()
@@ -539,12 +584,25 @@ func _update_controls() -> void:
 	ctl_stats.text = "Strain %d / 100 · Granary %d t\nFood short %d%% · Unrest %d%% · Austerity %d%%" % [
 		roundi(r["strain"]), r["granary"], roundi(r["food_shortfall"] * 100.0),
 		roundi(r["avg_unrest"] * 100.0), roundi(r["austerity"] * 100.0)]
+	var pools: Dictionary = r["pools"]
+	var parts := []
+	for pool in ["tablets", "messengers", "chariots"]:
+		var p: Dictionary = pools[pool]
+		parts.append("%s %d (+%d)" % [pool.capitalize(), p["points"], p["gain"]])
+	points_label.text = " · ".join(parts) + ("\nChariots guard the coast: %d months" % r["guard"] if r["guard"] > 0 else "")
 	var other := _dip_target()
 	if other < 0 or other == realm:   # nobody writes to himself: pick the best friend
 		var rels: Array = sim.get_relations(realm)
 		if not rels.is_empty():
 			dip_realm.select(dip_realm.get_item_index(rels[0]["realm"]))
 			other = rels[0]["realm"]
+	for d in sim.get_decrees(realm, other):
+		var b: Button = decree_buttons.get(d["key"])
+		if b:
+			b.text = "%s (%d %s)" % [d["name"], d["cost"], d["pool"]]
+			b.disabled = not d["available"]
+	gift_button.text = "Send copper (%d messengers)" % r["gift_cost"]
+	grain_button.text = "Send grain (%d messengers)" % r["grain_cost"]
 	var rel := _relation(realm, other)
 	if rel.is_empty():
 		return
@@ -554,7 +612,7 @@ func _update_controls() -> void:
 	for m in rel["memories"].slice(0, 3):
 		lines.append(m)
 	dip_label.text = "\n".join(lines)
-	pact_button.text = "Break the oath" if rel["pact"] else "Offer brotherhood"
+	pact_button.text = "Break the oath" if rel["pact"] else "Offer brotherhood (%d messengers)" % r["pact_cost"]
 
 
 func _add_chronicle(text: String) -> void:

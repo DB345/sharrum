@@ -114,6 +114,13 @@ struct Tuning {
     float event_drought_radius = 3.f;      // "drought=<severity>" effect: a drought cell over the capital
     int event_drought_months = 12;
     float event_ai_min_weight = 0.05f;     // a choice's AI weight never falls below this
+
+    // The king's points (Pool): each month a pool gains points_base + the king's skill, up to points_cap.
+    float points_base = 1.f;
+    float points_cap = 300.f;
+    float points_start = 50.f;             // in each pool at the start
+    float gift_cost = 15.f, grain_cost = 15.f, pact_cost = 60.f;   // messengers, for any king, AI or player
+    float decree_ai_reserve = 40.f;        // an AI king keeps this many messengers back for gifts and treaties
 };
 
 class Sim {
@@ -146,6 +153,17 @@ public:
     void set_pact(RealmId a, RealmId b, bool on);
     bool fire_letter(const std::string& id, RealmId r, RealmId other);  // r answers a letter from other
 
+    // The king's points and decrees.
+    bool spend(RealmId r, Pool pool, float cost);   // false (and nothing spent) if he hasn't enough
+    float points_gain(RealmId r, Pool pool) const;  // per month
+    bool can_enact(RealmId r, size_t decree, RealmId other = kNoRealm) const;
+    bool enact(RealmId r, const std::string& key, RealmId other = kNoRealm);  // spends, applies, notes
+    // Player diplomacy: as send_gift, send_grain and propose_pact, but paid for in messengers. False if short.
+    bool court_gift(RealmId from, RealmId to, float tonnes);
+    bool court_grain(RealmId from, RealmId to, float tonnes);
+    bool court_pact(RealmId from, RealmId to);      // true if sworn; the messengers are spent either way
+    static void roll_skills(Ruler& k, uint64_t hash);   // skills from a hash and his traits (no RNG draw)
+
     const World& world() const { return w_; }
     const Tuning& tuning() const { return t_; }
 
@@ -163,6 +181,10 @@ private:
     void strain_pass();
     void event_pass();
     void diplomacy_pass();
+    void points_pass();
+    void decree_pass();
+    float ai_weight(float base, const std::vector<std::pair<Trait, float>>& traits,
+                    const std::vector<std::pair<EvCond, float>>& conds, RealmId r, RealmId other) const;
     void letter(const std::string& key, RealmId from, RealmId to, float amount);
     void fire(uint16_t def, RealmId r, RealmId other = kNoRealm);
     void resolve(uint16_t def, RealmId r, int choice, RealmId other);

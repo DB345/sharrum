@@ -23,6 +23,7 @@ void Realms::resize(size_t n) {
     trade_disruption.resize(n); avg_unrest.resize(n); decline.resize(n); base_pop.resize(n); strain.resize(n);
     austerity.resize(n); food_raw.resize(n); staff_need.resize(n); relief_given.resize(n);
     shock.resize(n); bronze_need_mult.resize(n, 1.f); lean_months.resize(n); lean_years.resize(n);
+    points.resize(n, {0.f, 0.f, 0.f}); guard.resize(n);
 }
 
 void World::build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges) {
@@ -77,6 +78,12 @@ float World::culture_distance(CultureId a, CultureId b) const {
     if (a == b) return 0.f;
     if (a >= cultures.size() || b >= cultures.size()) return 1.f;
     return cultures[a].family == cultures[b].family ? 0.5f : 1.f;
+}
+
+int World::decree_index(const std::string& key) const {
+    for (size_t i = 0; i < decrees.size(); ++i)
+        if (decrees[i].key == key) return static_cast<int>(i);
+    return -1;
 }
 
 std::string World::king_of(RealmId r) const {

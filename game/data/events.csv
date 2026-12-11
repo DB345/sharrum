@@ -20,7 +20,8 @@ tin_lost,,trade_disruption>0.5 & tin_source=0,0.03,20,0,,The Tin Caravan Is Lost
 settlers_sea,,ports>=3 & year>=-1185 & year<=-1100,0.02,0,1,,Settlers from the Sea,"Families from the raiders' ships ask for land on the coast of {realm}. Their men can fight."
 smiths_secret,,trade_disruption>0.5 & year>=-1200,0.02,0,1,,The Smith's Secret,"Tin is scarce, but a smith in {realm} says he can work iron. It is hard to work and needs no tin."
 # Collapse. Not among the first 20: these follow from the Strain meter and the raids.
-raiders_land,,ports>=3 & bronze_shortfall>0.3 & year>=-1210 & year<=-1150,0.25,6,0,shock+0.4; unrest+0.25; granary*0.7; links-0.2; farmers*0.95,Raiders Land,"With no bronze for spears and arrowheads, the coast of {realm} cannot be held. Raiders burn the harbour towns."
+raiders_land,,ports>=3 & guard<1 & bronze_shortfall>0.3 & year>=-1210 & year<=-1150,0.25,6,0,shock+0.4; unrest+0.25; granary*0.7; links-0.2; farmers*0.95,Raiders Land,"With no bronze for spears and arrowheads, the coast of {realm} cannot be held. Raiders burn the harbour towns."
+raiders_repelled,,ports>=3 & guard>=1 & bronze_shortfall>0.3 & year>=-1210 & year<=-1150,0.25,6,0,shock+0.15; unrest+0.08; granary*0.9; links-0.1,Raiders Driven Off,"Raiders come ashore on the coast of {realm}, but the chariots on guard drive them back to their ships. The harbour towns are scorched, not burned."
 palace_falls,,strain>70,0.5,0,1,granary*0.4; staff*0.5; links-0.5,The Palace Falls,"The palace of {realm} burns. Its storerooms are looted, its scribes scatter, and the villages stop sending grain."
 # Letters. The formula is the Amarna letters' own: "Say to ..., my brother: thus says ..., your brother."
 aid_request,letter,,0,0,0,,A Letter from {other},"Say to {ruler}, my brother: thus says {other_ruler}, your brother. The rains have failed in {other} and my people are hungry. Send me grain, and I will not forget it."

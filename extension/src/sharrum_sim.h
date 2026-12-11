@@ -70,10 +70,15 @@ public:
     // Diplomacy, as seen by `realm`'s king: [{realm, name, ruler, opinion, their_opinion, pact, memories: [text]}]
     // for every other realm, best friends first.
     Array get_relations(int realm) const;
-    // The player's own diplomacy. Gifts are copper in tonnes; a proud king counts them against your stock.
-    void send_gift(int from, int to, float tonnes);
-    void send_grain(int from, int to, float tonnes);
-    bool propose_pact(int from, int to);   // true if the other king swears
+    // The player's own diplomacy, paid for in messengers (false, and nothing sent, if short). Gifts are copper in
+    // tonnes; a proud king counts them against your stock.
+    bool send_gift(int from, int to, float tonnes);
+    bool send_grain(int from, int to, float tonnes);
+    bool propose_pact(int from, int to);   // true if the other king swears; the messengers are spent either way
+    // Decrees: [{key, name, desc, pool, cost, needs_other, available}] for `realm` (available: points and conditions
+    // allow it now; for an envoy, towards `other`). enact_decree spends the points and applies it.
+    Array get_decrees(int realm, int other = -1) const;
+    bool enact_decree(int realm, const String &key, int other = -1);
     void break_pact(int from, int to);
 
     // Debug and event hooks.

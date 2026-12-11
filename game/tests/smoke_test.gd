@@ -87,6 +87,21 @@ func _init() -> void:
 	sim.take_events()
 	for p in sim.get_pending_events():
 		sim.choose_event(p["serial"], 1)
+	# Decrees: the king's points.
+	var info: Dictionary = sim.get_realm_info(hatti)
+	if not info.has("pools") or info["pools"]["chariots"]["skill"] > 5 or info["pools"]["chariots"]["gain"] < 1:
+		printerr("FAIL pools: ", info.get("pools"))
+		quit(1)
+		return
+	var decrees: Array = sim.get_decrees(hatti, friend)
+	if decrees.size() < 6:
+		printerr("FAIL get_decrees: ", decrees)
+		quit(1)
+		return
+	var envoy_before: float = sim.get_realm_info(hatti)["pools"]["messengers"]["points"]
+	var sent: bool = sim.enact_decree(hatti, "send_envoy", friend)
+	print("Points: %s; envoy sent: %s (messengers %d -> %d)" % [str(info["pools"]), sent, envoy_before,
+		sim.get_realm_info(hatti)["pools"]["messengers"]["points"]])
 	sim.set_player_realm(-1)
 	print("PASS")
 	quit(0)

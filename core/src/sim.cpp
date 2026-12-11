@@ -33,6 +33,9 @@ Sim::Sim(World& w, Tuning t) : w_(w), t_(t) {
     if (w_.relation_base.size() != R.size() * R.size()) w_.relation_base.assign(R.size() * R.size(), 0.f);
     if (w_.pact.size() != R.size() * R.size()) w_.pact.assign(R.size() * R.size(), 0);
     noted_cut_.assign(R.size(), 0);
+    bool empty = true;
+    for (const auto& p : R.points) empty &= p[0] == 0.f && p[1] == 0.f && p[2] == 0.f;
+    if (empty) for (auto& p : R.points) p.fill(t_.points_start);
     noted_tax_.assign(R.size(), 0);
     if (w_.event_last_year.size() != w_.event_defs.size() * R.size())
         w_.event_last_year.assign(w_.event_defs.size() * R.size(), World::kNever);
@@ -78,6 +81,7 @@ void Sim::run_days(int days) {
 
 void Sim::tick_month() {
     if (w_.cal.day == 0) succession_pass();  // once a year, before anyone sets policy
+    points_pass();
     policy_pass();
     climate_pass();
     harvest_pass();
@@ -87,6 +91,7 @@ void Sim::tick_month() {
     unrest_and_migration_pass();
     strain_pass();
     event_pass();
+    decree_pass();
     diplomacy_pass();
 }
 
@@ -125,6 +130,8 @@ void Sim::succession_pass() {
         k.traits[1] = static_cast<Trait>(b);
         k.age = t_.heir_age_min + static_cast<int>(rand01() * t_.heir_age_span);
         k.reign = 0;
+        // hashed, not drawn: the climate stream stays as it was
+        roll_skills(k, w_.rng_state ^ (static_cast<uint64_t>(r) << 40) ^ static_cast<uint64_t>(w_.cal.year + 100000));
         for (auto& m : w_.memories)   // the heir keeps part of his father's gratitude and grudges
             if (m.holder == r) m.value *= w_.memory_kinds[m.kind].inherit;
         if (!k.name_pool.empty()) {
@@ -496,6 +503,10 @@ float Sim::event_var(EvVar v, RealmId r, RealmId other) const {
         }
         case EvVar::TinSource: return R.tin_source[r];
         case EvVar::Shock: return R.shock[r];
+        case EvVar::Tablets: return R.points[r][0];
+        case EvVar::Messengers: return R.points[r][1];
+        case EvVar::Chariots: return R.points[r][2];
+        case EvVar::Guard: return static_cast<float>(R.guard[r]);
         case EvVar::Opinion: return other < R.size() ? opinion(r, other) : 0.f;
         case EvVar::TheirOpinion: return other < R.size() ? opinion(other, r) : 0.f;
         case EvVar::Pact: return other < R.size() && w_.has_pact(r, other) ? 1.f : 0.f;
@@ -616,16 +627,11 @@ bool Sim::fire_event(const std::string& id, RealmId r) {
 }
 
 int Sim::ai_choice(const EventDef& e, RealmId r, RealmId other) {
-    const Ruler& k = w_.realm.ruler[r];
     std::vector<float> wt(e.choices.size());
     float sum = 0.f;
     for (size_t i = 0; i < e.choices.size(); ++i) {
-        float v = e.choices[i].ai_base;
-        for (auto [trait, mod] : e.choices[i].ai_traits)
-            if (k.has(trait)) v += mod;
-        for (const auto& [cond, mod] : e.choices[i].ai_conds)
-            if (condition_holds(cond, r, other)) v += mod;
-        wt[i] = std::max(t_.event_ai_min_weight, v);
+        const auto& c = e.choices[i];
+        wt[i] = std::max(t_.event_ai_min_weight, ai_weight(c.ai_base, c.ai_traits, c.ai_conds, r, other));
         sum += wt[i];
     }
     float roll = rand01(w_.rng_events) * sum;
@@ -703,6 +709,22 @@ void Sim::apply(const std::vector<EvEffect>& effects, RealmId r, RealmId other) 
                     if (f.value > 0.f) set_pact(r, other, true);
                     else if (w_.has_pact(r, other)) break_pact(r, other);
                 }
+                break;
+            case EvTarget::Tablets: case EvTarget::Messengers: case EvTarget::Chariots: {
+                float& pts = R.points[r][static_cast<int>(f.target) - static_cast<int>(EvTarget::Tablets)];
+                change(pts, f);
+                pts = std::min(pts, t_.points_cap);
+                break;
+            }
+            case EvTarget::Guard: {
+                float g = static_cast<float>(R.guard[r]);
+                change(g, f);
+                R.guard[r] = static_cast<int>(g + 0.5f);
+                break;
+            }
+            case EvTarget::Minority:
+                for (size_t p = 0; p < P.size(); ++p)
+                    if (P.owner[p] == r) { change(P.minority[p], f); P.minority[p] = clamp01(P.minority[p]); }
                 break;
             case EvTarget::Newcomers: {   // settle on the coast if the realm has one, else anywhere
                 bool coast = false;

@@ -1,0 +1,12 @@
+# Decrees: what a king can do whenever he has the points. pool: tablets (the palace scribes), messengers (letters and
+# envoys between courts) or chariots. cost: points. target: self, or realm (aimed at another court, whose conditions
+# may test opinion, their_opinion, pact). conditions and effects as in events.csv / event_choices.csv.
+# ai: weight as in event_choices.csv; an AI king enacts the decree he wants most once a month, if its weight reaches 1.
+# text: chronicle line ({ruler} {realm} {other} {other_ruler} {other_king}). desc: the tooltip.
+key,pool,cost,target,conditions,effects,ai,name,text,desc
+release_debts,tablets,90,self,unrest>0.1,unrest-0.15,0; unrest>0.3?+1.1; generous+0.3; ambitious-0.2,Proclaim a release of debts,"{ruler} proclaims a release of debts in {realm}, and the debt tablets are broken.","Unrest falls by 15 points. Kings of the age proclaimed such releases (andurarum) in hard times."
+rebuild_halls,tablets,100,self,shock>0.08,shock-0.12,0; shock>0.25?+1.1; builder+0.3,Rebuild what was burned,"{ruler} sets the scribes to count bricks and timber, and the burned halls of {realm} rise again.","Shock falls by 12 points."
+teach_the_tongue,tablets,80,self,minority>0.02,minority*0.7,0; minority>0.06?+1.1; builder+0.2; paranoid+0.2,Settle the newcomers,"{ruler} gives the newcomers land and scribes in {realm}, and they learn the palace tongue.","The unassimilated minority shrinks by 30%."
+send_envoy,messengers,50,realm,their_opinion>-60 & their_opinion<30,memory:envoy+15,0.3; generous+0.4; pious+0.2; paranoid-0.8; opinion>20?+0.4,Send an envoy,"{ruler} sends an envoy with gifts and greetings to {other_king}.","The other king thinks 15 better of you, fading over a few years."
+guard_coast,chariots,90,self,ports>=1 & guard<1 & bronze_shortfall<0.3,guard=12; bronze*0.85,0; shock>0.1?+0.9; ports>=3?+0.2; paranoid+0.3; ambitious+0.2,Guard the coast,"{ruler} sends chariots and spearmen to watch the coast of {realm}.","For a year, raiders who land are driven off with far less harm. Needs bronze for the spears, and uses some."
+clear_the_roads,chariots,70,self,unrest>0.1,unrest-0.08,0; unrest>0.3?+1; ambitious+0.2; cautious-0.2,Clear the roads of bandits,"{ruler} sends chariots along the roads of {realm}, and the bandits scatter.","Unrest falls by 8 points."

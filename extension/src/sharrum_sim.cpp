@@ -55,6 +55,8 @@ void SharrumSim::_bind_methods() {
     ClassDB::bind_method(D_METHOD("send_grain", "from", "to", "tonnes"), &SharrumSim::send_grain);
     ClassDB::bind_method(D_METHOD("propose_pact", "from", "to"), &SharrumSim::propose_pact);
     ClassDB::bind_method(D_METHOD("break_pact", "from", "to"), &SharrumSim::break_pact);
+    ClassDB::bind_method(D_METHOD("get_decrees", "realm", "other"), &SharrumSim::get_decrees, DEFVAL(-1));
+    ClassDB::bind_method(D_METHOD("enact_decree", "realm", "key", "other"), &SharrumSim::enact_decree, DEFVAL(-1));
     ClassDB::bind_method(D_METHOD("start_drought", "lon", "lat", "radius", "severity", "months"),
                          &SharrumSim::start_drought);
 }
@@ -187,6 +189,22 @@ Dictionary SharrumSim::get_realm_info(int r) const {
     for (sharrum::Trait t : k.traits)
         if (t != sharrum::Trait::None) traits.push_back(String(sharrum::kTraitNames[static_cast<int>(t)]));
     d["ruler_traits"] = traits;
+    // the king's points: {tablets: {points, gain, skill}, messengers: ..., chariots: ...}
+    Dictionary pools;
+    for (int i = 0; i < sharrum::kPools; ++i) {
+        Dictionary p;
+        p["points"] = R.points[r][i];
+        p["gain"] = sim_ ? sim_->points_gain(static_cast<sharrum::RealmId>(r), static_cast<sharrum::Pool>(i)) : 0.f;
+        p["skill"] = k.skill[i];
+        pools[sharrum::kPoolNames[i]] = p;
+    }
+    d["pools"] = pools;
+    d["guard"] = R.guard[r];
+    if (sim_) {
+        d["gift_cost"] = sim_->tuning().gift_cost;
+        d["grain_cost"] = sim_->tuning().grain_cost;
+        d["pact_cost"] = sim_->tuning().pact_cost;
+    }
     return d;
 }
 
@@ -368,17 +386,42 @@ bool two_realms(const sharrum::World &w, int a, int b) {
 }
 }  // namespace
 
-void SharrumSim::send_gift(int from, int to, float tonnes) {
-    if (sim_ && two_realms(world_, from, to))
-        sim_->send_gift(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
+bool SharrumSim::send_gift(int from, int to, float tonnes) {
+    return sim_ && two_realms(world_, from, to) &&
+           sim_->court_gift(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
 }
-void SharrumSim::send_grain(int from, int to, float tonnes) {
-    if (sim_ && two_realms(world_, from, to))
-        sim_->send_grain(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
+bool SharrumSim::send_grain(int from, int to, float tonnes) {
+    return sim_ && two_realms(world_, from, to) &&
+           sim_->court_grain(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to), tonnes);
 }
 bool SharrumSim::propose_pact(int from, int to) {
     return sim_ && two_realms(world_, from, to) &&
-           sim_->propose_pact(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to));
+           sim_->court_pact(static_cast<sharrum::RealmId>(from), static_cast<sharrum::RealmId>(to));
+}
+
+Array SharrumSim::get_decrees(int realm, int other) const {
+    Array out;
+    if (!sim_ || realm < 0 || realm >= static_cast<int>(world_.realm.size())) return out;
+    const auto o = other < 0 ? sharrum::kNoRealm : static_cast<sharrum::RealmId>(other);
+    for (size_t i = 0; i < world_.decrees.size(); ++i) {
+        const auto &e = world_.decrees[i];
+        Dictionary d;
+        d["key"] = to_godot(e.key);
+        d["name"] = to_godot(e.name);
+        d["desc"] = to_godot(e.desc);
+        d["pool"] = String(sharrum::kPoolNames[static_cast<int>(e.pool)]);
+        d["cost"] = e.cost;
+        d["needs_other"] = e.needs_other;
+        d["available"] = sim_->can_enact(static_cast<sharrum::RealmId>(realm), i, o);
+        out.push_back(d);
+    }
+    return out;
+}
+
+bool SharrumSim::enact_decree(int realm, const String &key, int other) {
+    if (!sim_ || realm < 0 || realm >= static_cast<int>(world_.realm.size())) return false;
+    return sim_->enact(static_cast<sharrum::RealmId>(realm), key.utf8().get_data(),
+                       other < 0 ? sharrum::kNoRealm : static_cast<sharrum::RealmId>(other));
 }
 void SharrumSim::break_pact(int from, int to) {
     if (sim_ && two_realms(world_, from, to))

@@ -7,3 +7,4 @@ grain_aid,grain sent in a famine,0.08,0.5
 aid_refused,grain refused in a famine,0.12,0.4
 pact_refused,a refused brotherhood,0.2,0.2
 oath_broken,a broken oath,0.02,0.8
+envoy,an embassy honoured,0.2,0.3

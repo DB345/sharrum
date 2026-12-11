@@ -1,12 +1,14 @@
 # Starting rulers, c. 1350 BCE. Names in name_pool are attested for the realm (later kings are drawn from it);
 # where no ruler is known for this date the name is left blank and shown as "King of <realm>".
 # Traits: ambitious, cautious, proud, pious, paranoid, generous, builder. Ages are placeholders.
-realm,name,age,traits,name_pool
-hatti,Suppiluliuma,32,ambitious;cautious,Suppiluliuma;Arnuwanda;Mursili;Muwatalli;Hattusili;Tudhaliya
-mitanni,Tushratta,41,proud;generous,Tushratta;Shattiwaza;Artatama;Shuttarna
-arzawa,Tarhundaradu,36,ambitious;proud,Tarhundaradu;Uhha-ziti;Piyama-Kurunta;Tapalazunauli
-ahhiyawa,,38,builder;proud,Attarsiya;Tawagalawa
-wilusa,Kukkunni,45,cautious;pious,Kukkunni;Alaksandu;Walmu
-seha,,40,cautious;generous,Manapa-Tarhunta;Masturi
-isuwa,,34,paranoid;pious,
-alashiya,,44,generous;builder,
+# skills: tablets;messengers;chariots, each 0-5 (blank: rolled from his name and traits). Suppiluliuma I
+# conquered Mitanni and wrote treaties with half of Anatolia; Tushratta is known by his letters to Pharaoh.
+realm,name,age,traits,name_pool,skills
+hatti,Suppiluliuma,32,ambitious;cautious,Suppiluliuma;Arnuwanda;Mursili;Muwatalli;Hattusili;Tudhaliya,4;4;5
+mitanni,Tushratta,41,proud;generous,Tushratta;Shattiwaza;Artatama;Shuttarna,2;4;1
+arzawa,Tarhundaradu,36,ambitious;proud,Tarhundaradu;Uhha-ziti;Piyama-Kurunta;Tapalazunauli,
+ahhiyawa,,38,builder;proud,Attarsiya;Tawagalawa,
+wilusa,Kukkunni,45,cautious;pious,Kukkunni;Alaksandu;Walmu,
+seha,,40,cautious;generous,Manapa-Tarhunta;Masturi,
+isuwa,,34,paranoid;pious,,
+alashiya,,44,generous;builder,,

@@ -3,6 +3,7 @@
 // ("structure of arrays") so monthly passes over 2,000+ provinces stay cache-friendly.
 #pragma once
 #include <cstdint>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -24,12 +25,21 @@ struct Culture {
 enum class Trait : uint8_t { Ambitious, Cautious, Proud, Pious, Paranoid, Generous, Builder, Count, None = 0xFF };
 constexpr const char* kTraitNames[] = {"ambitious", "cautious", "proud", "pious", "paranoid", "generous", "builder"};
 
+// The king's three kinds of capacity, each a pool of points filled monthly by his skill and spent on decrees,
+// gifts and treaties: the palace's scribes and their tablets, the messengers who carry letters between courts, and
+// the chariots that guard the land.
+enum class Pool : uint8_t { Tablets, Messengers, Chariots, Count };
+constexpr const char* kPoolNames[] = {"tablets", "messengers", "chariots"};
+constexpr int kPools = static_cast<int>(Pool::Count);
+constexpr int kSkillMax = 5;
+
 struct Ruler {
     std::string name;                     // empty when no name is attested: shown as "King of <realm>"
     int numeral = 1;                      // 1 = "I"; counts earlier holders of the same name in this realm
     int age = 30;
     int reign = 0;                        // years on the throne
     Trait traits[2] = {Trait::None, Trait::None};
+    uint8_t skill[kPools] = {2, 2, 2};    // 0..kSkillMax: how fast each pool fills
     std::vector<std::string> name_pool;   // attested names heirs are drawn from
     std::vector<int> name_uses;           // per name_pool entry: how many rulers have borne it
 
@@ -100,6 +110,9 @@ struct Realms {
     std::vector<float> bronze_need_mult;// 1 = full bronze need; iron working lowers it
     std::vector<int> lean_months;       // months this year with a food shortfall before relief
     std::vector<int> lean_years;        // lean years in a row (4+ lean months)
+    // the king's capacity (see Pool)
+    std::vector<std::array<float, kPools>> points;
+    std::vector<int> guard;             // months the chariots still guard the coast
 
     size_t size() const { return key.size(); }
     void resize(size_t n);
@@ -124,23 +137,27 @@ struct DroughtCell {
 enum class EvVar : uint8_t {
     FoodRaw, FoodShortfall, Unrest, Strain, GranaryMonths, Tin, BronzeShortfall, TradeDisruption, Decline,
     Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Minority,
-    Opinion, TheirOpinion, Pact, Pacts, Count
+    Opinion, TheirOpinion, Pact, Pacts, Tablets, Messengers, Chariots, Guard, Count
 };
 constexpr const char* kEvVarNames[] = {"food_raw", "food_shortfall", "unrest", "strain", "granary_months", "tin",
                                        "bronze_shortfall", "trade_disruption", "decline", "austerity", "lean_years",
                                        "ruler_age", "reign", "year", "aridity", "ports", "tin_source", "shock",
-                                       "minority", "opinion", "their_opinion", "pact", "pacts"};
+                                       "minority", "opinion", "their_opinion", "pact", "pacts", "tablets",
+                                       "messengers", "chariots", "guard"};
 // opinion: this realm's king's opinion of the other realm in a letter event; their_opinion: the other's of us;
 // pact: 1 if the two are bound by treaty; pacts: how many treaties this realm has.
 struct EvCond { EvVar var; char op; float value; };       // op: '<', '>', 'l' (<=), 'g' (>=), '='
 
 enum class EvTarget : uint8_t {
     Granary, Tin, Copper, Bronze, Unrest, Farmers, Staff, Artisans, Links, Shock, Tax, BronzeNeed, Drought, Feed,
-    Newcomers, SendGrain, Memory, Pact, Count
+    Newcomers, SendGrain, Memory, Pact, Tablets, Messengers, Chariots, Guard, Minority, Count
 };
 constexpr const char* kEvTargetNames[] = {"granary", "tin", "copper", "bronze", "unrest", "farmers", "staff",
                                           "artisans", "links", "shock", "tax", "bronze_need", "drought", "feed",
-                                          "newcomers", "send_grain", "memory", "pact"};
+                                          "newcomers", "send_grain", "memory", "pact", "tablets",
+                                          "messengers", "chariots", "guard", "minority"};
+// tablets/messengers/chariots-50: spend (or gain) the king's points. guard=24: the chariots guard the coast for that
+// many months. minority*0.7: shrink the unassimilated minority across the realm.
 // send_grain+share: that share of our granary goes to the other realm. memory:<kind>+value: the other realm's
 // king remembers what we did. pact+1 swears a treaty with the other realm, pact-1 breaks it.
 // op: '+' (a '-' is stored as + negative), '*', '='. "newcomers:sea_peoples+0.04" settles people of a culture.
@@ -167,6 +184,19 @@ struct EventDef {
     std::vector<EventChoice> choices;
 };
 
+// A decree: something a king can do whenever he has the points (decrees.csv).
+struct DecreeDef {
+    std::string key, name, text, desc;  // text: chronicle line ({ruler} {realm} {other} {other_ruler} {other_king})
+    Pool pool = Pool::Tablets;
+    float cost = 0.f;
+    bool needs_other = false;           // aimed at another realm (an envoy), which conditions may test as `opinion`
+    std::vector<EvCond> conds;
+    std::vector<EvEffect> effects;
+    float ai_base = 0.f;                // the AI enacts the best decree whose weight reaches 1
+    std::vector<std::pair<Trait, float>> ai_traits;
+    std::vector<std::pair<EvCond, float>> ai_conds;
+};
+
 // An event waiting for a player's choice.
 struct PendingEvent {
     int serial;
@@ -177,7 +207,7 @@ struct PendingEvent {
 };
 
 // Notable things the simulation did, for the chronicle. The game drains World::events.
-enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event, CultureShift, Letter };
+enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event, CultureShift, Letter, Decree };
 
 // ---- Diplomacy: kings remember favours and insults ----
 struct MemoryKind {
@@ -223,6 +253,7 @@ struct World {
     uint64_t rng_events = 0;             // events; derived from the seed when 0
     std::vector<SimEvent> events;        // appended by the sim; the game reads and clears it
     std::vector<EventDef> event_defs;    // loaded from events.csv (optional)
+    std::vector<DecreeDef> decrees;      // loaded from decrees.csv (optional)
     std::vector<PendingEvent> pending;   // events waiting for a player's choice
     std::vector<int> event_last_year;    // [def * realms + realm]: year it last fired there, or kNever
     int next_event_serial = 1;
@@ -237,7 +268,8 @@ struct World {
     // 0 same culture, 0.5 same language family, 1 unrelated (or unknown)
     float culture_distance(CultureId a, CultureId b) const;
     std::string ruler_title(RealmId r) const;   // "Suppiluliuma I", or "the King of Isuwa" when unnamed
-    std::string king_of(RealmId r) const;       // "Suppiluliuma I of Hatti", or "the King of Isuwa"
+    std::string king_of(RealmId r) const;
+    int decree_index(const std::string& key) const;       // "Suppiluliuma I of Hatti", or "the King of Isuwa"
 };
 
 }  // namespace sharrum

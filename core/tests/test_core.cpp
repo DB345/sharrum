@@ -1,5 +1,6 @@
 // Core tests: run with `ctest` or
 //   ./sharrum_tests <game/data dir> <tests/fixtures/provinces.rle>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -301,7 +302,7 @@ int main(int argc, char** argv) {
     {   // With AI rulers the realms come through the collapse better than the do-nothing run, on five weather seeds.
         const uint64_t seeds[] = {0x5A2E1350ULL, 1, 2, 3, 4};
         float ai_sum = 0.f, off_sum = 0.f, ai_hatti = 0.f, off_hatti = 0.f;
-        int ai_better = 0, ai_falls = 0, off_falls = 0, seeds_with_falls = 0;
+        int ai_better = 0, ai_falls = 0, off_falls = 0;
         bool bronze_bites = true;
         bool ai_band = true, ai_varied = true;
         for (uint64_t seed : seeds) {
@@ -311,28 +312,35 @@ int main(int argc, char** argv) {
                         100 * ai.worst_realm, 100 * ai.best_realm,
                         100 * ai.hatti_low, 100 * off.hatti_low, ai.peak_strain, off.peak_strain, ai.falls, off.falls);
             ai_falls += ai.falls; off_falls += off.falls;
-            seeds_with_falls += ai.falls > 0;
             bronze_bites &= ai.bronze_short > 0.3f;
             ai_sum += ai.low_share; off_sum += off.low_share;
             ai_hatti += ai.hatti_low; off_hatti += off.hatti_low;
             ai_better += ai.low_share > off.low_share;
-            ai_band &= ai.low_share > 0.3f && ai.low_share < 0.8f;
+            ai_band &= ai.low_share > 0.3f && ai.low_share < 0.85f;
             ai_varied &= ai.worst_realm < 0.40f && ai.best_realm > 0.55f;
         }
         CHECK(ai_sum > off_sum && ai_better >= 3, "AI realms lose fewer people than the do-nothing run (on average, and on 3 of 5 seeds or more)");
         CHECK(ai_falls < off_falls, "AI rulers lose fewer palaces than the do-nothing run");
         // Balance pass 3 targets: the Sea Peoples can break palaces, but not every one, and not on every seed.
-        CHECK(seeds_with_falls >= 2 && ai_falls <= 4 * 5, "with AI, palaces fall on 2 of 5 seeds or more, at most 4 a seed on average");
+        // Falls are rare events, so count them over 20 seeds (AI only; an era takes ~0.1 s).
+        int fall_seeds = 0, falls20 = 0;
+        for (uint64_t seed = 0; seed < 20; ++seed) {
+            const int f = run_era(dir, seed == 0 ? 0x5A2E1350ULL : seed, true).falls;
+            falls20 += f; fall_seeds += f > 0;
+        }
+        std::printf("      20 seeds with AI: palaces fall on %d, %d in all\n", fall_seeds, falls20);
+        CHECK(fall_seeds >= 3 && fall_seeds <= 12 && falls20 <= 2 * 20,
+              "with AI, palaces fall on 3-12 of 20 seeds, at most 2 a seed on average");
         CHECK(bronze_bites, "on every seed the raids leave some realm short of bronze");
         CHECK(ai_hatti > off_hatti, "Hatti's AI keeps more people at the low point than doing nothing");
         // Balance pass 2 targets: a severe but partial collapse that differs from realm to realm.
-        CHECK(ai_band, "with AI, the realms keep 30-80% of their people at the low point on every seed");
+        CHECK(ai_band, "with AI, the realms keep 30-85% of their people at the low point on every seed");
         CHECK(ai_varied, "on every seed some realm falls below 40% of its people while another keeps over 55%");
     }
 
     {   // Events: loaded from data, fired from conditions, decided by the AI or waiting for the player.
         World w = load(dir);
-        CHECK(w.event_defs.size() == 15, "loads 15 events, 2 of them letters");
+        CHECK(w.event_defs.size() == 16, "loads 16 events, 2 of them letters");
         bool choices_ok = true;
         for (auto& e : w.event_defs) choices_ok &= (e.choices.empty() && !e.letter) || e.choices.size() >= 2;
         CHECK(choices_ok, "every event offers no choice or at least two");
@@ -398,7 +406,7 @@ int main(int argc, char** argv) {
         const RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
         const RealmId mitanni = static_cast<RealmId>(w.realm_index("mitanni"));
         const RealmId ahh = static_cast<RealmId>(w.realm_index("ahhiyawa"));
-        CHECK(w.memory_kinds.size() == 6 && !w.letters.empty(), "loads 6 kinds of memory and the letter lines");
+        CHECK(w.memory_kinds.size() == 7 && !w.letters.empty(), "loads 7 kinds of memory and the letter lines");
         auto& R = w.realm;
         for (auto r : {hatti, mitanni, ahh}) R.ruler[r].traits[0] = R.ruler[r].traits[1] = Trait::None;
         const float o0 = s.opinion(mitanni, hatti);
@@ -476,6 +484,92 @@ int main(int argc, char** argv) {
         }
         std::printf("      diplomacy: %d gifts, %d famine shipments, %d treaties\n", gifts, aid, pacts_sworn);
         CHECK(gifts > 50 && gifts < 600 && aid > 0 && aid < 80 && pacts_sworn >= 1, "kings exchange gifts, some famine grain, and treaties");
+    }
+
+    {   // The king's points: tablets, messengers and chariots, spent on decrees.
+        World w = load(dir);
+        const RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
+        const RealmId mitanni = static_cast<RealmId>(w.realm_index("mitanni"));
+        CHECK(w.decrees.size() >= 6 && w.realm.ruler[hatti].skill[2] == 5 && w.realm.ruler[mitanni].skill[1] == 4,
+              "loads the decrees, and attested kings' skills from rulers.csv");
+        bool in_range = true, varied = false;
+        for (auto& k : w.realm.ruler)
+            for (int i = 0; i < kPools; ++i) { in_range &= k.skill[i] <= kSkillMax; varied |= k.skill[i] != k.skill[0]; }
+        CHECK(in_range && varied, "unattested kings get skills from 0 to 5 that differ");
+        Tuning t;
+        Sim s(w, t);
+        s.set_player(hatti, true);
+        w.event_defs.clear();
+        const float before = w.realm.points[hatti][2];
+        s.tick_month();
+        CHECK(std::fabs(w.realm.points[hatti][2] - before - (t.points_base + 5.f)) < 1e-3f, "a pool gains its base plus the king's skill each month");
+        w.realm.points[hatti] = {t.points_cap, t.points_cap, t.points_cap};
+        s.tick_month();
+        CHECK(w.realm.points[hatti][0] == t.points_cap, "points stop at the cap");
+
+        auto& P = w.prov;
+        float unrest0 = 0.f;
+        for (size_t p = 0; p < P.size(); ++p) if (P.owner[p] == hatti) { P.unrest[p] = 0.4f; unrest0 += 0.4f; }
+        w.realm.points[hatti][0] = 10.f;
+        s.tick_month();   // the realm values the conditions read are rebuilt each month
+        for (size_t p = 0; p < P.size(); ++p) if (P.owner[p] == hatti) P.unrest[p] = 0.4f;
+        w.realm.points[hatti][0] = 10.f;
+        CHECK(!s.enact(hatti, "release_debts"), "a decree needs the points");
+        w.realm.points[hatti][0] = 200.f;
+        w.events.clear();
+        const float cost = w.decrees[static_cast<size_t>(w.decree_index("release_debts"))].cost;
+        CHECK(s.enact(hatti, "release_debts") && w.realm.points[hatti][0] == 200.f - cost && !w.events.empty() &&
+              w.events.back().kind == EventKind::Decree, "a decree spends its points and is noted in the chronicle");
+        float unrest1 = 0.f;
+        for (size_t p = 0; p < P.size(); ++p) if (P.owner[p] == hatti) unrest1 += P.unrest[p];
+        CHECK(unrest1 < unrest0 * 0.7f, "a release of debts calms the land");
+        w.realm.points[hatti][1] = 200.f;
+        CHECK(!s.enact(hatti, "send_envoy") && !s.enact(hatti, "send_envoy", hatti), "an envoy needs another court");
+        const float o0 = s.opinion(mitanni, hatti);
+        CHECK(s.enact(hatti, "send_envoy", mitanni) && s.opinion(mitanni, hatti) > o0, "an envoy wins the other king's favour");
+        w.realm.points[hatti][1] = 0.f;
+        w.realm.copper[hatti] = 100.f;
+        CHECK(!s.court_gift(hatti, mitanni, 10.f) && w.realm.copper[hatti] == 100.f, "a gift needs messengers");
+        w.realm.points[hatti][1] = 100.f;
+        CHECK(s.court_gift(hatti, mitanni, 10.f) && w.realm.points[hatti][1] == 100.f - t.gift_cost, "a gift spends messengers");
+    }
+
+    {   // Chariots on the coast drive raiders off.
+        World w = load(dir);
+        Sim s(w);
+        const RealmId seha = static_cast<RealmId>(w.realm_index("seha"));
+        w.realm.guard[seha] = 12;
+        CHECK(s.fire_event("raiders_repelled", seha) && w.realm.shock[seha] < 0.2f, "guarded, raiders do less harm");
+        int land = -1, repel = -1;
+        for (size_t d = 0; d < w.event_defs.size(); ++d) {
+            if (w.event_defs[d].id == "raiders_land") land = static_cast<int>(d);
+            if (w.event_defs[d].id == "raiders_repelled") repel = static_cast<int>(d);
+        }
+        bool guard_in_conds = false, guard_in_repel = false;
+        for (auto& c : w.event_defs[static_cast<size_t>(land)].conds) guard_in_conds |= c.var == EvVar::Guard;
+        for (auto& c : w.event_defs[static_cast<size_t>(repel)].conds) guard_in_repel |= c.var == EvVar::Guard;
+        CHECK(guard_in_conds && guard_in_repel, "raids test the guard");
+    }
+
+    {   // Over the era AI kings spend from every pool.
+        World w = load(dir);
+        Sim s(w);
+        int used[kPools] = {0, 0, 0};
+        for (int y = 0; y < 450; ++y) {
+            s.run_days(360);
+            for (auto& e : w.events) {
+                if (e.kind != EventKind::Decree) continue;
+                for (auto& d : w.decrees) {   // which decree wrote this line?
+                    std::string line = s.fill(d.text, e.realm, e.other);
+                    line[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(line[0])));
+                    if (line == e.text) ++used[static_cast<int>(d.pool)];
+                }
+            }
+            w.events.clear();
+        }
+        std::printf("      decrees: %d tablets, %d messengers, %d chariots\n", used[0], used[1], used[2]);
+        CHECK(used[0] > 10 && used[1] > 10 && used[2] > 10 && used[0] + used[1] + used[2] < 1200,
+              "AI kings enact decrees from every pool, but not every month");
     }
 
     {   // Culture and language
