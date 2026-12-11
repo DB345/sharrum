@@ -24,5 +24,28 @@ func _init() -> void:
 		var info: Dictionary = sim.get_realm_info(r)
 		print("  %-16s Strain %5.1f  tax %.2f  ration %4.1f  %s (%d; %s)" % [info["name"], info["strain"],
 			info["tax_rate"], info["ration"], info["ruler"], info["ruler_age"], ", ".join(info["ruler_traits"])])
+
+	# Player controls: the AI leaves the player's realm alone; the chronicle reports successions.
+	var hatti := -1
+	for r in sim.get_realm_count():
+		if sim.get_realm_info(r)["key"] == "hatti":
+			hatti = r
+	sim.set_player_realm(hatti)
+	sim.set_realm_policy(hatti, 0.3, 9.0, 0.05)
+	sim.advance_days(360 * 20)
+	var h: Dictionary = sim.get_realm_info(hatti)
+	if sim.get_player_realm() != hatti or not h["player"] or absf(h["tax_rate"] - 0.3) > 1e-6 \
+			or absf(h["ration"] - 9.0) > 1e-6 or absf(h["austerity"] - 0.5) > 1e-4:
+		printerr("FAIL player realm: ", h)
+		quit(1)
+		return
+	var events: Array = sim.take_events()
+	if events.is_empty() or not sim.take_events().is_empty():
+		printerr("FAIL take_events: expected entries once, then none")
+		quit(1)
+		return
+	print("Player Hatti after 20 more years: tax %.2f, ration %.1f, austerity %.2f; %d chronicle lines, first: %s" % [
+		h["tax_rate"], h["ration"], h["austerity"], events.size(), events[0]["text"]])
+	sim.set_player_realm(-1)
 	print("PASS")
 	quit(0)

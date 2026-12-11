@@ -15,7 +15,7 @@ sharrum/
 | --- | --- |
 | Core simulation + map index | Built and tested: all 38 checks pass, including rulers, succession, AI policy and full 1350-900 BCE era runs |
 | GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
-| Godot project (`game/`) | Headless smoke test passes on Godot 4.5; main scene runs headless without errors; not yet seen on screen |
+| Godot project (`game/`) | Smoke test passes on Godot 4.5; the main scene renders and plays on Linux |
 
 Expect a small fix or two on the first build. If the compiler or Godot prints an error, paste it to the tech team.
 
@@ -52,6 +52,8 @@ godot --headless --script res://tests/smoke_test.gd
 - Space pauses; keys 1–3 or the buttons set the speed.
 - The map-mode dropdown switches between Realms, Strain, Grain stores, Unrest and Drought.
 - "Debug: drought over Anatolia" lets you watch Hatti's Strain climb.
+- "Play as" hands one realm to you: set its grain tax, palace rations and famine relief with the sliders on the right. Every other realm is run by its ruler's AI.
+- The chronicle (bottom left) reports successions and rulers' policy changes.
 
 ## Core tests on their own
 

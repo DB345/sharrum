@@ -1,12 +1,13 @@
 #include "sharrum/map_index.h"
 
+#include "parse.h"
+
 #include <fstream>
-#include <sstream>
 #include <unordered_map>
 
 namespace sharrum {
 
-std::string build_map_index(const World& world, const std::string& definition_csv,
+static std::string build_map_index_impl(const World& world, const std::string& definition_csv,
                             const uint8_t* rgb, int width, int height, MapIndex& out) {
     std::ifstream f(definition_csv);
     if (!f) return "cannot open " + definition_csv;
@@ -18,19 +19,21 @@ std::string build_map_index(const World& world, const std::string& definition_cs
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) continue;
         if (line.rfind("# bounds,", 0) == 0) {
-            std::stringstream ss(line.substr(9));
-            char comma;
-            ss >> out.lon0 >> comma >> out.lon1 >> comma >> out.lat0 >> comma >> out.lat1;
+            auto b = parse::split(line.substr(9), ',');
+            if (b.size() < 4) return "definition.csv: bounds line needs lon0,lon1,lat0,lat1";
+            out.lon0 = parse::num<float>(b[0]); out.lon1 = parse::num<float>(b[1]);
+            out.lat0 = parse::num<float>(b[2]); out.lat1 = parse::num<float>(b[3]);
             continue;
         }
         if (line[0] == '#') continue;
         if (!header_seen) { header_seen = true; continue; }
-        std::stringstream ss(line);
-        std::string id, r, g, b;
-        std::getline(ss, id, ','); std::getline(ss, r, ','); std::getline(ss, g, ','); std::getline(ss, b, ',');
-        int p = world.province_index(static_cast<uint32_t>(std::stoul(id)));
+        auto cols = parse::split(line, ',');
+        if (cols.size() < 4) return "definition.csv: expected id,r,g,b in '" + line + "'";
+        const std::string &id = cols[0];
+        int p = world.province_index(parse::num<uint32_t>(id));
         if (p < 0) return "definition.csv: province " + id + " is not in provinces.csv";
-        uint32_t key = (std::stoul(r) << 16) | (std::stoul(g) << 8) | std::stoul(b);
+        uint32_t key = (parse::num<uint32_t>(cols[1]) << 16) | (parse::num<uint32_t>(cols[2]) << 8) |
+                       parse::num<uint32_t>(cols[3]);
         if (by_colour.count(key)) return "definition.csv: colour of province " + id + " is used twice";
         by_colour[key] = static_cast<uint16_t>(p + MapIndex::kFirstProvince);
     }
@@ -46,6 +49,15 @@ std::string build_map_index(const World& world, const std::string& definition_cs
         out.cell[i] = it == by_colour.end() ? MapIndex::kWasteland : it->second;
     }
     return "";
+}
+
+std::string build_map_index(const World& world, const std::string& definition_csv,
+                            const uint8_t* rgb, int width, int height, MapIndex& out) {
+    try {
+        return build_map_index_impl(world, definition_csv, rgb, width, height, out);
+    } catch (const std::exception& e) {
+        return std::string("definition.csv: ") + e.what();
+    }
 }
 
 }  // namespace sharrum

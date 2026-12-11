@@ -6,6 +6,7 @@
 
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -45,6 +46,15 @@ public:
     PackedFloat32Array get_realm_strain() const;
     // field: "grain_store", "unrest", "farmers", "displaced" or "climate"
     PackedFloat32Array get_province_values(const String &field) const;
+
+    // Player. realm -1 = watch only; every other realm is run by the AI.
+    void set_player_realm(int realm);
+    int get_player_realm() const;
+    // Sets a realm's grain tax (0..1), palace ration (tonnes per 1,000 staff a month) and famine relief (0..1).
+    // The AI overwrites these each month unless the realm is the player's.
+    void set_realm_policy(int realm, float tax_rate, float ration, float relief);
+    // Chronicle lines since the last call: [{year, month, realm, kind, text}], oldest first. Clears the log.
+    Array take_events();
 
     // Debug and event hooks.
     void start_drought(float lon, float lat, float radius, float severity, int months);

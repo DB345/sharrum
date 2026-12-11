@@ -1,7 +1,7 @@
 extends Node2D
 ## Sharrum prototype: shows the province map, runs the simulation clock and lets you inspect provinces.
 ## Controls: left-click a province, mouse wheel to zoom, right- or middle-drag to pan,
-## space to pause, 1-3 for speed.
+## space to pause, 1-3 for speed. "Play as" hands one realm's tax, rations and relief to you.
 
 const DAYS_PER_STEP := [0, 1, 5, 20]   # pause, normal, fast, fastest (days per 0.1 s)
 const STEP_SECONDS := 0.1
@@ -13,6 +13,7 @@ const REALM_COLORS := {
 }
 const NO_REALM_COLOR := Color(0.55, 0.52, 0.45, 0.18)   # independent lands: barely tinted
 const TINT_ALPHA := 0.55
+const CHRONICLE_LINES := 10
 
 var sim: SharrumSim
 var background: Sprite2D
@@ -25,6 +26,19 @@ var camera: Camera2D
 var date_label: Label
 var info_label: Label
 var mode_button: OptionButton
+var play_button: OptionButton
+var ctl_panel: PanelContainer
+var ctl_title: Label
+var ctl_stats: Label
+var tax_slider: HSlider
+var ration_slider: HSlider
+var relief_slider: HSlider
+var tax_value: Label
+var ration_value: Label
+var relief_value: Label
+var chronicle_label: Label
+var chronicle: PackedStringArray = []
+var syncing := false
 
 var speed := 0
 var acc := 0.0
@@ -112,6 +126,16 @@ func _build_ui() -> void:
 		_refresh())
 	bar.add_child(drought)
 
+	play_button = OptionButton.new()
+	play_button.add_item("Watch only", 0)
+	for r in sim.get_realm_count():
+		play_button.add_item("Play as " + sim.get_realm_info(r)["name"], r + 1)
+	play_button.item_selected.connect(_on_play_as)
+	bar.add_child(play_button)
+
+	_build_controls(layer)
+	_build_chronicle(layer)
+
 	var panel := PanelContainer.new()
 	panel.position = Vector2(12, 60)
 	panel.custom_minimum_size = Vector2(330, 0)
@@ -119,6 +143,134 @@ func _build_ui() -> void:
 	info_label = Label.new()
 	info_label.text = "Click a province."
 	panel.add_child(info_label)
+
+
+func _build_controls(layer: CanvasLayer) -> void:
+	ctl_panel = PanelContainer.new()
+	ctl_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	ctl_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ctl_panel.offset_top = 60
+	ctl_panel.offset_right = -12
+	ctl_panel.custom_minimum_size = Vector2(360, 0)
+	ctl_panel.visible = false
+	layer.add_child(ctl_panel)
+	var box := VBoxContainer.new()
+	ctl_panel.add_child(box)
+	ctl_title = Label.new()
+	ctl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(ctl_title)
+	var rows := [
+		["Grain tax", 0.0, 50.0, 1.0],
+		["Palace rations", 0.0, 100.0, 5.0],
+		["Famine relief", 0.0, 40.0, 1.0],
+	]
+	var sliders: Array[HSlider] = []
+	var values: Array[Label] = []
+	for row in rows:
+		var line := HBoxContainer.new()
+		var caption := Label.new()
+		caption.text = row[0]
+		caption.custom_minimum_size = Vector2(110, 0)
+		line.add_child(caption)
+		var slider := HSlider.new()
+		slider.min_value = row[1]
+		slider.max_value = row[2]
+		slider.step = row[3]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(func(_v: float) -> void: _on_policy_changed())
+		line.add_child(slider)
+		var value := Label.new()
+		value.custom_minimum_size = Vector2(100, 0)
+		line.add_child(value)
+		box.add_child(line)
+		sliders.append(slider)
+		values.append(value)
+	tax_slider = sliders[0]
+	ration_slider = sliders[1]
+	relief_slider = sliders[2]
+	tax_value = values[0]
+	ration_value = values[1]
+	relief_value = values[2]
+	ctl_stats = Label.new()
+	box.add_child(ctl_stats)
+
+
+func _build_chronicle(layer: CanvasLayer) -> void:
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = 12
+	panel.offset_bottom = -12
+	panel.custom_minimum_size = Vector2(480, 0)
+	layer.add_child(panel)
+	chronicle_label = Label.new()
+	chronicle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	chronicle_label.custom_minimum_size = Vector2(480, 0)
+	chronicle_label.text = "Chronicle"
+	panel.add_child(chronicle_label)
+
+
+func _on_play_as(index: int) -> void:
+	var realm := play_button.get_item_id(index) - 1
+	sim.set_player_realm(realm)
+	if realm >= 0:
+		var r: Dictionary = sim.get_realm_info(realm)
+		_add_chronicle("You now rule %s in the name of %s." % [r["name"], r["ruler"]])
+	ctl_panel.visible = realm >= 0
+	_sync_sliders()
+	_refresh()
+
+
+func _sync_sliders() -> void:
+	var realm: int = sim.get_player_realm()
+	if realm < 0:
+		return
+	var r: Dictionary = sim.get_realm_info(realm)
+	syncing = true
+	tax_slider.value = roundf(r["tax_rate"] * 100.0)
+	ration_slider.value = roundf(r["ration"] / r["full_ration"] * 20.0) * 5.0
+	relief_slider.value = roundf(r["relief"] * 100.0)
+	syncing = false
+	_on_policy_changed()
+
+
+func _on_policy_changed() -> void:
+	tax_value.text = "%d%%" % tax_slider.value
+	ration_value.text = "%d%%" % ration_slider.value
+	relief_value.text = "%d%% a month" % relief_slider.value
+	var realm: int = sim.get_player_realm()
+	if syncing or realm < 0:
+		return
+	var full: float = sim.get_realm_info(realm)["full_ration"]
+	sim.set_realm_policy(realm, tax_slider.value / 100.0, full * ration_slider.value / 100.0,
+		relief_slider.value / 100.0)
+	_update_controls()
+
+
+func _update_controls() -> void:
+	var realm: int = sim.get_player_realm()
+	if realm < 0:
+		return
+	var r: Dictionary = sim.get_realm_info(realm)
+	ctl_title.text = "You rule %s\n%s, aged %d (%s)" % [r["name"], r["ruler"], r["ruler_age"],
+		", ".join(r["ruler_traits"])]
+	ctl_stats.text = "Strain %d / 100 · Granary %d t\nFood short %d%% · Unrest %d%% · Austerity %d%%" % [
+		roundi(r["strain"]), r["granary"], roundi(r["food_shortfall"] * 100.0),
+		roundi(r["avg_unrest"] * 100.0), roundi(r["austerity"] * 100.0)]
+
+
+func _add_chronicle(text: String) -> void:
+	chronicle.append(sim.get_date_text() + ": " + text)
+	if chronicle.size() > CHRONICLE_LINES:
+		chronicle = chronicle.slice(chronicle.size() - CHRONICLE_LINES)
+	var shown := chronicle.duplicate()
+	shown.reverse()
+	chronicle_label.text = "\n".join(shown)
+
+
+func _drain_events() -> void:
+	for e in sim.take_events():
+		_add_chronicle(e["text"])
 
 
 func _process(delta: float) -> void:
@@ -171,6 +323,8 @@ func _refresh() -> void:
 	date_label.text = sim.get_date_text() + ("" if speed > 0 else "  (paused)")
 	_paint_palette()
 	map_material.set_shader_parameter("selected_cell", selected + 2 if selected >= 0 else -1)
+	_drain_events()
+	_update_controls()
 	_update_info()
 
 
@@ -237,6 +391,10 @@ func _update_info() -> void:
 		var r: Dictionary = sim.get_realm_info(p["realm"])
 		lines.append("")
 		lines.append("%s — Strain %d / 100" % [r["name"], roundi(r["strain"])])
+		lines.append("%s, aged %d (%s)" % [r["ruler"], r["ruler_age"], ", ".join(r["ruler_traits"])])
+		lines.append("Tax %d%% · Rations %d%% · Relief %d%%%s" % [roundi(r["tax_rate"] * 100.0),
+			roundi(r["ration"] / r["full_ration"] * 100.0), roundi(r["relief"] * 100.0),
+			" (yours)" if r["player"] else ""])
 		lines.append("Palace granary %d t" % r["granary"])
 		lines.append("Tin %.1f t · Copper %.1f t · Bronze %.1f t" % [r["tin"], r["copper"], r["bronze"]])
 		lines.append("Food short %d%% · Bronze short %d%% · Trade disrupted %d%%" % [

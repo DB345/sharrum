@@ -1,20 +1,18 @@
 // CSV loading for game data. Plain text on purpose: modders edit these files directly.
 #include <cmath>
 #include <fstream>
-#include <sstream>
 
+#include "parse.h"
 #include "sharrum/sim.h"
 
 namespace sharrum {
 
 namespace {
 
+using parse::num;
+using parse::split;
+using parse::trim;
 using Rows = std::vector<std::vector<std::string>>;
-
-std::string trim(const std::string& s) {
-    size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
-    return a == std::string::npos ? "" : s.substr(a, b - a + 1);
-}
 
 // Reads a CSV with a header row. Lines starting with '#' are comments.
 bool read_csv(const std::string& path, Rows& rows, std::string& err) {
@@ -26,22 +24,9 @@ bool read_csv(const std::string& path, Rows& rows, std::string& err) {
         line = trim(line);
         if (line.empty() || line[0] == '#') continue;
         if (header) { header = false; continue; }
-        std::vector<std::string> cols;
-        std::stringstream ss(line);
-        std::string c;
-        while (std::getline(ss, c, ',')) cols.push_back(trim(c));
-        rows.push_back(cols);
+        rows.push_back(split(line, ','));
     }
     return true;
-}
-
-std::vector<std::string> split(const std::string& s, char sep) {
-    std::vector<std::string> out;
-    std::stringstream ss(s);
-    std::string part;
-    while (std::getline(ss, part, sep))
-        if (!trim(part).empty()) out.push_back(trim(part));
-    return out;
 }
 
 Terrain parse_terrain(const std::string& s) {
@@ -56,7 +41,7 @@ Terrain parse_terrain(const std::string& s) {
 
 }  // namespace
 
-std::string load_world(const std::string& dir, World& w) {
+static std::string load_world_impl(const std::string& dir, World& w) {
     std::string err;
     Rows realms, provs, adj, links;
     if (!read_csv(dir + "/realms.csv", realms, err) || !read_csv(dir + "/provinces.csv", provs, err) ||
@@ -70,11 +55,11 @@ std::string load_world(const std::string& dir, World& w) {
         auto& c = realms[i];
         if (c.size() < 9) return "realms.csv row " + std::to_string(i + 1) + ": expected 9 columns";
         w.realm.key[i] = c[0]; w.realm.name[i] = c[1];
-        capital_ext[i] = static_cast<uint32_t>(std::stoul(c[2]));
-        w.realm.tin_source[i] = static_cast<uint8_t>(std::stoi(c[3]));
-        w.realm.granary[i] = std::stof(c[4]); w.realm.tin[i] = std::stof(c[5]);
-        w.realm.copper[i] = std::stof(c[6]); w.realm.tax_rate[i] = std::stof(c[7]);
-        w.realm.ration[i] = std::stof(c[8]);
+        capital_ext[i] = static_cast<uint32_t>(num<unsigned long>(c[2]));
+        w.realm.tin_source[i] = static_cast<uint8_t>(num<int>(c[3]));
+        w.realm.granary[i] = num<float>(c[4]); w.realm.tin[i] = num<float>(c[5]);
+        w.realm.copper[i] = num<float>(c[6]); w.realm.tax_rate[i] = num<float>(c[7]);
+        w.realm.ration[i] = num<float>(c[8]);
     }
 
     // provinces.csv: id,name,owner,terrain,x,y,farmers,palace_staff,artisans,grain_yield,copper,palace,port
@@ -82,18 +67,18 @@ std::string load_world(const std::string& dir, World& w) {
     for (size_t i = 0; i < provs.size(); ++i) {
         auto& c = provs[i];
         if (c.size() < 13) return "provinces.csv row " + std::to_string(i + 1) + ": expected 13 columns";
-        w.prov.id[i] = static_cast<uint32_t>(std::stoul(c[0]));
+        w.prov.id[i] = static_cast<uint32_t>(num<unsigned long>(c[0]));
         w.prov.name[i] = c[1];
         int r = w.realm_index(c[2]);
         if (r < 0 && c[2] != "none") return "provinces.csv: unknown realm '" + c[2] + "' for " + c[1];
         w.prov.owner[i] = r < 0 ? kNoRealm : static_cast<RealmId>(r);
         w.prov.terrain[i] = parse_terrain(c[3]);
-        w.prov.x[i] = std::stof(c[4]); w.prov.y[i] = std::stof(c[5]);
-        w.prov.farmers[i] = std::stof(c[6]); w.prov.palace_staff[i] = std::stof(c[7]);
-        w.prov.artisans[i] = std::stof(c[8]); w.prov.grain_yield[i] = std::stof(c[9]);
-        w.prov.copper[i] = std::stof(c[10]);
-        w.prov.has_palace[i] = static_cast<uint8_t>(std::stoi(c[11]));
-        w.prov.has_port[i] = static_cast<uint8_t>(std::stoi(c[12]));
+        w.prov.x[i] = num<float>(c[4]); w.prov.y[i] = num<float>(c[5]);
+        w.prov.farmers[i] = num<float>(c[6]); w.prov.palace_staff[i] = num<float>(c[7]);
+        w.prov.artisans[i] = num<float>(c[8]); w.prov.grain_yield[i] = num<float>(c[9]);
+        w.prov.copper[i] = num<float>(c[10]);
+        w.prov.has_palace[i] = static_cast<uint8_t>(num<int>(c[11]));
+        w.prov.has_port[i] = static_cast<uint8_t>(num<int>(c[12]));
         // start with three months of local stores
         w.prov.grain_store[i] = (w.prov.farmers[i] + w.prov.artisans[i]) / 1000.f * 18.f * 3.f;
     }
@@ -106,8 +91,8 @@ std::string load_world(const std::string& dir, World& w) {
     // adjacency.csv: a,b (province ids)
     std::vector<std::pair<uint32_t, uint32_t>> edges;
     for (auto& c : adj) {
-        int a = w.province_index(static_cast<uint32_t>(std::stoul(c.at(0))));
-        int b = w.province_index(static_cast<uint32_t>(std::stoul(c.at(1))));
+        int a = w.province_index(static_cast<uint32_t>(num<unsigned long>(c.at(0))));
+        int b = w.province_index(static_cast<uint32_t>(num<unsigned long>(c.at(1))));
         if (a < 0 || b < 0) return "adjacency.csv: unknown province in " + c[0] + "," + c[1];
         edges.push_back({static_cast<uint32_t>(a), static_cast<uint32_t>(b)});
     }
@@ -117,7 +102,7 @@ std::string load_world(const std::string& dir, World& w) {
     for (auto& c : links) {
         int a = w.realm_index(c.at(0)), b = w.realm_index(c.at(1));
         if (a < 0 || b < 0) return "trade_links.csv: unknown realm in " + c[0] + "," + c[1];
-        w.links.push_back({static_cast<RealmId>(a), static_cast<RealmId>(b), std::stof(c.at(2)), 1.0f});
+        w.links.push_back({static_cast<RealmId>(a), static_cast<RealmId>(b), num<float>(c.at(2)), 1.0f});
     }
 
     // rulers.csv (optional): realm,name,age,traits,name_pool  (traits and names separated by ';')
@@ -129,8 +114,8 @@ std::string load_world(const std::string& dir, World& w) {
         if (r < 0) return "rulers.csv: unknown realm '" + c[0] + "'";
         Ruler k;
         k.name = c[1];
-        k.age = std::stoi(c[2]);
-        auto traits = split(c[3], ';');
+        k.age = num<int>(c[2]);
+        auto traits = split(c[3], ';', false);
         if (traits.size() > 2) return "rulers.csv: " + c[0] + " has more than two traits";
         for (size_t i = 0; i < traits.size(); ++i) {
             int t = -1;
@@ -139,13 +124,21 @@ std::string load_world(const std::string& dir, World& w) {
             if (t < 0) return "rulers.csv: unknown trait '" + traits[i] + "' for " + c[0];
             k.traits[i] = static_cast<Trait>(t);
         }
-        if (c.size() > 4) k.name_pool = split(c[4], ';');
+        if (c.size() > 4) k.name_pool = split(c[4], ';', false);
         k.name_uses.assign(k.name_pool.size(), 0);
         for (size_t i = 0; i < k.name_pool.size(); ++i)
             if (k.name_pool[i] == k.name) k.name_uses[i] = 1;   // the reigning king is "I"
         w.realm.ruler[r] = std::move(k);
     }
     return "";
+}
+
+std::string load_world(const std::string& dir, World& w) {
+    try {
+        return load_world_impl(dir, w);
+    } catch (const std::exception& e) {   // a malformed number in a data file
+        return std::string("data error: ") + e.what();
+    }
 }
 
 World make_synthetic_world(int n, int realms, uint64_t seed) {

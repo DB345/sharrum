@@ -1,5 +1,6 @@
 #include "sharrum_sim.h"
 
+#include <algorithm>
 #include <string>
 
 #include <godot_cpp/core/class_db.hpp>
@@ -34,6 +35,11 @@ void SharrumSim::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_province_owners"), &SharrumSim::get_province_owners);
     ClassDB::bind_method(D_METHOD("get_realm_strain"), &SharrumSim::get_realm_strain);
     ClassDB::bind_method(D_METHOD("get_province_values", "field"), &SharrumSim::get_province_values);
+    ClassDB::bind_method(D_METHOD("set_player_realm", "realm"), &SharrumSim::set_player_realm);
+    ClassDB::bind_method(D_METHOD("get_player_realm"), &SharrumSim::get_player_realm);
+    ClassDB::bind_method(D_METHOD("set_realm_policy", "realm", "tax_rate", "ration", "relief"),
+                         &SharrumSim::set_realm_policy);
+    ClassDB::bind_method(D_METHOD("take_events"), &SharrumSim::take_events);
     ClassDB::bind_method(D_METHOD("start_drought", "lon", "lat", "radius", "severity", "months"),
                          &SharrumSim::start_drought);
 }
@@ -133,6 +139,7 @@ Dictionary SharrumSim::get_realm_info(int r) const {
     d["relief"] = R.relief[r];
     d["austerity"] = R.austerity[r];
     d["player"] = R.player[r] != 0;
+    d["full_ration"] = sim_ ? sim_->tuning().full_ration : 18.0f;
     const sharrum::Ruler &k = R.ruler[r];
     d["ruler"] = to_godot(world_.ruler_title(static_cast<sharrum::RealmId>(r)));
     d["ruler_age"] = k.age;
@@ -171,6 +178,41 @@ PackedFloat32Array SharrumSim::get_province_values(const String &field) const {
     a.resize(static_cast<int64_t>(src->size()));
     for (size_t i = 0; i < src->size(); ++i) a[i] = (*src)[i];
     return a;
+}
+
+void SharrumSim::set_player_realm(int realm) {
+    if (!sim_) return;
+    for (size_t r = 0; r < world_.realm.size(); ++r)
+        sim_->set_player(static_cast<sharrum::RealmId>(r), static_cast<int>(r) == realm);
+}
+
+int SharrumSim::get_player_realm() const {
+    for (size_t r = 0; r < world_.realm.size(); ++r)
+        if (world_.realm.player[r]) return static_cast<int>(r);
+    return -1;
+}
+
+void SharrumSim::set_realm_policy(int realm, float tax_rate, float ration, float relief) {
+    auto &R = world_.realm;
+    if (realm < 0 || realm >= static_cast<int>(R.size())) return;
+    R.tax_rate[realm] = std::clamp(tax_rate, 0.0f, 1.0f);
+    R.ration[realm] = std::max(ration, 0.0f);
+    R.relief[realm] = std::clamp(relief, 0.0f, 1.0f);
+}
+
+Array SharrumSim::take_events() {
+    Array out;
+    for (const auto &e : world_.events) {
+        Dictionary d;
+        d["year"] = e.year;
+        d["month"] = e.day / 30 + 1;
+        d["realm"] = static_cast<int>(e.realm);
+        d["kind"] = static_cast<int>(e.kind);
+        d["text"] = to_godot(e.text);
+        out.push_back(d);
+    }
+    world_.events.clear();
+    return out;
 }
 
 void SharrumSim::start_drought(float lon, float lat, float radius, float severity, int months) {

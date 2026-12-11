@@ -63,7 +63,7 @@ godot --headless --path game --script res://tests/smoke_test.gd
 
 - **Core:** builds; all 38 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
 - **Rulers and AI policy (ported from the JS play-test):** rulers load from `rulers.csv`; yearly succession (death risk rises after 35; heirs get two random traits and a name from the pool, with numerals); each non-player realm steers tax, rations and relief toward trait-driven targets (all numbers in `Tuning`). `Sim::set_player` marks a realm the AI leaves alone. Chronicle lines go to `World::events`.
-- **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene runs headless without errors. Not yet built on Windows or looked at on a real screen. `get_realm_info` now includes ruler, traits, tax, ration, relief and austerity.
+- **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene renders under a virtual display (OpenGL). Not yet built on Windows. GDScript API: `set_player_realm`, `set_realm_policy`, `take_events`, and `get_realm_info` with ruler, traits, tax, ration, relief and austerity. `main.gd` has a "Play as" picker, tax, ration and relief sliders, and a chronicle panel.
 - **Outcomes (five weather seeds, 1350-900 BCE):** with AI, realms keep 6-15% of their people at the low point vs 3-4% do-nothing; Hatti 7-19% vs 2%. Everyone recovers past the starting population by 900. The collapse is still near-total at the trough, and the JS play-test gives the same numbers: the earlier "lose about 30% instead of 97%" note did not hold when re-run. That is a balance question for the Simulationist.
 
 ## The JS play-test (frozen)
@@ -72,7 +72,7 @@ godot --headless --path game --script res://tests/smoke_test.gd
 
 ## Next steps, in order
 
-1. Expose player policy setters (`set_player`, tax, ration, relief) and the event log to GDScript, and add tax, ration and relief sliders plus a "Play as" picker to `main.gd`. Build the extension on Windows and play it on screen.
+1. Build the extension on Windows and play it (Dante).
 2. Balance: the AI softens the collapse but realms still fall to about a tenth of their people.
 3. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
 4. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
@@ -83,3 +83,4 @@ godot --headless --path game --script res://tests/smoke_test.gd
 - Same seed, same history: the RNG is xorshift64* in `World::rng_state`. Keep the order of RNG calls stable, and update tests when it changes.
 - Historical names: use attested names where known. Leave a ruler's name blank when unknown; it shows as "King of X".
 - Dates in the code use negative years for BCE.
+- Parse numbers with `core/src/parse.h` (`std::from_chars`), never `std::stof` or stream `>>`: those follow the process locale, and inside Godot stream parsing crashed the game (godot-cpp links libstdc++ statically).
