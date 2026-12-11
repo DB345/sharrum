@@ -63,3 +63,76 @@ Record every design or technical choice here: date, decision, reason. Do not rel
 - **Map modes:** political, terrain, climate, elevation, regions and continents (Q E R T G C, plus a switcher bar). Region and continent modes draw thick borders between groups instead of between countries. Colours are in `client.*_colors`; region and continent colours come from a golden-angle palette.
 - **Tooltips:** one shared client panel with a hover delay (`client.tooltip_delay_s`). Breakdowns show signed, coloured lines plus a total. Map hover is tracked only when mouse motion reached the map (not UI), so tooltips never show through panels.
 - **Timing tests run in a non-parallel xUnit collection**, so other tests can't starve the speed-5 measurement.
+
+## Phase 3 — Population & core economy (2026-12-11, Claude)
+- **Start data from public datasets.** World Bank 1999 population and GDP (current US$) were reachable via `raw.githubusercontent.com/datasets/{population,gdp}` (CC BY 4.0). `tools/MapBuilder/build_startdata.py` maps each Natural Earth unit to its 1999 owner (same rule as the map builder) and sums the World Bank values, so Serbia includes Montenegro and Kosovo and Sudan includes South Sudan. World totals match the World Bank within 0.1% (6.08 bn people, $32.8 tn).
+  - Fallbacks:
+    - the nearest World Bank year, scaled by world GDP growth (Afghanistan);
+    - Natural Earth estimates scaled the same way (North Korea);
+    - a config override from official statistics (Taiwan: 22.0 m people, $298.8 bn);
+    - $500 per person when nothing else exists (the Vatican).
+  - Natural Earth's legacy World Bank codes (ZAR, ROM, ADO, TMP) are resolved by trying each candidate code against the data.
+  - Province population = national population split 55% by city population (each Natural Earth populated place goes to the nearest province of its owner) and 45% by habitable area (terrain factors), with integer rounding that preserves the national total.
+- **Money is billions of 1999 US$ with no inflation.** Rates and budget sliders are shares of GDP per year. The budget runs monthly.
+- **Modernization `m`** (0–1, GDP per person on a log scale from $316 to $40,000) interpolates most `[poorest, richest]` pairs in defines: birth and death rates, initial age structure and development, tax norms, efficiency, drift and AI targets. One continuous knob avoids jumps at tier boundaries.
+- **Population:** three cohorts per province (0–14, 15–64, 65+), with births, deaths, maturing (1/15 a year) and retiring (1/50 a year). Births fall with modernization (curve exponent 0.5), so rich nations age and shrink slowly and poor ones grow fast. There is no migration yet: the GDD lists it under §6, but the roadmap's Phase 3 asks only for growth and aging. Result: 9.0 bn people in 2050 (UN projection ~9.7 bn).
+- **Development:** three continuous tracks per province, starting at `2 + 18·m` and spread by density relative to the nation's average (×0.6–1.6, urban ×1.25).
+  - Levels drift up each year (private investment): 2.8% for the poorest to 1.6% for the richest, plus a catch-up bonus and a stability factor.
+  - Government investment is on top. The development slider fills a fund that auto-invest spends on the best GDP-per-cost options, possibly buying fractions of a level. Players can also buy +1 level from the treasury.
+  - Cost = payback years (3) × the GDP the level adds × terrain factor × (1 + level/30). Infrastructure is costed from the gain it brings the other tracks.
+- **GDP:** per worker, by sector:
+  - agriculture: terrain-dependent constant;
+  - resources: terrain stub until Phase 4;
+  - manufacturing: industry;
+  - services: human capital;
+  - tech: human capital above 15, to the power 1.5.
+  - Industry and services are held back when infrastructure lags them.
+  - Each nation gets a **calibration factor** so its 1999 GDP equals the data exactly. Development then drives relative growth. A yearly mean-reverting productivity shock (σ 1.5%) uses the RNG, so seeds diverge.
+- **Tiers** need both average development and GDP per person (Industrializing 6 / $3k, Advanced 12 / $12k, Post-industrial 18 / $30k). Automated needs AI-workforce tech (Phase 5), so it is unreachable for now.
+- **Budget:**
+  - Revenue = GDP × tax × efficiency. Efficiency runs from 60% (poorest) to 92% (richest), ±5% per stability point.
+  - Spending = administration (fixed 3.5% of GDP) + military + development + research + social + interest.
+  - "Social needed" = 50% × old-age share + base services (3–12% of GDP by modernization). Spending below that lowers stability.
+  - Deficits are borrowed at the market rate for the credit rating, blended into the average interest rate, which also rolls 8% a month toward the market rate.
+  - Treasury above 3 months of spending repays debt automatically.
+- **Credit and default:**
+  - The rating comes from debt/GDP thresholds, plus notches for poverty, instability and a recent default.
+  - Default happens when interest exceeds 35% of revenue or debt exceeds 250% of GDP. It brings a 50% haircut, rating D, no borrowing for 36 months (spending beyond income and savings is cut pro rata) and −2 stability, with the rating penalty lasting 10 years.
+  - "Permanently bankrupt" for the sanity check = in default at ≥8 of the last 10 yearly checks.
+- **Stability (basic)** moves 6% a month toward a target. The target is the sum of:
+  - base +0.5;
+  - social adequacy (−1.5 to +0.5);
+  - tax above the norm for its wealth (−8 per point, down to −1.5);
+  - last year's growth (×20, from −1 to +0.75);
+  - −2 in default;
+  - forced cuts;
+  - −1.5 for a transitional status.
+  - The same function feeds the tooltip, so the breakdown always matches the simulation.
+- **Economy AI** (monthly, before the economy pulse, every nation but the player's):
+  - It moves social spending toward needs × personality, military toward its personality, and research toward the norm.
+  - It raises taxes up to the norm + 6% to close deficits beyond its tolerance, then cuts development.
+  - In a surplus with debt under target it raises development (to 5%), then lowers taxes.
+  - In a crisis (high debt or interest) it trims military and research first.
+  - Personalities (thrift, social generosity, military share) are rolled per nation from the seed.
+- **Commands take the `Simulation`** (`Validate(sim)`, `Apply(sim)`) instead of `GameState`, so validation can use content limits.
+  - New commands: `econ.set_budget`, `econ.set_auto_invest`, `econ.invest`.
+  - Player investment pays from the treasury, then the development fund.
+- **`HeartbeatSystem` removed**, together with its defines; the economy now exercises the RNG and every pulse.
+- **Presentation:**
+  - `EconomyPresentation` supplies the top bar items, each with a breakdown:
+    - treasury (last month's budget);
+    - GDP (sectors);
+    - population (age groups);
+    - stability (target reasons);
+    - debt (ratio, interest, new-loan rate);
+    - tier (next thresholds).
+  - Alerts: default, looming debt crisis, deficit over 3% of GDP, junk rating, unrest, underfunded social services, idle development fund.
+  - Snapshots now carry per-province economy arrays and a `PlayerEconomy` (budget lines, sliders with limits, and investment costs for every owned province). These are rebuilt only when `EconomyRevision` changes (monthly or on an economic order). The monthly snapshot costs 0.8 ms (budget 20 ms).
+  - Top bar values may carry display text (money, tiers) and a hint.
+- **Client:**
+  - Economy (GDP per person), Development and Population (density) map modes: 4-stop gradients on log scales from `client.*`, redrawn at most every 0.5 s.
+  - Budget panel (F) with sliders that send `econ.set_budget` when a drag ends.
+  - Province panel shows population, GDP and development, with +1 investment buttons (costs come from the snapshot).
+  - The ledger gains population, GDP, GDP per person, tier, stability and rating columns.
+- **Sanity checks** live in the headless runner. Observer reports gain an `economy` block (yearly world series, per-nation start/end figures, per-run checks), and `--sanity` aggregates the reports across seeds. Thresholds are in `defines.json` → `sanity`.
+- **Known tuning item:** growth compounds with no ceiling, so by about 2160 every nation is post-industrial and output is about 140× its 1999 level. The brakes are planned for later phases (climate, automation, wars, resources). Revisit drift with diminishing returns if those are not enough.

@@ -22,10 +22,256 @@
     "rejected_command_alert_days": 30,
     "alert_dismiss_days": 90
   },
-  "heartbeat": {
-    "$comment": "Phase 0 placeholder system; removed once real systems use the RNG.",
-    "monthly_step": 1.0,
-    "walk_limit": 100.0
+  "population": {
+    "$comment": "Yearly rates. Pairs are [poorest, richest] and are interpolated by modernization (GDP per capita on a log scale between modernization_gdppc).",
+    "modernization_gdppc": [
+      316.0,
+      40000.0
+    ],
+    "birth_rate": [
+      0.04,
+      0.0105
+    ],
+    "birth_curve": 0.5,
+    "mortality_young": [
+      0.012,
+      0.0005
+    ],
+    "mortality_working": [
+      0.006,
+      0.002
+    ],
+    "mortality_old": [
+      0.09,
+      0.045
+    ],
+    "years_young": 15.0,
+    "years_working": 50.0,
+    "initial_young_share": [
+      0.44,
+      0.15
+    ],
+    "initial_old_share": [
+      0.03,
+      0.17
+    ]
+  },
+  "development": {
+    "$comment": "Province development tracks (infrastructure, industry, human capital). Levels start at 1 with no cap.",
+    "initial_base": [
+      2.0,
+      20.0
+    ],
+    "initial_industry_factor": [
+      1.0,
+      0.75
+    ],
+    "density_spread": 0.15,
+    "spread_min": 0.6,
+    "spread_max": 1.6,
+    "urban_bonus": 1.25,
+    "drift": [
+      0.028,
+      0.016
+    ],
+    "drift_catchup": 0.3,
+    "drift_stability": 0.1,
+    "payback_years": 3.0,
+    "level_escalation": 30.0,
+    "min_cost": 0.001,
+    "max_purchases_per_month": 40,
+    "terrain_cost": {
+      "plains": 1.0,
+      "forest": 1.2,
+      "jungle": 1.5,
+      "hills": 1.3,
+      "mountains": 1.8,
+      "desert": 1.6,
+      "tundra": 2.0,
+      "urban": 0.9,
+      "marsh": 1.5
+    }
+  },
+  "gdp": {
+    "$comment": "Output per worker by sector (model units; each nation is calibrated so 1999 GDP matches the start data).",
+    "agriculture": 0.3,
+    "resources": 0.05,
+    "manufacturing": 0.1,
+    "services": 0.225,
+    "tech": 0.045,
+    "tech_threshold": 15.0,
+    "tech_exponent": 1.5,
+    "infra_weight": 0.4,
+    "agri_terrain": {
+      "plains": 1.3,
+      "forest": 0.8,
+      "jungle": 0.7,
+      "hills": 0.9,
+      "mountains": 0.4,
+      "desert": 0.2,
+      "tundra": 0.1,
+      "urban": 0.2,
+      "marsh": 0.7
+    },
+    "resource_terrain": {
+      "plains": 0.6,
+      "forest": 1.0,
+      "jungle": 0.8,
+      "hills": 1.3,
+      "mountains": 1.6,
+      "desert": 1.5,
+      "tundra": 1.5,
+      "urban": 0.2,
+      "marsh": 0.8
+    },
+    "shock_sd": 0.015,
+    "shock_reversion": 0.1,
+    "shock_min": 0.7,
+    "shock_max": 1.3
+  },
+  "tiers": {
+    "$comment": "National development tiers: average development and GDP per capita (1999 US$) both needed. Automated needs AI-workforce tech (Phase 5).",
+    "names": [
+      "Developing",
+      "Industrializing",
+      "Advanced",
+      "Post-industrial",
+      "Automated"
+    ],
+    "min_development": [
+      0.0,
+      6.0,
+      12.0,
+      18.0,
+      1000000.0
+    ],
+    "min_gdp_per_capita": [
+      0.0,
+      3000.0,
+      12000.0,
+      30000.0,
+      1000000.0
+    ]
+  },
+  "budget": {
+    "$comment": "Rates are shares of GDP per year unless noted.",
+    "tax_initial": [
+      0.15,
+      0.34
+    ],
+    "tax_min": 0.05,
+    "tax_max": 0.6,
+    "slider_max": 0.25,
+    "efficiency": [
+      0.6,
+      0.92
+    ],
+    "efficiency_stability": 0.05,
+    "administration": 0.035,
+    "military_initial": 0.02,
+    "development_initial": [
+      0.02,
+      0.01
+    ],
+    "research_initial": [
+      0.003,
+      0.02
+    ],
+    "social_base": [
+      0.03,
+      0.12
+    ],
+    "pension_ratio": 0.5,
+    "initial_debt_ratio": 0.45,
+    "initial_treasury_months": 1.0,
+    "treasury_buffer_months": 3.0
+  },
+  "finance": {
+    "$comment": "Credit ratings from debt/GDP; rates are yearly interest on new borrowing.",
+    "rating_names": [
+      "AAA",
+      "AA",
+      "A",
+      "BBB",
+      "BB",
+      "B",
+      "CCC",
+      "D"
+    ],
+    "rating_debt_thresholds": [
+      0.4,
+      0.6,
+      0.8,
+      1.0,
+      1.3,
+      1.7,
+      2.2
+    ],
+    "rating_rates": [
+      0.02,
+      0.025,
+      0.03,
+      0.04,
+      0.055,
+      0.075,
+      0.1,
+      0.15
+    ],
+    "poor_notches": [
+      1.5,
+      0.0
+    ],
+    "unstable_notches": 1.0,
+    "unstable_below": -1.0,
+    "rollover": 0.08,
+    "default_interest_share": 0.35,
+    "default_debt_ratio": 2.5,
+    "default_haircut": 0.5,
+    "default_exclusion_months": 36,
+    "default_notches": 2.0,
+    "default_notch_months": 120
+  },
+  "stability": {
+    "$comment": "Stability runs from min to max and moves toward its target each month.",
+    "min": -3.0,
+    "max": 3.0,
+    "initial": 0.5,
+    "base": 0.5,
+    "adjust_rate": 0.06,
+    "social_weight": 1.0,
+    "social_min": -1.5,
+    "social_max": 0.5,
+    "tax_normal": [
+      0.15,
+      0.34
+    ],
+    "tax_weight": 8.0,
+    "tax_min": -1.5,
+    "growth_weight": 20.0,
+    "growth_min": -1.0,
+    "growth_max": 0.75,
+    "default_penalty": -2.0,
+    "transitional": -1.5,
+    "arrears_penalty": -1.0
+  },
+  "ai_economy": {
+    "$comment": "Economy AI (all nations but the player).",
+    "deficit_target": 0.03,
+    "debt_target": [
+      0.35,
+      0.6
+    ],
+    "tax_step": 0.005,
+    "dev_step": 0.002,
+    "dev_min": 0.005,
+    "dev_max": 0.05,
+    "thrift_spread": 0.25,
+    "social_spread": 0.1,
+    "military": [
+      0.012,
+      0.035
+    ],
+    "military_min": 0.01
   },
   "perf": {
     "$comment": "Performance budget (ROADMAP.md). Enforced from Phase 3; a phase fails if exceeded by more than tolerance.",
@@ -35,7 +281,8 @@
     "full_run_minutes": 20.0,
     "tolerance": 0.2,
     "snapshot_ms": 2.0,
-    "speed5_year_seconds": 60.0
+    "speed5_year_seconds": 60.0,
+    "monthly_snapshot_ms": 20.0
   },
   "client": {
     "$comment": "Client-only presentation settings.",
@@ -85,6 +332,45 @@
       "lowland": "#7fb069",
       "upland": "#d8c27a",
       "highland": "#9b6f4e"
-    }
+    },
+    "economy_colors": [
+      "#7a1f1f",
+      "#d9a441",
+      "#3c8d4f",
+      "#1d5f8a"
+    ],
+    "population_colors": [
+      "#f3efe0",
+      "#d38b5d",
+      "#7a2e3a",
+      "#2b0f1e"
+    ],
+    "development_colors": [
+      "#5a3d2b",
+      "#b9a35a",
+      "#5fae6e",
+      "#3b7fb8"
+    ],
+    "economy_range": [
+      300.0,
+      80000.0
+    ],
+    "development_range": [
+      1.0,
+      40.0
+    ],
+    "population_range": [
+      1.0,
+      2000.0
+    ],
+    "economy_refresh_seconds": 0.5
+  },
+  "sanity": {
+    "$comment": "Thresholds for the headless observer's sanity checks (ROADMAP).",
+    "tiny_population": 1000000.0,
+    "max_population_growth": 5.0,
+    "bankrupt_window_years": 10,
+    "bankrupt_years_share": 0.8,
+    "bankrupt_seed_share": 0.2
   }
 }

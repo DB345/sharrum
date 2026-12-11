@@ -16,8 +16,11 @@ public sealed record Breakdown(string Title, double Total, string Format, Immuta
     public string FormatValue(double v) => v.ToString(Format, System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// <summary>A value shown in the top bar. Value is null when the system behind it does not exist yet.</summary>
-public sealed record TopBarItem(string Key, string Label, double? Value, Breakdown? Breakdown);
+/// <summary>
+/// A value shown in the top bar. Value is null when the system behind it does not exist yet. Text, when set,
+/// is shown instead of the formatted value (e.g. a tier name). Format is a .NET numeric format.
+/// </summary>
+public sealed record TopBarItem(string Key, string Label, double? Value, Breakdown? Breakdown, string Format = "N0", string? Text = null, string? Hint = null);
 
 public enum AlertSeverity { Info, Opportunity, Warning, Danger }
 
@@ -29,7 +32,31 @@ public sealed record OutlinerSection(string Key, string Title, ImmutableArray<Ou
 public sealed record OutlinerEntry(string Label, string Detail, int TargetProvince = 0);
 
 /// <summary>A row of the nations ledger.</summary>
-public sealed record LedgerNationRow(int Nation, string Name, int Provinces, long AreaKm2, int CoastalProvinces, string Capital, string Continent);
+public sealed record LedgerNationRow(int Nation, string Name, int Provinces, long AreaKm2, int CoastalProvinces, string Capital, string Continent,
+    double Population, double Gdp, double GdpPerCapita, int Tier, string TierName, double Stability, string Rating, int RatingRank);
+
+/// <summary>Economic figures per province (index = province id - 1), for map modes and the province panel.</summary>
+public sealed record ProvinceEconomy(ImmutableArray<double> Population, ImmutableArray<double> Gdp,
+    ImmutableArray<double> Infrastructure, ImmutableArray<double> Industry, ImmutableArray<double> HumanCapital);
+
+/// <summary>A budget slider: current share of GDP, its limits, and what one point of GDP is worth per month.</summary>
+public sealed record BudgetSlider(string Key, string Label, double Value, double Min, double Max, double MonthlyAmount, string Tooltip);
+
+/// <summary>The player's economy, for the budget panel and province investment. InvestCosts: billions for +1 level, index (province id - 1) * 3 + track; NaN where the player does not own the province.</summary>
+public sealed record PlayerEconomy(
+    int Nation,
+    string TierName, double Gdp, double GdpPerCapita, double Growth, double Population, double AverageDevelopment,
+    double Treasury, double Debt, double DebtRatio, string Rating, double InterestRate, double MarketRate,
+    double DevelopmentFund, bool AutoInvest, int DefaultMonthsLeft, double Austerity,
+    double Stability, Breakdown StabilityBreakdown,
+    Breakdown Income, Breakdown Expenses, double Balance,
+    Breakdown Sectors, Breakdown AgeGroups,
+    double MonthlyGdp, double TaxEfficiency, double SocialRequired,
+    ImmutableArray<BudgetSlider> Sliders,
+    ImmutableArray<double> InvestCosts)
+{
+    public double InvestCost(int province, int track) => InvestCosts[(province - 1) * 3 + track];
+}
 
 /// <summary>A nation as seen by the client.</summary>
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
@@ -57,6 +84,11 @@ public sealed class WorldSnapshot
     public required ImmutableArray<Alert> Alerts { get; init; }
     public required ImmutableArray<OutlinerSection> Outliner { get; init; }
     public required ImmutableArray<LedgerNationRow> Ledger { get; init; }
+    /// <summary>Changes whenever economic figures change (monthly, or after a budget or investment order).</summary>
+    public required long EconomyRevision { get; init; }
+    public required ProvinceEconomy ProvinceEconomy { get; init; }
+    /// <summary>Null while observing.</summary>
+    public required PlayerEconomy? PlayerEconomy { get; init; }
 
     public NationSnapshot Nation(int id) => Nations[id - 1];
 }

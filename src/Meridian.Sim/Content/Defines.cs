@@ -92,6 +92,14 @@ public sealed class Defines
         return v.EnumerateArray().Select(e => e.GetDouble()).ToList();
     }
 
+    public IReadOnlyList<string> GetStringList(string key)
+    {
+        var v = Raw(key);
+        if (v.ValueKind != JsonValueKind.Array || v.EnumerateArray().Any(e => e.ValueKind != JsonValueKind.String))
+            throw new InvalidDataException($"Define '{key}' must be an array of strings.");
+        return v.EnumerateArray().Select(e => e.GetString()!).ToList();
+    }
+
     public GameDate GetDate(string key)
     {
         var s = GetString(key);

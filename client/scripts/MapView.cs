@@ -8,8 +8,8 @@ using Meridian.Sim.Presentation;
 
 namespace Meridian.Client;
 
-/// <summary>Map modes, in switcher order. Keys: Q E R T G C.</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents }
+/// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population).</summary>
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -74,6 +74,28 @@ public partial class MapView : Node2D
         var old = _snap;
         _snap = snap;
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+        else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
+            Refresh();
+    }
+
+    private long _drawnRevision = -1;
+    private ulong _lastRefreshMs;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population;
+
+    /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
+    private Color Gradient(string key, double t)
+    {
+        var stops = _defs.GetStringList(key);
+        t = System.Math.Clamp(t, 0, 1) * (stops.Count - 1);
+        int i = System.Math.Min((int)t, stops.Count - 2);
+        return new Color(stops[i]).Lerp(new Color(stops[i + 1]), (float)(t - i));
+    }
+
+    /// <summary>Position of v between the two values of a range define, on a log scale.</summary>
+    private double LogPosition(string key, double v)
+    {
+        var r = _defs.GetDoubleList(key);
+        return (System.Math.Log(System.Math.Max(v, 1e-9)) - System.Math.Log(r[0])) / (System.Math.Log(r[1]) - System.Math.Log(r[0]));
     }
 
     private int OwnerOf(int provinceId) => _snap.ProvinceOwner[provinceId - 1];
@@ -90,6 +112,8 @@ public partial class MapView : Node2D
     public void Refresh()
     {
         _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
+        _drawnRevision = _snap.EconomyRevision;
+        _lastRefreshMs = Time.GetTicksMsec();
         _borders.Rebuild();
         _labels.Rebuild();
     }
@@ -105,6 +129,20 @@ public partial class MapView : Node2D
                 return DefColor("client.climate_colors." + p.Climate.ToString().ToLowerInvariant());
             case MapMode.Elevation:
                 return DefColor("client.elevation_colors." + p.Elevation.ToString().ToLowerInvariant());
+            case MapMode.Economy:
+            {
+                var e = _snap.ProvinceEconomy;
+                double pop = e.Population[provinceId - 1];
+                return pop <= 0 ? Colors.Gray : Gradient("client.economy_colors", LogPosition("client.economy_range", e.Gdp[provinceId - 1] * 1e9 / pop));
+            }
+            case MapMode.Development:
+            {
+                var e = _snap.ProvinceEconomy;
+                int i = provinceId - 1;
+                return Gradient("client.development_colors", LogPosition("client.development_range", (e.Infrastructure[i] + e.Industry[i] + e.HumanCapital[i]) / 3));
+            }
+            case MapMode.Population:
+                return Gradient("client.population_colors", LogPosition("client.population_range", _snap.ProvinceEconomy.Population[provinceId - 1] / System.Math.Max(1, p.AreaKm2)));
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);

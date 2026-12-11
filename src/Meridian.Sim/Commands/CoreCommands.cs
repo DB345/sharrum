@@ -10,14 +10,15 @@ public sealed class SetVariableCommand : ICommand
     public string Name { get; set; } = "";
     public double Value { get; set; }
 
-    public string? Validate(GameState state)
+    public string? Validate(Simulation sim)
     {
+        var state = sim.State;
         if (string.IsNullOrWhiteSpace(Name)) return "Variable name is required.";
         if (double.IsNaN(Value) || double.IsInfinity(Value)) return "Value must be a finite number.";
         return null;
     }
 
-    public void Apply(GameState state) => state.Variables[Name] = Value;
+    public void Apply(Simulation sim) => sim.State.Variables[Name] = Value;
 }
 
 /// <summary>Adds to a named world variable (starting from 0).</summary>
@@ -27,15 +28,17 @@ public sealed class AddVariableCommand : ICommand
     public string Name { get; set; } = "";
     public double Delta { get; set; }
 
-    public string? Validate(GameState state)
+    public string? Validate(Simulation sim)
     {
+        var state = sim.State;
         if (string.IsNullOrWhiteSpace(Name)) return "Variable name is required.";
         if (double.IsNaN(Delta) || double.IsInfinity(Delta)) return "Delta must be a finite number.";
         return null;
     }
 
-    public void Apply(GameState state)
+    public void Apply(Simulation sim)
     {
+        var state = sim.State;
         state.Variables.TryGetValue(Name, out var v);
         state.Variables[Name] = v + Delta;
     }
@@ -47,13 +50,14 @@ public sealed class SetPlayerNationCommand : ICommand
 {
     public int Nation { get; set; }
 
-    public string? Validate(GameState state)
+    public string? Validate(Simulation sim)
     {
+        var state = sim.State;
         if (Nation == 0) return null;
         if (Nation < 0 || Nation > state.Nations.Count) return $"Nation {Nation} does not exist.";
         if (!state.Nation(Nation).Exists) return $"{state.Nation(Nation).Name} no longer exists.";
         return null;
     }
 
-    public void Apply(GameState state) => state.PlayerNation = Nation;
+    public void Apply(Simulation sim) => sim.State.PlayerNation = Nation;
 }

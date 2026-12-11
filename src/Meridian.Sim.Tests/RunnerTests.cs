@@ -155,9 +155,16 @@ public class RunnerTests
         sim.ApplyPendingCommands();
         var snap = new SnapshotBuilder(sim).Build(true, 1);
         Assert.Equal(10, snap.PlayerNation);
-        foreach (var item in snap.TopBar.Where(i => i.Value is not null && i.Breakdown is { Additive: true }))
-            Assert.Equal(item.Value!.Value, item.Breakdown!.Lines.Sum(l => l.Value), 0);
-        Assert.Equal(snap.Nation(10).Provinces, snap.TopBar.Single(i => i.Key == "provinces").Value);
+        foreach (var item in snap.TopBar.Where(i => i.Breakdown is { Additive: true }))
+            Assert.Equal(item.Breakdown!.Total, item.Breakdown.Lines.Sum(l => l.Value), Math.Abs(item.Breakdown.Total) * 1e-9 + 1e-9);
+        foreach (var key in new[] { "treasury", "gdp", "population", "stability", "debt", "tier" })
+            Assert.Contains(snap.TopBar, i => i.Key == key);
+        var pe = snap.PlayerEconomy!;
+        Assert.Equal(sim.State.Nation(10).Economy.Gdp, pe.Gdp);
+        Assert.Equal(pe.Income.Total - pe.Expenses.Total, pe.Balance, 1e-9);
+        foreach (var p in sim.State.Provinces)
+            for (int t = 0; t < 3; t++)
+                Assert.Equal(p.Owner == 10, !double.IsNaN(pe.InvestCost(p.Id, t)));
     }
 
     [Fact]
@@ -180,6 +187,9 @@ public class RunnerTests
         Assert.Equal(sim.State.Nations.Count(n => n.Exists), snap.Ledger.Length);
         Assert.Equal(sim.Map.Provinces.Count, snap.Ledger.Sum(r => r.Provinces) + snap.ProvinceOwner.Count(o => o == 0));
         Assert.All(snap.Ledger, r => Assert.False(string.IsNullOrEmpty(r.Capital)));
+        Assert.All(snap.Ledger, r => Assert.True(r.Population > 0 && r.Gdp >= 0 && !string.IsNullOrEmpty(r.TierName) && !string.IsNullOrEmpty(r.Rating)));
+        Assert.Null(snap.PlayerEconomy);
+        Assert.Equal(sim.Map.Provinces.Count, snap.ProvinceEconomy.Population.Length);
     }
 
     [Fact]

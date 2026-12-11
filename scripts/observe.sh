@@ -11,3 +11,6 @@ for s in $SEEDS; do
 done
 first="${SEEDS%% *}"
 cp "reports/observe_seed$first.json" reports/latest.json
+reports=""
+for s in $SEEDS; do reports="$reports reports/observe_seed$s.json"; done
+dotnet run --project src/Meridian.Headless -c Release --no-build -- --sanity $reports --report reports/sanity.json

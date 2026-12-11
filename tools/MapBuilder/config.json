@@ -342,5 +342,38 @@
         ]
       ]
     }
-  ]
+  ],
+  "startdata": {
+    "$comment": "build_startdata.py settings (build-time, not game tunables).",
+    "urls": {
+      "population.csv": "https://raw.githubusercontent.com/datasets/population/main/data/population.csv",
+      "gdp.csv": "https://raw.githubusercontent.com/datasets/gdp/main/data/gdp.csv"
+    },
+    "wb_aliases": {
+      "$comment": "Natural Earth code -> World Bank code",
+      "KSV": "XKX",
+      "WBG": "PSE"
+    },
+    "fallback_gdp_per_capita": 500,
+    "city_weight": 0.55,
+    "min_province_share": 0.0005,
+    "habitability": {
+      "plains": 1.0,
+      "forest": 0.45,
+      "jungle": 0.35,
+      "hills": 0.6,
+      "mountains": 0.2,
+      "desert": 0.04,
+      "tundra": 0.02,
+      "urban": 3.0,
+      "marsh": 0.3
+    },
+    "overrides": {
+      "$comment": "1999 values for units with no World Bank series (population in people, GDP in billions of current US$). Taiwan: official statistics.",
+      "TWN": {
+        "population": 22034000,
+        "gdp": 298.8
+      }
+    }
+  }
 }

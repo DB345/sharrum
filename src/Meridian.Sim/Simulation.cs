@@ -45,7 +45,8 @@ public sealed class Simulation
     /// <summary>The standard systems, in run order.</summary>
     public static IEnumerable<ISimSystem> DefaultSystems()
     {
-        yield return new HeartbeatSystem();
+        yield return new Economy.EconomyAiSystem();
+        yield return new Economy.EconomySystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -59,6 +60,7 @@ public sealed class Simulation
             Clock = new Clock(d.GetDate("time.start_date"), d.GetDate("time.end_date"), d.GetInt("time.hours_per_day")),
         };
         WorldSetup.Populate(state, MapFor(content));
+        Economy.EconomySetup.Initialize(state, MapFor(content), content);
         return new Simulation(state, content, extraSystems);
     }
 
@@ -151,10 +153,10 @@ public sealed class Simulation
         State.PendingCommands.Clear();
         foreach (var q in batch)
         {
-            var reason = q.Command.Validate(State);
+            var reason = q.Command.Validate(this);
             if (reason is null)
             {
-                q.Command.Apply(State);
+                q.Command.Apply(this);
                 State.CommandsApplied++;
             }
             else

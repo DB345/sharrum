@@ -1,0 +1,167 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Meridian.Sim;
+using Meridian.Sim.Content;
+using Meridian.Sim.Economy;
+
+namespace Meridian.Headless;
+
+/// <summary>
+/// Collects economy figures during an observer run: a yearly world series, each nation's start and end, and the
+/// per-run sanity checks of ROADMAP Phase 3. Cross-seed checks are done by <see cref="Sanity"/>.
+/// </summary>
+internal sealed class EconomyReport
+{
+    private readonly Simulation _sim;
+    private readonly EconomyParams _p;
+    private readonly JsonArray _series = new();
+    private readonly double[] _startPop, _startGdp;
+    private readonly int[] _startTier;
+    private readonly List<int>[] _defaultYears;
+
+    public EconomyReport(Simulation sim)
+    {
+        _sim = sim;
+        _p = EconomyParams.For(sim.Content);
+        int n = sim.State.Nations.Count;
+        _startPop = new double[n + 1];
+        _startGdp = new double[n + 1];
+        _startTier = new int[n + 1];
+        _defaultYears = Enumerable.Range(0, n + 1).Select(_ => new List<int>()).ToArray();
+        foreach (var x in sim.State.Nations)
+        {
+            _startPop[x.Id] = x.Economy.Population;
+            _startGdp[x.Id] = x.Economy.Gdp;
+            _startTier[x.Id] = x.Economy.Tier;
+        }
+        RecordYear();
+    }
+
+    /// <summary>Call on each yearly pulse.</summary>
+    public void RecordYear()
+    {
+        var nations = _sim.State.Nations.Where(x => x.Exists).ToList();
+        var tiers = new int[_p.TierNames.Length];
+        foreach (var x in nations)
+        {
+            tiers[x.Economy.Tier]++;
+            if (x.Economy.DefaultMonthsLeft > 0) _defaultYears[x.Id].Add(_sim.State.Clock.Date.Year);
+        }
+        double gdp = nations.Sum(x => x.Economy.Gdp);
+        _series.Add(new JsonObject
+        {
+            ["date"] = _sim.State.Clock.Date.ToString(),
+            ["population"] = Math.Round(nations.Sum(x => x.Economy.Population)),
+            ["gdp"] = Math.Round(gdp, 1),
+            ["debtToGdp"] = Math.Round(gdp > 0 ? nations.Sum(x => x.Economy.Debt) / gdp : 0, 4),
+            ["inDefault"] = nations.Count(x => x.Economy.DefaultMonthsLeft > 0),
+            ["meanStability"] = Math.Round(nations.Average(x => x.Economy.Stability), 3),
+            ["meanTier"] = Math.Round(nations.Average(x => (double)x.Economy.Tier), 3),
+            ["tiers"] = new JsonArray(tiers.Select(t => (JsonNode?)t).ToArray()),
+        });
+    }
+
+    public JsonObject ToJson(Defines d)
+    {
+        double tiny = d.GetDouble("sanity.tiny_population");
+        double maxGrowth = d.GetDouble("sanity.max_population_growth");
+        int window = d.GetInt("sanity.bankrupt_window_years");
+        double bankruptShare = d.GetDouble("sanity.bankrupt_years_share");
+        int endYear = _sim.State.Clock.Date.Year;
+
+        var nations = new JsonArray();
+        var popFails = new JsonArray();
+        var bankrupt = new JsonArray();
+        foreach (var x in _sim.State.Nations)
+        {
+            var e = x.Economy;
+            double ratio = _startPop[x.Id] > 0 ? e.Population / _startPop[x.Id] : 0;
+            int recentDefaults = _defaultYears[x.Id].Count(y => y > endYear - window);
+            bool isBankrupt = recentDefaults >= Math.Ceiling(window * bankruptShare);
+            if (e.Population < 0 || (ratio > maxGrowth && _startPop[x.Id] >= tiny)) popFails.Add(x.Id);
+            if (isBankrupt) bankrupt.Add(x.Id);
+            nations.Add(new JsonObject
+            {
+                ["id"] = x.Id,
+                ["name"] = x.Name,
+                ["population"] = new JsonArray(Math.Round(_startPop[x.Id]), Math.Round(e.Population)),
+                ["gdp"] = new JsonArray(Math.Round(_startGdp[x.Id], 3), Math.Round(e.Gdp, 3)),
+                ["gdpPerCapita"] = Math.Round(e.GdpPerCapita),
+                ["tier"] = new JsonArray(_startTier[x.Id], e.Tier),
+                ["development"] = Math.Round(e.AverageDevelopment, 2),
+                ["taxRate"] = Math.Round(e.TaxRate, 4),
+                ["debtToGdp"] = Math.Round(e.DebtRatio, 3),
+                ["rating"] = _p.RatingNames[e.Rating],
+                ["stability"] = Math.Round(e.Stability, 2),
+                ["defaults"] = e.Defaults,
+                ["monthsInDefault"] = e.MonthsInDefault,
+                ["bankrupt"] = isBankrupt,
+            });
+        }
+        var first = _series[0]!.AsObject();
+        var last = _series[^1]!.AsObject();
+        double tierStart = first["meanTier"]!.GetValue<double>(), tierEnd = last["meanTier"]!.GetValue<double>();
+        var checks = new JsonObject
+        {
+            ["populationPlausible"] = new JsonObject { ["pass"] = popFails.Count == 0, ["failing"] = popFails },
+            ["tiersShiftUp"] = new JsonObject { ["pass"] = tierEnd > tierStart, ["meanTierStart"] = tierStart, ["meanTierEnd"] = tierEnd },
+            ["bankruptNations"] = bankrupt,
+        };
+        return new JsonObject { ["series"] = _series, ["nations"] = nations, ["sanity"] = checks };
+    }
+
+    public string Summary()
+    {
+        var first = _series[0]!.AsObject();
+        var last = _series[^1]!.AsObject();
+        double p0 = first["population"]!.GetValue<double>(), p1 = last["population"]!.GetValue<double>();
+        double g0 = first["gdp"]!.GetValue<double>(), g1 = last["gdp"]!.GetValue<double>();
+        return string.Create(CultureInfo.InvariantCulture,
+            $"Economy: population {p0 / 1e9:F2} -> {p1 / 1e9:F2} bn, GDP {g0 / 1e3:F1} -> {g1 / 1e3:F1} tn, " +
+            $"mean tier {first["meanTier"]} -> {last["meanTier"]}, in default now {last["inDefault"]}, debt/GDP {last["debtToGdp"]}");
+    }
+}
+
+/// <summary>Cross-seed sanity checks over observer reports (ROADMAP Phase 3).</summary>
+internal static class Sanity
+{
+    public static int Run(IReadOnlyList<string> reports, string outPath, Defines d)
+    {
+        double maxSeedShare = d.GetDouble("sanity.bankrupt_seed_share");
+        var bankruptCounts = new SortedDictionary<int, int>();
+        var names = new Dictionary<int, string>();
+        var perSeed = new JsonArray();
+        bool ok = true;
+        foreach (var path in reports)
+        {
+            var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            var econ = root["economy"]!.AsObject();
+            var s = econ["sanity"]!.AsObject();
+            bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
+            bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
+            ok &= pop && tiers;
+            foreach (var id in s["bankruptNations"]!.AsArray().Select(n => n!.GetValue<int>()))
+                bankruptCounts[id] = bankruptCounts.GetValueOrDefault(id) + 1;
+            foreach (var n in econ["nations"]!.AsArray())
+                names[n!["id"]!.GetValue<int>()] = n["name"]!.GetValue<string>();
+            perSeed.Add(new JsonObject { ["report"] = path, ["populationPlausible"] = pop, ["tiersShiftUp"] = tiers,
+                ["populationFailing"] = s["populationPlausible"]!["failing"]!.DeepClone() });
+        }
+        var overShare = bankruptCounts.Where(kv => kv.Value > maxSeedShare * reports.Count).ToList();
+        ok &= overShare.Count == 0;
+        var result = new JsonObject
+        {
+            ["pass"] = ok,
+            ["seeds"] = reports.Count,
+            ["perSeed"] = perSeed,
+            ["bankruptTooOften"] = new JsonArray(overShare.Select(kv => (JsonNode?)new JsonObject
+                { ["id"] = kv.Key, ["name"] = names.GetValueOrDefault(kv.Key), ["seeds"] = kv.Value }).ToArray()),
+        };
+        Program.WriteJson(outPath, result);
+        Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
+        foreach (var x in perSeed)
+            Console.WriteLine($"  {x!["report"]}: population {(x["populationPlausible"]!.GetValue<bool>() ? "ok" : "FAIL " + x["populationFailing"]!.ToJsonString())}, tiers {(x["tiersShiftUp"]!.GetValue<bool>() ? "ok" : "FAIL")}");
+        foreach (var kv in overShare) Console.WriteLine($"  bankrupt in {kv.Value} seeds: {names.GetValueOrDefault(kv.Key)} (#{kv.Key})");
+        return ok ? 0 : 4;
+    }
+}

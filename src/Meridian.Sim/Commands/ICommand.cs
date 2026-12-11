@@ -11,10 +11,10 @@ namespace Meridian.Sim.Commands;
 /// </summary>
 public interface ICommand
 {
-    /// <summary>Returns null if the command can be applied now, otherwise a human-readable reason.</summary>
-    string? Validate(GameState state);
+    /// <summary>Returns null if the command can be applied now, otherwise a human-readable reason. Must not change state.</summary>
+    string? Validate(Simulation sim);
 
-    void Apply(GameState state);
+    void Apply(Simulation sim);
 }
 
 /// <summary>Stable type name used in saves and replays. Never change it once released.</summary>

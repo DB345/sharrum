@@ -7,9 +7,17 @@
     "time",
     "runner",
     "ui",
-    "heartbeat",
     "perf",
-    "client"
+    "client",
+    "population",
+    "development",
+    "gdp",
+    "tiers",
+    "budget",
+    "finance",
+    "stability",
+    "ai_economy",
+    "sanity"
   ],
   "properties": {
     "$comment": {
@@ -95,24 +103,735 @@
         }
       }
     },
-    "heartbeat": {
+    "population": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "monthly_step",
-        "walk_limit"
+        "modernization_gdppc",
+        "birth_rate",
+        "birth_curve",
+        "mortality_young",
+        "mortality_working",
+        "mortality_old",
+        "years_young",
+        "years_working",
+        "initial_young_share",
+        "initial_old_share"
       ],
       "properties": {
         "$comment": {
           "type": "string"
         },
-        "monthly_step": {
-          "type": "number",
-          "exclusiveMinimum": 0
+        "modernization_gdppc": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
         },
-        "walk_limit": {
-          "type": "number",
-          "exclusiveMinimum": 0
+        "birth_rate": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "birth_curve": {
+          "type": "number"
+        },
+        "mortality_young": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "mortality_working": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "mortality_old": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "years_young": {
+          "type": "number"
+        },
+        "years_working": {
+          "type": "number"
+        },
+        "initial_young_share": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "initial_old_share": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "development": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial_base",
+        "initial_industry_factor",
+        "density_spread",
+        "spread_min",
+        "spread_max",
+        "urban_bonus",
+        "drift",
+        "drift_catchup",
+        "drift_stability",
+        "payback_years",
+        "level_escalation",
+        "min_cost",
+        "max_purchases_per_month",
+        "terrain_cost"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "initial_base": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "initial_industry_factor": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "density_spread": {
+          "type": "number"
+        },
+        "spread_min": {
+          "type": "number"
+        },
+        "spread_max": {
+          "type": "number"
+        },
+        "urban_bonus": {
+          "type": "number"
+        },
+        "drift": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "drift_catchup": {
+          "type": "number"
+        },
+        "drift_stability": {
+          "type": "number"
+        },
+        "payback_years": {
+          "type": "number"
+        },
+        "level_escalation": {
+          "type": "number"
+        },
+        "min_cost": {
+          "type": "number"
+        },
+        "max_purchases_per_month": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terrain_cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plains",
+            "forest",
+            "jungle",
+            "hills",
+            "mountains",
+            "desert",
+            "tundra",
+            "urban",
+            "marsh"
+          ],
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "plains": {
+              "type": "number"
+            },
+            "forest": {
+              "type": "number"
+            },
+            "jungle": {
+              "type": "number"
+            },
+            "hills": {
+              "type": "number"
+            },
+            "mountains": {
+              "type": "number"
+            },
+            "desert": {
+              "type": "number"
+            },
+            "tundra": {
+              "type": "number"
+            },
+            "urban": {
+              "type": "number"
+            },
+            "marsh": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "gdp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agriculture",
+        "resources",
+        "manufacturing",
+        "services",
+        "tech",
+        "tech_threshold",
+        "tech_exponent",
+        "infra_weight",
+        "agri_terrain",
+        "resource_terrain",
+        "shock_sd",
+        "shock_reversion",
+        "shock_min",
+        "shock_max"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "agriculture": {
+          "type": "number"
+        },
+        "resources": {
+          "type": "number"
+        },
+        "manufacturing": {
+          "type": "number"
+        },
+        "services": {
+          "type": "number"
+        },
+        "tech": {
+          "type": "number"
+        },
+        "tech_threshold": {
+          "type": "number"
+        },
+        "tech_exponent": {
+          "type": "number"
+        },
+        "infra_weight": {
+          "type": "number"
+        },
+        "agri_terrain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plains",
+            "forest",
+            "jungle",
+            "hills",
+            "mountains",
+            "desert",
+            "tundra",
+            "urban",
+            "marsh"
+          ],
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "plains": {
+              "type": "number"
+            },
+            "forest": {
+              "type": "number"
+            },
+            "jungle": {
+              "type": "number"
+            },
+            "hills": {
+              "type": "number"
+            },
+            "mountains": {
+              "type": "number"
+            },
+            "desert": {
+              "type": "number"
+            },
+            "tundra": {
+              "type": "number"
+            },
+            "urban": {
+              "type": "number"
+            },
+            "marsh": {
+              "type": "number"
+            }
+          }
+        },
+        "resource_terrain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plains",
+            "forest",
+            "jungle",
+            "hills",
+            "mountains",
+            "desert",
+            "tundra",
+            "urban",
+            "marsh"
+          ],
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "plains": {
+              "type": "number"
+            },
+            "forest": {
+              "type": "number"
+            },
+            "jungle": {
+              "type": "number"
+            },
+            "hills": {
+              "type": "number"
+            },
+            "mountains": {
+              "type": "number"
+            },
+            "desert": {
+              "type": "number"
+            },
+            "tundra": {
+              "type": "number"
+            },
+            "urban": {
+              "type": "number"
+            },
+            "marsh": {
+              "type": "number"
+            }
+          }
+        },
+        "shock_sd": {
+          "type": "number"
+        },
+        "shock_reversion": {
+          "type": "number"
+        },
+        "shock_min": {
+          "type": "number"
+        },
+        "shock_max": {
+          "type": "number"
+        }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names",
+        "min_development",
+        "min_gdp_per_capita"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "names": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "string"
+          }
+        },
+        "min_development": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "number"
+          }
+        },
+        "min_gdp_per_capita": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tax_initial",
+        "tax_min",
+        "tax_max",
+        "slider_max",
+        "efficiency",
+        "efficiency_stability",
+        "administration",
+        "military_initial",
+        "development_initial",
+        "research_initial",
+        "social_base",
+        "pension_ratio",
+        "initial_debt_ratio",
+        "initial_treasury_months",
+        "treasury_buffer_months"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "tax_initial": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "tax_min": {
+          "type": "number"
+        },
+        "tax_max": {
+          "type": "number"
+        },
+        "slider_max": {
+          "type": "number"
+        },
+        "efficiency": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "efficiency_stability": {
+          "type": "number"
+        },
+        "administration": {
+          "type": "number"
+        },
+        "military_initial": {
+          "type": "number"
+        },
+        "development_initial": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "research_initial": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "social_base": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pension_ratio": {
+          "type": "number"
+        },
+        "initial_debt_ratio": {
+          "type": "number"
+        },
+        "initial_treasury_months": {
+          "type": "number"
+        },
+        "treasury_buffer_months": {
+          "type": "number"
+        }
+      }
+    },
+    "finance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rating_names",
+        "rating_debt_thresholds",
+        "rating_rates",
+        "poor_notches",
+        "unstable_notches",
+        "unstable_below",
+        "rollover",
+        "default_interest_share",
+        "default_debt_ratio",
+        "default_haircut",
+        "default_exclusion_months",
+        "default_notches",
+        "default_notch_months"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "rating_names": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rating_debt_thresholds": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "number"
+          }
+        },
+        "rating_rates": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "number"
+          }
+        },
+        "poor_notches": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "unstable_notches": {
+          "type": "number"
+        },
+        "unstable_below": {
+          "type": "number"
+        },
+        "rollover": {
+          "type": "number"
+        },
+        "default_interest_share": {
+          "type": "number"
+        },
+        "default_debt_ratio": {
+          "type": "number"
+        },
+        "default_haircut": {
+          "type": "number"
+        },
+        "default_exclusion_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "default_notches": {
+          "type": "number"
+        },
+        "default_notch_months": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max",
+        "initial",
+        "base",
+        "adjust_rate",
+        "social_weight",
+        "social_min",
+        "social_max",
+        "tax_normal",
+        "tax_weight",
+        "tax_min",
+        "growth_weight",
+        "growth_min",
+        "growth_max",
+        "default_penalty",
+        "transitional",
+        "arrears_penalty"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "initial": {
+          "type": "number"
+        },
+        "base": {
+          "type": "number"
+        },
+        "adjust_rate": {
+          "type": "number"
+        },
+        "social_weight": {
+          "type": "number"
+        },
+        "social_min": {
+          "type": "number"
+        },
+        "social_max": {
+          "type": "number"
+        },
+        "tax_normal": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "tax_weight": {
+          "type": "number"
+        },
+        "tax_min": {
+          "type": "number"
+        },
+        "growth_weight": {
+          "type": "number"
+        },
+        "growth_min": {
+          "type": "number"
+        },
+        "growth_max": {
+          "type": "number"
+        },
+        "default_penalty": {
+          "type": "number"
+        },
+        "transitional": {
+          "type": "number"
+        },
+        "arrears_penalty": {
+          "type": "number"
+        }
+      }
+    },
+    "ai_economy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deficit_target",
+        "debt_target",
+        "tax_step",
+        "dev_step",
+        "dev_min",
+        "dev_max",
+        "thrift_spread",
+        "social_spread",
+        "military",
+        "military_min"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "deficit_target": {
+          "type": "number"
+        },
+        "debt_target": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "tax_step": {
+          "type": "number"
+        },
+        "dev_step": {
+          "type": "number"
+        },
+        "dev_min": {
+          "type": "number"
+        },
+        "dev_max": {
+          "type": "number"
+        },
+        "thrift_spread": {
+          "type": "number"
+        },
+        "social_spread": {
+          "type": "number"
+        },
+        "military": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "military_min": {
+          "type": "number"
         }
       }
     },
@@ -126,7 +845,8 @@
         "full_run_minutes",
         "tolerance",
         "snapshot_ms",
-        "speed5_year_seconds"
+        "speed5_year_seconds",
+        "monthly_snapshot_ms"
       ],
       "properties": {
         "$comment": {
@@ -160,6 +880,10 @@
         "speed5_year_seconds": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "monthly_snapshot_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },
@@ -172,7 +896,14 @@
         "terrain_colors",
         "tooltip_delay_s",
         "climate_colors",
-        "elevation_colors"
+        "elevation_colors",
+        "economy_colors",
+        "population_colors",
+        "development_colors",
+        "economy_range",
+        "development_range",
+        "population_range",
+        "economy_refresh_seconds"
       ],
       "properties": {
         "$comment": {
@@ -406,6 +1137,102 @@
               "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
             }
           }
+        },
+        "economy_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "population_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "development_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "economy_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "development_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "population_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "economy_refresh_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "sanity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tiny_population",
+        "max_population_growth",
+        "bankrupt_window_years",
+        "bankrupt_years_share",
+        "bankrupt_seed_share"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "tiny_population": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_population_growth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bankrupt_window_years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bankrupt_years_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bankrupt_seed_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

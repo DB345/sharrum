@@ -20,4 +20,9 @@ Modern-day grand strategy, 1999–2200. EU4-style conquest meets HOI4-style reso
 - `scripts/observe.sh [UNTIL]` — headless observer runs on seeds 1–5 → `reports/`
 - `scripts/bench.sh [YEARS] [--enforce]` — performance benchmark
 - `GODOT=/path/to/godot-mono scripts/client.sh [PNG] [client args]` — build the client and take a headless screenshot (client args: `--nation N --speed 1-5 --advance DAYS --mapmode MODE --select ID --ledger --tooltip KEY`)
-- `scripts/build_map.sh` — rebuild the world map from Natural Earth (needs Python 3 + `pip install -r tools/MapBuilder/requirements.txt`)
+- `scripts/build_map.sh` — rebuild the world map from Natural Earth and the 1999 start data (needs Python 3 + `pip install -r tools/MapBuilder/requirements.txt`)
+- `scripts/observe.sh` also runs the cross-seed sanity checks (`--sanity`, writes `reports/sanity.json`; exit 4 on failure)
+
+## Data sources
+- Map geometry, borders and places: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+- 1999 population and GDP: World Bank World Development Indicators (CC BY 4.0), via [datasets/population](https://github.com/datasets/population) and [datasets/gdp](https://github.com/datasets/gdp). Built into `content/startdata.json` by `tools/MapBuilder/build_startdata.py`.

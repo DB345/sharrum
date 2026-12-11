@@ -1,0 +1,224 @@
+using Meridian.Sim.Map;
+using Meridian.Sim.World;
+
+namespace Meridian.Sim.Economy;
+
+/// <summary>A nation's economy and finances. Money is billions of 1999 US$; rates and budget sliders are shares of GDP per year.</summary>
+public sealed class NationEconomy
+{
+    // Budget sliders, set by the player or the AI.
+    public double TaxRate { get; set; }
+    public double Military { get; set; }
+    public double Development { get; set; }
+    public double Research { get; set; }
+    public double Social { get; set; }
+    /// <summary>Spend the development budget automatically on the best-value provinces (always on for AI nations).</summary>
+    public bool AutoInvest { get; set; } = true;
+
+    // Finance.
+    public double Treasury { get; set; }
+    public double Debt { get; set; }
+    /// <summary>Average yearly interest rate on the debt; moves toward the market rate as debt rolls over.</summary>
+    public double InterestRate { get; set; }
+    public int Rating { get; set; }
+    public int DefaultMonthsLeft { get; set; }
+    public int DefaultNotchMonthsLeft { get; set; }
+    public int Defaults { get; set; }
+    public int MonthsInDefault { get; set; }
+    /// <summary>Money set aside by the development slider, spent by auto-invest.</summary>
+    public double DevelopmentFund { get; set; }
+
+    public double Stability { get; set; }
+
+    /// <summary>Converts model output to 1999 US$ so the nation's 1999 GDP matches the start data.</summary>
+    public double Calibration { get; set; } = 1;
+    /// <summary>Random productivity shock (yearly, mean-reverting around 1).</summary>
+    public double Productivity { get; set; } = 1;
+
+    // Figures from the last monthly pulse.
+    public double Gdp { get; set; }
+    public double Agriculture { get; set; }
+    public double Resources { get; set; }
+    public double Manufacturing { get; set; }
+    public double Services { get; set; }
+    public double TechSector { get; set; }
+    public double Population { get; set; }
+    public double Young { get; set; }
+    public double Working { get; set; }
+    public double Old { get; set; }
+    public double GdpPerCapita { get; set; }
+    public double Modernization { get; set; }
+    public double AverageDevelopment { get; set; }
+    public int Tier { get; set; }
+    public double GdpLastYear { get; set; }
+    /// <summary>GDP growth over the last full year.</summary>
+    public double Growth { get; set; }
+
+    // Last month's budget (billions per month).
+    public double Revenue { get; set; }
+    public double SpendMilitary { get; set; }
+    public double SpendDevelopment { get; set; }
+    public double SpendResearch { get; set; }
+    public double SpendSocial { get; set; }
+    public double SpendAdministration { get; set; }
+    public double Interest { get; set; }
+    public double Balance { get; set; }
+    /// <summary>Social spending (share of GDP) needed to keep pensioners and services funded.</summary>
+    public double SocialRequired { get; set; }
+    /// <summary>Share of spending cut last month because the nation could not borrow (0 = none).</summary>
+    public double Austerity { get; set; }
+
+    // AI personality, rolled at game start.
+    public double AiThrift { get; set; }
+    public double AiSocial { get; set; }
+    public double AiMilitary { get; set; }
+
+    public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendAdministration + Interest;
+}
+
+public enum DevTrack { Infrastructure, Industry, HumanCapital }
+
+/// <summary>Output of one province by sector, billions per year.</summary>
+public readonly record struct SectorOutput(double Agriculture, double Resources, double Manufacturing, double Services, double Tech)
+{
+    public double Total => Agriculture + Resources + Manufacturing + Services + Tech;
+    public SectorOutput Scale(double k) => new(Agriculture * k, Resources * k, Manufacturing * k, Services * k, Tech * k);
+}
+
+/// <summary>
+/// The economy's formulas. Pure functions of state and parameters, shared by the systems, the AI and the
+/// presentation layer, so tooltips explain exactly what the simulation computes.
+/// </summary>
+public static class EconomyModel
+{
+    public static double Clamp01(double x) => x < 0 ? 0 : x > 1 ? 1 : x;
+
+    /// <summary>0 for the poorest economies, 1 for the richest: GDP per capita on a log scale.</summary>
+    public static double Modernization(EconomyParams p, double gdpPerCapita)
+        => Clamp01((Math.Log10(Math.Max(gdpPerCapita, 1)) - p.ModernizationLow) / (p.ModernizationHigh - p.ModernizationLow));
+
+    public static double Level(ProvinceState s, DevTrack t) => t switch
+    {
+        DevTrack.Infrastructure => s.Infrastructure,
+        DevTrack.Industry => s.Industry,
+        _ => s.HumanCapital,
+    };
+
+    public static void SetLevel(ProvinceState s, DevTrack t, double v)
+    {
+        switch (t)
+        {
+            case DevTrack.Infrastructure: s.Infrastructure = v; break;
+            case DevTrack.Industry: s.Industry = v; break;
+            default: s.HumanCapital = v; break;
+        }
+    }
+
+    /// <summary>Model output (before calibration) of a province with the given levels.</summary>
+    public static SectorOutput RawOutput(EconomyParams p, ProvinceDef def, double workers, double infra, double industry, double human)
+    {
+        int t = (int)def.Terrain;
+        double manuInfra = 1 - p.InfraWeight + p.InfraWeight * Math.Min(1, infra / industry);
+        double servInfra = 1 - p.InfraWeight + p.InfraWeight * Math.Min(1, infra / human);
+        double tech = human > p.TechThreshold ? p.Tech * Math.Pow(human - p.TechThreshold, p.TechExponent) : 0;
+        return new SectorOutput(
+            p.Agriculture * p.AgriTerrain[t],
+            p.Resources * p.ResourceTerrain[t],
+            p.Manufacturing * industry * manuInfra,
+            p.Services * human * servInfra,
+            tech).Scale(workers);
+    }
+
+    public static SectorOutput RawOutput(EconomyParams p, ProvinceDef def, ProvinceState s)
+        => RawOutput(p, def, s.Working, s.Infrastructure, s.Industry, s.HumanCapital);
+
+    /// <summary>Output in billions of 1999 US$ per year.</summary>
+    public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
+        => RawOutput(p, def, s).Scale(e.Calibration * e.Productivity);
+
+    /// <summary>Extra yearly GDP from raising one track by one level.</summary>
+    public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
+    {
+        double i = s.Infrastructure, n = s.Industry, h = s.HumanCapital;
+        switch (track)
+        {
+            case DevTrack.Infrastructure: i += 1; break;
+            case DevTrack.Industry: n += 1; break;
+            default: h += 1; break;
+        }
+        double before = RawOutput(p, def, s).Total;
+        double after = RawOutput(p, def, s.Working, i, n, h).Total;
+        return Math.Max(0, after - before) * e.Calibration * e.Productivity;
+    }
+
+    /// <summary>
+    /// Cost (billions) of raising a track by one level: the GDP it adds over the payback period, scaled by terrain
+    /// and by how high the level already is. Infrastructure, which pays off through the other tracks, is costed
+    /// from the larger of its own gain and the average gain of the other two.
+    /// </summary>
+    public static double InvestCost(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
+    {
+        double gain = MarginalGain(p, def, s, e, track);
+        if (track == DevTrack.Infrastructure)
+            gain = Math.Max(gain, 0.5 * (MarginalGain(p, def, s, e, DevTrack.Industry) + MarginalGain(p, def, s, e, DevTrack.HumanCapital)));
+        double level = Level(s, track);
+        return Math.Max(p.MinCost, p.PaybackYears * gain * p.TerrainCost[(int)def.Terrain] * (1 + level / p.LevelEscalation));
+    }
+
+    public static int Tier(EconomyParams p, double averageDevelopment, double gdpPerCapita)
+    {
+        int tier = 0;
+        for (int i = 1; i < p.TierNames.Length; i++)
+            if (averageDevelopment >= p.TierMinDevelopment[i] && gdpPerCapita >= p.TierMinGdpPerCapita[i]) tier = i;
+        return tier;
+    }
+
+    /// <summary>Social spending a nation needs (share of GDP): pensions for its old plus basic services that grow with development.</summary>
+    public static double SocialRequired(EconomyParams p, double oldShare, double modernization)
+        => oldShare * p.PensionRatio + p.SocialBase.At(modernization);
+
+    /// <summary>Credit rating index (0 = best) from debt/GDP, wealth, stability and past defaults.</summary>
+    public static int Rating(EconomyParams p, NationEconomy e)
+    {
+        if (e.DefaultMonthsLeft > 0) return p.RatingNames.Length - 1;
+        int r = 0;
+        while (r < p.RatingDebtThresholds.Length && e.DebtRatio > p.RatingDebtThresholds[r]) r++;
+        double notches = p.PoorNotches.At(e.Modernization);
+        if (e.Stability < p.UnstableBelow) notches += p.UnstableNotches;
+        if (e.DefaultNotchMonthsLeft > 0) notches += p.DefaultNotches;
+        return Math.Min(p.RatingNames.Length - 2, r + (int)Math.Round(notches));
+    }
+
+    public static double MarketRate(EconomyParams p, int rating) => p.RatingRates[rating];
+
+    public static double TaxEfficiency(EconomyParams p, NationEconomy e)
+        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability), 0.1, 1.0);
+
+    /// <summary>The reasons behind a nation's stability target, as (label, value) lines that add up to the target.</summary>
+    public static List<(string Label, double Value)> StabilityTarget(EconomyParams p, NationState n)
+    {
+        var e = n.Economy;
+        var lines = new List<(string, double)> { ("Base", p.StabBase) };
+        double adequacy = e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
+        lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (adequacy - 1), p.SocialMin, p.SocialMax)));
+        double taxPenalty = Math.Clamp(-p.TaxWeight * Math.Max(0, e.TaxRate - p.TaxNormal.At(e.Modernization)), p.TaxPenaltyMin, 0);
+        lines.Add(("Tax burden", taxPenalty));
+        lines.Add(("Economic growth", Math.Clamp(p.GrowthWeight * e.Growth, p.GrowthMin, p.GrowthMax)));
+        if (e.DefaultMonthsLeft > 0) lines.Add(("Debt default", p.DefaultPenalty));
+        if (e.Austerity > 0) lines.Add(("Forced spending cuts", p.ArrearsPenalty * e.Austerity));
+        if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
+        return lines;
+    }
+
+    public static double StabilityTargetValue(EconomyParams p, NationState n)
+    {
+        double t = 0;
+        foreach (var (_, v) in StabilityTarget(p, n)) t += v;
+        return Math.Clamp(t, p.StabMin, p.StabMax);
+    }
+
+    /// <summary>Yearly development drift (private investment): faster for poorer and more stable nations.</summary>
+    public static double DriftRate(EconomyParams p, NationEconomy e)
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability);
+}

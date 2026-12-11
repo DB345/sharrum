@@ -18,7 +18,7 @@ public interface IPresentationSource
 }
 
 /// <summary>What a presentation source is asked about. <see cref="MapVersion"/> changes whenever a province changes hands, so sources can cache map-derived figures.</summary>
-public readonly record struct PresentationContext(Simulation Sim, int Nation, long MapVersion);
+public readonly record struct PresentationContext(Simulation Sim, int Nation, long MapVersion, long EconomyRevision);
 
 /// <summary>
 /// Builds <see cref="WorldSnapshot"/>s from a live simulation. Runs on the sim thread. Keeps no game state:
@@ -39,7 +39,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -61,13 +61,17 @@ public sealed class SnapshotBuilder
         if (mapChanged && _last is not null) _mapVersion++;
 
         var nations = mapChanged || NationsChanged() ? BuildNations(owner) : _last!.Nations;
-        var ledger = mapChanged || _last is null || nations != _last.Nations ? BuildLedger(owner, nations) : _last.Ledger;
+        long rev = s.EconomyRevision;
+        int player = s.PlayerNation;
+        bool econChanged = _last is null || rev != _last.EconomyRevision || player != _last.PlayerNation;
+        var ledger = mapChanged || econChanged || nations != _last!.Nations ? BuildLedger(owner, nations) : _last.Ledger;
+        var provinceEconomy = _last is null || rev != _last.EconomyRevision ? Economy.EconomyPresentation.Provinces(_sim) : _last.ProvinceEconomy;
+        var playerEconomy = econChanged || mapChanged ? Economy.EconomyPresentation.Player(_sim, player) : _last!.PlayerEconomy;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
 
-        int player = s.PlayerNation;
-        var ctx = new PresentationContext(_sim, player, _mapVersion);
+        var ctx = new PresentationContext(_sim, player, _mapVersion, rev);
         var snap = new WorldSnapshot
         {
             Tick = ++_tick,
@@ -81,6 +85,9 @@ public sealed class SnapshotBuilder
             MapVersion = _mapVersion,
             Nations = nations,
             Ledger = ledger,
+            EconomyRevision = rev,
+            ProvinceEconomy = provinceEconomy,
+            PlayerEconomy = playerEconomy,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
@@ -129,7 +136,10 @@ public sealed class SnapshotBuilder
         {
             var cap = x.Capital > 0 ? map.Province(x.Capital) : null;
             var continent = cap is null ? "" : map.Continent(map.Region(map.Area(cap.Area).Region).Continent).Name;
-            return new LedgerNationRow(x.Id, x.Name, x.Provinces, x.AreaKm2, coastal[x.Id], cap?.Name ?? "", continent);
+            var e = _sim.State.Nation(x.Id).Economy;
+            var p = Economy.EconomyParams.For(_sim.Content);
+            return new LedgerNationRow(x.Id, x.Name, x.Provinces, x.AreaKm2, coastal[x.Id], cap?.Name ?? "", continent,
+                e.Population, e.Gdp, e.GdpPerCapita, e.Tier, p.TierNames[e.Tier], e.Stability, p.RatingNames[e.Rating], e.Rating);
         }).ToImmutableArray();
     }
 
@@ -173,23 +183,11 @@ internal sealed class CorePresentation : IPresentationSource
                     .Select(g => new BreakdownLine(Capitalize(g.Key), g.Count())).ToImmutableArray()));
         }
 
+        if (nation != 0) yield break; // a nation's own figures come from the economy; its province count is in the ledger
         yield return new TopBarItem("provinces", "Provinces", provinces.Count, new Breakdown("Provinces", provinces.Count, "N0",
             provinces.GroupBy(p => map.Region(map.Area(p.Area).Region).Continent).OrderBy(g => g.Key)
                 .Select(g => new BreakdownLine(map.Continent(g.Key).Name, g.Count())).ToImmutableArray()));
 
-        double km2 = provinces.Sum(p => (double)p.AreaKm2);
-        yield return new TopBarItem("territory", "Land km²", km2, new Breakdown("Territory by terrain (km²)", km2, "N0",
-            provinces.GroupBy(p => p.Terrain).OrderBy(g => g.Key)
-                .Select(g => new BreakdownLine(g.Key.ToString(), g.Sum(p => (double)p.AreaKm2))).ToImmutableArray()));
-
-        int coastal = provinces.Count(p => p.Coastal);
-        yield return new TopBarItem("coastal", "Coastal", coastal, new Breakdown("Coastal provinces", coastal, "N0",
-            ImmutableArray.Create(new BreakdownLine("On the sea", coastal), new BreakdownLine("Landlocked", provinces.Count - coastal)), Additive: false));
-
-        // Slots for systems that arrive later; they replace these once they implement IPresentationSource.
-        foreach (var (key, label, phase) in new[] { ("treasury", "Treasury", 3), ("stability", "Stability", 3), ("manpower", "Manpower", 6) })
-            yield return new TopBarItem(key, label, null, new Breakdown(label, 0, "N0",
-                ImmutableArray.Create(new BreakdownLine($"Not simulated yet (Phase {phase})", 0)), Additive: false));
     }
 
     public IEnumerable<Alert> Alerts(PresentationContext ctx)

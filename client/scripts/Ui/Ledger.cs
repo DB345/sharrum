@@ -21,9 +21,9 @@ public partial class Ledger : PanelContainer
     private int _sortColumn = 1;
     private bool _descending = true;
     private int _player;
-    private static readonly string[] Columns = { "Nation", "Provinces", "Area (km²)", "Coastal", "Capital", "Continent" };
-    private static readonly int[] ColumnWidths = { 170, 100, 130, 90, 170, 130 };
-    public const int Width = 860;
+    private static readonly string[] Columns = { "Nation", "Population", "GDP", "Per person", "Tier", "Stability", "Rating", "Provinces", "Capital" };
+    private static readonly int[] ColumnWidths = { 150, 95, 95, 90, 125, 75, 60, 80, 140 };
+    public const int Width = 960;
 
     public override void _Ready()
     {
@@ -54,14 +54,14 @@ public partial class Ledger : PanelContainer
         };
         for (int i = 0; i < Columns.Length; i++)
         {
-            _tree.SetColumnExpand(i, i == 0 || i == 4);
+            _tree.SetColumnExpand(i, i == 0 || i == 8);
             _tree.SetColumnClipContent(i, true);
             _tree.SetColumnCustomMinimumWidth(i, ColumnWidths[i]);
         }
         _tree.ColumnTitleClicked += (column, _) =>
         {
             if (column == _sortColumn) _descending = !_descending;
-            else { _sortColumn = (int)column; _descending = column is >= 1 and <= 3; }
+            else { _sortColumn = (int)column; _descending = column is >= 1 and <= 7; }
             Rebuild();
         };
         _tree.ItemActivated += () =>
@@ -90,11 +90,14 @@ public partial class Ledger : PanelContainer
             _tree.SetColumnTitle(i, Columns[i] + (i == _sortColumn ? (_descending ? " ▼" : " ▲") : ""));
         IComparable Key(LedgerNationRow r) => _sortColumn switch
         {
-            1 => r.Provinces,
-            2 => r.AreaKm2,
-            3 => r.CoastalProvinces,
-            4 => r.Capital,
-            5 => r.Continent,
+            1 => r.Population,
+            2 => r.Gdp,
+            3 => r.GdpPerCapita,
+            4 => r.Tier,
+            5 => r.Stability,
+            6 => -r.RatingRank,
+            7 => r.Provinces,
+            8 => r.Capital,
             _ => r.Name,
         };
         var sorted = _descending
@@ -107,13 +110,16 @@ public partial class Ledger : PanelContainer
         {
             var item = _tree.CreateItem(root);
             item.SetText(0, r.Name);
-            item.SetText(1, r.Provinces.ToString("N0"));
-            item.SetText(2, r.AreaKm2.ToString("N0"));
-            item.SetText(3, r.CoastalProvinces.ToString("N0"));
-            item.SetText(4, r.Capital);
-            item.SetText(5, r.Continent);
-            for (int c = 1; c <= 2; c++) item.SetTextAlignment(c, HorizontalAlignment.Right);
-            item.SetTextAlignment(3, HorizontalAlignment.Center);
+            item.SetText(1, Meridian.Sim.Economy.EconomyPresentation.People(r.Population));
+            item.SetText(2, Meridian.Sim.Economy.EconomyPresentation.Money(r.Gdp));
+            item.SetText(3, r.GdpPerCapita.ToString("N0") + " $");
+            item.SetText(4, r.TierName);
+            item.SetText(5, r.Stability.ToString("+0.00;-0.00;0.00"));
+            item.SetText(6, r.Rating);
+            item.SetText(7, r.Provinces.ToString("N0"));
+            item.SetText(8, r.Capital);
+            foreach (int c in new[] { 1, 2, 3, 5, 7 }) item.SetTextAlignment(c, HorizontalAlignment.Right);
+            item.SetTextAlignment(6, HorizontalAlignment.Center);
             item.SetMetadata(0, _capitals.GetValueOrDefault(r.Nation));
             if (r.Nation == _player)
                 for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, new Color(1f, 0.85f, 0.45f));

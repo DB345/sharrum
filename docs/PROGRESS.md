@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 3 — Population & core economy (next)
+**Current phase:** Phase 4 — Resources & trade (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -65,6 +65,69 @@
   - the observer view with the nations ledger, an alert icon and the regions map mode;
   - the climate map mode with a provinces tooltip.
 
+### Phase 3 — Population & core economy (2026-12-11)
+- **Start data:** `content/startdata.json` holds 1999 World Bank population and GDP for all 194 nations and population per province (`tools/MapBuilder/build_startdata.py`).
+- **Sim:**
+  - Province population in three age cohorts (births, aging, deaths).
+  - Three development tracks with drift, auto-invest and manual investment.
+  - GDP by sector, calibrated to 1999.
+  - National tiers.
+  - Budget: taxes, five spending lines, administration and interest.
+  - Treasury, debt, borrowing, credit rating and default.
+  - Basic stability.
+- **AI:** sets tax and spending each month and invests in development through auto-invest.
+- **Commands:** `econ.set_budget`, `econ.set_auto_invest`, `econ.invest`. Commands now validate against the whole `Simulation`.
+- **UI:**
+  - Economy, Development and Population map modes (Y, U, P).
+  - Budget panel (F) with sliders, last month's income and spending, debt and rating, and auto-invest.
+  - Province panel with population, GDP, development levels and +1 investment buttons.
+  - Top bar: treasury, GDP, population, stability, debt (rating) and tier, each with a breakdown or explanation.
+  - Economy alerts.
+  - Ledger with economy columns.
+- **Headless:** the observer report gains an `economy` block. `--sanity` checks reports across seeds, and `observe.sh` runs it.
+- `HeartbeatSystem` was removed.
+
+**Definition of done, verified:**
+- `dotnet test`: 111/111 pass. New tests:
+  - 1999 GDP and population match the start data, and world population is 5.9–6.2 bn;
+  - the budget changes net worth exactly by the balance;
+  - unpayable debt causes a default with haircut and rating D, then austerity with no borrowing;
+  - population and development stay finite and non-negative for 10 years;
+  - poor nations grow faster than rich ones, and rich nations still grow;
+  - rich nations age;
+  - tier thresholds work, and Automated is unreachable;
+  - the stability breakdown sums to the target;
+  - the AI raises taxes in deficit and invests in surplus;
+  - the AI leaves the player's budget alone;
+  - `set_budget` validation;
+  - investing raises a level and costs money; foreign provinces and unaffordable levels are rejected;
+  - auto-invest spends the fund;
+  - the economy survives save/load (same hash and same future);
+  - seeds diverge;
+  - the snapshot exposes the player's economy and investment costs for exactly the owned provinces;
+  - the ledger has economy columns.
+  - The existing determinism tests (seeds 1–5 at 1 and 10 years) and save/load tests now cover the economy.
+- **Observer to 2050, seeds 1–5:** no exceptions. Each run takes about 2 s. Sanity checks pass on every seed:
+  - population 6.08 → 9.04 bn, and no country is negative or grows more than 5× (unless under 1 m people);
+  - mean tier 0.64 → ~1.60, with the Developing count falling from 116 to about 30;
+  - no nation is bankrupt in any seed (0–1 nations are in default at a time).
+  - World GDP grows from $32.8 tn to $134–146 tn in 1999 dollars (2.8–3.0% a year).
+- **Full 1999→2200 run:** 7.2 s, stable.
+- **Bench (`--enforce`, now enforced):** every budget is met with large margins.
+  - Monthly pulse: 5.4 ms (budget 150).
+  - One game year: 0.065 s (budget 5).
+  - Projected full run: 0.22 min (budget 20).
+  - Snapshot: 0.03 ms (budget 2); monthly snapshot: 0.75 ms (budget 20).
+  - Speed 5: 3.0 s per year (budget 60).
+- **Client:** screenshots in `docs/screenshots/phase3_*.png`:
+  - budget panel and stability breakdown;
+  - Economy map mode in 2009;
+  - Development mode over Europe.
+
+**Notes:**
+- Growth has no long-run ceiling: by 2160 every nation is post-industrial (see DECISIONS). The brakes arrive with later systems.
+- There is no migration yet, so rich countries shrink slowly (the USA falls to 265 m by 2050). Migration is a §6 item for a later phase.
+
 ## In progress
 _(none)_
 
@@ -96,3 +159,11 @@ _(none)_
 5. **Ledger (L):** sort by each column, and double-click a nation to jump to its capital.
 6. **Map modes:** cycle Q E R T G C. Are the region and continent groupings useful to see?
 7. **Responsiveness:** with the sim at speed 5, panning and zooming should stay smooth (the sim is on its own thread now).
+
+### Phase 3
+1. **Play a rich and a poor nation** (e.g. the big Western European one and a Sahel nation). Open the budget (F). Do the numbers feel plausible (tax ~30% of GDP for rich nations, ~15–20% for poor ones)?
+2. **Push the sliders:** raise taxes well above the norm and watch stability's tooltip. Cut social spending below needs. Run a large deficit until the debt alerts fire. Can you make the country default, and does that feel punishing enough?
+3. **Investment:** click one of your provinces and buy +1 levels. Are the costs sensible relative to your treasury? Turn auto-invest off and see the "development money waiting" alert.
+4. **Map modes Y/U/P:** do the economy, development and population maps look like the real world in 1999 and evolve sensibly as you run to 2050?
+5. **Pacing:** run an observer game to 2050 at speed 5. Do China and India rise fast enough for your taste? Knobs: `development.drift`, `drift_catchup`, `payback_years`.
+6. **Ledger:** sort by GDP and GDP per person. Is the ranking believable for 1999 and for 2050?

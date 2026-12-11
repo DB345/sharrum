@@ -19,13 +19,14 @@ namespace Meridian.Headless;
 ///   --content DIR         content directory (default: nearest ./content upward)
 ///   --bench               benchmark mode; with --years N (default 10)
 ///   --enforce             with --bench: exit 3 if the performance budget is exceeded beyond tolerance
-/// Exit codes: 0 ok, 1 runtime error, 2 bad arguments or content, 3 budget exceeded.
+///   --sanity R1 R2 ...    check observer reports across seeds (writes --report, default reports/sanity.json)
+/// Exit codes: 0 ok, 1 runtime error, 2 bad arguments or content, 3 budget exceeded, 4 sanity check failed.
 /// </summary>
 public static class Program
 {
     private const string Usage =
         "usage: Meridian.Headless [--seed N] [--until YYYY-MM-DD] [--report PATH] [--snapshot-every 30d|6m|1y] " +
-        "[--snapshot-dir DIR] [--load SAVE] [--content DIR] [--bench [--years N] [--enforce]]";
+        "[--snapshot-dir DIR] [--load SAVE] [--content DIR] [--bench [--years N] [--enforce]] [--sanity REPORT...]";
 
     public static int Main(string[] args)
     {
@@ -53,6 +54,7 @@ public static class Program
 
         try
         {
+            if (opt.SanityReports.Count > 0) return Sanity.Run(opt.SanityReports, opt.ReportPath ?? "reports/sanity.json", content.Defines);
             return opt.Bench ? Bench.Run(opt, content) : Observe(opt, content);
         }
         catch (Exception ex)
@@ -81,6 +83,7 @@ public static class Program
         var start = sim.State.Clock.Date;
         Console.WriteLine($"Observer: seed {sim.State.Seed}, {start} -> {until}");
 
+        var econ = new EconomyReport(sim);
         var wall = Stopwatch.StartNew();
         while (sim.State.Clock.Date < until)
         {
@@ -96,6 +99,7 @@ public static class Program
                 snapshots.Add(path);
                 nextSnapshot = opt.SnapshotEvery!.Value.Next(date);
             }
+            if ((pulses & PulseKind.Yearly) != 0) econ.RecordYear();
             if ((pulses & PulseKind.Yearly) != 0 && date.Year % 10 == 0)
                 Console.WriteLine($"  {date}  hash {sim.StateHash()}  {wall.Elapsed.TotalSeconds:F1}s");
         }
@@ -103,6 +107,7 @@ public static class Program
 
         var hash = sim.StateHash();
         Console.WriteLine($"Done: {sim.State.Clock.Date}, {timing.Days} days in {wall.Elapsed.TotalSeconds:F2}s, hash {hash}");
+        Console.WriteLine(econ.Summary());
 
         if (opt.ReportPath is not null)
         {
@@ -132,6 +137,7 @@ public static class Program
                 ["events"] = new JsonObject(eventCounts.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
                 ["variables"] = new JsonObject(sim.State.Variables.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
                 ["snapshots"] = new JsonArray(snapshots.Select(s => (JsonNode?)s).ToArray()),
+                ["economy"] = econ.ToJson(content.Defines),
             };
             WriteJson(opt.ReportPath, report);
             Console.WriteLine($"Report: {opt.ReportPath}");
@@ -223,6 +229,12 @@ internal static class Bench
         const int snapRuns = 500;
         for (int i = 0; i < snapRuns; i++) builder.Build(false, 5);
         double snapshotMs = snapWatch.Elapsed.TotalMilliseconds / snapRuns;
+        // A monthly snapshot rebuilds the economy views; measure it with the largest nation as the player.
+        sim.State.PlayerNation = sim.State.Nations.OrderByDescending(n => n.Economy.Gdp).ThenBy(n => n.Id).First().Id;
+        var monthWatch = Stopwatch.StartNew();
+        const int monthRuns = 50;
+        for (int i = 0; i < monthRuns; i++) { sim.State.EconomyRevision++; builder.Build(false, 5); }
+        double monthlySnapshotMs = monthWatch.Elapsed.TotalMilliseconds / monthRuns;
 
         // Speed 5 in real time on the runner thread (GDD 3: a game year in under 60 s).
         double speed5YearSeconds;
@@ -247,6 +259,7 @@ internal static class Bench
             ("one game year (s)", perYear, d.GetDouble("perf.year_seconds")),
             ("projected 1999-2200 run (min)", projectedFullMin, d.GetDouble("perf.full_run_minutes")),
             ("snapshot build (ms)", snapshotMs, d.GetDouble("perf.snapshot_ms")),
+            ("monthly snapshot build (ms)", monthlySnapshotMs, d.GetDouble("perf.monthly_snapshot_ms")),
             ("speed 5 game year, real time (s)", speed5YearSeconds, d.GetDouble("perf.speed5_year_seconds")),
         };
 
@@ -319,6 +332,7 @@ internal sealed class Options
     public int Years = 10;
     public bool Enforce;
     public bool Help;
+    public List<string> SanityReports = new();
 
     public static Options Parse(string[] args)
     {
@@ -347,6 +361,10 @@ internal sealed class Options
                 case "--years":
                     var y = Next();
                     if (!int.TryParse(y, NumberStyles.None, CultureInfo.InvariantCulture, out o.Years) || o.Years < 1) throw new ArgumentException($"Invalid years '{y}'.");
+                    break;
+                case "--sanity":
+                    while (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal)) o.SanityReports.Add(args[++i]);
+                    if (o.SanityReports.Count == 0) throw new ArgumentException("--sanity needs report files.");
                     break;
                 case "-h": case "--help": o.Help = true; break;
                 default: throw new ArgumentException($"Unknown argument '{args[i]}'.");

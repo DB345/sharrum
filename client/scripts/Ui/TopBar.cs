@@ -17,6 +17,7 @@ public partial class TopBar : PanelContainer
     public event Action<Alert>? AlertClicked;
     public event Action<Alert>? AlertDismissed;
     public event Action? LedgerToggled;
+    public event Action? BudgetToggled;
 
     private FlagView _flag = null!;
     private Label _nation = null!, _date = null!, _speedPips = null!;
@@ -53,6 +54,9 @@ public partial class TopBar : PanelContainer
         _alerts.AddThemeConstantOverride("separation", 4);
         row.AddChild(_alerts);
 
+        var budget = SmallButton("Budget", "Budget and finances (F).");
+        budget.Pressed += () => BudgetToggled?.Invoke();
+        row.AddChild(budget);
         var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
         ledger.Pressed += () => LedgerToggled?.Invoke();
         row.AddChild(ledger);
@@ -114,16 +118,17 @@ public partial class TopBar : PanelContainer
             if (!_itemLabels.TryGetValue(item.Key, out var label))
             {
                 label = new Label { MouseFilter = MouseFilterEnum.Stop };
+                label.AddThemeFontSizeOverride("font_size", 14);
                 var key = item.Key;
                 Tooltips.Attach(label, () =>
                 {
                     var it = _snap?.TopBar.FirstOrDefault(t => t.Key == key);
-                    return it is null ? null : new TooltipContent(it.Value is null ? $"{it.Label}: not simulated yet." : null, it.Breakdown);
+                    return it is null ? null : new TooltipContent(it.Value is null ? $"{it.Label}: not simulated yet." : it.Hint, it.Breakdown);
                 });
                 _items.AddChild(label);
                 _itemLabels[item.Key] = label;
             }
-            label.Text = $"{item.Label}: {(item.Value is { } v ? Tooltips.Format(v, item.Breakdown?.Format ?? "N0") : "—")}";
+            label.Text = $"{item.Label}: {item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—")}";
             label.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
         }
 

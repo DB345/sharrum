@@ -13,6 +13,21 @@ public sealed class ProvinceState
     public int Controller { get; set; }
     /// <summary>Nations that consider this province rightfully theirs, sorted by id.</summary>
     public List<int> Cores { get; set; } = new();
+
+    // Population by age cohort (people): 0-14, 15-64, 65+.
+    public double Young { get; set; }
+    public double Working { get; set; }
+    public double Old { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double Population => Young + Working + Old;
+
+    // Development tracks (level 1 and up).
+    public double Infrastructure { get; set; } = 1;
+    public double Industry { get; set; } = 1;
+    public double HumanCapital { get; set; } = 1;
+
+    /// <summary>GDP of this province, billions of 1999 US$ per year, as of the last monthly pulse (or investment).</summary>
+    public double Gdp { get; set; }
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>
@@ -29,6 +44,8 @@ public sealed class NationState
     public bool Exists { get; set; } = true;
     /// <summary>The 1999 country this nation started as (0 for nations created later). Internal only.</summary>
     public int StartCountry { get; set; }
+
+    public Economy.NationEconomy Economy { get; set; } = new();
 }
 
 /// <summary>Creates the 1999 world from the map content.</summary>
@@ -54,5 +71,14 @@ public static class WorldSetup
             if (id.Value != p.Id) throw new InvalidOperationException($"Province id {id} does not match {p.Id}.");
             state.Provinces.Add(new ProvinceState { Id = p.Id, Owner = p.StartOwner, Controller = p.StartOwner, Cores = new List<int> { p.StartOwner } });
         }
+    }
+
+    /// <summary>Ids of the provinces each nation owns, in id order (index = nation id; index 0 = unowned).</summary>
+    public static List<int>[] ProvincesByOwner(GameState state)
+    {
+        var lists = new List<int>[state.Nations.Count + 1];
+        for (int i = 0; i < lists.Length; i++) lists[i] = new List<int>();
+        foreach (var p in state.Provinces) lists[p.Owner].Add(p.Id);
+        return lists;
     }
 }

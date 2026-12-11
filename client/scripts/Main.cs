@@ -7,6 +7,7 @@ using Meridian.Client.Ui;
 using Meridian.Sim;
 using Meridian.Sim.Commands;
 using Meridian.Sim.Content;
+using Meridian.Sim.Economy;
 using Meridian.Sim.Map;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.Runtime;
@@ -19,7 +20,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -31,6 +32,8 @@ public partial class Main : Node2D
     private TopBar _topBar = null!;
     private Outliner _outliner = null!;
     private Ledger _ledger = null!;
+    private BudgetPanel _budget = null!;
+    private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
     private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
     private Button _playAs = null!;
@@ -71,7 +74,7 @@ public partial class Main : Node2D
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
-        bool run = false, ledger = false;
+        bool run = false, ledger = false, budget = false;
         Vector2? center = null;
         float? zoom = null;
         for (int i = 0; i < args.Length; i++)
@@ -92,6 +95,7 @@ public partial class Main : Node2D
                 case "--center": center = geo.Project(double.Parse(Next(), CultureInfo.InvariantCulture), double.Parse(Next(), CultureInfo.InvariantCulture)); break;
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--ledger": ledger = true; break;
+                case "--budget": budget = true; break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
         }
@@ -124,6 +128,7 @@ public partial class Main : Node2D
         BuildUi();
         if (select > 0) SelectProvince(select);
         if (ledger) ToggleLedger();
+        if (budget) ToggleBudget();
         _runner.Paused = !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
@@ -150,6 +155,7 @@ public partial class Main : Node2D
         _topBar.PauseToggled += () => _runner.Paused = !_runner.Paused;
         _topBar.SpeedChanged += s => _runner.Speed = s;
         _topBar.LedgerToggled += ToggleLedger;
+        _topBar.BudgetToggled += ToggleBudget;
         _topBar.AlertClicked += a =>
         {
             if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
@@ -188,6 +194,8 @@ public partial class Main : Node2D
             _runner.Enqueue(new SetPlayerNationCommand { Nation = _snap.PlayerNation == owner ? 0 : owner });
         };
         Tooltips.Attach(_playAs, "Lead this nation (or return to observing if you already do).");
+        _investBox = new VBoxContainer();
+        col.AddChild(_investBox);
         col.AddChild(_playAs);
 
         _ledger = new Ledger { Visible = false, Position = new Vector2((vp.X - Ledger.Width) / 2, 80) };
@@ -195,16 +203,27 @@ public partial class Main : Node2D
         _ledger.ProvinceClicked += FocusProvince;
         _ledger.CloseRequested += ToggleLedger;
 
+        _budget = new BudgetPanel { Visible = false, Position = new Vector2(vp.X - BudgetPanel.Width - 240, 56) };
+        layer.AddChild(_budget);
+        _budget.CommandIssued += c => _runner.Enqueue(c);
+        _budget.CloseRequested += ToggleBudget;
+
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
         var group = new ButtonGroup();
-        foreach (var (mm, key) in new[] { (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"), (MapMode.Continents, "C") })
+        foreach (var (mm, key) in ModeKeys)
         {
-            var b = new Button { Text = $"{mm} ({key})", ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
+            var b = new Button { Text = mm.ToString(), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
             var mode = mm;
             b.Pressed += () => SetMapMode(mode);
-            Tooltips.Attach(b, $"{mm} map mode ({key})");
+            Tooltips.Attach(b, $"{mm} map mode ({key})" + mm switch
+            {
+                MapMode.Economy => "\nGDP per person, log scale.",
+                MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
+                MapMode.Population => "\nPeople per km², log scale.",
+                _ => "",
+            });
             modes.AddChild(b);
             _modeButtons[mm] = b;
         }
@@ -213,7 +232,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -226,6 +245,18 @@ public partial class Main : Node2D
     {
         _map.SetMode(mode);
         if (_modeButtons.TryGetValue(mode, out var b)) b.ButtonPressed = true;
+    }
+
+    private static readonly (MapMode Mode, string Key)[] ModeKeys =
+    {
+        (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"),
+        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"),
+    };
+
+    private void ToggleBudget()
+    {
+        _budget.Visible = !_budget.Visible;
+        if (_budget.Visible && _snap is not null) _budget.Update(_snap);
     }
 
     private void ToggleLedger()
@@ -242,6 +273,7 @@ public partial class Main : Node2D
         _topBar.Update(snap, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
         _ledger.Update(snap);
+        if (_budget.Visible) _budget.Update(snap);
         if (_selected != 0) RefreshProvincePanel();
         if (_runner.Error is { } err)
         {
@@ -270,14 +302,65 @@ public partial class Main : Node2D
             _provincePanel.Visible = false;
             return;
         }
+        _panelKey = default;
         RefreshProvincePanel();
         _provincePanel.Visible = true;
+    }
+
+    private (int, long, long, int) _panelKey;
+
+    private static string ProvinceEconomyText(WorldSnapshot snap, int id)
+    {
+        var e = snap.ProvinceEconomy;
+        int i = id - 1;
+        double pop = e.Population[i];
+        return $"Population: {EconomyPresentation.People(pop)}\n" +
+               $"GDP: {EconomyPresentation.Money(e.Gdp[i])}" + (pop > 0 ? $" ({e.Gdp[i] * 1e9 / pop:N0} $ per person)" : "") + "\n" +
+               $"Development: infrastructure {e.Infrastructure[i]:N1}, industry {e.Industry[i]:N1}, human capital {e.HumanCapital[i]:N1}";
+    }
+
+    private static readonly string[] TrackNames = { "Infrastructure", "Industry", "Human capital" };
+    private static readonly string[] TrackHelp =
+    {
+        "Supply limit, trade efficiency and movement; also lifts industry and services that outgrow it.",
+        "Manufacturing output.",
+        "Services output, research and, at high levels, the tech sector.",
+    };
+
+    private void BuildInvestButtons(WorldSnapshot snap, int id)
+    {
+        foreach (var c in _investBox.GetChildren()) c.QueueFree();
+        var pe = snap.PlayerEconomy;
+        if (pe is null || snap.ProvinceOwner[id - 1] != pe.Nation) return;
+        _investBox.AddChild(new Label { Text = "Invest (treasury and development fund):" });
+        double available = pe.Treasury + pe.DevelopmentFund;
+        for (int t = 0; t < 3; t++)
+        {
+            double cost = pe.InvestCost(id, t);
+            var b = new Button
+            {
+                Text = $"+1 {TrackNames[t]}: {EconomyPresentation.Money(cost)}",
+                Disabled = cost > available,
+                FocusMode = Control.FocusModeEnum.None,
+                Alignment = HorizontalAlignment.Left,
+            };
+            var track = (DevTrack)t;
+            int nation = pe.Nation;
+            b.Pressed += () => _runner.Enqueue(new InvestCommand { Nation = nation, Province = id, Track = track });
+            string help = TrackHelp[t];
+            Tooltips.Attach(b, () => $"{help}\nCost rises with the level and with rough terrain." +
+                                    (cost > available ? $"\nWe have {EconomyPresentation.Money(available)}." : ""));
+            _investBox.AddChild(b);
+        }
     }
 
     private void RefreshProvincePanel()
     {
         var snap = _snap!;
         int id = _selected;
+        var key = (id, snap.EconomyRevision, snap.MapVersion, snap.PlayerNation);
+        if (key == _panelKey) return;
+        _panelKey = key;
         var m = _mapData;
         var p = m.Province(id);
         var owner = snap.Nation(snap.ProvinceOwner[id - 1]);
@@ -295,7 +378,9 @@ public partial class Main : Node2D
             $"Coastal: {(p.Coastal ? "yes, on " + string.Join(", ", p.SeaNeighbors.Select(z => m.SeaZone(z).Name)) : "no")}\n" +
             $"Size: {p.AreaKm2:N0} km²\n" +
             $"Area: {area.Name}\nRegion: {region.Name}\nContinent: {continent.Name}\n" +
-            $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "");
+            $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "") + "\n\n" +
+            ProvinceEconomyText(snap, id);
+        BuildInvestButtons(snap, id);
         _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
     }
@@ -343,9 +428,14 @@ public partial class Main : Node2D
                     case Key.T: SetMapMode(MapMode.Elevation); break;
                     case Key.G: SetMapMode(MapMode.Regions); break;
                     case Key.C: SetMapMode(MapMode.Continents); break;
+                    case Key.Y: SetMapMode(MapMode.Economy); break;
+                    case Key.U: SetMapMode(MapMode.Development); break;
+                    case Key.P: SetMapMode(MapMode.Population); break;
+                    case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
                     case Key.Escape:
-                        if (_ledger.Visible) ToggleLedger();
+                        if (_budget.Visible) ToggleBudget();
+                        else if (_ledger.Visible) ToggleLedger();
                         else SelectProvince(0);
                         break;
                     default: return;

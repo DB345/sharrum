@@ -6,3 +6,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 tools/MapBuilder/build_map.py "$@"
 dotnet run --project tools/ContentForge -- content
+python3 tools/MapBuilder/build_startdata.py

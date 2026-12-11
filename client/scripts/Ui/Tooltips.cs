@@ -177,7 +177,7 @@ public partial class Tooltips : CanvasLayer
     {
         grid.AddChild(new Label { Text = label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         var text = b.FormatValue(value);
-        if (signed && value > 0) text = "+" + text;
+        if (signed && value > 0 && !text.StartsWith('+')) text = "+" + text;
         var v = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Right };
         if (signed && value != 0) v.AddThemeColorOverride("font_color", value > 0 ? new Color(0.55f, 0.9f, 0.5f) : new Color(1f, 0.45f, 0.4f));
         grid.AddChild(v);
