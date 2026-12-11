@@ -3,3 +3,4 @@ game/bin/*
 !game/bin/.gitkeep
 game/.godot/
 *.import
+!game/data/**/*.csv.import

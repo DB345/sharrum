@@ -4,6 +4,7 @@
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 
 namespace godot {
 
@@ -127,6 +128,18 @@ Dictionary SharrumSim::get_realm_info(int r) const {
     d["trade_disruption"] = R.trade_disruption[r];
     d["avg_unrest"] = R.avg_unrest[r];
     d["decline"] = R.decline[r];
+    d["tax_rate"] = R.tax_rate[r];
+    d["ration"] = R.ration[r];
+    d["relief"] = R.relief[r];
+    d["austerity"] = R.austerity[r];
+    d["player"] = R.player[r] != 0;
+    const sharrum::Ruler &k = R.ruler[r];
+    d["ruler"] = to_godot(world_.ruler_title(static_cast<sharrum::RealmId>(r)));
+    d["ruler_age"] = k.age;
+    PackedStringArray traits;
+    for (sharrum::Trait t : k.traits)
+        if (t != sharrum::Trait::None) traits.push_back(String(sharrum::kTraitNames[static_cast<int>(t)]));
+    d["ruler_traits"] = traits;
     return d;
 }
 

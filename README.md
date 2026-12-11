@@ -13,9 +13,9 @@ sharrum/
 
 | Part | Status |
 | --- | --- |
-| Core simulation + map index | Built and tested in the cloud workspace: all 23 tests pass on the 260-province map, including a full 1350-900 BCE era test |
-| GDExtension wrapper (`extension/`) | Written against godot-cpp 4.5 but **not yet compiled**; the workspace could not download Godot or its bindings |
-| Godot project (`game/`) | Written but **not yet run** for the same reason |
+| Core simulation + map index | Built and tested: all 38 checks pass, including rulers, succession, AI policy and full 1350-900 BCE era runs |
+| GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
+| Godot project (`game/`) | Headless smoke test passes on Godot 4.5; main scene runs headless without errors; not yet seen on screen |
 
 Expect a small fix or two on the first build. If the compiler or Godot prints an error, paste it to the tech team.
 
@@ -38,9 +38,10 @@ The first build takes several minutes, because it compiles Godot's C++ bindings.
 
 Then open `game/project.godot` in Godot and press **Play** (F5).
 
-Optional headless check from the `game` folder:
+Optional headless check from the `game` folder (run the import once first, or open the project in the editor once):
 
 ```
+godot --headless --import
 godot --headless --script res://tests/smoke_test.gd
 ```
 

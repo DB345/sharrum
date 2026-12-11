@@ -38,7 +38,7 @@ The full kickoff packet (pillars, systems, first 20 events, AI design, roadmap) 
 core/       engine-independent C++17 simulation (CMake). Never include Godot headers here.
   include/sharrum/  world.h (data-oriented state), sim.h (Tuning + Sim), map_index.h
   src/              sim.cpp (all monthly systems), loader.cpp (CSV), map_index.cpp, world.cpp
-  tests/            test_core.cpp (23 checks, including a full 1350-900 BCE era run); fixtures/provinces.rle
+  tests/            test_core.cpp (38 checks: era runs, rulers, succession, AI policy, austerity); fixtures/provinces.rle
   bench/            bench_year.cpp (budget: 1 game year < 60 s; currently ~0.7 ms at 2,500 provinces)
 extension/  GDExtension wrapper (godot-cpp 4.5 via CMake FetchContent): the SharrumSim class
 game/       Godot 4.5 project: scripts/main.gd, shaders/province_map.gdshader, tests/smoke_test.gd
@@ -55,34 +55,25 @@ build-core/sharrum_tests game/data core/tests/fixtures/provinces.rle
 build-core/sharrum_bench 2500 60 10
 
 cmake -S extension -B build-ext && cmake --build build-ext --config Release   # writes game/bin/
+godot --headless --path game --import      # once per fresh clone: registers the extension
 godot --headless --path game --script res://tests/smoke_test.gd
 ```
 
 ## Status, December 2026
 
-- **Core:** builds; all 23 tests pass. Systems, in monthly order: climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations, trade, unrest, decline).
-- **Extension and Godot project:** written but **never compiled or run**; the first cloud session could not download Godot. Expect small fixes.
-- **Do-nothing history (no AI):** calm until about 1230 BCE, collapse 1180-1120, recovery by 900. Too total for the palace kingdoms (Hatti falls to about 2% of its people), because no ruler adapts.
+- **Core:** builds; all 38 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
+- **Rulers and AI policy (ported from the JS play-test):** rulers load from `rulers.csv`; yearly succession (death risk rises after 35; heirs get two random traits and a name from the pool, with numerals); each non-player realm steers tax, rations and relief toward trait-driven targets (all numbers in `Tuning`). `Sim::set_player` marks a realm the AI leaves alone. Chronicle lines go to `World::events`.
+- **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene runs headless without errors. Not yet built on Windows or looked at on a real screen. `get_realm_info` now includes ruler, traits, tax, ration, relief and austerity.
+- **Outcomes (five weather seeds, 1350-900 BCE):** with AI, realms keep 6-15% of their people at the low point vs 3-4% do-nothing; Hatti 7-19% vs 2%. Everyone recovers past the starting population by 900. The collapse is still near-total at the trough, and the JS play-test gives the same numbers: the earlier "lose about 30% instead of 97%" note did not hold when re-run. That is a balance question for the Simulationist.
 
 ## The JS play-test (frozen)
 
-`tools/playtest/index.html` is a phone play-test that copied the core into JavaScript. Dante decided to **stop maintaining the JS copy**; the C++ core is the single source of truth. The live page is https://claude.ai/artifact/K7iceJixSwSytFLAzQDffb (it shows the balance-pass-1 version).
-
-The playtest file in this repo is newer than the live page. It holds **unported work to bring into C++**:
-
-- Rulers loaded from `game/data/rulers.csv`: name, numeral, age, two traits, name pool.
-- Yearly succession: death risk rises after age 35; heirs get random traits and a name from the pool.
-- `policyAI`: each month a non-player realm moves its tax, palace rations and famine relief toward trait-driven targets, smoothed 10-15% a month. The rule details are in the file.
-- Austerity: cut rations count partly toward unrest, Strain and palace staff leaving.
-- New realm fields: relief, austerity, foodRaw (shortfall before relief), staffNeed, reliefGiven.
-- A player-controlled realm that the AI skips.
-
-With AI, five weather seeds give varied outcomes. Palace realms lose about 30% overall instead of 97%, and the worst realm's Strain peaks at 53-64.
+`tools/playtest/index.html` is a phone play-test that copied the core into JavaScript. Dante decided to **stop maintaining the JS copy**; the C++ core is the single source of truth. Its rulers, succession, AI policy and austerity are now ported. The live page is https://claude.ai/artifact/K7iceJixSwSytFLAzQDffb.
 
 ## Next steps, in order
 
-1. Port rulers, succession, AI policy and austerity to C++, plus tests: AI realms lose less than the do-nothing run, succession is deterministic, and a player realm is never touched by the AI.
-2. Fetch godot-cpp, compile the extension, run the headless smoke test, and fix what breaks. Expose player policy setters and ruler info to GDScript, and add tax, ration and relief sliders plus a "Play as" picker to `main.gd`.
+1. Expose player policy setters (`set_player`, tax, ration, relief) and the event log to GDScript, and add tax, ration and relief sliders plus a "Play as" picker to `main.gd`. Build the extension on Windows and play it on screen.
+2. Balance: the AI softens the collapse but realms still fall to about a tenth of their people.
 3. A Godot web export, so Dante can play the real build on his phone (the GDExtension has to be built for wasm with Emscripten).
 4. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
 

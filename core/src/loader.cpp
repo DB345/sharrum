@@ -35,6 +35,15 @@ bool read_csv(const std::string& path, Rows& rows, std::string& err) {
     return true;
 }
 
+std::vector<std::string> split(const std::string& s, char sep) {
+    std::vector<std::string> out;
+    std::stringstream ss(s);
+    std::string part;
+    while (std::getline(ss, part, sep))
+        if (!trim(part).empty()) out.push_back(trim(part));
+    return out;
+}
+
 Terrain parse_terrain(const std::string& s) {
     if (s == "hills") return Terrain::Hills;
     if (s == "mountains") return Terrain::Mountains;
@@ -109,6 +118,32 @@ std::string load_world(const std::string& dir, World& w) {
         int a = w.realm_index(c.at(0)), b = w.realm_index(c.at(1));
         if (a < 0 || b < 0) return "trade_links.csv: unknown realm in " + c[0] + "," + c[1];
         w.links.push_back({static_cast<RealmId>(a), static_cast<RealmId>(b), std::stof(c.at(2)), 1.0f});
+    }
+
+    // rulers.csv (optional): realm,name,age,traits,name_pool  (traits and names separated by ';')
+    Rows rulers;
+    if (std::ifstream(dir + "/rulers.csv") && !read_csv(dir + "/rulers.csv", rulers, err)) return err;
+    for (auto& c : rulers) {
+        if (c.size() < 4) return "rulers.csv: expected at least 4 columns for " + (c.empty() ? "a row" : c[0]);
+        int r = w.realm_index(c[0]);
+        if (r < 0) return "rulers.csv: unknown realm '" + c[0] + "'";
+        Ruler k;
+        k.name = c[1];
+        k.age = std::stoi(c[2]);
+        auto traits = split(c[3], ';');
+        if (traits.size() > 2) return "rulers.csv: " + c[0] + " has more than two traits";
+        for (size_t i = 0; i < traits.size(); ++i) {
+            int t = -1;
+            for (int j = 0; j < static_cast<int>(Trait::Count); ++j)
+                if (traits[i] == kTraitNames[j]) t = j;
+            if (t < 0) return "rulers.csv: unknown trait '" + traits[i] + "' for " + c[0];
+            k.traits[i] = static_cast<Trait>(t);
+        }
+        if (c.size() > 4) k.name_pool = split(c[4], ';');
+        k.name_uses.assign(k.name_pool.size(), 0);
+        for (size_t i = 0; i < k.name_pool.size(); ++i)
+            if (k.name_pool[i] == k.name) k.name_uses[i] = 1;   // the reigning king is "I"
+        w.realm.ruler[r] = std::move(k);
     }
     return "";
 }

@@ -190,8 +190,8 @@ func _paint_palette() -> void:
 		4:
 			values = sim.get_province_values("climate")
 
-	palette_img.set_pixel(0, Color(0, 0, 0, 0))    # outside the slice (shader leaves it clear)
-	palette_img.set_pixel(1, Color(0, 0, 0, 0))    # sea zones (naval layer comes later)
+	palette_img.set_pixel(0, 0, Color(0, 0, 0, 0))    # outside the slice (shader leaves it clear)
+	palette_img.set_pixel(1, 0, Color(0, 0, 0, 0))    # sea zones (naval layer comes later)
 	for p in owners.size():
 		var c: Color = NO_REALM_COLOR
 		match mode:
@@ -210,7 +210,7 @@ func _paint_palette() -> void:
 				c = _heat(1.0 - values[p])
 		if mode != 0 and (mode != 1 or owners[p] >= 0):
 			c.a = TINT_ALPHA
-		palette_img.set_pixel(p + 2, c)
+		palette_img.set_pixel(p + 2, 0, c)
 	palette_tex.update(palette_img)
 
 

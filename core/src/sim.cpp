@@ -19,6 +19,17 @@ Sim::Sim(World& w, Tuning t) : w_(w), t_(t) {
     if (unset)
         for (size_t p = 0; p < P.size(); ++p)
             if (P.owner[p] != kNoRealm) R.base_pop[P.owner[p]] += P.farmers[p] + P.artisans[p];
+    noted_cut_.assign(R.size(), 0);
+    noted_tax_.assign(R.size(), 0);
+}
+
+void Sim::set_player(RealmId r, bool is_player) {
+    if (r < w_.realm.size()) w_.realm.player[r] = is_player ? 1 : 0;
+}
+
+void Sim::note(EventKind kind, RealmId r, std::string text) {
+    if (!text.empty() && text[0] >= 'a' && text[0] <= 'z') text[0] = static_cast<char>(text[0] - 'a' + 'A');
+    w_.events.push_back({w_.cal.year, w_.cal.day, kind, r, std::move(text)});
 }
 
 float Sim::rand01() {
@@ -51,6 +62,8 @@ void Sim::run_days(int days) {
 }
 
 void Sim::tick_month() {
+    if (w_.cal.day == 0) succession_pass();  // once a year, before anyone sets policy
+    policy_pass();
     climate_pass();
     harvest_pass();
     palace_pass();
@@ -67,6 +80,99 @@ void Sim::start_drought(float x, float y, float radius, float severity, int mont
 void Sim::raid_link(RealmId a, RealmId b, float damage) {
     for (auto& l : w_.links)
         if ((l.a == a && l.b == b) || (l.a == b && l.b == a)) l.health = clamp01(l.health - damage);
+}
+
+// ---- Rulers: everyone ages a year; old rulers may die and an heir takes the throne ----
+// RNG order per realm: one death roll; on a death, two trait rolls, an age roll and (with a name pool) a name roll.
+void Sim::succession_pass() {
+    auto& R = w_.realm;
+    constexpr int kTraits = static_cast<int>(Trait::Count);
+    for (size_t r = 0; r < R.size(); ++r) {
+        Ruler& k = R.ruler[r];
+        ++k.age;
+        const float risk = k.age < t_.death_risk_age
+                               ? t_.death_risk_young
+                               : std::min(t_.death_risk_max,
+                                          t_.death_risk_young + (k.age - t_.death_risk_age) * t_.death_risk_per_year);
+        if (rand01() >= risk) continue;
+        const RealmId id = static_cast<RealmId>(r);
+        std::string old = w_.ruler_title(id);
+        int a = static_cast<int>(rand01() * kTraits) % kTraits;
+        int b = static_cast<int>(rand01() * (kTraits - 1)) % (kTraits - 1);
+        if (b >= a) ++b;
+        k.traits[0] = static_cast<Trait>(a);
+        k.traits[1] = static_cast<Trait>(b);
+        k.age = t_.heir_age_min + static_cast<int>(rand01() * t_.heir_age_span);
+        if (!k.name_pool.empty()) {
+            size_t n = static_cast<size_t>(rand01() * k.name_pool.size()) % k.name_pool.size();
+            k.name_uses.resize(k.name_pool.size(), 0);
+            k.name = k.name_pool[n];
+            k.numeral = ++k.name_uses[n];
+        } else {
+            k.name.clear();
+            k.numeral = 1;
+        }
+        // "Tushratta I of Mitanni dies." / "The King of Isuwa dies."
+        const bool unnamed = old.rfind("the King of ", 0) == 0;
+        std::string line = old + (unnamed ? "" : " of " + R.name[r]) + " dies. " + w_.ruler_title(id) +
+                           " takes the throne (" + kTraitNames[a] + ", " + kTraitNames[b] + ").";
+        note(EventKind::RulerDied, id, std::move(line));
+    }
+}
+
+// ---- AI policy: each non-player realm moves tax, rations and relief toward targets its ruler's traits set ----
+void Sim::policy_pass() {
+    auto& R = w_.realm;
+    const Tuning& t = t_;
+    for (size_t r = 0; r < R.size(); ++r) {
+        if (R.player[r]) continue;
+        const Ruler& k = R.ruler[r];
+        // Months of palace spending the granary holds, using last month's staff need and relief.
+        const float months = R.granary[r] / std::max(1.f, R.staff_need[r] + R.relief_given[r]);
+        const float crisis = std::max(R.food_raw[r], R.avg_unrest[r]);
+
+        float tax = t.ai_tax_base + (k.has(Trait::Ambitious) ? t.ai_tax_ambitious : 0.f) +
+                    (k.has(Trait::Builder) ? t.ai_tax_builder : 0.f) + (k.has(Trait::Cautious) ? t.ai_tax_cautious : 0.f) +
+                    (k.has(Trait::Generous) ? t.ai_tax_generous : 0.f);
+        if (crisis > t.ai_crisis_at) {
+            float cut = t.ai_crisis_tax_cut * std::min(1.f, crisis * t.ai_crisis_scale);
+            if (k.has(Trait::Generous)) cut *= t.ai_cut_generous;
+            if (k.has(Trait::Proud) || k.has(Trait::Ambitious)) cut *= t.ai_cut_proud;
+            tax -= cut;
+        }
+        tax = std::clamp(tax, t.ai_tax_min, t.ai_tax_max);
+
+        const float relief = t.relief_rate + (k.has(Trait::Generous) ? t.ai_relief_generous : 0.f) +
+                             (k.has(Trait::Pious) ? t.ai_relief_pious : 0.f) +
+                             (k.has(Trait::Paranoid) ? t.ai_relief_paranoid : 0.f) +
+                             (k.has(Trait::Ambitious) ? t.ai_relief_ambitious : 0.f);
+
+        const bool proud = k.has(Trait::Proud);
+        float ration = t.full_ration;
+        if (months < (k.has(Trait::Cautious) ? t.ai_ration_cut_months_cautious : t.ai_ration_cut_months))
+            ration = t.full_ration * (proud ? t.ai_ration_cut_proud : t.ai_ration_cut);
+        if (months < t.ai_ration_famine_months)
+            ration = t.full_ration * (proud ? t.ai_ration_famine_proud : t.ai_ration_famine);
+
+        R.tax_rate[r] += (tax - R.tax_rate[r]) * t.ai_tax_step;
+        R.relief[r] += (relief - R.relief[r]) * t.ai_relief_step;
+        R.ration[r] += (ration - R.ration[r]) * t.ai_ration_step;
+
+        const RealmId id = static_cast<RealmId>(r);
+        if (R.ration[r] < t.full_ration * t.ai_note_ration_cut && !noted_cut_[r]) {
+            noted_cut_[r] = 1;
+            note(EventKind::RationsCut, id, w_.ruler_title(id) + " cuts the palace rations of " + R.name[r] + ".");
+        }
+        if (R.ration[r] > t.full_ration * t.ai_note_ration_restored && noted_cut_[r]) {
+            noted_cut_[r] = 0;
+            note(EventKind::RationsRestored, id, w_.ruler_title(id) + " restores full palace rations.");
+        }
+        if (R.tax_rate[r] < t.ai_note_tax_light && !noted_tax_[r]) {
+            noted_tax_[r] = 1;
+            note(EventKind::TaxLightened, id, w_.ruler_title(id) + " lightens the grain tax to feed the villages.");
+        }
+        if (R.tax_rate[r] > t.ai_note_tax_reset && noted_tax_[r]) noted_tax_[r] = 0;
+    }
 }
 
 // ---- Climate: the era's dry trend plus drifting drought cells scale each harvest ----
@@ -121,38 +227,47 @@ void Sim::harvest_pass() {
 }
 
 // ---- Palace economy: rations for palace staff, then famine relief for hungry provinces ----
+// Cut rations (austerity) save grain but count partly toward staff leaving, unrest and Strain.
 void Sim::palace_pass() {
     auto& P = w_.prov; auto& R = w_.realm;
     std::vector<float> staff(R.size(), 0.f);
     for (size_t p = 0; p < P.size(); ++p)
         if (P.owner[p] != kNoRealm) staff[P.owner[p]] += P.palace_staff[p];
-    std::vector<float> budget(R.size()), reserve(R.size());
+    std::vector<float> budget(R.size()), reserve(R.size()), leave_rate(R.size());
     for (size_t r = 0; r < R.size(); ++r) {
         float need = staff[r] / 1000.f * R.ration[r];
         float paid = std::min(need, R.granary[r]);
         R.granary[r] -= paid;
         R.ration_shortfall[r] = need > 0 ? 1.f - paid / need : 0.f;
-        budget[r] = R.granary[r] * t_.relief_rate;
+        R.staff_need[r] = staff[r] / 1000.f * t_.full_ration;
+        R.austerity[r] = clamp01(1.f - R.ration[r] / t_.full_ration);
+        leave_rate[r] = clamp01(R.ration_shortfall[r] + R.austerity[r] * t_.austerity_leave) * t_.staff_leave_rate;
+        budget[r] = R.granary[r] * R.relief[r];
         reserve[r] = staff[r] / 1000.f * R.ration[r] * 12.f * t_.relief_reserve;
     }
-    std::vector<float> need(R.size(), 0.f), missing(R.size(), 0.f);
+    std::vector<float> need(R.size(), 0.f), missing(R.size(), 0.f), raw(R.size(), 0.f), given(R.size(), 0.f);
     for (size_t p = 0; p < P.size(); ++p) {
         RealmId o = P.owner[p];
         if (o == kNoRealm) continue;
-        float leave = P.palace_staff[p] * R.ration_shortfall[o] * 0.05f;
+        float leave = P.palace_staff[p] * leave_rate[o];
         P.palace_staff[p] -= leave;
         P.displaced[p] += leave;
         // Famine relief: the palace opens its granary, within a monthly budget and above its reserve.
         float gap = P.hunger[p] * P.eat_need[p];
+        raw[o] += gap;
         if (gap > 0.f) {
             float give = std::min({gap, budget[o], std::max(0.f, R.granary[o] - reserve[o])});
-            R.granary[o] -= give; budget[o] -= give; gap -= give;
+            R.granary[o] -= give; budget[o] -= give; given[o] += give; gap -= give;
             P.hunger[p] = P.eat_need[p] > 0.f ? gap / P.eat_need[p] : 0.f;
         }
         need[o] += P.eat_need[p];
         missing[o] += gap;
     }
-    for (size_t r = 0; r < R.size(); ++r) R.food_shortfall[r] = need[r] > 0 ? missing[r] / need[r] : 0.f;
+    for (size_t r = 0; r < R.size(); ++r) {
+        R.food_shortfall[r] = need[r] > 0 ? missing[r] / need[r] : 0.f;
+        R.food_raw[r] = need[r] > 0 ? raw[r] / need[r] : 0.f;
+        R.relief_given[r] = given[r];
+    }
 }
 
 // ---- Trade: tin enters on the eastern road, copper from mines; both diffuse along links ----
@@ -208,8 +323,9 @@ void Sim::unrest_and_migration_pass() {
     for (size_t p = 0; p < P.size(); ++p) {
         RealmId o = P.owner[p];
         float hunger = P.hunger[p];
-        float ration_gap = (o != kNoRealm) ? R.ration_shortfall[o] : 0.f;
-        P.unrest[p] = clamp01(P.unrest[p] + hunger * t_.unrest_from_hunger + ration_gap * 0.05f -
+        float ration_gap =
+            (o != kNoRealm) ? clamp01(R.ration_shortfall[o] + R.austerity[o] * t_.austerity_unrest) : 0.f;
+        P.unrest[p] = clamp01(P.unrest[p] + hunger * t_.unrest_from_hunger + ration_gap * t_.ration_gap_unrest -
                               t_.unrest_decay);
         float fled = P.farmers[p] * hunger * t_.flee_rate;
         uint32_t a0 = P.adj_offset[p], a1 = P.adj_offset[p + 1];
@@ -249,7 +365,8 @@ void Sim::strain_pass() {
     auto& R = w_.realm;
     for (size_t r = 0; r < R.size(); ++r) {
         float target = t_.strain_w_food * R.food_shortfall[r] + t_.strain_w_bronze * R.bronze_shortfall[r] +
-                       t_.strain_w_ration * R.ration_shortfall[r] + t_.strain_w_trade * R.trade_disruption[r] +
+                       t_.strain_w_ration * clamp01(R.ration_shortfall[r] + R.austerity[r] * t_.austerity_strain) +
+                       t_.strain_w_trade * R.trade_disruption[r] +
                        t_.strain_w_unrest * R.avg_unrest[r] + t_.strain_w_decline * R.decline[r];
         R.strain[r] = std::clamp(0.7f * R.strain[r] + 0.3f * target, 0.f, 100.f);
     }

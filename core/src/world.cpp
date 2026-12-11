@@ -17,9 +17,10 @@ void Provinces::resize(size_t n) {
 void Realms::resize(size_t n) {
     key.resize(n); name.resize(n); capital.resize(n); tin_source.resize(n);
     granary.resize(n); tin.resize(n); copper.resize(n); bronze.resize(n);
-    tax_rate.resize(n, 0.2f); ration.resize(n, 18.0f);
+    tax_rate.resize(n, 0.2f); ration.resize(n, 18.0f); relief.resize(n, 0.15f); player.resize(n); ruler.resize(n);
     food_shortfall.resize(n); bronze_shortfall.resize(n); ration_shortfall.resize(n);
     trade_disruption.resize(n); avg_unrest.resize(n); decline.resize(n); base_pop.resize(n); strain.resize(n);
+    austerity.resize(n); food_raw.resize(n); staff_need.resize(n); relief_given.resize(n);
 }
 
 void World::build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges) {
@@ -46,6 +47,13 @@ int World::province_index(uint32_t external_id) const {
     for (size_t i = 0; i < prov.size(); ++i)
         if (prov.id[i] == external_id) return static_cast<int>(i);
     return -1;
+}
+
+std::string World::ruler_title(RealmId r) const {
+    static const char* roman[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+    const Ruler& k = realm.ruler[r];
+    if (k.name.empty()) return "the King of " + realm.name[r];
+    return k.name + " " + (k.numeral >= 1 && k.numeral <= 10 ? roman[k.numeral] : std::to_string(k.numeral));
 }
 
 int World::realm_index(const std::string& k) const {

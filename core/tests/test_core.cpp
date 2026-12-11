@@ -56,6 +56,38 @@ static bool read_rle(const std::string& path, int& width, int& height, std::vect
     return rgb.size() == size_t(w) * h * 3;
 }
 
+// Population (farmers + artisans) of every realm, summed.
+static float realm_people(const World& w) {
+    float a = 0.f;
+    for (size_t p = 0; p < w.prov.size(); ++p)
+        if (w.prov.owner[p] != kNoRealm) a += w.prov.farmers[p] + w.prov.artisans[p];
+    return a;
+}
+
+struct EraResult { float low_share = 1e30f, hatti_low = 1e30f, peak_strain = 0.f; };
+
+// Runs 1350-900 BCE with random weather. ai=false is the do-nothing run: every realm keeps its starting policy.
+static EraResult run_era(const std::string& dir, uint64_t seed, bool ai) {
+    World w = load(dir);
+    w.rng_state = seed;
+    Sim s(w);
+    if (!ai) for (size_t r = 0; r < w.realm.size(); ++r) s.set_player(static_cast<RealmId>(r), true);
+    float base = 0.f;
+    for (float b : w.realm.base_pop) base += b;
+    const int hatti = w.realm_index("hatti");
+    EraResult e;
+    while (w.cal.year < -900) {
+        s.run_days(360);
+        e.low_share = std::min(e.low_share, realm_people(w) / base);
+        float h = 0.f;
+        for (size_t p = 0; p < w.prov.size(); ++p)
+            if (w.prov.owner[p] == hatti) h += w.prov.farmers[p] + w.prov.artisans[p];
+        e.hatti_low = std::min(e.hatti_low, h / w.realm.base_pop[hatti]);
+        for (float v : w.realm.strain) e.peak_strain = std::max(e.peak_strain, v);
+    }
+    return e;
+}
+
 int main(int argc, char** argv) {
     const std::string dir = argc > 1 ? argv[1] : "../game/data";
 
@@ -146,6 +178,122 @@ int main(int argc, char** argv) {
         bool same = true;
         for (size_t r = 0; r < a.realm.size(); ++r) same &= a.realm.strain[r] == b.realm.strain[r];
         CHECK(same, "same seed gives identical five-year history");
+    }
+
+    {   // Rulers load from rulers.csv; unnamed kings show as "King of <realm>".
+        World w = load(dir);
+        int hatti = w.realm_index("hatti"), isuwa = w.realm_index("isuwa");
+        const Ruler& k = w.realm.ruler[hatti];
+        CHECK(w.ruler_title(hatti) == "Suppiluliuma I" && k.age == 32 && k.has(Trait::Ambitious) &&
+                  k.has(Trait::Cautious) && k.name_pool.size() == 6,
+              "Hatti starts under Suppiluliuma I, 32, ambitious and cautious, with six names in the pool");
+        CHECK(w.ruler_title(isuwa) == "the King of Isuwa" && w.realm.ruler[isuwa].name_pool.empty() &&
+                  w.realm.ruler[isuwa].has(Trait::Paranoid),
+              "Isuwa's king is unnamed, paranoid, with no name pool");
+    }
+
+    {   // Succession: the same seed crowns the same heirs, and every heir is valid.
+        World a = load(dir), b = load(dir);
+        Sim sa(a), sb2(b);
+        sa.run_days(360 * 450);
+        sb2.run_days(360 * 450);
+        std::vector<std::string> ea, eb;
+        for (auto& e : a.events) if (e.kind == EventKind::RulerDied) ea.push_back(e.text);
+        for (auto& e : b.events) if (e.kind == EventKind::RulerDied) eb.push_back(e.text);
+        std::printf("      %zu successions in 450 years; first: %s\n", ea.size(), ea.empty() ? "-" : ea[0].c_str());
+        CHECK(ea.size() > 40 && ea == eb, "succession is deterministic: same seed, same 450 years of kings");
+        bool valid = true;
+        for (size_t r = 0; r < a.realm.size(); ++r) {
+            const Ruler& k = a.realm.ruler[r];
+            valid &= k.traits[0] != k.traits[1] && k.traits[0] != Trait::None && k.traits[1] != Trait::None;
+            valid &= k.age >= 18 && k.age < 18 + 17 + 451;
+            if (k.name_pool.empty()) { valid &= k.name.empty(); continue; }
+            int idx = -1;
+            for (size_t i = 0; i < k.name_pool.size(); ++i) if (k.name_pool[i] == k.name) idx = static_cast<int>(i);
+            valid &= idx >= 0 && k.numeral == k.name_uses[idx];
+        }
+        CHECK(valid, "heirs have two different traits, names from their pool and the right numeral");
+        bool heir_ages = true;
+        World c = load(dir);
+        Sim sc(c);
+        for (int y = 0; y < 450; ++y) {
+            size_t before = c.events.size();
+            sc.run_days(360);
+            for (size_t i = before; i < c.events.size(); ++i)
+                if (c.events[i].kind == EventKind::RulerDied) {
+                    int age = c.realm.ruler[c.events[i].realm].age;   // aged at most once since accession
+                    heir_ages &= age >= 18 && age <= 35;
+                }
+        }
+        CHECK(heir_ages, "heirs take the throne aged 18 to 34");
+    }
+
+    {   // A player realm is never touched by the AI; the AI does move the others.
+        World w = load(dir);
+        Sim s(w);
+        RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
+        s.set_player(hatti, true);
+        w.realm.tax_rate[hatti] = 0.27f; w.realm.ration[hatti] = 13.f; w.realm.relief[hatti] = 0.05f;
+        bool untouched = true, others_moved = false;
+        while (w.cal.year < -900) {
+            s.run_days(360);
+            untouched &= w.realm.tax_rate[hatti] == 0.27f && w.realm.ration[hatti] == 13.f &&
+                         w.realm.relief[hatti] == 0.05f;
+            for (size_t r = 0; r < w.realm.size(); ++r)
+                if (r != hatti && (w.realm.tax_rate[r] != 0.2f || w.realm.ration[r] != 18.f)) others_moved = true;
+        }
+        bool no_notes = true;
+        for (auto& e : w.events) no_notes &= e.realm != hatti || e.kind == EventKind::RulerDied;
+        CHECK(untouched && no_notes, "a player realm keeps its tax, rations and relief for 450 years");
+        CHECK(others_moved, "the AI changes the policy of the other realms");
+    }
+
+    {   // Austerity: cut rations save grain but drive palace staff away and count toward unrest and Strain.
+        World full = load(dir), cut = load(dir);
+        Sim sf(full, calm), sc(cut, calm);
+        RealmId hatti = static_cast<RealmId>(full.realm_index("hatti"));
+        for (Sim* s : {&sf, &sc}) for (size_t r = 0; r < full.realm.size(); ++r) s->set_player(static_cast<RealmId>(r), true);
+        cut.realm.ration[hatti] = 9.f;
+        sf.run_days(360 * 2);
+        sc.run_days(360 * 2);
+        auto staff = [&](const World& w) { float a = 0; for (size_t p = 0; p < w.prov.size(); ++p) if (w.prov.owner[p] == hatti) a += w.prov.palace_staff[p]; return a; };
+        std::printf("      Hatti at half rations: austerity %.2f, staff %.0f vs %.0f, Strain %.1f vs %.1f, granary %.0f vs %.0f t\n",
+                    cut.realm.austerity[hatti], staff(cut), staff(full), cut.realm.strain[hatti], full.realm.strain[hatti],
+                    cut.realm.granary[hatti], full.realm.granary[hatti]);
+        CHECK(std::fabs(cut.realm.austerity[hatti] - 0.5f) < 1e-4f && full.realm.austerity[hatti] == 0.f,
+              "half rations count as 0.5 austerity");
+        CHECK(staff(cut) < staff(full) * 0.9f, "austerity drives palace staff away");
+        CHECK(cut.realm.strain[hatti] > full.realm.strain[hatti] + 2.f, "austerity raises Strain");
+        CHECK(cut.realm.granary[hatti] > full.realm.granary[hatti], "austerity saves grain");
+
+        // In calm years unrest decays faster than austerity adds it; under a drought it adds to hunger's unrest.
+        World dfull = load(dir), dcut = load(dir);
+        Sim df(dfull, calm), dc(dcut, calm);
+        for (Sim* s : {&df, &dc}) {
+            for (size_t r = 0; r < dfull.realm.size(); ++r) s->set_player(static_cast<RealmId>(r), true);
+            s->start_drought(34.5f, 39.2f, 4.0f, 0.8f, 36);
+        }
+        dcut.realm.ration[hatti] = 9.f;
+        df.run_days(360 * 2);
+        dc.run_days(360 * 2);
+        CHECK(dcut.realm.avg_unrest[hatti] > dfull.realm.avg_unrest[hatti], "under a drought, austerity adds to unrest");
+    }
+
+    {   // With AI rulers the realms come through the collapse better than the do-nothing run, on five weather seeds.
+        const uint64_t seeds[] = {0x5A2E1350ULL, 1, 2, 3, 4};
+        float ai_sum = 0.f, off_sum = 0.f, ai_hatti = 0.f, off_hatti = 0.f;
+        int ai_better = 0;
+        for (uint64_t seed : seeds) {
+            EraResult ai = run_era(dir, seed, true), off = run_era(dir, seed, false);
+            std::printf("      seed %llx: people at low %.0f%% with AI vs %.0f%% do-nothing; Hatti low %.0f%% vs %.0f%%; peak Strain %.1f vs %.1f\n",
+                        static_cast<unsigned long long>(seed), 100 * ai.low_share, 100 * off.low_share,
+                        100 * ai.hatti_low, 100 * off.hatti_low, ai.peak_strain, off.peak_strain);
+            ai_sum += ai.low_share; off_sum += off.low_share;
+            ai_hatti += ai.hatti_low; off_hatti += off.hatti_low;
+            ai_better += ai.low_share > off.low_share;
+        }
+        CHECK(ai_sum > off_sum && ai_better >= 4, "AI realms lose fewer people than the do-nothing run (4 of 5 seeds or more)");
+        CHECK(ai_hatti > off_hatti * 2.f, "Hatti's AI keeps over twice as many people at the low point");
     }
 
     if (argc > 2) {   // Province-ID map: every province is drawn, and named cities sit in their provinces.

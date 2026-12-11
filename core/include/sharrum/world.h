@@ -12,6 +12,21 @@ using ProvinceId = uint32_t;
 using RealmId = uint16_t;
 constexpr RealmId kNoRealm = 0xFFFF;
 
+// Ruler personality traits (Personality Engine, first pass). Traits shift the policy targets in Sim::policy_pass.
+enum class Trait : uint8_t { Ambitious, Cautious, Proud, Pious, Paranoid, Generous, Builder, Count, None = 0xFF };
+constexpr const char* kTraitNames[] = {"ambitious", "cautious", "proud", "pious", "paranoid", "generous", "builder"};
+
+struct Ruler {
+    std::string name;                     // empty when no name is attested: shown as "King of <realm>"
+    int numeral = 1;                      // 1 = "I"; counts earlier holders of the same name in this realm
+    int age = 30;
+    Trait traits[2] = {Trait::None, Trait::None};
+    std::vector<std::string> name_pool;   // attested names heirs are drawn from
+    std::vector<int> name_uses;           // per name_pool entry: how many rulers have borne it
+
+    bool has(Trait t) const { return traits[0] == t || traits[1] == t; }
+};
+
 enum class Terrain : uint8_t { Plains, Hills, Mountains, Desert, River, Coastal, Marsh, Count };
 
 // Base grain yield multiplier per terrain (tunable data, not logic).
@@ -51,6 +66,9 @@ struct Realms {
     std::vector<float> tin, copper, bronze;  // stocks (tonnes)
     std::vector<float> tax_rate;        // share of surplus grain taken by the palace, 0..1
     std::vector<float> ration;          // tonnes per 1,000 palace staff per month
+    std::vector<float> relief;          // share of the granary the palace may send out as famine relief per month
+    std::vector<uint8_t> player;        // 1 = a player sets this realm's policy; the AI leaves it alone
+    std::vector<Ruler> ruler;
     // per-month diagnostics, rebuilt each tick
     std::vector<float> food_shortfall;  // 0..1
     std::vector<float> bronze_shortfall;// 0..1
@@ -60,6 +78,10 @@ struct Realms {
     std::vector<float> decline;         // 0..1, population lost since the start
     std::vector<float> base_pop;        // farmers + artisans at the start
     std::vector<float> strain;          // 0..100, the collapse meter
+    std::vector<float> austerity;       // 0..1, how far palace rations sit below the full ration
+    std::vector<float> food_raw;        // 0..1, food shortfall before famine relief
+    std::vector<float> staff_need;      // tonnes a month to feed palace staff at the full ration
+    std::vector<float> relief_given;    // tonnes of famine relief sent out this month
 
     size_t size() const { return key.size(); }
     void resize(size_t n);
@@ -79,6 +101,15 @@ struct DroughtCell {
     int months_left;
 };
 
+// Notable things the simulation did, for the chronicle. The game drains World::events.
+enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened };
+struct SimEvent {
+    int year, day;
+    EventKind kind;
+    RealmId realm;
+    std::string text;   // ready-to-show chronicle line
+};
+
 struct Calendar {
     int year = -1350;   // negative = BCE
     int day = 0;        // 0..359 (schematic 12 x 30 day calendar)
@@ -92,10 +123,12 @@ struct World {
     std::vector<DroughtCell> droughts;
     Calendar cal;
     uint64_t rng_state = 0x5A2E1350ULL;  // deterministic: same seed = same history
+    std::vector<SimEvent> events;        // appended by the sim; the game reads and clears it
 
     void build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges);
     int province_index(uint32_t external_id) const;
     int realm_index(const std::string& key) const;
+    std::string ruler_title(RealmId r) const;   // "Suppiluliuma I", or "the King of Isuwa" when unnamed
 };
 
 }  // namespace sharrum

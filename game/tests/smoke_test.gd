@@ -22,6 +22,7 @@ func _init() -> void:
 	print("After two years: %s" % sim.get_date_text())
 	for r in sim.get_realm_count():
 		var info: Dictionary = sim.get_realm_info(r)
-		print("  %-10s Strain %5.1f" % [info["name"], info["strain"]])
+		print("  %-16s Strain %5.1f  tax %.2f  ration %4.1f  %s (%d; %s)" % [info["name"], info["strain"],
+			info["tax_rate"], info["ration"], info["ruler"], info["ruler_age"], ", ".join(info["ruler_traits"])])
 	print("PASS")
 	quit(0)
