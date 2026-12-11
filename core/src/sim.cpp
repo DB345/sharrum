@@ -21,6 +21,8 @@ Sim::Sim(World& w, Tuning t) : w_(w), t_(t) {
             if (P.owner[p] != kNoRealm) R.base_pop[P.owner[p]] += P.farmers[p] + P.artisans[p];
     noted_cut_.assign(R.size(), 0);
     noted_tax_.assign(R.size(), 0);
+    if (w_.event_last_year.size() != w_.event_defs.size() * R.size())
+        w_.event_last_year.assign(w_.event_defs.size() * R.size(), World::kNever);
 }
 
 void Sim::set_player(RealmId r, bool is_player) {
@@ -71,6 +73,7 @@ void Sim::tick_month() {
     bronze_pass();
     unrest_and_migration_pass();
     strain_pass();
+    event_pass();
 }
 
 void Sim::start_drought(float x, float y, float radius, float severity, int months) {
@@ -88,8 +91,12 @@ void Sim::succession_pass() {
     auto& R = w_.realm;
     constexpr int kTraits = static_cast<int>(Trait::Count);
     for (size_t r = 0; r < R.size(); ++r) {
+        // The year just ended was lean if enough months went hungry before relief.
+        R.lean_years[r] = R.lean_months[r] >= t_.lean_months_for_year ? R.lean_years[r] + 1 : 0;
+        R.lean_months[r] = 0;
         Ruler& k = R.ruler[r];
         ++k.age;
+        ++k.reign;
         const float risk = k.age < t_.death_risk_age
                                ? t_.death_risk_young
                                : std::min(t_.death_risk_max,
@@ -103,6 +110,7 @@ void Sim::succession_pass() {
         k.traits[0] = static_cast<Trait>(a);
         k.traits[1] = static_cast<Trait>(b);
         k.age = t_.heir_age_min + static_cast<int>(rand01() * t_.heir_age_span);
+        k.reign = 0;
         if (!k.name_pool.empty()) {
             size_t n = static_cast<size_t>(rand01() * k.name_pool.size()) % k.name_pool.size();
             k.name_uses.resize(k.name_pool.size(), 0);
@@ -305,7 +313,7 @@ void Sim::bronze_pass() {
         if (P.owner[p] != kNoRealm) artisans[P.owner[p]] += P.artisans[p];
     const float tin_share = t_.tin_to_bronze, cu_share = 1.f - t_.tin_to_bronze;
     for (size_t r = 0; r < R.size(); ++r) {
-        float need = artisans[r] / 1000.f * t_.bronze_need_per_1000_artisans;
+        float need = artisans[r] / 1000.f * t_.bronze_need_per_1000_artisans * R.bronze_need_mult[r];
         float want = std::max(0.f, need * 2.f - R.bronze[r]);  // keep ~one month in reserve
         float can = std::min(R.tin[r] / tin_share, R.copper[r] / cu_share);
         float make = std::min(want, can);
@@ -371,8 +379,208 @@ void Sim::strain_pass() {
         float target = t_.strain_w_food * R.food_shortfall[r] + t_.strain_w_bronze * R.bronze_shortfall[r] +
                        t_.strain_w_ration * clamp01(R.ration_shortfall[r] + R.austerity[r] * t_.austerity_strain) +
                        t_.strain_w_trade * R.trade_disruption[r] +
-                       t_.strain_w_unrest * R.avg_unrest[r] + t_.strain_w_decline * R.decline[r];
+                       t_.strain_w_unrest * R.avg_unrest[r] + t_.strain_w_decline * R.decline[r] +
+                       t_.strain_w_shock * R.shock[r];
+        R.shock[r] = std::max(0.f, R.shock[r] - t_.shock_decay);
         R.strain[r] = std::clamp(0.7f * R.strain[r] + 0.3f * target, 0.f, 100.f);
+    }
+}
+
+// ---- Events: each month, events whose conditions hold in a realm may fire there ----
+// RNG order: for each event in file order, for each eligible realm in index order, one chance roll while the
+// conditions hold; on firing in an AI realm, one choice roll. Pending player events that time out roll as the AI.
+float Sim::event_var(EvVar v, RealmId r) const {
+    const auto& R = w_.realm;
+    switch (v) {
+        case EvVar::FoodRaw: return R.food_raw[r];
+        case EvVar::FoodShortfall: return R.food_shortfall[r];
+        case EvVar::Unrest: return R.avg_unrest[r];
+        case EvVar::Strain: return R.strain[r];
+        case EvVar::GranaryMonths: return R.granary[r] / std::max(1.f, R.staff_need[r] + R.relief_given[r]);
+        case EvVar::Tin: return R.tin[r];
+        case EvVar::BronzeShortfall: return R.bronze_shortfall[r];
+        case EvVar::TradeDisruption: return R.trade_disruption[r];
+        case EvVar::Decline: return R.decline[r];
+        case EvVar::Austerity: return R.austerity[r];
+        case EvVar::LeanYears: return static_cast<float>(R.lean_years[r]);
+        case EvVar::RulerAge: return static_cast<float>(R.ruler[r].age);
+        case EvVar::Reign: return static_cast<float>(R.ruler[r].reign);
+        case EvVar::Year: return static_cast<float>(w_.cal.year);
+        case EvVar::Aridity: return aridity();
+        case EvVar::Ports: {
+            float n = 0.f;
+            for (size_t p = 0; p < w_.prov.size(); ++p) n += w_.prov.owner[p] == r && w_.prov.has_port[p];
+            return n;
+        }
+        case EvVar::TinSource: return R.tin_source[r];
+        case EvVar::Shock: return R.shock[r];
+        default: return 0.f;
+    }
+}
+
+bool Sim::event_conditions_hold(const EventDef& e, RealmId r) const {
+    for (const auto& c : e.conds) {
+        const float v = event_var(c.var, r);
+        bool ok = false;
+        switch (c.op) {
+            case '<': ok = v < c.value; break;
+            case '>': ok = v > c.value; break;
+            case 'l': ok = v <= c.value; break;
+            case 'g': ok = v >= c.value; break;
+            case '=': ok = v == c.value; break;
+        }
+        if (!ok) return false;
+    }
+    return true;
+}
+
+std::string Sim::fill(const std::string& text, RealmId r) const {
+    std::string out;
+    for (size_t i = 0; i < text.size();) {
+        if (text.compare(i, 7, "{ruler}") == 0) { out += w_.ruler_title(r); i += 7; }
+        else if (text.compare(i, 7, "{realm}") == 0) { out += w_.realm.name[r]; i += 7; }
+        else out += text[i++];
+    }
+    return out;
+}
+
+void Sim::event_pass() {
+    auto& R = w_.realm;
+    const size_t nr = R.size();
+    for (size_t r = 0; r < nr; ++r)
+        if (R.food_raw[r] > t_.lean_food_raw) ++R.lean_months[r];
+
+    // Player events nobody answered are decided as the AI would.
+    for (size_t i = 0; i < w_.pending.size();) {
+        PendingEvent& pe = w_.pending[i];
+        if (++pe.months_waiting < t_.event_timeout_months) { ++i; continue; }
+        const PendingEvent done = pe;
+        w_.pending.erase(w_.pending.begin() + static_cast<long>(i));
+        resolve(done.def, done.realm, ai_choice(w_.event_defs[done.def], done.realm));
+    }
+
+    std::vector<uint8_t> busy(nr, 0);   // one event per realm per month; a player realm waits for its answer
+    for (const auto& pe : w_.pending) busy[pe.realm] = 1;
+    for (size_t d = 0; d < w_.event_defs.size(); ++d) {
+        const EventDef& e = w_.event_defs[d];
+        for (size_t r = 0; r < nr; ++r) {
+            if (busy[r]) continue;
+            if (!e.realms.empty() && std::find(e.realms.begin(), e.realms.end(), r) == e.realms.end()) continue;
+            const int last = w_.event_last_year[d * nr + r];
+            if (last != World::kNever && (e.once || w_.cal.year - last < std::max(1, e.cooldown_years))) continue;
+            const RealmId id = static_cast<RealmId>(r);
+            if (!event_conditions_hold(e, id)) continue;
+            if (rand01() >= e.chance) continue;
+            busy[r] = 1;
+            fire(static_cast<uint16_t>(d), id);
+        }
+    }
+}
+
+void Sim::fire(uint16_t d, RealmId r) {
+    const EventDef& e = w_.event_defs[d];
+    w_.event_last_year[d * w_.realm.size() + r] = w_.cal.year;
+    apply(e.effects, r);
+    if (e.choices.empty()) {
+        std::string line = fill(e.text, r);
+        if (!line.empty() && line[0] >= 'a' && line[0] <= 'z') line[0] = static_cast<char>(line[0] - 'a' + 'A');
+        note(EventKind::Event, r, e.title + ". " + line);
+        return;
+    }
+    if (w_.realm.player[r]) w_.pending.push_back({w_.next_event_serial++, d, r, 0});
+    else resolve(d, r, ai_choice(e, r));
+}
+
+bool Sim::fire_event(const std::string& id, RealmId r) {
+    if (r >= w_.realm.size()) return false;
+    for (size_t d = 0; d < w_.event_defs.size(); ++d)
+        if (w_.event_defs[d].id == id) { fire(static_cast<uint16_t>(d), r); return true; }
+    return false;
+}
+
+int Sim::ai_choice(const EventDef& e, RealmId r) {
+    const Ruler& k = w_.realm.ruler[r];
+    std::vector<float> wt(e.choices.size());
+    float sum = 0.f;
+    for (size_t i = 0; i < e.choices.size(); ++i) {
+        float v = e.choices[i].ai_base;
+        for (auto [trait, mod] : e.choices[i].ai_traits)
+            if (k.has(trait)) v += mod;
+        wt[i] = std::max(t_.event_ai_min_weight, v);
+        sum += wt[i];
+    }
+    float roll = rand01() * sum;
+    for (size_t i = 0; i < wt.size(); ++i) {
+        if (roll < wt[i]) return static_cast<int>(i);
+        roll -= wt[i];
+    }
+    return static_cast<int>(wt.size()) - 1;
+}
+
+bool Sim::choose(int serial, int choice) {
+    for (size_t i = 0; i < w_.pending.size(); ++i) {
+        const PendingEvent pe = w_.pending[i];
+        if (pe.serial != serial) continue;
+        if (choice < 0 || choice >= static_cast<int>(w_.event_defs[pe.def].choices.size())) return false;
+        w_.pending.erase(w_.pending.begin() + static_cast<long>(i));
+        resolve(pe.def, pe.realm, choice);
+        return true;
+    }
+    return false;
+}
+
+void Sim::resolve(uint16_t d, RealmId r, int choice) {
+    const EventDef& e = w_.event_defs[d];
+    const EventChoice& c = e.choices[static_cast<size_t>(choice)];
+    apply(c.effects, r);   // the chronicle names the ruler who chose, so note after effects that cannot kill him
+    std::string line = fill(c.result.empty() ? c.label : c.result, r);
+    if (!line.empty() && line[0] >= 'a' && line[0] <= 'z') line[0] = static_cast<char>(line[0] - 'a' + 'A');
+    note(EventKind::Event, r, e.title + ". " + line);
+}
+
+void Sim::apply(const std::vector<EvEffect>& effects, RealmId r) {
+    auto& P = w_.prov; auto& R = w_.realm;
+    auto change = [](float& x, const EvEffect& f) {
+        x = f.op == '*' ? x * f.value : (f.op == '=' ? f.value : x + f.value);
+        if (x < 0.f) x = 0.f;
+    };
+    for (const auto& f : effects) {
+        switch (f.target) {
+            case EvTarget::Granary: change(R.granary[r], f); break;
+            case EvTarget::Tin: change(R.tin[r], f); break;
+            case EvTarget::Copper: change(R.copper[r], f); break;
+            case EvTarget::Bronze: change(R.bronze[r], f); break;
+            case EvTarget::Shock: change(R.shock[r], f); R.shock[r] = clamp01(R.shock[r]); break;
+            case EvTarget::Tax: change(R.tax_rate[r], f); R.tax_rate[r] = clamp01(R.tax_rate[r]); break;
+            case EvTarget::BronzeNeed: change(R.bronze_need_mult[r], f); break;
+            case EvTarget::Links:
+                for (auto& l : w_.links)
+                    if (l.a == r || l.b == r) { change(l.health, f); l.health = clamp01(l.health); }
+                break;
+            case EvTarget::Drought: {
+                const ProvinceId c = R.capital[r];
+                start_drought(P.x[c], P.y[c], t_.event_drought_radius, f.value, t_.event_drought_months);
+                break;
+            }
+            case EvTarget::Feed: {   // hand out this share of the granary to the villages, by how much they eat
+                float eat = 0.f;
+                for (size_t p = 0; p < P.size(); ++p) if (P.owner[p] == r) eat += P.farmers[p] + P.artisans[p] + P.displaced[p];
+                const float give = R.granary[r] * clamp01(f.value);
+                if (eat <= 0.f) break;
+                R.granary[r] -= give;
+                for (size_t p = 0; p < P.size(); ++p)
+                    if (P.owner[p] == r) P.grain_store[p] += give * (P.farmers[p] + P.artisans[p] + P.displaced[p]) / eat;
+                break;
+            }
+            default:   // province values, across the realm
+                for (size_t p = 0; p < P.size(); ++p) {
+                    if (P.owner[p] != r) continue;
+                    if (f.target == EvTarget::Unrest) { change(P.unrest[p], f); P.unrest[p] = clamp01(P.unrest[p]); }
+                    else if (f.target == EvTarget::Farmers) change(P.farmers[p], f);
+                    else if (f.target == EvTarget::Staff) change(P.palace_staff[p], f);
+                    else if (f.target == EvTarget::Artisans) change(P.artisans[p], f);
+                }
+        }
     }
 }
 

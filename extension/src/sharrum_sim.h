@@ -56,6 +56,13 @@ public:
     // Chronicle lines since the last call: [{year, month, realm, kind, text}], oldest first. Clears the log.
     Array take_events();
 
+    // Events waiting for the player's choice: [{serial, realm, title, text, choices: [label, ...], hints: [...]}].
+    // Unanswered events are decided as the AI would after a few months, so pause the game while one is open.
+    Array get_pending_events() const;
+    bool choose_event(int serial, int choice);
+    // Fires an event now by its id in events.csv, ignoring its conditions (debugging and tests).
+    bool fire_event(const String &id, int realm);
+
     // Debug and event hooks.
     void start_drought(float lon, float lat, float radius, float severity, int months);
 

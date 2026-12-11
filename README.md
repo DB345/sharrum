@@ -13,7 +13,7 @@ sharrum/
 
 | Part | Status |
 | --- | --- |
-| Core simulation + map index | Built and tested: all 41 checks pass, including rulers, succession, AI policy and full 1350-900 BCE era runs |
+| Core simulation + map index | Built and tested: all 59 checks pass, including rulers, succession, AI policy, events and full 1350-900 BCE era runs |
 | GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
 | Godot project (`game/`) | Smoke test passes on Godot 4.5; the main scene renders and plays on Linux |
 
@@ -64,7 +64,9 @@ Then use Godot's Project > Export (presets for Web and Linux are included; insta
 - The map-mode dropdown switches between Realms, Strain, Grain stores, Unrest and Drought.
 - "Debug: drought over Anatolia" lets you watch Hatti's Strain climb.
 - "Play as" hands one realm to you: set its grain tax, palace rations and famine relief with the sliders on the right. Every other realm is run by its ruler's AI.
-- The chronicle (bottom left) reports successions and rulers' policy changes.
+- The chronicle (bottom left) reports successions, rulers' policy changes and events.
+- Events (raids from the sea, failed rains, earthquakes, Pylos burning...) fire from the state of the world. When one hits your realm the clock stops until you pick an answer; each answer lists what it does.
+- From the command line, `godot --path game -- --play=hatti --event=grain_ships` starts as Hatti and fires an event (ids are in `game/data/events.csv`).
 
 ## Core tests on their own
 
@@ -79,6 +81,5 @@ build-core/Release/sharrum_tests game/data core/tests/fixtures/provinces.rle
 - The map is the Cartographer's draft 2: 260 land provinces and 26 sea zones, with coastlines from Natural Earth. Sea zones are drawn but not simulated yet (they're listed in `game/data/map/sea_zones.csv` for the naval milestone).
 - Most provinces still have placeholder names ("Province 134"); only those holding a known city are named.
 - Realm borders c. 1350 BCE are a first pass: Ahhiyawa, Wilusa, Seha, Arzawa, Hatti, Isuwa, Mitanni and Alashiya, with 126 provinces left to independent peoples (Kaska, Lukka, Thrace and others).
-- Balance pass 1: population growth with land limits, grain spoilage, palace famine relief, and the Late Bronze Age dry period (harvests fall from about 1250 BCE, worst 1180-1050, recovered by 950). With no AI rulers yet, the do-nothing history is: calm golden age, collapse around 1180-1120 BCE that hits the palace kingdoms hardest, recovery by 900 BCE.
 - Population, grain and metal numbers are still placeholders.
-- Data is loaded from the project folder, which works when running from the editor. Exported builds will need the files packed differently; that comes later.
+- Only 11 of the Event Writer's first 20 events are in: the rest need realms beyond the slice (Egypt, Assyria, Babylon, Elam, Ugarit, the Libyans, the Arameans) or armies and sieges (the fall of Wilusa).

@@ -1,0 +1,34 @@
+# The choices for each event in events.csv, in order.
+# effects: target op number, separated by ';'. Targets: granary tin copper bronze (realm stocks, tonnes),
+#   unrest (every province), farmers staff artisans (every province, '*' only), links (health of the realm's
+#   trade links), shock (0..1, fades; adds to Strain), tax, bronze_need (multiplier), drought (=severity, over the capital),
+#   feed (+share of the granary handed out to the villages).
+#   ops: + - * (and = for drought).
+# ai: base weight, then trait+/-modifier, separated by ';'. result: the chronicle line ({ruler}, {realm}).
+event,label,effects,ai,result
+grain_ships,Beg Egypt for grain,granary+1500; shock+0.15,1; proud-0.7; cautious+0.5,"{ruler} asks Pharaoh for grain, and Egyptian ships unload at the coast of Hatti."
+grain_ships,Ration and hold out,unrest+0.15,1; proud+1,"{ruler} will not beg from Egypt. The granaries are rationed."
+ships_coming,Recall the fleet,links+0.2; bronze*0.6; shock+0.1,1; ambitious+1; proud+0.5,"{ruler} recalls the fleet and meets the raiders off the coast of {realm}."
+ships_coming,Write to allies for help,links-0.3; shock+0.25; unrest+0.1,1; cautious+0.5; pious+0.5,"{ruler} writes to his allies for help. None comes in time, and the coast of {realm} burns."
+ships_coming,Pay off the raiders,granary*0.6; shock+0.1,1; generous+1; paranoid-0.5,"{ruler} buys the raiders off with grain, and they sail on."
+battle_alashiya,Fight at sea,links+0.4; bronze*0.7; shock+0.05,1; ambitious+1; proud+0.5,"{ruler} fights the raiders at sea off Alashiya and wins, for now."
+battle_alashiya,Hold the coast,links-0.2; unrest+0.05,1; cautious+1,"{ruler} keeps the fleet at home. The copper ships from Alashiya stop coming."
+pylos_burns,Rebuild the palace,granary*0.5; unrest-0.1,1; builder+1.5; proud+0.5,"{ruler} orders the palace at Pylos rebuilt."
+pylos_burns,Let the region go its own way,staff*0.6; shock+0.2; tax-0.05,1; cautious+0.5,"Pylos is left to its villages. Its scribes write no more."
+court_leaves,Move the court south,staff*0.6; unrest-0.15; shock+0.2,1; cautious+1,"{ruler} leaves Hattusa. The court takes its archives and its gods with it."
+court_leaves,Hold the city to the end,unrest+0.15; granary*0.8,1; proud+1.5; pious+0.5,"{ruler} will not abandon the city of the gods."
+tarhuntassa,Recognize his kingdom,tax-0.03; staff*0.9,1; cautious+1; generous+0.5,"{ruler} confirms Kurunta in Tarhuntassa with a treaty engraved on bronze."
+tarhuntassa,Buy him off,granary*0.7,1; generous+1,"{ruler} sends grain and gifts to Tarhuntassa."
+tarhuntassa,Civil war,unrest+0.2; shock+0.25; links-0.2,0.5; ambitious+1; proud+1; paranoid+1,"{ruler} marches on Tarhuntassa. Hittite fights Hittite."
+rains_fail,Open the granaries,feed+0.5; unrest-0.15,1; generous+1; pious+0.5,"{ruler} opens the palace granaries to the villages of {realm}."
+rains_fail,Hoard for the palace,unrest+0.15,1; paranoid+1; proud+0.5,"{ruler} keeps the granaries sealed. The villages of {realm} remember."
+rains_fail,Let them leave,farmers*0.92; unrest-0.05,0.7; cautious+0.5,"Families leave {realm} to look for land with rain."
+earth_shakes,Rebuild the walls,granary*0.85; bronze*0.8,1; builder+1; proud+0.5,"{ruler} has the walls of {realm} rebuilt."
+earth_shakes,Move people to new sites,unrest+0.05; shock+0.1,1; cautious+0.5,"The people of {realm} build anew on safer ground."
+tin_lost,Pay a premium,granary*0.8; tin+5,1; ambitious+0.5; generous+0.5,"{ruler} pays a ruinous price for tin."
+tin_lost,Fight for the route,links+0.3; shock+0.1; unrest+0.05,0.7; ambitious+1; proud+0.5,"{ruler} sends chariots to clear the tin road."
+tin_lost,Recycle old bronze,bronze+3; unrest+0.05,1; cautious+1; pious-0.5,"The smiths of {realm} melt down old tools and offerings."
+settlers_sea,Grant land for service,farmers*1.04; unrest+0.05; links+0.1,1; generous+1; builder+0.5; paranoid-0.7,"{ruler} gives coastal land to the newcomers in return for service, as Pharaoh did with the Sherden."
+settlers_sea,Drive them out,bronze*0.8; shock+0.05,1; paranoid+1; proud+0.5,"{ruler} drives the newcomers back to their ships."
+smiths_secret,Fund the new metal,granary*0.85; bronze_need*0.6,1; builder+1; ambitious+0.5; cautious-0.3,"{ruler} sets the smiths of {realm} to working iron."
+smiths_secret,Cling to bronze,shock+0.05,1; proud+0.5; pious+0.5,"{ruler} trusts in bronze, as the kings before him did."

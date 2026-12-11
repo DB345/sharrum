@@ -68,6 +68,16 @@ struct Tuning {
     float ai_tax_step = 0.10f, ai_relief_step = 0.10f, ai_ration_step = 0.15f;  // share of the gap closed per month
     float ai_note_ration_cut = 0.85f, ai_note_ration_restored = 0.97f;        // chronicle thresholds (x full_ration)
     float ai_note_tax_light = 0.15f, ai_note_tax_reset = 0.18f;
+
+    // Events
+    float strain_w_shock = 25.f;           // Strain at full shock
+    float shock_decay = 0.01f;             // shock lost per month
+    float lean_food_raw = 0.10f;           // a month counts as lean above this food shortfall (before relief)
+    int lean_months_for_year = 4;          // lean months that make a lean year
+    int event_timeout_months = 6;          // an unanswered player event is decided as the AI would
+    float event_drought_radius = 3.f;      // "drought=<severity>" effect: a drought cell over the capital
+    int event_drought_months = 12;
+    float event_ai_min_weight = 0.05f;     // a choice's AI weight never falls below this
 };
 
 class Sim {
@@ -84,6 +94,12 @@ public:
     void raid_link(RealmId a, RealmId b, float damage);
     void set_player(RealmId r, bool is_player);  // a player realm keeps whatever tax, ration and relief it is given
 
+    // Events. A player realm's events wait in World::pending until choose() (or the timeout).
+    bool choose(int serial, int choice);         // false if no such pending event or choice
+    bool fire_event(const std::string& id, RealmId r);  // fires now, ignoring conditions and chance (tests, modding)
+    bool event_conditions_hold(const EventDef& e, RealmId r) const;
+    std::string fill(const std::string& text, RealmId r) const;  // {ruler}, {realm}
+
     const World& world() const { return w_; }
     const Tuning& tuning() const { return t_; }
 
@@ -97,6 +113,12 @@ private:
     void bronze_pass();
     void unrest_and_migration_pass();
     void strain_pass();
+    void event_pass();
+    void fire(uint16_t def, RealmId r);
+    void resolve(uint16_t def, RealmId r, int choice);
+    int ai_choice(const EventDef& e, RealmId r);
+    void apply(const std::vector<EvEffect>& effects, RealmId r);
+    float event_var(EvVar v, RealmId r) const;
     float rand01();
     void note(EventKind kind, RealmId r, std::string text);
 
@@ -114,7 +136,7 @@ using ReadFile = std::function<bool(const std::string& name, std::string& conten
 ReadFile read_from_dir(const std::string& dir);
 
 // Loads a world from realms.csv, provinces.csv, adjacency.csv, trade_links.csv,
-// and rulers.csv if present (realms without a row get an unnamed ruler).
+// and if present rulers.csv (realms without a row get an unnamed ruler) and events.csv + event_choices.csv.
 // Returns an empty string on success, or an error message.
 std::string load_world(const ReadFile& read, World& out);
 std::string load_world(const std::string& dir, World& out);  // = load_world(read_from_dir(dir), out)

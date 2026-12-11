@@ -241,6 +241,7 @@ int main(int argc, char** argv) {
 
     {   // A player realm is never touched by the AI; the AI does move the others.
         World w = load(dir);
+        w.event_defs.clear();   // events may change a player's taxes; this checks the AI alone
         Sim s(w);
         RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
         s.set_player(hatti, true);
@@ -312,6 +313,89 @@ int main(int argc, char** argv) {
         // Balance pass 2 targets: a severe but partial collapse that differs from realm to realm.
         CHECK(ai_band, "with AI, the realms keep 30-80% of their people at the low point on every seed");
         CHECK(ai_varied, "on every seed some realm falls below 40% of its people while another keeps over 55%");
+    }
+
+    {   // Events: loaded from data, fired from conditions, decided by the AI or waiting for the player.
+        World w = load(dir);
+        CHECK(w.event_defs.size() == 11, "loads 11 events");
+        bool choices_ok = true;
+        for (auto& e : w.event_defs) choices_ok &= e.choices.size() >= 2;
+        CHECK(choices_ok, "every event offers at least two choices");
+
+        Sim s(w);
+        RealmId hatti = static_cast<RealmId>(w.realm_index("hatti"));
+        s.set_player(hatti, true);
+        const float g0 = w.realm.granary[hatti];
+        CHECK(s.fire_event("grain_ships", hatti) && w.pending.size() == 1, "a player realm's event waits for a choice");
+        const int serial = w.pending[0].serial;
+        CHECK(!s.choose(serial, 5), "an out-of-range choice is refused");
+        CHECK(s.choose(serial, 0) && w.pending.empty(), "choosing resolves the event");
+        CHECK(w.realm.granary[hatti] == g0 + 1500.f && w.realm.shock[hatti] > 0.f, "'Beg Egypt for grain' adds grain and shock");
+        CHECK(!w.events.empty() && w.events.back().kind == EventKind::Event &&
+                  w.events.back().text.rfind("Grain Ships for Hatti. Suppiluliuma I asks Pharaoh", 0) == 0,
+              "the choice is written to the chronicle with the ruler's name");
+
+        s.fire_event("rains_fail", hatti);
+        s.run_days(30 * s.tuning().event_timeout_months + 1);
+        CHECK(w.pending.empty(), "an unanswered event is decided after the timeout");
+
+        RealmId seha = static_cast<RealmId>(w.realm_index("seha"));
+        const size_t before = w.events.size();
+        CHECK(s.fire_event("ships_coming", seha) && w.pending.empty() && w.events.size() == before + 1,
+              "an AI realm decides at once");
+        CHECK(w.realm.shock[seha] > 0.f, "a raid leaves a shock");
+    }
+
+    {   // Over the era: same seed, same events; once-only events fire at most once; raids come in the dry period.
+        auto chronicle = [&](uint64_t seed) {
+            World w = load(dir);
+            w.rng_state = seed;
+            Sim s(w);
+            std::vector<std::string> lines;
+            std::vector<int> years;
+            while (w.cal.year < -900) {
+                s.run_days(360);
+                for (auto& e : w.events)
+                    if (e.kind == EventKind::Event) { lines.push_back(e.text); years.push_back(e.year); }
+                w.events.clear();
+            }
+            return std::make_pair(lines, years);
+        };
+        auto a = chronicle(7), b = chronicle(7);
+        CHECK(a.first == b.first && !a.first.empty(), "same seed, same events");
+        int raids = 0, pylos = 0;
+        bool raid_years = true;
+        for (size_t i = 0; i < a.first.size(); ++i) {
+            if (a.first[i].rfind("The Ships Are Coming", 0) == 0) {
+                ++raids;
+                raid_years &= a.second[i] >= -1210 && a.second[i] <= -1150;
+            }
+            pylos += a.first[i].rfind("Pylos Burns", 0) == 0;
+        }
+        std::printf("      seed 7: %zu events, %d raids\n", a.first.size(), raids);
+        CHECK(raids >= 5 && raid_years, "raids from the sea come between 1210 and 1150 BCE");
+        CHECK(pylos <= 1, "a once-only event fires at most once");
+    }
+
+    {   // Malformed event data is reported, not loaded.
+        auto bad = [&](const std::string& events, const std::string& choices) {
+            ReadFile disk = read_from_dir(dir);
+            ReadFile read = [&](const std::string& name, std::string& out) {
+                if (name == "events.csv") { out = events; return true; }
+                if (name == "event_choices.csv") { out = choices; return true; }
+                return disk(name, out);
+            };
+            World w;
+            return load_world(read, w);
+        };
+        const std::string head = "id,realms,conditions,chance,cooldown_years,once,effects,title,text\n";
+        const std::string chead = "event,label,effects,ai,result\n";
+        CHECK(bad(head + "x,,food_raw>0.1,0.1,0,0,,T,\"a, b\"\n", chead + "x,A,granary*0.5,1,r\n").empty(),
+              "a quoted field may hold commas");
+        CHECK(!bad(head + "x,,food_raw>0.1,0.1,0,0,,T,t\n", chead + "x,A,gold+5,1,r\n").empty(), "an unknown effect is an error");
+        CHECK(!bad(head + "x,,wealth>0.1,0.1,0,0,,T,t\n", chead).empty(), "an unknown condition is an error");
+        CHECK(!bad(head + "x,,,0.1,0,0,,T,t\n", chead + "x,A,farmers+100,1,r\n").empty(), "people change only by '*'");
+        CHECK(!bad(head + "x,,,0.1,0,0,,T,t\n", chead + "x,A,,1; brave+1,r\n").empty(), "an unknown trait in an AI weight is an error");
     }
 
     if (argc > 2) {   // Province-ID map: every province is drawn, and named cities sit in their provinces.

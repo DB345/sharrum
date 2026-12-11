@@ -1,5 +1,6 @@
 #include "sharrum_sim.h"
 
+#include <cmath>
 #include <algorithm>
 #include <string>
 
@@ -41,6 +42,9 @@ void SharrumSim::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_realm_policy", "realm", "tax_rate", "ration", "relief"),
                          &SharrumSim::set_realm_policy);
     ClassDB::bind_method(D_METHOD("take_events"), &SharrumSim::take_events);
+    ClassDB::bind_method(D_METHOD("get_pending_events"), &SharrumSim::get_pending_events);
+    ClassDB::bind_method(D_METHOD("choose_event", "serial", "choice"), &SharrumSim::choose_event);
+    ClassDB::bind_method(D_METHOD("fire_event", "id", "realm"), &SharrumSim::fire_event);
     ClassDB::bind_method(D_METHOD("start_drought", "lon", "lat", "radius", "severity", "months"),
                          &SharrumSim::start_drought);
 }
@@ -157,6 +161,7 @@ Dictionary SharrumSim::get_realm_info(int r) const {
     d["ration"] = R.ration[r];
     d["relief"] = R.relief[r];
     d["austerity"] = R.austerity[r];
+    d["shock"] = R.shock[r];
     d["player"] = R.player[r] != 0;
     d["full_ration"] = sim_ ? sim_->tuning().full_ration : 18.0f;
     const sharrum::Ruler &k = R.ruler[r];
@@ -232,6 +237,59 @@ Array SharrumSim::take_events() {
     }
     world_.events.clear();
     return out;
+}
+
+namespace {
+// "granary*0.6" -> "granary -40%"; "unrest+0.15" -> "unrest +15%"; "granary+1500" -> "granary +1500 t".
+std::string describe(const sharrum::EvEffect &f) {
+    using sharrum::EvTarget;
+    static const char *names[] = {"granary", "tin", "copper", "bronze", "unrest", "farmers", "palace staff",
+                                  "artisans", "trade links", "shock", "grain tax", "bronze needed", "drought",
+                                  "granary to the villages"};
+    const std::string name = names[static_cast<int>(f.target)];
+    auto pct = [](float v) { int p = static_cast<int>(std::lround(v * 100.f)); return (p >= 0 ? "+" : "") + std::to_string(p) + "%"; };
+    switch (f.target) {
+        case EvTarget::Drought: return "drought";
+        case EvTarget::Feed: return std::to_string(static_cast<int>(std::lround(f.value * 100.f))) + "% of the granary to the villages";
+        default: break;
+    }
+    if (f.op == '*') return name + " " + pct(f.value - 1.f);
+    const bool tonnes = f.target == EvTarget::Granary || f.target == EvTarget::Tin || f.target == EvTarget::Copper ||
+                        f.target == EvTarget::Bronze;
+    if (tonnes) return name + " " + (f.value >= 0 ? "+" : "") + std::to_string(static_cast<int>(std::lround(f.value))) + " t";
+    return name + " " + pct(f.value);
+}
+}  // namespace
+
+Array SharrumSim::get_pending_events() const {
+    Array out;
+    if (!sim_) return out;
+    for (const auto &pe : world_.pending) {
+        const sharrum::EventDef &e = world_.event_defs[pe.def];
+        Dictionary d;
+        d["serial"] = pe.serial;
+        d["realm"] = static_cast<int>(pe.realm);
+        d["title"] = to_godot(e.title);
+        d["text"] = to_godot(sim_->fill(e.text, pe.realm));
+        Array labels, hints;
+        for (const auto &c : e.choices) {
+            labels.push_back(to_godot(c.label));
+            std::string h;
+            for (const auto &f : c.effects) h += (h.empty() ? "" : ", ") + describe(f);
+            hints.push_back(to_godot(h));
+        }
+        d["choices"] = labels;
+        d["hints"] = hints;   // what each choice does, e.g. "granary +1500 t, shock +15%"
+        out.push_back(d);
+    }
+    return out;
+}
+
+bool SharrumSim::choose_event(int serial, int choice) { return sim_ && sim_->choose(serial, choice); }
+
+bool SharrumSim::fire_event(const String &id, int realm) {
+    if (!sim_ || realm < 0 || realm >= static_cast<int>(world_.realm.size())) return false;
+    return sim_->fire_event(id.utf8().get_data(), static_cast<sharrum::RealmId>(realm));
 }
 
 void SharrumSim::start_drought(float lon, float lat, float radius, float severity, int months) {

@@ -24,9 +24,56 @@ bool read_csv(const ReadFile& read, const std::string& name, Rows& rows, std::st
         line = trim(line);
         if (line.empty() || line[0] == '#') continue;
         if (header) { header = false; continue; }
-        rows.push_back(split(line, ','));
+        rows.push_back(parse::split_csv(line));
     }
     return true;
+}
+
+int trait_index(const std::string& s) {
+    for (int j = 0; j < static_cast<int>(Trait::Count); ++j)
+        if (s == kTraitNames[j]) return j;
+    return -1;
+}
+
+// "food_raw>0.15 & year<=-1200"
+std::string parse_conds(const std::string& text, std::vector<EvCond>& out) {
+    for (const auto& part : split(text, '&', false)) {
+        size_t at = part.find_first_of("<>=");
+        if (at == std::string::npos || at == 0) return "bad condition '" + part + "'";
+        std::string name = trim(part.substr(0, at));
+        char op = part[at];
+        size_t vstart = at + 1;
+        if ((op == '<' || op == '>') && vstart < part.size() && part[vstart] == '=') { op = op == '<' ? 'l' : 'g'; ++vstart; }
+        int v = -1;
+        for (int j = 0; j < static_cast<int>(EvVar::Count); ++j)
+            if (name == kEvVarNames[j]) v = j;
+        if (v < 0) return "unknown condition value '" + name + "'";
+        out.push_back({static_cast<EvVar>(v), op, num<float>(part.substr(vstart))});
+    }
+    return "";
+}
+
+// "granary*0.5; unrest+0.1; links-0.4; drought=0.5"
+std::string parse_effects(const std::string& text, std::vector<EvEffect>& out) {
+    for (const auto& part : split(text, ';', false)) {
+        size_t at = part.find_first_of("+-*=");
+        if (at == std::string::npos || at == 0) return "bad effect '" + part + "'";
+        std::string name = trim(part.substr(0, at));
+        int t = -1;
+        for (int j = 0; j < static_cast<int>(EvTarget::Count); ++j)
+            if (name == kEvTargetNames[j]) t = j;
+        if (t < 0) return "unknown effect '" + name + "'";
+        const EvTarget target = static_cast<EvTarget>(t);
+        char op = part[at];
+        float v = num<float>(part.substr(at + 1));
+        if (op == '-') { op = '+'; v = -v; }
+        const bool people = target == EvTarget::Farmers || target == EvTarget::Staff || target == EvTarget::Artisans;
+        if (people && op != '*') return "effect '" + part + "': people change only by '*'";
+        if ((target == EvTarget::Drought) != (op == '=')) return "effect '" + part + "': use '=' only for drought";
+        if (target == EvTarget::Feed && op != '+') return "effect '" + part + "': feed takes '+' (a share of the granary)";
+        out.push_back({target, op, v});
+    }
+    return "";
 }
 
 Terrain parse_terrain(const std::string& s) {
@@ -118,9 +165,7 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         auto traits = split(c[3], ';', false);
         if (traits.size() > 2) return "rulers.csv: " + c[0] + " has more than two traits";
         for (size_t i = 0; i < traits.size(); ++i) {
-            int t = -1;
-            for (int j = 0; j < static_cast<int>(Trait::Count); ++j)
-                if (traits[i] == kTraitNames[j]) t = j;
+            int t = trait_index(traits[i]);
             if (t < 0) return "rulers.csv: unknown trait '" + traits[i] + "' for " + c[0];
             k.traits[i] = static_cast<Trait>(t);
         }
@@ -130,6 +175,55 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             if (k.name_pool[i] == k.name) k.name_uses[i] = 1;   // the reigning king is "I"
         w.realm.ruler[r] = std::move(k);
     }
+
+    // events.csv (optional): id,realms,conditions,chance,cooldown_years,once,effects,title,text
+    // event_choices.csv: event,label,effects,ai,result
+    Rows events, choices;
+    if (read_csv(read, "events.csv", events, err)) {
+        if (!read_csv(read, "event_choices.csv", choices, err)) return err;
+        for (auto& c : events) {
+            if (c.size() < 9) return "events.csv: expected 9 columns for " + (c.empty() ? "a row" : c[0]);
+            EventDef e;
+            e.id = c[0];
+            for (const auto& k : split(c[1], ';', false)) {
+                int r = w.realm_index(k);
+                if (r < 0) return "events.csv: unknown realm '" + k + "' in " + e.id;
+                e.realms.push_back(static_cast<RealmId>(r));
+            }
+            std::string bad = parse_conds(c[2], e.conds);
+            if (bad.empty()) bad = parse_effects(c[6], e.effects);
+            if (!bad.empty()) return "events.csv: " + e.id + ": " + bad;
+            e.chance = num<float>(c[3]);
+            e.cooldown_years = num<int>(c[4]);
+            e.once = num<int>(c[5]) != 0;
+            e.title = c[7]; e.text = c[8];
+            w.event_defs.push_back(std::move(e));
+        }
+        for (auto& c : choices) {
+            if (c.size() < 5) return "event_choices.csv: expected 5 columns for " + (c.empty() ? "a row" : c[0]);
+            EventDef* e = nullptr;
+            for (auto& d : w.event_defs) if (d.id == c[0]) e = &d;
+            if (!e) return "event_choices.csv: unknown event '" + c[0] + "'";
+            EventChoice ch;
+            ch.label = c[1];
+            std::string bad = parse_effects(c[2], ch.effects);
+            if (!bad.empty()) return "event_choices.csv: " + c[0] + ": " + bad;
+            // ai: "1; proud+1.5; cautious-0.5"
+            auto parts = split(c[3], ';', false);
+            if (parts.empty()) return "event_choices.csv: " + c[0] + ": empty ai weight";
+            ch.ai_base = num<float>(parts[0]);
+            for (size_t i = 1; i < parts.size(); ++i) {
+                size_t at = parts[i].find_first_of("+-");
+                int t = at == std::string::npos ? -1 : trait_index(trim(parts[i].substr(0, at)));
+                if (t < 0) return "event_choices.csv: " + c[0] + ": bad ai weight '" + parts[i] + "'";
+                ch.ai_traits.push_back({static_cast<Trait>(t), num<float>(parts[i].substr(at))});
+            }
+            ch.result = c[4];
+            e->choices.push_back(std::move(ch));
+        }
+    }
+    err.clear();
+    w.event_last_year.assign(w.event_defs.size() * w.realm.size(), World::kNever);
     return "";
 }
 

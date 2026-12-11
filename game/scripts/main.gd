@@ -1,7 +1,8 @@
 extends Node2D
 ## Sharrum prototype: shows the province map, runs the simulation clock and lets you inspect provinces.
 ## Controls: click or tap a province; drag to pan; mouse wheel or pinch to zoom;
-## space to pause, 1-3 for speed. "Play as" hands one realm's tax, rations and relief to you.
+## space to pause, 1-3 for speed. "Play as" hands one realm's tax, rations and relief to you,
+## and its events: the clock stops until you choose.
 ## On narrow screens (phones) the panels become tabs along the bottom.
 
 const DAYS_PER_STEP := [0, 1, 5, 20]   # pause, normal, fast, fastest (days per 0.1 s)
@@ -51,6 +52,12 @@ var relief_value: Label
 var chronicle_label: Label
 var chronicle: PackedStringArray = []
 var syncing := false
+var event_panel: PanelContainer
+var event_title: Label
+var event_text: Label
+var event_buttons: VBoxContainer
+var event_serial := -1       # the event on screen, or -1
+var resume_speed := 1        # speed to return to after answering an event
 
 var speed := 0
 var acc := 0.0
@@ -87,6 +94,7 @@ func _ready() -> void:
 	_build_ui()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	_debug_args()
 	_fit_camera()
 	_refresh()
 
@@ -114,6 +122,20 @@ func _build_map() -> void:
 	camera = Camera2D.new()
 	add_child(camera)
 	camera.make_current()
+
+
+# Debugging from the command line:  godot --path game -- --play=hatti --event=grain_ships
+func _debug_args() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--play="):
+			for i in play_button.item_count:
+				var realm := play_button.get_item_id(i) - 1
+				if realm >= 0 and sim.get_realm_info(realm)["key"] == arg.trim_prefix("--play="):
+					play_button.select(i)
+					_on_play_as(i)
+		elif arg.begins_with("--event="):
+			sim.fire_event(arg.trim_prefix("--event="), maxi(0, sim.get_player_realm()))
+			_refresh()
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -169,6 +191,7 @@ func _build_ui() -> void:
 
 	_build_controls(layer)
 	_build_chronicle(layer)
+	_build_event_panel(layer)
 	ctl_panel.add_theme_stylebox_override("panel", style)
 	chron_panel.add_theme_stylebox_override("panel", style)
 
@@ -256,6 +279,86 @@ func _build_chronicle(layer: CanvasLayer) -> void:
 	chron_panel.add_child(chronicle_label)
 
 
+# Events for the player's realm stop the clock and wait for a choice.
+func _build_event_panel(layer: CanvasLayer) -> void:
+	event_panel = PanelContainer.new()
+	var sb := _panel_style()
+	sb.bg_color = Color(0.20, 0.15, 0.09, 0.97)
+	sb.border_color = Color(0.78, 0.62, 0.33)
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(16)
+	event_panel.add_theme_stylebox_override("panel", sb)
+	event_panel.visible = false
+	layer.add_child(event_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	event_panel.add_child(box)
+	event_title = Label.new()
+	event_title.add_theme_font_size_override("font_size", 22)
+	event_title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.6))
+	box.add_child(event_title)
+	event_text = Label.new()
+	event_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(event_text)
+	event_buttons = VBoxContainer.new()
+	event_buttons.add_theme_constant_override("separation", 6)
+	box.add_child(event_buttons)
+
+
+func _player_event() -> Dictionary:
+	var realm: int = sim.get_player_realm()
+	for e in sim.get_pending_events():
+		if e["realm"] == realm:
+			return e
+	return {}
+
+
+func _show_event() -> void:
+	if event_serial >= 0:
+		return
+	var e := _player_event()
+	if e.is_empty():
+		return
+	if speed > 0:
+		resume_speed = speed
+	_set_speed(0)
+	event_serial = e["serial"]
+	event_title.text = e["title"]
+	event_text.text = e["text"]
+	for c in event_buttons.get_children():
+		c.queue_free()
+	var labels: Array = e["choices"]
+	var hints: Array = e["hints"]
+	for i in labels.size():
+		var b := Button.new()
+		b.text = labels[i] + ("\n" + hints[i] if hints[i] != "" else "")
+		b.custom_minimum_size = Vector2(0, 48)
+		b.pressed.connect(_on_event_choice.bind(i))
+		event_buttons.add_child(b)
+	_place_event_panel()
+	event_panel.visible = true
+
+
+func _place_event_panel() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var w := minf(480.0, vp.x - 24.0)
+	event_text.custom_minimum_size = Vector2(w - 36.0, 0)
+	event_panel.reset_size()
+	event_panel.size.x = w
+	await get_tree().process_frame
+	event_panel.position = ((vp - event_panel.size) / 2.0).round()
+
+
+func _on_event_choice(choice: int) -> void:
+	sim.choose_event(event_serial, choice)
+	event_serial = -1
+	event_panel.visible = false
+	_refresh()
+	if _player_event().is_empty():
+		_set_speed(resume_speed)
+		_refresh()
+
+
 # Places the panels for the screen: side panels on wide screens, bottom tabs on narrow ones.
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
@@ -295,6 +398,8 @@ func _layout() -> void:
 		chron_panel.position = Vector2(12, vp.y - 12 - chron_panel.size.y)
 		if not chronicle_label.resized.is_connected(_place_chronicle):
 			chronicle_label.resized.connect(_place_chronicle)
+	if event_panel.visible:
+		_place_event_panel()
 	_clamp_camera()
 
 
@@ -308,6 +413,9 @@ func _place_chronicle() -> void:
 func _on_play_as(index: int) -> void:
 	var realm := play_button.get_item_id(index) - 1
 	sim.set_player_realm(realm)
+	if event_serial >= 0:      # the old realm's open event is left to its new AI ruler
+		event_serial = -1
+		event_panel.visible = false
 	if realm >= 0:
 		var r: Dictionary = sim.get_realm_info(realm)
 		_add_chronicle("You now rule %s in the name of %s." % [r["name"], r["ruler"]])
@@ -382,6 +490,8 @@ func _process(delta: float) -> void:
 		acc -= STEP_SECONDS
 		sim.advance_days(DAYS_PER_STEP[speed])
 		stepped = true
+		if not _player_event().is_empty():
+			break
 	if stepped:
 		_refresh()
 
@@ -485,6 +595,8 @@ func _fit_camera() -> void:
 
 
 func _set_speed(s: int) -> void:
+	if event_serial >= 0 and s > 0:
+		return      # answer the event first
 	speed = s
 	acc = 0.0
 
@@ -496,6 +608,7 @@ func _refresh() -> void:
 	_drain_events()
 	_update_controls()
 	_update_info()
+	_show_event()
 
 
 func _paint_palette() -> void:
@@ -571,6 +684,8 @@ func _update_info() -> void:
 			roundi(r["food_shortfall"] * 100.0), roundi(r["bronze_shortfall"] * 100.0),
 			roundi(r["trade_disruption"] * 100.0)])
 		lines.append("Population lost since 1350 BCE: %d%%" % roundi(r["decline"] * 100.0))
+		if r["shock"] > 0.005:
+			lines.append("Shock from raids and disasters: %d%%" % roundi(r["shock"] * 100.0))
 	info_label.text = "\n".join(lines)
 
 

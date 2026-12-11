@@ -38,11 +38,11 @@ The full kickoff packet (pillars, systems, first 20 events, AI design, roadmap) 
 core/       engine-independent C++17 simulation (CMake). Never include Godot headers here.
   include/sharrum/  world.h (data-oriented state), sim.h (Tuning + Sim), map_index.h
   src/              sim.cpp (all monthly systems), loader.cpp (CSV), map_index.cpp, world.cpp
-  tests/            test_core.cpp (41 checks: era runs and balance bands, rulers, succession, AI policy, austerity); fixtures/provinces.rle
+  tests/            test_core.cpp (59 checks: era runs and balance bands, rulers, succession, AI policy, austerity, events); fixtures/provinces.rle
   bench/            bench_year.cpp (budget: 1 game year < 60 s; currently ~0.7 ms at 2,500 provinces)
 extension/  GDExtension wrapper (godot-cpp 4.5 via CMake FetchContent): the SharrumSim class
 game/       Godot 4.5 project: scripts/main.gd, shaders/province_map.gdshader, tests/smoke_test.gd
-  data/     realms.csv, provinces.csv, adjacency.csv, trade_links.csv, rulers.csv,
+  data/     realms.csv, provinces.csv, adjacency.csv, trade_links.csv, rulers.csv, events.csv, event_choices.csv,
             map/provinces.png (ID map), map/definition.csv, map/background.jpg, map/sea_zones.csv
 tools/      convert_map_draft.py (map draft 2 JSON -> game CSVs); playtest/ (frozen JS prototype, see below)
 ```
@@ -72,13 +72,14 @@ godot --headless --path game --export-release "Web" ../build-export/web/index.ht
 
 ## Status, December 2026
 
-- **Core:** builds; all 41 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), and Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline).
+- **Core:** builds; all 59 checks pass. Monthly order: succession (first month of each year), AI policy, climate (drifting drought cells plus the Late Bronze Age dry period, harvests down as much as 25% from about 1250 to 950 BCE), harvest (land capacity with diminishing returns, palace tax, spoilage), palace (rations, austerity, then famine relief within a monthly budget and a reserve), trade (tin from Mitanni, copper from Cyprus, diffusing along links that raids damage), bronze, people (hunger, flight, famine, growth, resettlement of abandoned land), Strain (0 to 100: food, bronze, rations and austerity, trade, unrest, decline, shock), then events.
 - **Rulers and AI policy (ported from the JS play-test):** rulers load from `rulers.csv`; yearly succession (death risk rises after 35; heirs get two random traits and a name from the pool, with numerals); each non-player realm steers tax, rations and relief toward trait-driven targets (all numbers in `Tuning`). `Sim::set_player` marks a realm the AI leaves alone. Chronicle lines go to `World::events`.
+- **Events (December 2026):** data-driven, in `game/data/events.csv` and `event_choices.csv`, so the Event Writer and modders add events without code. Each event has a realm filter, conditions on realm values (`food_raw>0.15 & year>=-1250`), a monthly chance, a cooldown or once-only flag, effects on firing, and 2-3 choices with effects, AI weights by trait, and a chronicle line. AI realms decide at once (a weighted roll by the ruler's traits); the player's realm gets a popup and the clock stops; unanswered events are decided as the AI would after 6 months. 11 of the first 20 are in (those that fit the slice). New realm values: `shock` (lasting blows from raids and disasters, fades 1% a month, up to 25 Strain), lean years, iron working (`bronze_need`). On a typical seed about 30 raids from the sea hit the coastal realms from 1210 to 1150 BCE.
 - **Web build:** works in Chromium on desktop and phone sizes: the interface scales with the screen, narrow screens get bottom tabs (Province, Your realm, Chronicle), and you drag to pan and pinch to zoom. Release exports for Linux and Web run.
 - **Extension and Godot project:** compiled and run on Linux with godot-cpp 4.5 and Godot 4.5: the headless smoke test passes, and the main scene renders under a virtual display (OpenGL). Not yet built on Windows. GDScript API: `set_player_realm`, `set_realm_policy`, `take_events`, and `get_realm_info` with ruler, traits, tax, ration, relief and austerity. `main.gd` has a "Play as" picker, tax, ration and relief sliders, and a chronicle panel.
 - **Balance pass 2 (December 2026):** two fixes to runaway famine. Farmers on underused land yield more (`best_land_bonus`, fewer farmers work the best fields), so a province under the dry period can find a smaller size it can feed instead of starving to nothing. Displaced people (refugees, palace staff who left) now take up farming wherever land is free, not only where nobody is hungry. Before, they ate the village grain without farming, which wiped out the small palace realms (Seha, Wilusa, Alashiya) on every run.
-- **Outcomes (five weather seeds, measured against 1250 BCE):** with AI the realms keep 47-66% of their people at the low point (do-nothing: 24-42%). Realms differ: the worst falls to 13-31%, the best keeps 62-79%; Ahhiyawa often falls hardest. All recover past 1250 levels by 900. The tests pin these bands.
-- **Strain peaks at 32-44 with AI**, never the collapse threshold of 70: famine alone can't push it there, because bronze and trade (20 of the 100 points) stay intact. Raids on trade (the Sea Peoples) should supply the rest once events and armies exist. Palace staff fall from 13,200 to a few hundred and never rebuild; rebuilding belongs to the Iron Age act.
+- **Outcomes (five weather seeds, measured against 1250 BCE, with events):** with AI the realms keep 50-72% of their people at the low point (do-nothing, where events are still decided by trait rolls: 22-71%). Realms differ: the worst falls to 23-37%, the best keeps 63-85%. All recover past 1250 levels by 900. The tests pin these bands.
+- **Strain peaks at 27-38 with AI** (do-nothing: 45-61), never the collapse threshold of 70: famine alone can't push it there, because bronze stays intact. Raids now add trade disruption and shock, but links recover within a year and bronze stocks cover the gaps, so no realm runs short of bronze. That's the next balance question (see next steps). Palace staff fall from 13,200 to a few hundred and never rebuild; rebuilding belongs to the Iron Age act.
 
 ## The JS play-test (frozen)
 
@@ -88,7 +89,8 @@ godot --headless --path game --export-release "Web" ../build-export/web/index.ht
 
 1. Build the extension on Windows and play it (Dante).
 2. Dante plays the web build on his phone and reports what feels wrong.
-3. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick, and events fired from simulation state (the Event Writer's first 20).
+3. Balance pass 3 (needs Dante's call on targets): should raids make bronze run short so Strain can reach the collapse threshold of 70? Today no realm crosses it.
+4. Then the kickoff packet's roadmap: diplomacy and ruler memory, armies and sieges on the daily tick. The 9 remaining events need realms beyond the slice or sieges.
 
 ## Conventions
 
@@ -97,4 +99,5 @@ godot --headless --path game --export-release "Web" ../build-export/web/index.ht
 - Historical names: use attested names where known. Leave a ruler's name blank when unknown; it shows as "King of X".
 - Dates in the code use negative years for BCE.
 - Game data is read through Godot (`FileAccess`), never from disk paths: exported games keep `res://` inside the .pck. Data CSVs and `provinces.png` use the "keep" importer so they ship as raw files and the ID colours stay exact.
+- Events: add them in the two CSVs, not in code. A new condition value or effect target needs an entry in `EvVar`/`EvTarget` (world.h), its name list, and a case in `Sim::event_var` or `Sim::apply`. Text must be grounded in something attested; `{ruler}` and `{realm}` are filled in.
 - Parse numbers with `core/src/parse.h` (`std::from_chars`), never `std::stof` or stream `>>`: those follow the process locale, and inside Godot stream parsing crashed the game (godot-cpp links libstdc++ statically).

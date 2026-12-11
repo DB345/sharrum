@@ -21,6 +21,7 @@ void Realms::resize(size_t n) {
     food_shortfall.resize(n); bronze_shortfall.resize(n); ration_shortfall.resize(n);
     trade_disruption.resize(n); avg_unrest.resize(n); decline.resize(n); base_pop.resize(n); strain.resize(n);
     austerity.resize(n); food_raw.resize(n); staff_need.resize(n); relief_given.resize(n);
+    shock.resize(n); bronze_need_mult.resize(n, 1.f); lean_months.resize(n); lean_years.resize(n);
 }
 
 void World::build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges) {
@@ -50,10 +51,13 @@ int World::province_index(uint32_t external_id) const {
 }
 
 std::string World::ruler_title(RealmId r) const {
-    static const char* roman[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
     const Ruler& k = realm.ruler[r];
     if (k.name.empty()) return "the King of " + realm.name[r];
-    return k.name + " " + (k.numeral >= 1 && k.numeral <= 10 ? roman[k.numeral] : std::to_string(k.numeral));
+    if (k.numeral < 1 || k.numeral > 399) return k.name + " " + std::to_string(k.numeral);
+    static const char* hundreds[] = {"", "C", "CC", "CCC"};
+    static const char* tens[] = {"", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"};
+    static const char* ones[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
+    return k.name + " " + hundreds[k.numeral / 100] + tens[k.numeral / 10 % 10] + ones[k.numeral % 10];
 }
 
 int World::realm_index(const std::string& k) const {

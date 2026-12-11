@@ -1,0 +1,20 @@
+# Events fired from simulation state (the Event Writer's first 20; the ten that fit the Aegean-Anatolia slice).
+# Each is based on something attested c. 1250-1150 BCE. The rest need realms beyond the slice (Egypt, Assyria,
+# Babylon, Elam, Ugarit, the Libyans, the Arameans) or armies and sieges.
+# realms: keys separated by ';', empty = any realm. conditions: value op number, joined by '&'
+#   (values: food_raw food_shortfall unrest strain granary_months tin bronze_shortfall trade_disruption decline
+#    austerity lean_years ruler_age reign year aridity ports tin_source shock; years are negative BCE).
+# chance: per month while the conditions hold. effects (on firing, before the choice): see event_choices.csv.
+# Text may use {ruler} and {realm}.
+id,realms,conditions,chance,cooldown_years,once,effects,title,text
+grain_ships,hatti,food_raw>0.15 & granary_months<6 & year>=-1250,0.15,10,0,,Grain Ships for Hatti,"The granaries of Hatti run low. Pharaoh has grain to spare and ships to carry it, at a price in gold and pride."
+ships_coming,,ports>=3 & year>=-1210 & year<=-1150,0.012,5,0,links-0.3,The Ships Are Coming,"Ships have been seen off the coast of {realm}, burning towns as they come, and our own ships are away. The king of Ugarit wrote the same words to Alashiya before his city fell."
+battle_alashiya,hatti,trade_disruption>0.25 & year>=-1210 & year<=-1180,0.1,0,1,,Battle off Alashiya,"Raiders' ships gather off Alashiya, on the copper road. Suppiluliuma II's fleet fought them there three times."
+pylos_burns,ahhiyawa,unrest>0.4 & year>=-1200 & year<=-1150,0.05,0,1,shock+0.2,Pylos Burns,"The palace at Pylos has burned with its storerooms. The clay tablets of its last months were baked hard in the fire."
+court_leaves,hatti,unrest>0.35 & food_raw>0.1 & year>=-1200,0.05,0,1,,The Court Leaves Hattusa,"Hattusa cannot feed its court: grain must come too far over the plateau, and the roads are not safe."
+tarhuntassa,hatti,unrest>0.15 & year>=-1240 & year<=-1180,0.03,0,1,,Tarhuntassa's Claim,"Kurunta, king of Tarhuntassa and cousin of the royal house, styles himself Great King. {ruler} must answer him."
+rains_fail,,lean_years=3,0.3,0,0,,The Rains Fail Again,"A third year without enough rain in {realm}. The village stores are gone, and people are eating their seed grain."
+earth_shakes,,year>=-1225 & year<=-1175,0.002,30,0,granary*0.85; unrest+0.05,The Earth Shakes,"An earthquake has cracked the walls and storerooms of {realm}."
+tin_lost,,trade_disruption>0.5 & tin_source=0,0.05,10,0,,The Tin Caravan Is Lost,"The tin caravan from the east has not come. Without tin, the smiths of {realm} cannot make bronze."
+settlers_sea,,ports>=3 & year>=-1185 & year<=-1100,0.02,0,1,,Settlers from the Sea,"Families from the raiders' ships ask for land on the coast of {realm}. Their men can fight."
+smiths_secret,,trade_disruption>0.5 & year>=-1200,0.02,0,1,,The Smith's Secret,"Tin is scarce, but a smith in {realm} says he can work iron. It is hard to work and needs no tin."

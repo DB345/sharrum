@@ -29,6 +29,25 @@ inline std::vector<std::string> split(const std::string& s, char sep, bool keep_
     return out;
 }
 
+// Splits a CSV line on commas; a field in double quotes may hold commas, and "" inside it is a quote.
+inline std::vector<std::string> split_csv(const std::string& s) {
+    std::vector<std::string> out;
+    std::string cur;
+    bool quoted = false, was_quoted = false;
+    for (size_t i = 0; i < s.size(); ++i) {
+        char c = s[i];
+        if (quoted) {
+            if (c == '"' && i + 1 < s.size() && s[i + 1] == '"') { cur += '"'; ++i; }
+            else if (c == '"') quoted = false;
+            else cur += c;
+        } else if (c == '"' && trim(cur).empty()) { quoted = was_quoted = true; cur.clear(); }
+        else if (c == ',') { out.push_back(was_quoted ? cur : trim(cur)); cur.clear(); was_quoted = false; }
+        else cur += c;
+    }
+    out.push_back(was_quoted ? cur : trim(cur));
+    return out;
+}
+
 // Parses the whole string as a number; throws std::invalid_argument like std::stof does.
 template <typename T>
 T num(const std::string& text) {

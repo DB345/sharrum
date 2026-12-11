@@ -20,6 +20,7 @@ struct Ruler {
     std::string name;                     // empty when no name is attested: shown as "King of <realm>"
     int numeral = 1;                      // 1 = "I"; counts earlier holders of the same name in this realm
     int age = 30;
+    int reign = 0;                        // years on the throne
     Trait traits[2] = {Trait::None, Trait::None};
     std::vector<std::string> name_pool;   // attested names heirs are drawn from
     std::vector<int> name_uses;           // per name_pool entry: how many rulers have borne it
@@ -82,6 +83,11 @@ struct Realms {
     std::vector<float> food_raw;        // 0..1, food shortfall before famine relief
     std::vector<float> staff_need;      // tonnes a month to feed palace staff at the full ration
     std::vector<float> relief_given;    // tonnes of famine relief sent out this month
+    // events
+    std::vector<float> shock;           // 0..1, lasting blows from events (raids, burned palaces); fades each month
+    std::vector<float> bronze_need_mult;// 1 = full bronze need; iron working lowers it
+    std::vector<int> lean_months;       // months this year with a food shortfall before relief
+    std::vector<int> lean_years;        // lean years in a row (4+ lean months)
 
     size_t size() const { return key.size(); }
     void resize(size_t n);
@@ -101,8 +107,53 @@ struct DroughtCell {
     int months_left;
 };
 
+// ---- Events: defined in events.csv and event_choices.csv, fired from simulation conditions ----
+// A condition compares a realm value with a number ("food_raw>0.15"); an effect changes one ("granary*0.5").
+enum class EvVar : uint8_t {
+    FoodRaw, FoodShortfall, Unrest, Strain, GranaryMonths, Tin, BronzeShortfall, TradeDisruption, Decline,
+    Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Count
+};
+constexpr const char* kEvVarNames[] = {"food_raw", "food_shortfall", "unrest", "strain", "granary_months", "tin",
+                                       "bronze_shortfall", "trade_disruption", "decline", "austerity", "lean_years",
+                                       "ruler_age", "reign", "year", "aridity", "ports", "tin_source", "shock"};
+struct EvCond { EvVar var; char op; float value; };       // op: '<', '>', 'l' (<=), 'g' (>=), '='
+
+enum class EvTarget : uint8_t {
+    Granary, Tin, Copper, Bronze, Unrest, Farmers, Staff, Artisans, Links, Shock, Tax, BronzeNeed, Drought, Feed, Count
+};
+constexpr const char* kEvTargetNames[] = {"granary", "tin", "copper", "bronze", "unrest", "farmers", "staff",
+                                          "artisans", "links", "shock", "tax", "bronze_need", "drought", "feed"};
+struct EvEffect { EvTarget target; char op; float value; };  // op: '+' (a '-' is stored as + negative), '*', '='
+
+struct EventChoice {
+    std::string label;                  // the button: "Beg Egypt for grain"
+    std::string result;                 // chronicle line; {ruler} and {realm} are filled in
+    std::vector<EvEffect> effects;
+    float ai_base = 1.f;                // AI weight: base plus a modifier per trait the ruler has
+    std::vector<std::pair<Trait, float>> ai_traits;
+};
+
+struct EventDef {
+    std::string id, title, text;        // text may use {ruler} and {realm}
+    std::vector<RealmId> realms;        // empty = any realm
+    std::vector<EvCond> conds;          // all must hold
+    float chance = 0.f;                 // per month while the conditions hold
+    int cooldown_years = 0;             // before it can fire again in the same realm
+    bool once = false;                  // at most once per realm per game
+    std::vector<EvEffect> effects;      // applied when it fires, before the choice
+    std::vector<EventChoice> choices;
+};
+
+// An event waiting for a player's choice.
+struct PendingEvent {
+    int serial;
+    uint16_t def;
+    RealmId realm;
+    int months_waiting = 0;
+};
+
 // Notable things the simulation did, for the chronicle. The game drains World::events.
-enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened };
+enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event };
 struct SimEvent {
     int year, day;
     EventKind kind;
@@ -124,6 +175,11 @@ struct World {
     Calendar cal;
     uint64_t rng_state = 0x5A2E1350ULL;  // deterministic: same seed = same history
     std::vector<SimEvent> events;        // appended by the sim; the game reads and clears it
+    std::vector<EventDef> event_defs;    // loaded from events.csv (optional)
+    std::vector<PendingEvent> pending;   // events waiting for a player's choice
+    std::vector<int> event_last_year;    // [def * realms + realm]: year it last fired there, or kNever
+    int next_event_serial = 1;
+    static constexpr int kNever = -1000000;
 
     void build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges);
     int province_index(uint32_t external_id) const;

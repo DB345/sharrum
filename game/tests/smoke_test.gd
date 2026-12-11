@@ -47,6 +47,23 @@ func _init() -> void:
 		return
 	print("Player Hatti after 20 more years: tax %.2f, ration %.1f, austerity %.2f; %d chronicle lines, first: %s" % [
 		h["tax_rate"], h["ration"], h["austerity"], events.size(), events[0]["text"]])
+	# Events: a player realm's event waits for a choice.
+	if not sim.fire_event("grain_ships", hatti):
+		printerr("FAIL fire_event")
+		quit(1)
+		return
+	var pending: Array = sim.get_pending_events()
+	if pending.size() != 1 or pending[0]["choices"].size() < 2:
+		printerr("FAIL get_pending_events: ", pending)
+		quit(1)
+		return
+	print("Event: %s. %s Choices: %s" % [pending[0]["title"], pending[0]["text"], ", ".join(pending[0]["choices"])])
+	if not sim.choose_event(pending[0]["serial"], 0) or not sim.get_pending_events().is_empty():
+		printerr("FAIL choose_event")
+		quit(1)
+		return
+	var last: Array = sim.take_events()
+	print("Chronicle: ", last[-1]["text"])
 	sim.set_player_realm(-1)
 	print("PASS")
 	quit(0)
