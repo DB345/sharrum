@@ -12,12 +12,13 @@ void Provinces::resize(size_t n) {
     has_palace.resize(n); has_port.resize(n);
     unrest.resize(n); climate_mult.resize(n, 1.0f);
     land_cap.resize(n); eat_need.resize(n); hunger.resize(n);
+    culture.resize(n, kNoCulture); minority_culture.resize(n, kNoCulture); minority.resize(n);
 }
 
 void Realms::resize(size_t n) {
     key.resize(n); name.resize(n); capital.resize(n); tin_source.resize(n);
     granary.resize(n); tin.resize(n); copper.resize(n); bronze.resize(n);
-    tax_rate.resize(n, 0.2f); ration.resize(n, 18.0f); relief.resize(n, 0.15f); player.resize(n); ruler.resize(n);
+    tax_rate.resize(n, 0.2f); ration.resize(n, 18.0f); relief.resize(n, 0.15f); player.resize(n); ruler.resize(n); culture.resize(n, kNoCulture);
     food_shortfall.resize(n); bronze_shortfall.resize(n); ration_shortfall.resize(n);
     trade_disruption.resize(n); avg_unrest.resize(n); decline.resize(n); base_pop.resize(n); strain.resize(n);
     austerity.resize(n); food_raw.resize(n); staff_need.resize(n); relief_given.resize(n);
@@ -58,6 +59,18 @@ std::string World::ruler_title(RealmId r) const {
     static const char* tens[] = {"", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"};
     static const char* ones[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
     return k.name + " " + hundreds[k.numeral / 100] + tens[k.numeral / 10 % 10] + ones[k.numeral % 10];
+}
+
+int World::culture_index(const std::string& k) const {
+    for (size_t i = 0; i < cultures.size(); ++i)
+        if (cultures[i].key == k) return static_cast<int>(i);
+    return -1;
+}
+
+float World::culture_distance(CultureId a, CultureId b) const {
+    if (a == b) return 0.f;
+    if (a >= cultures.size() || b >= cultures.size()) return 1.f;
+    return cultures[a].family == cultures[b].family ? 0.5f : 1.f;
 }
 
 int World::realm_index(const std::string& k) const {

@@ -11,6 +11,14 @@ namespace sharrum {
 using ProvinceId = uint32_t;
 using RealmId = uint16_t;
 constexpr RealmId kNoRealm = 0xFFFF;
+using CultureId = uint16_t;
+constexpr CultureId kNoCulture = 0xFFFF;
+
+// A people and its language. Languages of one family assimilate each other faster.
+struct Culture {
+    std::string key, name, family;
+    uint32_t color = 0x888888;   // 0xRRGGBB for the Culture map mode
+};
 
 // Ruler personality traits (Personality Engine, first pass). Traits shift the policy targets in Sim::policy_pass.
 enum class Trait : uint8_t { Ambitious, Cautious, Proud, Pious, Paranoid, Generous, Builder, Count, None = 0xFF };
@@ -52,6 +60,9 @@ struct Provinces {
     std::vector<float> land_cap;        // farmers the land supports at full yield; beyond it yields fall off
     std::vector<float> eat_need;        // this month's grain need (tonnes)
     std::vector<float> hunger;          // this month's unmet share of that need, 0..1
+    // culture: the majority's, and one unassimilated minority (newcomers of another language)
+    std::vector<CultureId> culture, minority_culture;
+    std::vector<float> minority;        // 0..1, the minority's share of the people
     // adjacency in CSR form: neighbours of p are adj[adj_offset[p] .. adj_offset[p+1])
     std::vector<uint32_t> adj_offset, adj;
 
@@ -70,6 +81,7 @@ struct Realms {
     std::vector<float> relief;          // share of the granary the palace may send out as famine relief per month
     std::vector<uint8_t> player;        // 1 = a player sets this realm's policy; the AI leaves it alone
     std::vector<Ruler> ruler;
+    std::vector<CultureId> culture;     // the court's
     // per-month diagnostics, rebuilt each tick
     std::vector<float> food_shortfall;  // 0..1
     std::vector<float> bronze_shortfall;// 0..1
@@ -111,19 +123,23 @@ struct DroughtCell {
 // A condition compares a realm value with a number ("food_raw>0.15"); an effect changes one ("granary*0.5").
 enum class EvVar : uint8_t {
     FoodRaw, FoodShortfall, Unrest, Strain, GranaryMonths, Tin, BronzeShortfall, TradeDisruption, Decline,
-    Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Count
+    Austerity, LeanYears, RulerAge, Reign, Year, Aridity, Ports, TinSource, Shock, Minority, Count
 };
 constexpr const char* kEvVarNames[] = {"food_raw", "food_shortfall", "unrest", "strain", "granary_months", "tin",
                                        "bronze_shortfall", "trade_disruption", "decline", "austerity", "lean_years",
-                                       "ruler_age", "reign", "year", "aridity", "ports", "tin_source", "shock"};
+                                       "ruler_age", "reign", "year", "aridity", "ports", "tin_source", "shock",
+                                       "minority"};
 struct EvCond { EvVar var; char op; float value; };       // op: '<', '>', 'l' (<=), 'g' (>=), '='
 
 enum class EvTarget : uint8_t {
-    Granary, Tin, Copper, Bronze, Unrest, Farmers, Staff, Artisans, Links, Shock, Tax, BronzeNeed, Drought, Feed, Count
+    Granary, Tin, Copper, Bronze, Unrest, Farmers, Staff, Artisans, Links, Shock, Tax, BronzeNeed, Drought, Feed,
+    Newcomers, Count
 };
 constexpr const char* kEvTargetNames[] = {"granary", "tin", "copper", "bronze", "unrest", "farmers", "staff",
-                                          "artisans", "links", "shock", "tax", "bronze_need", "drought", "feed"};
-struct EvEffect { EvTarget target; char op; float value; };  // op: '+' (a '-' is stored as + negative), '*', '='
+                                          "artisans", "links", "shock", "tax", "bronze_need", "drought", "feed",
+                                          "newcomers"};
+// op: '+' (a '-' is stored as + negative), '*', '='. "newcomers:sea_peoples+0.04" settles people of a culture.
+struct EvEffect { EvTarget target; char op; float value; CultureId culture = kNoCulture; };
 
 struct EventChoice {
     std::string label;                  // the button: "Beg Egypt for grain"
@@ -154,7 +170,7 @@ struct PendingEvent {
 };
 
 // Notable things the simulation did, for the chronicle. The game drains World::events.
-enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event };
+enum class EventKind : uint8_t { RulerDied, RationsCut, RationsRestored, TaxLightened, Event, CultureShift };
 struct SimEvent {
     int year, day;
     EventKind kind;
@@ -172,6 +188,7 @@ struct World {
     Provinces prov;
     Realms realm;
     std::vector<TradeLink> links;
+    std::vector<Culture> cultures;
     std::vector<DroughtCell> droughts;
     Calendar cal;
     // Deterministic: same seed = same history. Three streams, so the weather and the kings' lives do not
@@ -189,6 +206,9 @@ struct World {
     void build_adjacency(const std::vector<std::pair<uint32_t, uint32_t>>& edges);
     int province_index(uint32_t external_id) const;
     int realm_index(const std::string& key) const;
+    int culture_index(const std::string& key) const;
+    // 0 same culture, 0.5 same language family, 1 unrelated (or unknown)
+    float culture_distance(CultureId a, CultureId b) const;
     std::string ruler_title(RealmId r) const;   // "Suppiluliuma I", or "the King of Isuwa" when unnamed
 };
 

@@ -1,4 +1,5 @@
 // CSV loading for game data. Plain text on purpose: modders edit these files directly.
+#include <charconv>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -54,11 +55,18 @@ std::string parse_conds(const std::string& text, std::vector<EvCond>& out) {
 }
 
 // "granary*0.5; unrest+0.1; links-0.4; drought=0.5"
-std::string parse_effects(const std::string& text, std::vector<EvEffect>& out) {
+std::string parse_effects(const World& w, const std::string& text, std::vector<EvEffect>& out) {
     for (const auto& part : split(text, ';', false)) {
         size_t at = part.find_first_of("+-*=");
         if (at == std::string::npos || at == 0) return "bad effect '" + part + "'";
         std::string name = trim(part.substr(0, at));
+        CultureId culture = kNoCulture;
+        if (size_t colon = name.find(':'); colon != std::string::npos) {   // "newcomers:sea_peoples"
+            int c = w.culture_index(trim(name.substr(colon + 1)));
+            if (c < 0) return "effect '" + part + "': unknown culture";
+            culture = static_cast<CultureId>(c);
+            name = trim(name.substr(0, colon));
+        }
         int t = -1;
         for (int j = 0; j < static_cast<int>(EvTarget::Count); ++j)
             if (name == kEvTargetNames[j]) t = j;
@@ -71,7 +79,10 @@ std::string parse_effects(const std::string& text, std::vector<EvEffect>& out) {
         if (people && op != '*') return "effect '" + part + "': people change only by '*'";
         if ((target == EvTarget::Drought) != (op == '=')) return "effect '" + part + "': use '=' only for drought";
         if (target == EvTarget::Feed && op != '+') return "effect '" + part + "': feed takes '+' (a share of the granary)";
-        out.push_back({target, op, v});
+        if ((target == EvTarget::Newcomers) != (culture != kNoCulture))
+            return "effect '" + part + "': write newcomers:<culture>+share, and a culture only for newcomers";
+        if (target == EvTarget::Newcomers && op != '+') return "effect '" + part + "': newcomers takes '+'";
+        out.push_back({target, op, v, culture});
     }
     return "";
 }
@@ -95,7 +106,27 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         !read_csv(read, "adjacency.csv", adj, err) || !read_csv(read, "trade_links.csv", links, err))
         return err;
 
-    // realms.csv: key,name,capital_id,tin_source,granary,tin,copper,tax_rate,ration
+    // cultures.csv (optional): key,name,family,color
+    Rows cultures;
+    read_csv(read, "cultures.csv", cultures, err);
+    for (auto& c : cultures) {
+        if (c.size() < 3) return "cultures.csv: expected key,name,family[,color]";
+        Culture k{c[0], c[1], c[2]};
+        if (c.size() > 3 && !c[3].empty()) {
+            const std::string& hex = c[3];
+            auto [ptr, ec] = std::from_chars(hex.data(), hex.data() + hex.size(), k.color, 16);
+            if (ec != std::errc() || ptr != hex.data() + hex.size()) return "cultures.csv: bad colour '" + hex + "'";
+        }
+        w.cultures.push_back(k);
+    }
+    auto culture_of = [&](const std::string& key, CultureId& out) {
+        int c = w.culture_index(key);
+        if (c < 0) return false;
+        out = static_cast<CultureId>(c);
+        return true;
+    };
+
+    // realms.csv: key,name,capital_id,tin_source,granary,tin,copper,tax_rate,ration[,culture]
     w.realm.resize(realms.size());
     std::vector<uint32_t> capital_ext(realms.size());
     for (size_t i = 0; i < realms.size(); ++i) {
@@ -107,6 +138,8 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         w.realm.granary[i] = num<float>(c[4]); w.realm.tin[i] = num<float>(c[5]);
         w.realm.copper[i] = num<float>(c[6]); w.realm.tax_rate[i] = num<float>(c[7]);
         w.realm.ration[i] = num<float>(c[8]);
+        if (c.size() > 9 && !c[9].empty() && !culture_of(c[9], w.realm.culture[i]))
+            return "realms.csv: unknown culture '" + c[9] + "' for " + c[0];
     }
 
     // provinces.csv: id,name,owner,terrain,x,y,farmers,palace_staff,artisans,grain_yield,copper,palace,port
@@ -126,6 +159,7 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         w.prov.copper[i] = num<float>(c[10]);
         w.prov.has_palace[i] = static_cast<uint8_t>(num<int>(c[11]));
         w.prov.has_port[i] = static_cast<uint8_t>(num<int>(c[12]));
+        if (r >= 0) w.prov.culture[i] = w.realm.culture[r];
         // start with three months of local stores
         w.prov.grain_store[i] = (w.prov.farmers[i] + w.prov.artisans[i]) / 1000.f * 18.f * 3.f;
     }
@@ -133,6 +167,15 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
         int p = w.province_index(capital_ext[i]);
         if (p < 0) return "realms.csv: capital " + std::to_string(capital_ext[i]) + " not found";
         w.realm.capital[i] = static_cast<ProvinceId>(p);
+    }
+
+    // province_cultures.csv (optional): id,culture, where a province differs from its realm or has none
+    Rows pcult;
+    read_csv(read, "province_cultures.csv", pcult, err);
+    for (auto& c : pcult) {
+        int p = w.province_index(static_cast<uint32_t>(num<unsigned long>(c.at(0))));
+        if (p < 0) return "province_cultures.csv: unknown province " + c[0];
+        if (!culture_of(c.at(1), w.prov.culture[p])) return "province_cultures.csv: unknown culture '" + c[1] + "'";
     }
 
     // adjacency.csv: a,b (province ids)
@@ -191,7 +234,7 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
                 e.realms.push_back(static_cast<RealmId>(r));
             }
             std::string bad = parse_conds(c[2], e.conds);
-            if (bad.empty()) bad = parse_effects(c[6], e.effects);
+            if (bad.empty()) bad = parse_effects(w, c[6], e.effects);
             if (!bad.empty()) return "events.csv: " + e.id + ": " + bad;
             e.chance = num<float>(c[3]);
             e.cooldown_years = num<int>(c[4]);
@@ -206,7 +249,7 @@ static std::string load_world_impl(const ReadFile& read, World& w) {
             if (!e) return "event_choices.csv: unknown event '" + c[0] + "'";
             EventChoice ch;
             ch.label = c[1];
-            std::string bad = parse_effects(c[2], ch.effects);
+            std::string bad = parse_effects(w, c[2], ch.effects);
             if (!bad.empty()) return "event_choices.csv: " + c[0] + ": " + bad;
             // ai: "1; proud+1.5; cautious-0.5; granary_months<12?-0.8"
             auto parts = split(c[3], ';', false);

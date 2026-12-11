@@ -1,0 +1,15 @@
+# Peoples and languages of the slice c. 1350 BCE. family: languages of one family assimilate each other faster.
+# Names are attested languages or peoples (Palaic of Pala, the Kaska, Hayasa) or, where the language is unknown,
+# the people as neighbours named them. color: the Culture map mode.
+key,name,family,color
+greek,Mycenaean Greek,hellenic,4f7cac
+luwian,Luwian,anatolian,d29a4a
+hittite,Hittite,anatolian,b04a3c
+palaic,Palaic,anatolian,c9785a
+hurrian,Hurrian,hurro_urartian,7f62a8
+cypriot,Eteocypriot,cypriot,3f9a92
+kaskan,Kaskan,kaskan,6d7f45
+thracian,Thracian,balkan,9aa45c
+balkan,Balkan hill peoples,balkan,b6b07a
+hayasan,Hayasan,hayasan,8c6d8f
+sea_peoples,Sea Peoples,sea,2f5f7a

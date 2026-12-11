@@ -352,6 +352,12 @@ void Sim::unrest_and_migration_pass() {
     auto& P = w_.prov; auto& R = w_.realm;
     std::vector<float> unrest_sum(R.size(), 0.f), count(R.size(), 0.f), pop(R.size(), 0.f);
     std::vector<float> incoming(P.size(), 0.f);
+    struct Arrival { uint32_t p; CultureId c; float n; };
+    std::vector<Arrival> arrivals;
+    auto flee_weight = [&](CultureId from, CultureId to) {
+        const float d = w_.culture_distance(from, to);
+        return d == 0.f ? 1.f : (d < 1.f ? t_.flee_related : t_.flee_foreign);
+    };
     for (size_t p = 0; p < P.size(); ++p) {
         RealmId o = P.owner[p];
         float hunger = P.hunger[p];
@@ -360,12 +366,23 @@ void Sim::unrest_and_migration_pass() {
         const float bronze_gap = (o != kNoRealm) ? R.bronze_shortfall[o] : 0.f;
         P.unrest[p] = clamp01(P.unrest[p] + hunger * t_.unrest_from_hunger + ration_gap * t_.ration_gap_unrest +
                               bronze_gap * t_.bronze_unrest - t_.unrest_decay);
+        const float minority_gap = P.minority[p] * w_.culture_distance(P.culture[p], P.minority_culture[p]);
+        P.unrest[p] = clamp01(P.unrest[p] + minority_gap * (t_.minority_unrest + hunger * t_.minority_unrest_hunger));
         float fled = P.farmers[p] * hunger * t_.flee_rate;
         uint32_t a0 = P.adj_offset[p], a1 = P.adj_offset[p + 1];
         if (fled > 0.f && a1 > a0) {
             P.farmers[p] -= fled;
-            uint32_t pick = a0 + static_cast<uint32_t>(rand01(w_.rng_people) * (a1 - a0)) % (a1 - a0);
+            // Refugees go where people speak their language, if they can.
+            float total = 0.f;
+            for (uint32_t a = a0; a < a1; ++a) total += flee_weight(P.culture[p], P.culture[P.adj[a]]);
+            float roll = rand01(w_.rng_people) * total;
+            uint32_t pick = a1 - 1;
+            for (uint32_t a = a0; a < a1; ++a) {
+                roll -= flee_weight(P.culture[p], P.culture[P.adj[a]]);
+                if (roll < 0.f) { pick = a; break; }
+            }
             incoming[P.adj[pick]] += fled;
+            arrivals.push_back({P.adj[pick], P.culture[p], fled});
         }
         // Refugees take up farming where there is food, or free land to work even in hard times.
         if (hunger == 0.f || P.farmers[p] < P.land_cap[p]) {
@@ -388,12 +405,45 @@ void Sim::unrest_and_migration_pass() {
             pop[o] += P.farmers[p] + P.artisans[p];
         }
     }
+    for (const auto& a : arrivals) arrive(a.p, a.c, a.n);
     for (size_t p = 0; p < P.size(); ++p) P.displaced[p] += incoming[p];
+    culture_pass();
     for (size_t r = 0; r < R.size(); ++r) {
         R.avg_unrest[r] = count[r] > 0 ? unrest_sum[r] / count[r] : 0.f;
         // pop[] was summed before this month's arrivals; the gap is tiny and keeps the pass single.
         R.base_pop[r] = std::max(R.base_pop[r], pop[r]);
         R.decline[r] = R.base_pop[r] > 0 ? clamp01(1.f - pop[r] / R.base_pop[r]) : 0.f;
+    }
+}
+
+// ---- Culture: newcomers mix into a province's minority; minorities assimilate, or become the majority ----
+void Sim::arrive(size_t p, CultureId c, float n) {
+    auto& P = w_.prov;
+    if (n <= 0.f) return;
+    const float pop = P.farmers[p] + P.artisans[p] + P.displaced[p] + P.palace_staff[p];
+    float mino = P.minority[p] * pop;
+    if (c != P.culture[p]) {
+        // A new language replaces a minority that has nearly merged in; otherwise newcomers join the minority.
+        if (P.minority_culture[p] == kNoCulture || P.minority[p] < t_.minority_min * 10.f) P.minority_culture[p] = c;
+        mino += n;
+    }
+    P.minority[p] = clamp01(mino / (pop + n));
+}
+
+void Sim::culture_pass() {
+    auto& P = w_.prov;
+    for (size_t p = 0; p < P.size(); ++p) {
+        if (P.minority_culture[p] == kNoCulture) continue;
+        const float d = w_.culture_distance(P.culture[p], P.minority_culture[p]);
+        P.minority[p] -= P.minority[p] * (d < 1.f ? t_.assimilate_related : t_.assimilate_foreign);
+        if (P.minority[p] > t_.culture_shift_at) {
+            std::swap(P.culture[p], P.minority_culture[p]);
+            P.minority[p] = 1.f - P.minority[p];
+            const RealmId o = P.owner[p];
+            if (P.culture[p] < w_.cultures.size())
+                note(EventKind::CultureShift, o, "The people of " + P.name[p] + " now speak " + w_.cultures[P.culture[p]].name + ".");
+        }
+        if (P.minority[p] < t_.minority_min) { P.minority[p] = 0.f; P.minority_culture[p] = kNoCulture; }
     }
 }
 
@@ -439,6 +489,15 @@ float Sim::event_var(EvVar v, RealmId r) const {
         }
         case EvVar::TinSource: return R.tin_source[r];
         case EvVar::Shock: return R.shock[r];
+        case EvVar::Minority: {   // share of the realm's people who are an unassimilated minority
+            float m = 0.f, n = 0.f;
+            for (size_t p = 0; p < w_.prov.size(); ++p) {
+                if (w_.prov.owner[p] != r) continue;
+                const float pop = w_.prov.farmers[p] + w_.prov.artisans[p];
+                m += w_.prov.minority[p] * pop; n += pop;
+            }
+            return n > 0.f ? m / n : 0.f;
+        }
         default: return 0.f;
     }
 }
@@ -599,6 +658,17 @@ void Sim::apply(const std::vector<EvEffect>& effects, RealmId r) {
                 R.granary[r] -= give;
                 for (size_t p = 0; p < P.size(); ++p)
                     if (P.owner[p] == r) P.grain_store[p] += give * (P.farmers[p] + P.artisans[p] + P.displaced[p]) / eat;
+                break;
+            }
+            case EvTarget::Newcomers: {   // settle on the coast if the realm has one, else anywhere
+                bool coast = false;
+                for (size_t p = 0; p < P.size(); ++p) coast |= P.owner[p] == r && P.has_port[p];
+                for (size_t p = 0; p < P.size(); ++p) {
+                    if (P.owner[p] != r || (coast && !P.has_port[p])) continue;
+                    const float n = P.farmers[p] * f.value;
+                    arrive(p, f.culture, n);
+                    P.farmers[p] += n;
+                }
                 break;
             }
             default:   // province values, across the realm

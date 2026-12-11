@@ -13,7 +13,7 @@ sharrum/
 
 | Part | Status |
 | --- | --- |
-| Core simulation + map index | Built and tested: all 64 checks pass, including rulers, succession, AI policy, events, the collapse and full 1350-900 BCE era runs |
+| Core simulation + map index | Built and tested: all 73 checks pass, including rulers, succession, AI policy, events, the collapse, culture and language and full 1350-900 BCE era runs |
 | GDExtension wrapper (`extension/`) | Compiled against godot-cpp 4.5 on Linux; not yet built on Windows |
 | Godot project (`game/`) | Smoke test passes on Godot 4.5; the main scene renders and plays on Linux |
 
@@ -61,7 +61,7 @@ Then use Godot's Project > Export (presets for Web and Linux are included; insta
 - Click or tap a province to see its population, grain, unrest and its realm's Strain.
 - Drag to pan; use the mouse wheel or pinch to zoom.
 - Space pauses; keys 1–3 or the buttons set the speed.
-- The map-mode dropdown switches between Realms, Strain, Grain stores, Unrest and Drought.
+- The map-mode dropdown switches between Realms, Strain, Grain stores, Unrest, Drought and Culture (each province's language, shaded toward any minority's).
 - "Debug: drought over Anatolia" lets you watch Hatti's Strain climb.
 - "Play as" hands one realm to you: set its grain tax, palace rations and famine relief with the sliders on the right. Every other realm is run by its ruler's AI.
 - The chronicle (bottom left) reports successions, rulers' policy changes and events.

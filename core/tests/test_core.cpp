@@ -262,7 +262,7 @@ int main(int argc, char** argv) {
                 if (r != hatti && (w.realm.tax_rate[r] != 0.2f || w.realm.ration[r] != 18.f)) others_moved = true;
         }
         bool no_notes = true;
-        for (auto& e : w.events) no_notes &= e.realm != hatti || e.kind == EventKind::RulerDied;
+        for (auto& e : w.events) no_notes &= e.realm != hatti || e.kind == EventKind::RulerDied || e.kind == EventKind::CultureShift;
         CHECK(untouched && no_notes, "a player realm keeps its tax, rations and relief for 450 years");
         CHECK(others_moved, "the AI changes the policy of the other realms");
     }
@@ -390,6 +390,78 @@ int main(int argc, char** argv) {
         std::printf("      seed 7: %zu events, %d raids\n", a.first.size(), raids);
         CHECK(raids >= 5 && raid_years, "raids from the sea come between 1210 and 1150 BCE");
         CHECK(pylos <= 1, "a once-only event fires at most once");
+    }
+
+    {   // Culture and language
+        World w = load(dir);
+        CHECK(w.cultures.size() == 11, "loads 11 cultures");
+        bool all = true;
+        for (auto c : w.prov.culture) all &= c != kNoCulture;
+        CHECK(all, "every province has a culture");
+        auto culture_at = [&](const char* name) {
+            int p = province_named(w, name);
+            return p < 0 ? std::string("?") : w.cultures[w.prov.culture[p]].key;
+        };
+        CHECK(culture_at("Hattusa") == "hittite" && culture_at("Mycenae") == "greek" && culture_at("Enkomi") == "cypriot" &&
+                  culture_at("Wilusa (Troy)") == "luwian" && culture_at("Washukanni") == "hurrian",
+              "Hattusa speaks Hittite, Mycenae Greek, Enkomi Eteocypriot, Troy Luwian, Washukanni Hurrian");
+        const CultureId luw = w.culture_index("luwian"), hit = w.culture_index("hittite"), gr = w.culture_index("greek"),
+                        hur = w.culture_index("hurrian"), sea = w.culture_index("sea_peoples");
+        CHECK(w.culture_distance(luw, hit) == 0.5f && w.culture_distance(gr, hur) == 1.f && w.culture_distance(gr, gr) == 0.f,
+              "Luwian and Hittite are related languages; Greek and Hurrian are not");
+
+        // Assimilation: a related minority merges in faster than an unrelated one; a majority newcomer takes over.
+        World a = load(dir);
+        Tuning calm; calm.drought_chance_per_month = 0.f; calm.aridity_peak = 0.f;
+        a.event_defs.clear();
+        const int hp = province_named(a, "Hattusa"), mp = province_named(a, "Mycenae"), tp = province_named(a, "Wilusa (Troy)");
+        a.prov.minority_culture[hp] = luw; a.prov.minority[hp] = 0.3f;
+        a.prov.minority_culture[mp] = hur; a.prov.minority[mp] = 0.3f;
+        a.prov.minority_culture[tp] = gr; a.prov.minority[tp] = 0.6f;
+        Sim sa(a, calm);
+        sa.run_days(360 * 10);
+        std::printf("      after 10 years: Luwians in Hattusa %.2f, Hurrians in Mycenae %.2f\n", a.prov.minority[hp], a.prov.minority[mp]);
+        CHECK(a.prov.minority[hp] < a.prov.minority[mp] && a.prov.minority[mp] > 0.15f,
+              "a related minority assimilates faster; an unrelated one lasts for generations");
+        bool shift_noted = false;
+        for (auto& e : a.events) shift_noted |= e.kind == EventKind::CultureShift && e.text.find("Wilusa (Troy) now speak Mycenaean Greek") != std::string::npos;
+        CHECK(a.prov.culture[tp] == gr && shift_noted, "a newcomer majority changes the province's language, and the chronicle says so");
+
+        // Refugees prefer neighbours who speak their language: a starving province between kin and strangers.
+        World r;
+        r.prov.resize(3); r.realm.resize(1);
+        r.realm.key[0] = r.realm.name[0] = "test";
+        r.cultures = {{"a", "A", "x"}, {"b", "B", "y"}};
+        for (int i = 0; i < 3; ++i) {
+            r.prov.id[i] = i; r.prov.name[i] = "p" + std::to_string(i); r.prov.owner[i] = 0;
+            r.prov.farmers[i] = 10000.f; r.prov.grain_yield[i] = 30.f; r.prov.grain_store[i] = 2000.f;
+            r.prov.x[i] = 30.f + i; r.prov.y[i] = 38.f;
+        }
+        r.prov.culture = {0, 0, 1};
+        r.prov.grain_yield[0] = 0.f; r.prov.grain_store[0] = 0.f;   // province 0 starves
+        r.build_adjacency({{0, 1}, {0, 2}});
+        Sim sr(r, calm);
+        float kin = 0.f, strangers = 0.f;
+        for (int m = 0; m < 24; ++m) {
+            const float d1 = r.prov.displaced[1], d2 = r.prov.displaced[2];
+            sr.tick_month();
+            kin += std::max(0.f, r.prov.displaced[1] - d1); strangers += std::max(0.f, r.prov.displaced[2] - d2);
+        }
+        std::printf("      refugees to kin %.0f, to strangers %.0f\n", kin, strangers);
+        CHECK(kin > 2.f * strangers && strangers > 0.f, "refugees mostly go where their language is spoken");
+        CHECK(r.prov.minority_culture[2] == 0 && r.prov.minority[2] > 0.f, "refugees among strangers become a minority");
+
+        // Newcomers granted land settle on the coast as a minority of their own.
+        World n = load(dir);
+        Sim sn(n);
+        const RealmId wil = static_cast<RealmId>(n.realm_index("wilusa"));
+        sn.set_player(wil, true);
+        sn.fire_event("settlers_sea", wil);
+        sn.choose(n.pending.at(0).serial, 0);
+        bool settled = false;
+        for (size_t p = 0; p < n.prov.size(); ++p)
+            if (n.prov.owner[p] == wil && n.prov.has_port[p]) settled |= n.prov.minority_culture[p] == sea && n.prov.minority[p] > 0.03f;
+        CHECK(settled, "granting land to the Sea Peoples leaves a Sea Peoples minority on Wilusa's coast");
     }
 
     {   // Malformed event data is reported, not loaded.

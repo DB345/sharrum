@@ -7,7 +7,7 @@ extends Node2D
 
 const DAYS_PER_STEP := [0, 1, 5, 20]   # pause, normal, fast, fastest (days per 0.1 s)
 const STEP_SECONDS := 0.1
-const MAP_MODES := ["Realms", "Strain", "Grain stores", "Unrest", "Drought"]
+const MAP_MODES := ["Realms", "Strain", "Grain stores", "Unrest", "Drought", "Culture"]
 const REALM_COLORS := {
 	"ahhiyawa": Color("5b7fa6"), "wilusa": Color("c9a43a"), "seha": Color("96aa5a"),
 	"arzawa": Color("d0813f"), "hatti": Color("a8443a"), "isuwa": Color("786ea0"),
@@ -124,7 +124,7 @@ func _build_map() -> void:
 	camera.make_current()
 
 
-# Debugging from the command line:  godot --path game -- --play=hatti --event=grain_ships
+# Debugging from the command line:  godot --path game -- --play=hatti --event=grain_ships --mode=Culture
 func _debug_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--play="):
@@ -133,6 +133,8 @@ func _debug_args() -> void:
 				if realm >= 0 and sim.get_realm_info(realm)["key"] == arg.trim_prefix("--play="):
 					play_button.select(i)
 					_on_play_as(i)
+		elif arg.begins_with("--mode="):
+			mode_button.select(MAP_MODES.find(arg.trim_prefix("--mode=")))
 		elif arg.begins_with("--event="):
 			sim.fire_event(arg.trim_prefix("--event="), maxi(0, sim.get_player_realm()))
 			_refresh()
@@ -626,6 +628,15 @@ func _paint_palette() -> void:
 			values = sim.get_province_values("unrest")
 		4:
 			values = sim.get_province_values("climate")
+		5:
+			values = sim.get_province_values("minority")
+	var cultures: Array = []
+	var cult := PackedInt32Array()
+	var mino := PackedInt32Array()
+	if mode == 5:
+		cultures = sim.get_cultures()
+		cult = sim.get_province_cultures()
+		mino = sim.get_province_minority_cultures()
 
 	palette_img.set_pixel(0, 0, Color(0, 0, 0, 0))    # outside the slice (shader leaves it clear)
 	palette_img.set_pixel(1, 0, Color(0, 0, 0, 0))    # sea zones (naval layer comes later)
@@ -645,6 +656,11 @@ func _paint_palette() -> void:
 				c = _heat(values[p])
 			4:
 				c = _heat(1.0 - values[p])
+			5:   # the majority's language, shading toward a minority's as it grows
+				if cult[p] >= 0:
+					c = cultures[cult[p]]["color"]
+					if mino[p] >= 0:
+						c = c.lerp(cultures[mino[p]]["color"], values[p])
 		if mode != 0 and (mode != 1 or owners[p] >= 0):
 			c.a = TINT_ALPHA
 		palette_img.set_pixel(p + 2, 0, c)
@@ -670,6 +686,10 @@ func _update_info() -> void:
 	lines.append("Displaced people: %d" % p["displaced"])
 	lines.append("Local grain: %d t · Harvest %d%% of normal" % [p["grain_store"], roundi(p["climate"] * 100.0)])
 	lines.append("Unrest: %d%%" % roundi(p["unrest"] * 100.0))
+	var language: String = p["culture"]
+	if p["minority_culture"] != "" and p["minority"] >= 0.005:
+		language += " (%d%% %s newcomers)" % [maxi(1, roundi(p["minority"] * 100.0)), p["minority_culture"]]
+	lines.append("Language: " + language)
 	if p["realm"] >= 0:
 		var r: Dictionary = sim.get_realm_info(p["realm"])
 		lines.append("")

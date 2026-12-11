@@ -43,8 +43,12 @@ public:
     Dictionary get_province_info(int province) const;
     Dictionary get_realm_info(int realm) const;
     PackedInt32Array get_province_owners() const;
+    // Cultures: [{key, name, family, color}], and each province's majority and minority culture (-1 = none).
+    Array get_cultures() const;
+    PackedInt32Array get_province_cultures() const;
+    PackedInt32Array get_province_minority_cultures() const;
     PackedFloat32Array get_realm_strain() const;
-    // field: "grain_store", "unrest", "farmers", "displaced" or "climate"
+    // field: "grain_store", "unrest", "farmers", "displaced", "climate" or "minority"
     PackedFloat32Array get_province_values(const String &field) const;
 
     // Player. realm -1 = watch only; every other realm is run by the AI.

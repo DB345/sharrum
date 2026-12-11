@@ -74,6 +74,16 @@ struct Tuning {
     float ai_note_ration_cut = 0.85f, ai_note_ration_restored = 0.97f;        // chronicle thresholds (x full_ration)
     float ai_note_tax_light = 0.15f, ai_note_tax_reset = 0.18f;
 
+    // Culture and language
+    float flee_related = 0.6f;             // how readily refugees go to a neighbour of a related language (same = 1)
+    float flee_foreign = 0.25f;            // ... of an unrelated language
+    float assimilate_related = 0.01f;      // share of a minority that takes up the majority's related language per month
+    float assimilate_foreign = 0.003f;     // ... an unrelated language (a minority lasts for generations)
+    float minority_unrest = 0.01f;         // unrest per month from an unrelated minority making up all the people
+    float minority_unrest_hunger = 0.1f;   // ... extra at total hunger: newcomers are blamed when food runs short
+    float culture_shift_at = 0.5f;         // a minority this large becomes the majority: the province changes language
+    float minority_min = 0.002f;           // below this the minority has merged in
+
     // Events
     float strain_w_shock = 35.f;           // Strain at full shock
     float shock_decay = 0.01f;             // shock lost per month
@@ -118,6 +128,8 @@ private:
     void trade_pass();
     void bronze_pass();
     void unrest_and_migration_pass();
+    void culture_pass();
+    void arrive(size_t p, CultureId c, float n);   // n people of culture c join province p (before they're added)
     void strain_pass();
     void event_pass();
     void fire(uint16_t def, RealmId r);

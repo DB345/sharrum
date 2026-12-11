@@ -2,7 +2,8 @@
 # effects: target op number, separated by ';'. Targets: granary tin copper bronze (realm stocks, tonnes),
 #   unrest (every province), farmers staff artisans (every province, '*' only), links (health of the realm's
 #   trade links), shock (0..1, fades; adds to Strain), tax, bronze_need (multiplier), drought (=severity, over the capital),
-#   feed (+share of the granary handed out to the villages).
+#   feed (+share of the granary handed out to the villages), newcomers:<culture> (+share of the farmers, settling
+#   on the coast as a minority of that culture, see cultures.csv).
 #   ops: + - * (and = for drought).
 # ai: base weight, then trait+/-modifier and condition?+/-modifier (e.g. granary_months<12?-0.8), separated by ';'. result: the chronicle line ({ruler}, {realm}).
 event,label,effects,ai,result
@@ -28,7 +29,7 @@ earth_shakes,Move people to new sites,unrest+0.05; shock+0.1,1; cautious+0.5,"Th
 tin_lost,Pay a premium,granary*0.8; tin+5,1; ambitious+0.5; generous+0.5; granary_months<12?-0.8,"{ruler} pays a ruinous price for tin."
 tin_lost,Fight for the route,links+0.3; shock+0.1; unrest+0.05,0.7; ambitious+1; proud+0.5,"{ruler} sends chariots to clear the tin road."
 tin_lost,Recycle old bronze,bronze+3; unrest+0.05,1; cautious+1; pious-0.5,"The smiths of {realm} melt down old tools and offerings."
-settlers_sea,Grant land for service,farmers*1.04; unrest+0.05; links+0.1,1; generous+1; builder+0.5; paranoid-0.7,"{ruler} gives coastal land to the newcomers in return for service, as Pharaoh did with the Sherden."
+settlers_sea,Grant land for service,newcomers:sea_peoples+0.04; links+0.1,1; generous+1; builder+0.5; paranoid-0.7,"{ruler} gives coastal land to the newcomers in return for service, as Pharaoh did with the Sherden."
 settlers_sea,Drive them out,bronze*0.8; shock+0.05,1; paranoid+1; proud+0.5,"{ruler} drives the newcomers back to their ships."
 smiths_secret,Fund the new metal,granary*0.85; bronze_need*0.6,1; builder+1; ambitious+0.5; cautious-0.3; bronze_shortfall>0.3?+1,"{ruler} sets the smiths of {realm} to working iron."
 smiths_secret,Cling to bronze,shock+0.05,1; proud+0.5; pious+0.5,"{ruler} trusts in bronze, as the kings before him did."

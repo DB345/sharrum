@@ -6,6 +6,7 @@
 
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
@@ -35,6 +36,9 @@ void SharrumSim::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_province_info", "province"), &SharrumSim::get_province_info);
     ClassDB::bind_method(D_METHOD("get_realm_info", "realm"), &SharrumSim::get_realm_info);
     ClassDB::bind_method(D_METHOD("get_province_owners"), &SharrumSim::get_province_owners);
+    ClassDB::bind_method(D_METHOD("get_cultures"), &SharrumSim::get_cultures);
+    ClassDB::bind_method(D_METHOD("get_province_cultures"), &SharrumSim::get_province_cultures);
+    ClassDB::bind_method(D_METHOD("get_province_minority_cultures"), &SharrumSim::get_province_minority_cultures);
     ClassDB::bind_method(D_METHOD("get_realm_strain"), &SharrumSim::get_realm_strain);
     ClassDB::bind_method(D_METHOD("get_province_values", "field"), &SharrumSim::get_province_values);
     ClassDB::bind_method(D_METHOD("set_player_realm", "realm"), &SharrumSim::set_player_realm);
@@ -137,6 +141,12 @@ Dictionary SharrumSim::get_province_info(int p) const {
     d["land_cap"] = P.land_cap[p];
     d["palace"] = P.has_palace[p] != 0;
     d["port"] = P.has_port[p] != 0;
+    auto culture_name = [this](sharrum::CultureId c) {
+        return c < world_.cultures.size() ? to_godot(world_.cultures[c].name) : String("");
+    };
+    d["culture"] = culture_name(P.culture[p]);
+    d["minority_culture"] = culture_name(P.minority_culture[p]);
+    d["minority"] = P.minority[p];
     return d;
 }
 
@@ -182,6 +192,31 @@ PackedInt32Array SharrumSim::get_province_owners() const {
     return a;
 }
 
+Array SharrumSim::get_cultures() const {
+    Array out;
+    for (const auto &c : world_.cultures) {
+        Dictionary d;
+        d["key"] = to_godot(c.key);
+        d["name"] = to_godot(c.name);
+        d["family"] = to_godot(c.family);
+        d["color"] = Color(((c.color >> 16) & 0xFF) / 255.0f, ((c.color >> 8) & 0xFF) / 255.0f, (c.color & 0xFF) / 255.0f);
+        out.push_back(d);
+    }
+    return out;
+}
+
+namespace {
+PackedInt32Array culture_array(const std::vector<sharrum::CultureId> &v) {
+    PackedInt32Array a;
+    a.resize(static_cast<int64_t>(v.size()));
+    for (size_t p = 0; p < v.size(); ++p) a[p] = v[p] == sharrum::kNoCulture ? -1 : static_cast<int32_t>(v[p]);
+    return a;
+}
+}  // namespace
+
+PackedInt32Array SharrumSim::get_province_cultures() const { return culture_array(world_.prov.culture); }
+PackedInt32Array SharrumSim::get_province_minority_cultures() const { return culture_array(world_.prov.minority_culture); }
+
 PackedFloat32Array SharrumSim::get_realm_strain() const {
     PackedFloat32Array a;
     a.resize(static_cast<int64_t>(world_.realm.size()));
@@ -197,6 +232,7 @@ PackedFloat32Array SharrumSim::get_province_values(const String &field) const {
     else if (field == "farmers") src = &P.farmers;
     else if (field == "displaced") src = &P.displaced;
     else if (field == "climate") src = &P.climate_mult;
+    else if (field == "minority") src = &P.minority;
     PackedFloat32Array a;
     if (!src) return a;
     a.resize(static_cast<int64_t>(src->size()));
@@ -230,7 +266,7 @@ Array SharrumSim::take_events() {
         Dictionary d;
         d["year"] = e.year;
         d["month"] = e.day / 30 + 1;
-        d["realm"] = static_cast<int>(e.realm);
+        d["realm"] = e.realm == sharrum::kNoRealm ? -1 : static_cast<int>(e.realm);
         d["kind"] = static_cast<int>(e.kind);
         d["text"] = to_godot(e.text);
         out.push_back(d);
