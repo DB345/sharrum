@@ -175,9 +175,10 @@ public static class PoliticsModel
         double stab = 1 + p.CoupStabilityWeight * Math.Max(0, -n.Economy.Stability);
         double legit = 1 + p.CoupLegitimacyWeight * Math.Max(0, (50 - np.Legitimacy) / 50);
         double lead = TraitProduct(cat, np, t => t.Coup);
-        var lines = new List<(string, double)> { ($"{g.Name} (yearly {g.CoupRisk:P1})", baseRisk), ("× Unhappy elites", elite), ("× Instability", stab), ("× Low legitimacy", legit) };
+        double wealth = 1.4 - 0.65 * n.Economy.Modernization; // armies rarely seize rich countries
+        var lines = new List<(string, double)> { ($"{g.Name} (yearly {g.CoupRisk:P1})", baseRisk), ("× Unhappy elites", elite), ("× Instability", stab), ("× Low legitimacy", legit), ("× Wealth", wealth) };
         if (lead != 1) lines.Add(("× Leader", lead));
-        double c = np.CoupCooldown > 0 ? 0 : baseRisk * elite * stab * legit * lead;
+        double c = np.CoupCooldown > 0 ? 0 : baseRisk * elite * stab * legit * lead * wealth;
         if (np.CoupCooldown > 0) lines.Add(("Recent coup (months left)", np.CoupCooldown));
         return (c, lines);
     }

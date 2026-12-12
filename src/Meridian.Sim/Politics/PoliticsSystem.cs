@@ -390,9 +390,9 @@ public sealed class PoliticsSystem : ISimSystem
                 double id = Math.Max(0, pr.Identity - p.SepIdentityMin);
                 double k = 1 + p.SepStabilityWeight * Math.Max(0, -n.Economy.Stability) + p.SepLegitimacyWeight * Math.Max(0, 60 - np.Legitimacy);
                 if (g.Id == "transitional") k += p.SepTransitionalExtra;
-                if (pr.Cores.Any(c => c != pr.Owner)) k *= 1 + p.SepCoreBonus;
+                if (pr.Cores.Any(c => c != pr.Owner && !s.Nation(c).Exists)) k *= 1 + p.SepCoreBonus; // a nation that was, and could be again
                 double dev = Math.Max(0.2, 1 - 2 * p.SepDevelopmentWeight * n.Economy.Modernization); // prosperity calms separatists
-                target = Math.Clamp(100 * id * g.Separatism * k * dev, 0, 100);
+                target = Math.Clamp(100 * id * id * g.Separatism * k * dev, 0, 100); // squared: only the most distinct regions boil over
             }
             if (pr.Separatism < target) pr.Separatism = Math.Min(target, pr.Separatism + p.SepGrowth);
             else pr.Separatism = Math.Max(target, pr.Separatism - p.SepDecay);
