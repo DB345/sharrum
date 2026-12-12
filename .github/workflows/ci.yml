@@ -1,0 +1,164 @@
+# Automatic checks for Project Meridian on every push and pull request.
+#
+# - Tests: every sim test (unit, determinism, save/load, content validation).
+# - Observer: seeds 1-5 run headless to 2150 in parallel, then the cross-seed sanity checks.
+# - Benchmark: 10 game years against the ROADMAP performance budget. GitHub's machines are slower
+#   and noisier than the dev machine, so an over-budget result is a warning here, not a failure.
+# - World report: a phone-friendly page with every yearly figure charted, attached to the run
+#   (Actions > the run > Artifacts > world-report). With the repository variable
+#   PUBLISH_REPORT_PAGE set to true, it is also published to GitHub Pages (see tools/Reports/README.md).
+#
+# Each job writes a short summary that shows on the run's page, readable in the GitHub phone app.
+name: CI
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      until:
+        description: "Observer end date"
+        default: "2150-01-01"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  UNTIL: ${{ github.event.inputs.until || '2150-01-01' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Test
+        run: dotnet test Meridian.sln -c Release --nologo --logger "trx;LogFileName=tests.trx" --results-directory reports/tests
+      - name: Summary
+        if: always()
+        run: python3 tools/Reports/ci_summary.py tests reports/tests >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: reports/tests
+
+  observe:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Observer run, seed ${{ matrix.seed }} to ${{ env.UNTIL }}
+        run: |
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          dotnet run --project src/Meridian.Headless -c Release --no-build -- \
+            --seed ${{ matrix.seed }} --until "$UNTIL" --report reports/observe_seed${{ matrix.seed }}.json | tee reports-run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observe-seed${{ matrix.seed }}
+          path: |
+            reports/observe_seed${{ matrix.seed }}.json
+            reports-run.log
+          if-no-files-found: warn
+
+  bench:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Benchmark (10 game years)
+        run: scripts/bench.sh 10
+      - name: Summary
+        if: always()
+        run: python3 tools/Reports/ci_summary.py bench reports/bench.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: reports/bench.json
+          if-no-files-found: warn
+
+  report:
+    needs: [observe, bench]
+    if: always() && needs.observe.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect reports
+        run: |
+          mkdir -p reports
+          find artifacts -name 'observe_seed*.json' -exec cp {} reports/ \;
+          find artifacts -name 'bench.json' -exec cp {} reports/ \;
+          ls -l reports
+      - name: Cross-seed sanity checks
+        id: sanity
+        run: |
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          dotnet run --project src/Meridian.Headless -c Release --no-build -- \
+            --sanity $(ls reports/observe_seed*.json | sort -V) --report reports/sanity.json
+      - name: World report page
+        if: always()
+        run: |
+          args=()
+          [ -f reports/sanity.json ] && args+=(--sanity reports/sanity.json)
+          [ -f reports/bench.json ] && args+=(--bench reports/bench.json)
+          python3 tools/Reports/report_page.py reports/observe_seed*.json "${args[@]}" \
+            --note "${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}" -o site/index.html
+          python3 tools/Reports/ci_summary.py sanity reports/sanity.json reports/observe_seed*.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-report
+          path: |
+            site/index.html
+            reports/sanity.json
+          if-no-files-found: warn
+      - uses: actions/upload-pages-artifact@v3
+        if: always() && vars.PUBLISH_REPORT_PAGE == 'true' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  publish:
+    needs: report
+    if: always() && needs.report.result != 'cancelled' && vars.PUBLISH_REPORT_PAGE == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
