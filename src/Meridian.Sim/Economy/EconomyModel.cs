@@ -52,6 +52,8 @@ public sealed class NationEconomy
     public double DiplomacyOutput { get; set; } = 1;
     /// <summary>Research points multiplier from research agreements and economic unions.</summary>
     public double DiplomacyResearch { get; set; } = 1;
+    /// <summary>Multiplier on the AI's military spending target: an arms race with a stronger military rival.</summary>
+    public double DiplomacyMilitary { get; set; } = 1;
     public double PoliticsTaxEfficiency { get; set; }
     /// <summary>Royalty multiplier (economic model).</summary>
     public double PoliticsRoyalty { get; set; } = 1;

@@ -263,3 +263,18 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
 - **Sanity (observer):** the Council decides 1–80 resolutions per decade; at least half of the 1999 blocs still exist in 2100; the average opinion between nations stays within ±50.
 - **Known simplifications:** no wars yet, so alliances, guarantees and access have no military effect; opinion is pairwise only (no "world opinion"); no custom resolutions; the AI does not plan multi-step diplomacy.
 - **Save format** stays at version 1 (pre-Phase-7 saves have no diplomacy state; start a new game).
+
+## Typed rivals (2026-12-12, owner request)
+- **Three kinds, one rival each:** military, economic and technology. A nation holds at most one of each, and no nation fills two slots. Kinds live in `NationDiplomacy.RivalKinds`; a rival with no kind counts as military (older saves).
+- **Who fits:**
+  - Military: not an ally; near (sharing a land or strait border, or within 1,000 km) and within 3× in power, unless both are great (permanent seats or ≥5% of world GDP each); opinion ≤ −10. A grudge (≤ −50) ignores the power gap; great powers that are not near and similar need ≤ −20.
+  - Economic: GDP within 2.5×, and either both ≥2% of world GDP or within 6,000 km on the same continent.
+  - Technology: both in the top 35% by techs known, within 15% of each other.
+- **AI choice:** for each kind in turn, the lowest score wins: a closeness term per kind (power, GDP or techs; per-capita income and distance as tie-breakers) minus dislike (weighted 2 for military, 0.5 for the others). Reviews run every 5 years, sooner if a slot is empty or a rival stops fitting.
+- **Effects by kind** (simplest distinct roles):
+  - Military: blocks every treaty and trade/energy deal (the old rival rule); opinion −60/−30; a rival 1.5× stronger starts an arms race (military spending target ×1.15).
+  - Economic: −1.5 on trade acceptance (deals still possible); opinion −25/−10.
+  - Technology: no licences, gifts or research agreements; a rival at or above our tech level adds +3% research (tech race); opinion −15/−5.
+  - Shared rivals: +10 opinion if both are military, otherwise +5. Council votes weigh rivals by kind (1.0 / 0.4 / 0.2). Influence from stronger rivals compares power, GDP or techs by kind.
+- **History tuning** to get believable 1999 picks: Russia–USA −45, plus Turkey–Syria, Turkey–Armenia, Peru–Ecuador, Japan–Russia, Nigeria–Cameroon, Egypt–Sudan. Result in 1999: 42 military, 188 economic, 79 technology rivalries (USA: China / Japan / UK; India–Pakistan, the Koreas, China–Taiwan, Iran–Iraq).
+- **Runner catch-up** (`runner.max_catchup_days`) raised from 8 to 20: at speed 5 (120 days/s) 8 days covered only a 67 ms monthly pulse, well inside the 150 ms budget, so the runner silently dropped days (85 days/s). 20 days covers a full-budget pulse.

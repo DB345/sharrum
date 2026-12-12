@@ -65,25 +65,26 @@ public sealed class InsultCommand : ICommand
     public void Apply(Simulation sim) => DiplomacyActions.Insult(sim, Nation, Target);
 }
 
-/// <summary>Declares a rival, replacing <see cref="Replace"/> (or the least fitting) when all slots are full; Target 0 with Replace drops a rival.</summary>
+/// <summary>Names our rival of a kind (military, economic, technology), replacing the current one; Target 0 with Replace drops a rival.</summary>
 [CommandType("diplomacy.set_rival")]
 public sealed class SetRivalCommand : ICommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
+    public string Kind { get; set; } = "military";
     public int Replace { get; set; }
 
     public string? Validate(Simulation sim)
     {
         if (PoliticsCommands.Nation(sim, Nation) is { } e) return e;
         if (Target == 0) return sim.State.Nation(Nation).Rivals.Contains(Replace) ? null : "Not a rival.";
-        return PoliticsCommands.Nation(sim, Target) ?? DiplomacyActions.RivalProblem(sim, Nation, Target);
+        return PoliticsCommands.Nation(sim, Target) ?? DiplomacyActions.RivalProblem(sim, Nation, Target, Kind);
     }
 
     public void Apply(Simulation sim)
     {
         if (Target == 0) DiplomacyActions.DropRival(sim, Nation, Replace);
-        else DiplomacyActions.SetRival(sim, Nation, Target, Replace);
+        else DiplomacyActions.SetRival(sim, Nation, Target, Kind);
     }
 }
 

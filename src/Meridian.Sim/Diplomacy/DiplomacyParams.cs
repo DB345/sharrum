@@ -28,6 +28,11 @@ public sealed class DiplomacyParams
     public double OpinionRival { get; }
     public double OpinionRivaled { get; }
     public double OpinionSharedRival { get; }
+    public double OpinionRivalEconomic { get; }
+    public double OpinionRivaledEconomic { get; }
+    public double OpinionRivalTechnology { get; }
+    public double OpinionRivaledTechnology { get; }
+    public double OpinionSharedRivalOther { get; }
     public double OpinionSameGovernment { get; }
     public double OpinionRegimeGap { get; }
     public double ImproveRate { get; }
@@ -81,6 +86,24 @@ public sealed class DiplomacyParams
     public int RivalChangeYears { get; }
     public double RivalPowerRatio { get; }
     public double RivalMaxKm { get; }
+    public double RivalNearKm { get; }
+    public double RivalNeighbourBonus { get; }
+    public double RivalDislikeWeight { get; }
+    public double RivalClosenessWeight { get; }
+    public double RivalEconomicGdpRatio { get; }
+    public double RivalEconomicMaxKm { get; }
+    public double RivalEconomicShare { get; }
+    public double RivalTechGap { get; }
+    public double RivalTechPercentile { get; }
+    public double RivalMilitaryMaxOpinion { get; }
+    public double RivalGreatMaxOpinion { get; }
+    public double RivalGrudgeOpinion { get; }
+    public double ArmsRaceRatio { get; }
+    public double ArmsRaceMilitary { get; }
+    public double TechRaceResearch { get; }
+    public double EconomicRivalTradePenalty { get; }
+    public double VoteRivalEconomic { get; }
+    public double VoteRivalTechnology { get; }
     public double GreatPowerShare { get; }
     public double PowerMilitaryWeight { get; }
     public int CouncilSessionMonths { get; }
@@ -186,6 +209,11 @@ public sealed class DiplomacyParams
         OpinionRival = d.GetDouble("diplomacy.opinion_rival");
         OpinionRivaled = d.GetDouble("diplomacy.opinion_rivaled");
         OpinionSharedRival = d.GetDouble("diplomacy.opinion_shared_rival");
+        OpinionRivalEconomic = d.GetDouble("diplomacy.opinion_rival_economic");
+        OpinionRivaledEconomic = d.GetDouble("diplomacy.opinion_rivaled_economic");
+        OpinionRivalTechnology = d.GetDouble("diplomacy.opinion_rival_technology");
+        OpinionRivaledTechnology = d.GetDouble("diplomacy.opinion_rivaled_technology");
+        OpinionSharedRivalOther = d.GetDouble("diplomacy.opinion_shared_rival_other");
         OpinionSameGovernment = d.GetDouble("diplomacy.opinion_same_government");
         OpinionRegimeGap = d.GetDouble("diplomacy.opinion_regime_gap");
         ImproveRate = d.GetDouble("diplomacy.improve_rate");
@@ -239,6 +267,24 @@ public sealed class DiplomacyParams
         RivalChangeYears = d.GetInt("diplomacy.rival_change_years");
         RivalPowerRatio = d.GetDouble("diplomacy.rival_power_ratio");
         RivalMaxKm = d.GetDouble("diplomacy.rival_max_km");
+        RivalNearKm = d.GetDouble("diplomacy.rival_near_km");
+        RivalNeighbourBonus = d.GetDouble("diplomacy.rival_neighbour_bonus");
+        RivalDislikeWeight = d.GetDouble("diplomacy.rival_dislike_weight");
+        RivalClosenessWeight = d.GetDouble("diplomacy.rival_closeness_weight");
+        RivalEconomicGdpRatio = d.GetDouble("diplomacy.rival_economic_gdp_ratio");
+        RivalEconomicMaxKm = d.GetDouble("diplomacy.rival_economic_max_km");
+        RivalEconomicShare = d.GetDouble("diplomacy.rival_economic_share");
+        RivalTechGap = d.GetDouble("diplomacy.rival_tech_gap");
+        RivalTechPercentile = d.GetDouble("diplomacy.rival_tech_percentile");
+        RivalMilitaryMaxOpinion = d.GetDouble("diplomacy.rival_military_max_opinion");
+        RivalGreatMaxOpinion = d.GetDouble("diplomacy.rival_great_max_opinion");
+        RivalGrudgeOpinion = d.GetDouble("diplomacy.rival_grudge_opinion");
+        ArmsRaceRatio = d.GetDouble("diplomacy.arms_race_ratio");
+        ArmsRaceMilitary = d.GetDouble("diplomacy.arms_race_military");
+        TechRaceResearch = d.GetDouble("diplomacy.tech_race_research");
+        EconomicRivalTradePenalty = d.GetDouble("diplomacy.economic_rival_trade_penalty");
+        VoteRivalEconomic = d.GetDouble("diplomacy.vote_rival_economic");
+        VoteRivalTechnology = d.GetDouble("diplomacy.vote_rival_technology");
         GreatPowerShare = d.GetDouble("diplomacy.great_power_share");
         PowerMilitaryWeight = d.GetDouble("diplomacy.power_military_weight");
         CouncilSessionMonths = d.GetInt("diplomacy.council_session_months");

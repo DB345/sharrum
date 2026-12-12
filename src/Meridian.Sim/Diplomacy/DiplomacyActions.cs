@@ -45,7 +45,8 @@ public static class DiplomacyActions
         if (from == to || !Valid(s, from) || !Valid(s, to)) return "No such nation.";
         if (DiplomacyModel.HasTreaty(s, kind, from, to) || (!DiplomacyCatalog.Directed(kind) && DiplomacyModel.HasTreaty(s, kind, to, from)))
             return "Already in force.";
-        if (TradeActions.AreRivals(s, from, to)) return "Rivals sign nothing.";
+        if (TradeActions.AreRivals(s, from, to)) return "Military rivals sign nothing.";
+        if (kind == "research" && DiplomacyModel.Rivalry(s, from, to, "technology")) return "Technology rivals do not share research.";
         if (kind == "alliance" && DiplomacyModel.Allied(s, from, to)) return "Already allies through a bloc.";
         if (s.Nation(from).Diplomacy.Influence < Cost(p, kind)) return $"Needs {Cost(p, kind):0} influence.";
         if (kind == "alliance" && DiplomacyModel.TreatyCount(s, "alliance", from) >= p.AllianceLimit) return $"At most {p.AllianceLimit} alliances.";
@@ -173,93 +174,212 @@ public static class DiplomacyActions
     }
 
     // ---- Rivals ----
+    // Each nation has at most one rival of each kind. Military rivals are hostile (no treaties, trade agreements, power links
+    // or tech deals); economic rivals compete for markets (trade is harder, dependence is capped); technology rivals race
+    // (no licences, gifts or research agreements between them). Economic and technology rivals may be allies.
 
-    /// <summary>Nations <paramref name="nation"/> may pick as a rival: near enough (or both great powers) and within a power ratio.</summary>
-    public static List<int> RivalCandidates(Simulation sim, int nation)
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<List<(int A, int B, bool Sea)>, HashSet<(int, int)>> LandSets = new();
+
+    /// <summary>Pairs of nations (low id first) that share a land border or a strait. Fetch once per search: it checks every province's owner.</summary>
+    public static HashSet<(int, int)> LandSet(Simulation sim)
     {
-        var s = sim.State;
-        var p = DiplomacyParams.For(sim.Content);
-        var me = s.Nation(nation);
-        double pm = DiplomacyModel.Power(p, me);
-        double world = DiplomacyModel.WorldGdp(s);
-        bool great = world > 0 && me.Economy.Gdp / world >= p.GreatPowerShare;
-        var list = new List<int>();
-        if (pm <= 0) return list;
-        foreach (var o in s.Nations)
+        var list = Energy.EnergyModel.Neighbours(sim);
+        lock (LandSets)
         {
-            if (o.Id == nation || !o.Exists || o.Capital == 0 || o.Economy.Gdp <= 0) continue;
-            double po = DiplomacyModel.Power(p, o);
-            double ratio = po / pm;
-            if (ratio > p.RivalPowerRatio || ratio < 1 / p.RivalPowerRatio) continue;
-            bool otherGreat = world > 0 && o.Economy.Gdp / world >= p.GreatPowerShare;
-            if (!(great && otherGreat) && DiplomacyModel.CapitalKm(sim, nation, o.Id) > p.RivalMaxKm) continue;
-            list.Add(o.Id);
+            if (!LandSets.TryGetValue(list, out var set))
+            {
+                set = list.Where(x => !x.Sea).Select(x => (x.A, x.B)).ToHashSet();
+                LandSets.Add(list, set);
+            }
+            return set;
         }
-        return list;
     }
 
-    public static string? RivalProblem(Simulation sim, int nation, int rival)
+    private static bool Touching(HashSet<(int, int)> land, int a, int b) => land.Contains(a < b ? (a, b) : (b, a));
+
+    /// <summary>Technologies known at the rival_tech_percentile of nations: only nations at or above it race each other.</summary>
+    private static double TechFront(GameState s, DiplomacyParams p)
+    {
+        var k = s.Nations.Where(n => n.Exists && n.Economy.Gdp > 0).Select(n => n.Tech.KnownCount).OrderBy(x => x).ToList();
+        return k.Count == 0 ? 0 : k[Math.Min(k.Count - 1, (int)(p.RivalTechPercentile * k.Count))];
+    }
+
+    /// <summary>Why <paramref name="o"/> cannot be <paramref name="nation"/>'s rival of this kind (null = it can).</summary>
+    private static string? Unfit(Simulation sim, DiplomacyParams p, int nation, NationState o, string kind, double world, double techFront, HashSet<(int, int)> land)
+    {
+        var s = sim.State;
+        var me = s.Nation(nation);
+        if (o.Id == nation || !o.Exists || o.Capital == 0 || o.Economy.Gdp <= 0 || me.Economy.Gdp <= 0) return "Not a nation we can measure ourselves against.";
+        double km = DiplomacyModel.CapitalKm(sim, nation, o.Id);
+        switch (kind)
+        {
+            case "military":
+            {
+                if (DiplomacyModel.Allied(s, nation, o.Id)) return "An ally cannot be a military rival.";
+                // Great powers (two permanent Council members, or two economies over great_power_share of the world)
+                // measure themselves against each other whatever the distance or the gap in power.
+                // A deep grudge (opinion at or below rival_grudge_opinion) overrides any power gap between neighbours;
+                // great powers need a real grudge (rival_great_max_opinion) to square off across the world.
+                bool current = DiplomacyModel.RivalKind(s, nation, o.Id) == "military";
+                bool great = (Council.IsPermanent(s, nation) && Council.IsPermanent(s, o.Id))
+                             || (world > 0 && me.Economy.Gdp / world >= p.GreatPowerShare && o.Economy.Gdp / world >= p.GreatPowerShare);
+                bool near = Touching(land, nation, o.Id) || km <= p.RivalNearKm;
+                double ratio = DiplomacyModel.Power(p, o) / Math.Max(1e-9, DiplomacyModel.Power(p, me));
+                bool similar = ratio <= p.RivalPowerRatio && ratio >= 1 / p.RivalPowerRatio;
+                if (!great && !near) return $"A military rival must be a neighbour, within {p.RivalNearKm:N0} km, or a fellow great power.";
+                if (current) return null;
+                double op = DiplomacyModel.Opinion(sim, nation, o.Id);
+                if (op > p.RivalMilitaryMaxOpinion) return "Too friendly to be a military rival.";
+                if (!great && !similar && op > p.RivalGrudgeOpinion) return "Too different in military and economic power (a deep grudge would override it).";
+                if (great && !(near && similar) && op > p.RivalGreatMaxOpinion) return "Great powers this far apart need a real grudge to be rivals.";
+                return null;
+            }
+            case "economic":
+            {
+                double ratio = o.Economy.Gdp / me.Economy.Gdp;
+                if (ratio > p.RivalEconomicGdpRatio || ratio < 1 / p.RivalEconomicGdpRatio) return "Economies too different in size.";
+                bool big = world > 0 && me.Economy.Gdp / world >= p.RivalEconomicShare && o.Economy.Gdp / world >= p.RivalEconomicShare;
+                if (!big && (km > p.RivalEconomicMaxKm || DiplomacyActions.CountryOf(sim, nation).Continent != DiplomacyActions.CountryOf(sim, o.Id).Continent))
+                    return "Too far away to compete for the same markets (only large economies compete across continents).";
+                return null;
+            }
+            default:
+            {
+                double mine = me.Tech.KnownCount, theirs = o.Tech.KnownCount;
+                if (mine < techFront || theirs < techFront) return "Only nations at the technological front race each other.";
+                if (Math.Abs(theirs - mine) > p.RivalTechGap * Math.Max(1, mine)) return "Too far apart in technology.";
+                return null;
+            }
+        }
+    }
+
+    /// <summary>True if <paramref name="rival"/> still fits as <paramref name="nation"/>'s rival of this kind.</summary>
+    public static bool StillFits(Simulation sim, int nation, int rival, string kind)
+    {
+        var s = sim.State;
+        var p = DiplomacyParams.For(sim.Content);
+        return Unfit(sim, p, nation, s.Nation(rival), kind, DiplomacyModel.WorldGdp(s), kind == "technology" ? TechFront(s, p) : 0, LandSet(sim)) is null;
+    }
+
+    /// <summary>Nations <paramref name="nation"/> may pick as its rival of this kind.</summary>
+    public static List<int> RivalCandidates(Simulation sim, int nation, string kind)
+    {
+        var s = sim.State;
+        var p = DiplomacyParams.For(sim.Content);
+        double world = DiplomacyModel.WorldGdp(s), front = kind == "technology" ? TechFront(s, p) : 0;
+        var land = LandSet(sim);
+        return s.Nations.Where(o => Unfit(sim, p, nation, o, kind, world, front, land) is null).Select(o => o.Id).ToList();
+    }
+
+    public static string? RivalProblem(Simulation sim, int nation, int rival, string kind)
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
         var me = s.Nation(nation);
-        if (me.Rivals.Contains(rival)) return "Already a rival.";
-        if (DiplomacyModel.Allied(s, nation, rival)) return "An ally cannot be a rival.";
-        if (!RivalCandidates(sim, nation).Contains(rival)) return "Too far away or too different in power to be a rival.";
-        if (me.Rivals.Count >= p.RivalsMax && Today(s) - me.Diplomacy.RivalsChangedDay < p.RivalChangeYears * 365.25 && me.Diplomacy.RivalsChangedDay > 0)
+        if (!DiplomacyModel.RivalKindIds.Contains(kind)) return "Unknown kind of rivalry.";
+        if (!Valid(s, rival)) return "No such nation.";
+        if (DiplomacyModel.RivalKind(s, nation, rival) is { } k) return $"Already our {DiplomacyModel.RivalLabel(k)}.";
+        if (Unfit(sim, p, nation, s.Nation(rival), kind, DiplomacyModel.WorldGdp(s), kind == "technology" ? TechFront(s, p) : 0, LandSet(sim)) is { } why) return why;
+        int current = DiplomacyModel.RivalOf(s, nation, kind);
+        if (current != 0 && Today(s) - me.Diplomacy.RivalsChangedDay < p.RivalChangeYears * 365.25 && me.Diplomacy.RivalsChangedDay > 0)
             return $"Rivals can change every {p.RivalChangeYears} years.";
-        if (me.Rivals.Count >= p.RivalsMax && me.Diplomacy.Influence < p.CostRival) return $"Needs {p.CostRival:0} influence.";
+        if (current != 0 && me.Diplomacy.Influence < p.CostRival) return $"Replacing a rival needs {p.CostRival:0} influence.";
         return null;
     }
 
-    /// <summary>Makes <paramref name="rival"/> a rival, dropping <paramref name="replace"/> (or the least fitting one) if all slots are full.</summary>
-    public static void SetRival(Simulation sim, int nation, int rival, int replace = 0)
+    /// <summary>Makes <paramref name="rival"/> our rival of this kind, replacing the current one (which costs influence).</summary>
+    public static void SetRival(Simulation sim, int nation, int rival, string kind)
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
         var me = s.Nation(nation);
-        if (me.Rivals.Count >= p.RivalsMax)
+        int current = DiplomacyModel.RivalOf(s, nation, kind);
+        if (current != 0)
         {
-            int drop = replace != 0 && me.Rivals.Contains(replace) ? replace : me.Rivals.OrderByDescending(r => DiplomacyModel.Opinion(sim, nation, r)).ThenBy(r => r).First();
-            me.Rivals.Remove(drop);
-            me.Diplomacy.Influence -= p.CostRival;
+            Remove(me, current);
+            me.Diplomacy.Influence = Math.Max(0, me.Diplomacy.Influence - p.CostRival);
         }
+        Remove(me, rival);
         me.Rivals.Add(rival);
         me.Rivals.Sort();
+        me.Diplomacy.RivalKinds[rival] = kind;
         me.Diplomacy.RivalsChangedDay = Today(s);
         s.Diplomacy.RivalChanges++;
         DiplomacyModel.Touch(s);
         s.EconomyRevision++;
-        Log(sim, "rival", nation, rival, $"{me.Name} declares {s.Nation(rival).Name} a rival.");
+        Log(sim, "rival", nation, rival, $"{me.Name} names {s.Nation(rival).Name} its {DiplomacyModel.RivalLabel(kind)}.");
+    }
+
+    private static bool Remove(NationState me, int rival)
+    {
+        me.Diplomacy.RivalKinds.Remove(rival);
+        return me.Rivals.Remove(rival);
     }
 
     public static void DropRival(Simulation sim, int nation, int rival)
     {
         var s = sim.State;
-        if (!s.Nation(nation).Rivals.Remove(rival)) return;
+        if (!Remove(s.Nation(nation), rival)) return;
         DiplomacyModel.Touch(s);
         s.EconomyRevision++;
     }
 
-    /// <summary>Picks rivals by power, distance and dislike (the AI, and everyone at game start).</summary>
-    public static List<int> BestRivals(Simulation sim, int nation)
+    /// <summary>Sets a nation's rivals outright (game start, new nations); no influence cost or log.</summary>
+    public static void AssignRivals(GameState s, int nation, IEnumerable<(string Kind, int Id)> rivals)
+    {
+        var n = s.Nation(nation);
+        n.Rivals.Clear();
+        n.Diplomacy.RivalKinds.Clear();
+        foreach (var (kind, id) in rivals) { n.Rivals.Add(id); n.Diplomacy.RivalKinds[id] = kind; }
+        n.Rivals.Sort();
+        DiplomacyModel.Touch(s);
+    }
+
+    /// <summary>
+    /// The best rival of each kind (the AI, and everyone at game start); a nation is a rival of one kind at most.
+    /// Military: dislike first, then nearness (neighbours above all) and similar power. Economic: similar size and wealth,
+    /// nearer is likelier. Technology: the closest in technologies known.
+    /// </summary>
+    public static List<(string Kind, int Id)> BestRivals(Simulation sim, int nation)
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
         var me = s.Nation(nation);
-        double pm = DiplomacyModel.Power(p, me);
-        var scored = new List<(double Score, int Id)>();
-        foreach (var o in RivalCandidates(sim, nation))
+        var result = new List<(string, int)>();
+        var taken = new HashSet<int>();
+        if (me.Economy.Gdp <= 0) return result;
+        var land = LandSet(sim);
+        foreach (var kind in DiplomacyModel.RivalKindIds)
         {
-            if (DiplomacyModel.Allied(s, nation, o)) continue;
-            double closeness = Math.Abs(Math.Log(DiplomacyModel.Power(p, s.Nation(o)) / pm)) / Math.Log(p.RivalPowerRatio);
-            double km = DiplomacyModel.CapitalKm(sim, nation, o) / p.RivalMaxKm;
-            double dislike = Math.Clamp(-DiplomacyModel.Opinion(sim, nation, o) / 100, -1, 2);
-            scored.Add((closeness + Math.Min(2, km) - dislike, o));
+            double best = double.MaxValue;
+            int pick = 0;
+            foreach (var o in RivalCandidates(sim, nation, kind))
+            {
+                if (taken.Contains(o)) continue;
+                var on = s.Nation(o);
+                double km = DiplomacyModel.CapitalKm(sim, nation, o);
+                double weight = kind == "military" ? p.RivalDislikeWeight : 0.5;
+                double baseScore = kind switch
+                {
+                    "military" => p.RivalClosenessWeight * Math.Abs(Math.Log(DiplomacyModel.Power(p, on) / DiplomacyModel.Power(p, me))) / Math.Log(p.RivalPowerRatio)
+                                  + Math.Min(2, km / p.RivalMaxKm) - (Touching(land, nation, o) ? p.RivalNeighbourBonus : 0),
+                    "economic" => Math.Abs(Math.Log(on.Economy.Gdp / me.Economy.Gdp)) / Math.Log(p.RivalEconomicGdpRatio)
+                                  + 0.5 * Math.Abs(Math.Log(PerCapita(on) / PerCapita(me)))
+                                  + Math.Min(2, km / p.RivalEconomicMaxKm),
+                    _ => Math.Abs(on.Tech.KnownCount - me.Tech.KnownCount) / (p.RivalTechGap * Math.Max(1, me.Tech.KnownCount))
+                         + 0.5 * Math.Abs(Math.Log(on.Economy.Gdp / me.Economy.Gdp)) + 0.5 * Math.Min(2, km / p.RivalEconomicMaxKm),
+                };
+                if (baseScore - 2 * weight > best) continue; // cannot win even if hated (dislike is capped at 2)
+                double dislike = Math.Clamp(-DiplomacyModel.Opinion(sim, nation, o) / 100, -1, 2);
+                double score = baseScore - weight * dislike;
+                if (score < best || (score == best && o < pick)) { best = score; pick = o; }
+            }
+            if (pick != 0) { result.Add((kind, pick)); taken.Add(pick); }
         }
-        scored.Sort((x, y) => x.Score != y.Score ? x.Score.CompareTo(y.Score) : x.Id.CompareTo(y.Id));
-        return scored.Take(p.RivalsMax).Select(x => x.Id).OrderBy(x => x).ToList();
+        return result;
     }
+
+    private static double PerCapita(NationState n) => Math.Max(1e-9, n.Economy.Gdp) / Math.Max(1, n.Economy.Population);
 
     // ---- Blocs ----
 
@@ -490,7 +610,7 @@ public static class DiplomacyActions
         d.RecognizedBy.Clear();
         AddModifier(s, parent, child, "secession", p.SecessionOpinion, p.SecessionDecay);
         AddModifier(s, child, parent, "secession", p.SecessionOpinion, p.SecessionDecay);
-        s.Nation(child).Rivals = BestRivals(sim, child);
+        AssignRivals(s, child, BestRivals(sim, child));
         DiplomacyModel.Touch(s);
     }
 

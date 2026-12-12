@@ -902,7 +902,7 @@
     {
       "a": "RUS",
       "b": "USA",
-      "opinion": -25
+      "opinion": -45
     },
     {
       "a": "CHN",
@@ -1003,6 +1003,36 @@
       "a": "CUB",
       "b": "VEN",
       "opinion": 20
+    },
+    {
+      "a": "TUR",
+      "b": "SYR",
+      "opinion": -40
+    },
+    {
+      "a": "TUR",
+      "b": "ARM",
+      "opinion": -60
+    },
+    {
+      "a": "PER",
+      "b": "ECU",
+      "opinion": -50
+    },
+    {
+      "a": "JPN",
+      "b": "RUS",
+      "opinion": -30
+    },
+    {
+      "a": "NGA",
+      "b": "CMR",
+      "opinion": -40
+    },
+    {
+      "a": "EGY",
+      "b": "SDN",
+      "opinion": -30
     }
   ],
   "council": {

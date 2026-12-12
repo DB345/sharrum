@@ -9,6 +9,9 @@ public static class Council
 {
     private static int Today(GameState s) => s.Clock.Date.DayNumber;
 
+    private static double RivalVote(DiplomacyParams p, string kind)
+        => kind switch { "economic" => p.VoteRivalEconomic, "technology" => p.VoteRivalTechnology, _ => p.VoteRival };
+
     public static bool IsPermanent(GameState s, int nation) => s.Diplomacy.Council.Permanent.Contains(nation);
 
     /// <summary>Why <paramref name="proposer"/> cannot table this resolution (null = it can).</summary>
@@ -81,7 +84,7 @@ public static class Council
             case "sanction":
             case "lift_sanctions":
                 L("Opinion of the target", -sign * p.VoteOpinionWeight * op);
-                if (vn.Rivals.Contains(r.Target)) L("Our rival", sign * p.VoteRival);
+                if (DiplomacyModel.RivalKind(s, voter, r.Target) is { } rk) L("Our " + DiplomacyModel.RivalLabel(rk), sign * RivalVote(p, rk));
                 if (DiplomacyModel.Allied(s, voter, r.Target)) L("Our ally", sign * p.VoteAlly);
                 if (DiplomacyModel.SharedBlocs(s, voter, r.Target).Any()) L("Bloc solidarity", sign * p.VoteBloc);
                 if (!DiplomacyModel.Transitional(pc, tn))
@@ -111,7 +114,7 @@ public static class Council
                 break;
             case "add_seat":
                 L("Opinion of the candidate", p.VoteOpinionWeight * op);
-                if (vn.Rivals.Contains(r.Target)) L("Our rival", -p.VoteRival);
+                if (DiplomacyModel.RivalKind(s, voter, r.Target) is { } rk2) L("Our " + DiplomacyModel.RivalLabel(rk2), -RivalVote(p, rk2));
                 if (IsPermanent(s, voter) && !DiplomacyModel.Allied(s, voter, r.Target)) L("Would dilute our veto", p.VoteSeatDilution);
                 break;
         }

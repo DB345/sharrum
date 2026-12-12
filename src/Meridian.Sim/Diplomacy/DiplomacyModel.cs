@@ -111,6 +111,40 @@ public static class DiplomacyModel
     }
 
     /// <summary>Allied by treaty or by a shared mutual-defence bloc.</summary>
+    // ---- Rivalries: one military, one economic and one technology rival at most ----
+
+    public static readonly string[] RivalKindIds = { "military", "economic", "technology" };
+
+    /// <summary>The kind of <paramref name="a"/>'s rivalry with <paramref name="b"/>, or null.</summary>
+    public static string? RivalKind(GameState s, int a, int b)
+    {
+        var n = s.Nation(a);
+        if (!n.Rivals.Contains(b)) return null;
+        return n.Diplomacy.RivalKinds.TryGetValue(b, out var k) ? k : "military";
+    }
+
+    /// <summary>A rivalry of this kind either way.</summary>
+    public static bool Rivalry(GameState s, int a, int b, string kind) => RivalKind(s, a, b) == kind || RivalKind(s, b, a) == kind;
+
+    public static bool MilitaryRivals(GameState s, int a, int b) => Rivalry(s, a, b, "military");
+
+    /// <summary><paramref name="a"/>'s rival of this kind, or 0.</summary>
+    public static int RivalOf(GameState s, int a, string kind)
+    {
+        foreach (var r in s.Nation(a).Rivals) if (RivalKind(s, a, r) == kind) return r;
+        return 0;
+    }
+
+    public static IEnumerable<int> MilitaryRivalsOf(GameState s, NationState n) => n.Rivals.Where(r => RivalKind(s, n.Id, r) == "military");
+
+    public static string RivalLabel(string kind) => kind switch { "economic" => "economic rival", "technology" => "technology rival", _ => "military rival" };
+
+    /// <summary>How the rivalry's strength is measured: military power, GDP or technologies known.</summary>
+    public static double RivalMeasure(DiplomacyParams p, NationState n, string kind) => kind switch
+    {
+        "economic" => n.Economy.Gdp, "technology" => n.Tech.KnownCount, _ => Power(p, n),
+    };
+
     public static bool Allied(GameState s, int a, int b)
         => a != b && (HasTreaty(s, "alliance", a, b) || SharedBlocs(s, a, b).Any(x => x.MutualDefense));
 
@@ -196,8 +230,7 @@ public static class DiplomacyModel
         if (Council.IsPermanent(s, n.Id)) income.Add(new("Permanent Council seat", p.InfluencePermanentSeat));
         int led = w.Blocs.Count(b => b.Exists && b.Leader == n.Id);
         if (led > 0) income.Add(new($"Leading {led} bloc{(led == 1 ? "" : "s")}", p.InfluenceBlocLeader * led));
-        double pm = Power(p, n);
-        int stronger = n.Rivals.Count(r => Power(p, s.Nation(r)) > pm);
+        int stronger = n.Rivals.Count(r => { var k = RivalKind(s, n.Id, r)!; return RivalMeasure(p, s.Nation(r), k) > RivalMeasure(p, n, k); });
         if (stronger > 0) income.Add(new("Standing up to stronger rivals", p.InfluenceRivalPower * stronger));
         var upkeep = new List<BreakdownLine>();
         int envoys = w.Envoys.Count(e => e.From == n.Id);
@@ -210,7 +243,45 @@ public static class DiplomacyModel
     // ---- Opinion ----
 
     /// <summary>How <paramref name="a"/> sees <paramref name="b"/> (−200..200).</summary>
-    public static double Opinion(Simulation sim, int a, int b) => OpinionLines(sim, a, b, null);
+    public static double Opinion(Simulation sim, int a, int b)
+    {
+        var c = _cache;
+        if (c is null || !ReferenceEquals(c.State, sim.State)) return OpinionLines(sim, a, b, null);
+        var s = sim.State;
+        if (c.Revision != s.Diplomacy.Revision || c.EconomyRevision != s.EconomyRevision)
+        {
+            c.Values.Clear();
+            c.Revision = s.Diplomacy.Revision;
+            c.EconomyRevision = s.EconomyRevision;
+        }
+        long key = DiplomacyIndex.Directed(a, b);
+        if (!c.Values.TryGetValue(key, out var v)) c.Values[key] = v = OpinionLines(sim, a, b, null);
+        return v;
+    }
+
+    private sealed class OpinionCache
+    {
+        public GameState State = null!;
+        public long Revision = -1, EconomyRevision = -1;
+        public readonly Dictionary<long, double> Values = new();
+    }
+
+    [ThreadStatic] private static OpinionCache? _cache;
+
+    /// <summary>
+    /// Memoizes opinions until the returned scope is disposed. Use it only around code during which nothing but diplomacy
+    /// actions change the state (they bump the revision and clear it), such as the diplomacy AI's monthly turn.
+    /// </summary>
+    public static IDisposable CacheOpinions(GameState s)
+    {
+        _cache = new OpinionCache { State = s };
+        return new CacheScope();
+    }
+
+    private sealed class CacheScope : IDisposable
+    {
+        public void Dispose() => _cache = null;
+    }
 
     public static Breakdown OpinionBreakdown(Simulation sim, int a, int b, string title)
     {
@@ -260,10 +331,15 @@ public static class DiplomacyModel
                     L("Trade ties", Math.Round(Math.Min(p.OpinionTradeShareMax, p.OpinionTradeShareWeight * (tp.Exports + tp.Imports) / total), 1));
                     break;
                 }
-        if (na.Rivals.Contains(b)) L("Our rival", p.OpinionRival);
-        if (nb.Rivals.Contains(a)) L("They see us as a rival", p.OpinionRivaled);
-        int shared = na.Rivals.Count(r => nb.Rivals.Contains(r));
-        if (shared > 0) L("Shared rivals", shared * p.OpinionSharedRival);
+        if (RivalKind(s, a, b) is { } ours)
+            L("Our " + RivalLabel(ours), ours switch { "economic" => p.OpinionRivalEconomic, "technology" => p.OpinionRivalTechnology, _ => p.OpinionRival });
+        if (RivalKind(s, b, a) is { } theirs)
+            L("They see us as their " + RivalLabel(theirs), theirs switch { "economic" => p.OpinionRivaledEconomic, "technology" => p.OpinionRivaledTechnology, _ => p.OpinionRivaled });
+        double sharedOp = 0;
+        foreach (var r in na.Rivals)
+            if (nb.Rivals.Contains(r))
+                sharedOp += RivalKind(s, a, r) == "military" && RivalKind(s, b, r) == "military" ? p.OpinionSharedRival : p.OpinionSharedRivalOther;
+        if (sharedOp > 0) L("Shared rivals", sharedOp);
         if (!Transitional(pc, na) && !Transitional(pc, nb))
         {
             if (na.Politics.Government == nb.Politics.Government) L("Same form of government", p.OpinionSameGovernment);
@@ -314,7 +390,7 @@ public static class DiplomacyModel
         };
         lines.Add(new("Reluctance to new commitments", baseV));
         lines.Add(new("Opinion of them", Math.Round(p.AiAcceptOpinionWeight * Opinion(sim, to, from), 1)));
-        int shared = nf.Rivals.Count(r => nt.Rivals.Contains(r));
+        int shared = MilitaryRivalsOf(s, nf).Count(r => RivalKind(s, to, r) == "military");
         if (shared > 0 && kind is "alliance" or "guarantee" or "access") lines.Add(new("Shared rivals", shared * p.AiAcceptSharedRival));
         double pf = Power(p, nf), pt = Power(p, nt);
         if (pf > 0 && pt > 0 && kind is "alliance" or "guarantee" or "non_aggression")

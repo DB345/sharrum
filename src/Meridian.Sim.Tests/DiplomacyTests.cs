@@ -2,6 +2,7 @@ using Meridian.Sim.Commands;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Persistence;
 using Meridian.Sim.Presentation;
+using Meridian.Sim.Trade;
 
 namespace Meridian.Sim.Tests;
 
@@ -52,7 +53,7 @@ public class DiplomacyTests
         {
             Assert.True(n.Diplomacy.Recognized);
             Assert.InRange(n.Rivals.Count, 0, P.RivalsMax);
-            Assert.DoesNotContain(n.Rivals, r => DiplomacyModel.Allied(s, n.Id, r));
+            Assert.DoesNotContain(DiplomacyModel.MilitaryRivalsOf(s, n), r => DiplomacyModel.Allied(s, n.Id, r));
             // members of a defence bloc cannot apply to another (1999 overlaps such as the leader of two pacts stand)
             if (DiplomacyModel.BlocsOf(s, n.Id).Any(b => b.MutualDefense))
                 foreach (var other in s.Diplomacy.Blocs.Where(b => b.Exists && b.MutualDefense && !b.Members.Contains(n.Id)))
@@ -254,7 +255,8 @@ public class DiplomacyTests
         foreach (var n in s.Nations.Where(n => n.Exists))
         {
             Assert.InRange(n.Diplomacy.Influence, 0, P.InfluenceMax);
-            Assert.DoesNotContain(n.Rivals, r => DiplomacyModel.Allied(s, n.Id, r));
+            Assert.DoesNotContain(DiplomacyModel.MilitaryRivalsOf(s, n), r => DiplomacyModel.Allied(s, n.Id, r));
+            Assert.Equal(n.Rivals.Count, n.Rivals.Select(r => DiplomacyModel.RivalKind(s, n.Id, r)).Distinct().Count());
         }
         Assert.True(s.Diplomacy.Blocs.Count(b => b.Exists) >= Cat.Blocs.Count / 2);
     }
@@ -320,5 +322,64 @@ public class DiplomacyTests
         Assert.Equal(1, snap.DiplomacyWorld!.Relation[gbr.Id]);
         Assert.Equal(p.Resolutions.Length, gbr.ProposeProblems.Length);
         Assert.Contains(snap.TopBar, t => t.Key == "influence");
+    }
+
+    [Fact]
+    public void RivalsComeInThreeKindsWithDifferentRules()
+    {
+        var sim = NewSim();
+        var s = sim.State;
+        string? Kind(string a, string b) => DiplomacyModel.RivalKind(s, Nation(sim, a), Nation(sim, b));
+        // 1999 grudges between neighbours, and the great powers' standoff
+        Assert.Equal("military", Kind("IND", "PAK"));
+        Assert.Equal("military", Kind("PRK", "KOR"));
+        Assert.Equal("military", Kind("RUS", "USA"));
+        foreach (var n in s.Nations.Where(n => n.Exists))
+        {
+            Assert.True(n.Rivals.Count == n.Diplomacy.RivalKinds.Count);
+            foreach (var kind in DiplomacyModel.RivalKindIds)
+                Assert.True(n.Rivals.Count(r => DiplomacyModel.RivalKind(s, n.Id, r) == kind) <= 1);
+        }
+        Assert.True(s.Nations.Count(n => n.Exists && DiplomacyModel.RivalOf(s, n.Id, "economic") != 0) > 100);
+        Assert.True(s.Nations.Count(n => n.Exists && DiplomacyModel.RivalOf(s, n.Id, "technology") != 0) > 30);
+        Assert.True(s.Nations.Count(n => n.Exists && DiplomacyModel.RivalOf(s, n.Id, "military") != 0) > 20);
+
+        // Economic and technology rivals may be allies and still sign some treaties; military rivals sign nothing.
+        int usa = Nation(sim, "USA"), gbr = Nation(sim, "GBR"), ind = Nation(sim, "IND"), pak = Nation(sim, "PAK");
+        DiplomacyActions.AssignRivals(s, usa, new[] { ("technology", gbr) });
+        Assert.True(DiplomacyModel.Allied(s, usa, gbr));
+        Assert.False(TradeActions.AreRivals(s, usa, gbr));
+        Assert.NotNull(DiplomacyActions.TreatyProblem(sim, "research", usa, gbr));
+        DiplomacyActions.AssignRivals(s, usa, new[] { ("economic", gbr) });
+        Assert.Contains(TradeActions.Acceptance(sim, usa, gbr), l => l.Label == "Economic rivals");
+        Assert.True(TradeActions.AreRivals(s, ind, pak));
+        Assert.Equal("Military rivals sign nothing.", DiplomacyActions.TreatyProblem(sim, "non_aggression", ind, pak));
+
+        // Naming a rival of a kind replaces the current one of that kind.
+        var (jpn, candidate) = s.Nations.Where(n => n.Exists)
+            .Select(n => (n.Id, DiplomacyActions.RivalCandidates(sim, n.Id, "economic").FirstOrDefault(c => c != DiplomacyModel.RivalOf(s, n.Id, "economic") && DiplomacyModel.RivalKind(s, n.Id, c) is null)))
+            .First(x => x.Item2 != 0 && DiplomacyModel.RivalOf(s, x.Id, "economic") != 0);
+        s.Nation(jpn).Diplomacy.Influence = 100;
+        s.Nation(jpn).Diplomacy.RivalsChangedDay = 0;
+        int before = DiplomacyModel.RivalOf(s, jpn, "economic");
+        Assert.Null(DiplomacyActions.RivalProblem(sim, jpn, candidate, "economic"));
+        DiplomacyActions.SetRival(sim, jpn, candidate, "economic");
+        Assert.Equal(candidate, DiplomacyModel.RivalOf(s, jpn, "economic"));
+        Assert.DoesNotContain(before, s.Nation(jpn).Rivals);
+        Assert.Equal(100 - P.CostRival, s.Nation(jpn).Diplomacy.Influence, 6);
+        Assert.NotNull(DiplomacyActions.RivalProblem(sim, Nation(sim, "JPN"), Nation(sim, "BRA"), "military")); // far and not a great-power pair
+    }
+
+    [Fact]
+    public void AStrongerMilitaryRivalStartsAnArmsRace()
+    {
+        var sim = NewSim();
+        var s = sim.State;
+        int pak = Nation(sim, "PAK"), ind = Nation(sim, "IND");
+        DiplomacyActions.AssignRivals(s, pak, new[] { ("military", ind) });
+        DiplomacySystem.ApplyEffects(sim);
+        Assert.True(DiplomacyModel.Power(P, s.Nation(ind)) > P.ArmsRaceRatio * DiplomacyModel.Power(P, s.Nation(pak)));
+        Assert.Equal(P.ArmsRaceMilitary, s.Nation(pak).Economy.DiplomacyMilitary, 6);
+        Assert.Equal(1, s.Nation(ind).Economy.DiplomacyMilitary, 6);
     }
 }

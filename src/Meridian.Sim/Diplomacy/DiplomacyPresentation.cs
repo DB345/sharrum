@@ -216,9 +216,11 @@ public sealed class DiplomacyPresentation : IPresentationSource
             }).ToImmutableArray();
             rows.Add(new DiplomacyNationRow(o.Id, o.Name, o.Color, pc.Governments[o.Politics.Government].Name, Math.Round(DiplomacyModel.Power(p, o), 1),
                 Math.Round(DiplomacyModel.CapitalKm(sim, player, o.Id)), ours.Total, ours, theirs.Total, theirs,
-                DiplomacyModel.Allied(s, player, o.Id), me.Rivals.Contains(o.Id), o.Rivals.Contains(player), o.Diplomacy.Recognized,
+                DiplomacyModel.Allied(s, player, o.Id), me.Rivals.Contains(o.Id), o.Rivals.Contains(player),
+                DiplomacyModel.RivalKind(s, player, o.Id), DiplomacyModel.RivalKind(s, o.Id, player), o.Diplomacy.Recognized,
                 s.Diplomacy.Envoys.Any(e => e.From == player && e.To == o.Id), DiplomacyActions.EnvoyProblem(sim, player, o.Id),
-                DiplomacyActions.InsultProblem(sim, player, o.Id), DiplomacyActions.RivalProblem(sim, player, o.Id),
+                DiplomacyActions.InsultProblem(sim, player, o.Id),
+                DiplomacyModel.RivalKindIds.Select(k => DiplomacyActions.RivalProblem(sim, player, o.Id, k)).ToImmutableArray(),
                 DiplomacyActions.RecognizeProblem(s, player, o.Id), DiplomacyModel.BlocsOf(s, o.Id).Select(b => b.Short).ToImmutableArray(), treaties,
                 cat.Resolutions.Select(r => Council.ProposeProblem(sim, player, r.Id, o.Id)).ToImmutableArray(),
                 new[] { "alliance", "economic", "regional" }.Select(k => DiplomacyActions.FoundProblem(sim, player, o.Id, k)).ToImmutableArray()));
@@ -228,7 +230,7 @@ public sealed class DiplomacyPresentation : IPresentationSource
             .Select(o => new OfferRow(o.Id, o.Kind, OfferText(sim, o), o.From, s.Nation(o.From).Name, Date(o.Expires))).ToImmutableArray();
         return new PlayerDiplomacy(player, me.Diplomacy.Influence, p.InfluenceMax, new Breakdown("Influence per month", lines.Sum(l => l.Value), "+0.0;-0.0;0", lines),
             lines.Sum(l => l.Value), s.Diplomacy.Envoys.Count(e => e.From == player), p.Envoys, me.Rivals.ToImmutableArray(),
-            me.Rivals.Select(r => s.Nation(r).Name).ToImmutableArray(), p.RivalsMax, me.Diplomacy.Recognized, Council.IsPermanent(s, player),
+            me.Rivals.Select(r => s.Nation(r).Name).ToImmutableArray(), me.Rivals.Select(r => DiplomacyModel.RivalKind(s, player, r)!).ToImmutableArray(), p.RivalsMax, me.Diplomacy.Recognized, Council.IsPermanent(s, player),
             Math.Round(DiplomacyModel.Power(p, me), 1), rows.ToImmutableArray(), offers, resolutions);
     }
 }

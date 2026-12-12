@@ -2758,6 +2758,11 @@
         "opinion_rival",
         "opinion_rivaled",
         "opinion_shared_rival",
+        "opinion_rival_economic",
+        "opinion_rivaled_economic",
+        "opinion_rival_technology",
+        "opinion_rivaled_technology",
+        "opinion_shared_rival_other",
         "opinion_same_government",
         "opinion_regime_gap",
         "improve_rate",
@@ -2811,6 +2816,24 @@
         "rival_change_years",
         "rival_power_ratio",
         "rival_max_km",
+        "rival_near_km",
+        "rival_neighbour_bonus",
+        "rival_dislike_weight",
+        "rival_closeness_weight",
+        "rival_economic_gdp_ratio",
+        "rival_economic_max_km",
+        "rival_economic_share",
+        "rival_tech_gap",
+        "rival_tech_percentile",
+        "rival_military_max_opinion",
+        "rival_great_max_opinion",
+        "rival_grudge_opinion",
+        "arms_race_ratio",
+        "arms_race_military",
+        "tech_race_research",
+        "economic_rival_trade_penalty",
+        "vote_rival_economic",
+        "vote_rival_technology",
         "great_power_share",
         "power_military_weight",
         "council_session_months",
@@ -2896,6 +2919,21 @@
           "type": "number"
         },
         "opinion_shared_rival": {
+          "type": "number"
+        },
+        "opinion_rival_economic": {
+          "type": "number"
+        },
+        "opinion_rivaled_economic": {
+          "type": "number"
+        },
+        "opinion_rival_technology": {
+          "type": "number"
+        },
+        "opinion_rivaled_technology": {
+          "type": "number"
+        },
+        "opinion_shared_rival_other": {
           "type": "number"
         },
         "opinion_same_government": {
@@ -3064,6 +3102,60 @@
           "type": "number"
         },
         "rival_max_km": {
+          "type": "number"
+        },
+        "rival_near_km": {
+          "type": "number"
+        },
+        "rival_neighbour_bonus": {
+          "type": "number"
+        },
+        "rival_dislike_weight": {
+          "type": "number"
+        },
+        "rival_closeness_weight": {
+          "type": "number"
+        },
+        "rival_economic_gdp_ratio": {
+          "type": "number"
+        },
+        "rival_economic_max_km": {
+          "type": "number"
+        },
+        "rival_economic_share": {
+          "type": "number"
+        },
+        "rival_tech_gap": {
+          "type": "number"
+        },
+        "rival_tech_percentile": {
+          "type": "number"
+        },
+        "rival_military_max_opinion": {
+          "type": "number"
+        },
+        "rival_great_max_opinion": {
+          "type": "number"
+        },
+        "rival_grudge_opinion": {
+          "type": "number"
+        },
+        "arms_race_ratio": {
+          "type": "number"
+        },
+        "arms_race_military": {
+          "type": "number"
+        },
+        "tech_race_research": {
+          "type": "number"
+        },
+        "economic_rival_trade_penalty": {
+          "type": "number"
+        },
+        "vote_rival_economic": {
+          "type": "number"
+        },
+        "vote_rival_technology": {
           "type": "number"
         },
         "great_power_share": {

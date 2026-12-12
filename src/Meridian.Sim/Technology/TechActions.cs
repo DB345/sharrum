@@ -32,7 +32,7 @@ public static class TechActions
         foreach (var n in s.Nations)
         {
             if (n.Id == buyer || !n.Exists || n.Economy.Gdp <= 0 || !n.Tech.Known[tech]) continue;
-            if (TradeActions.AreRivals(s, buyer, n.Id)) continue;
+            if (TradeActions.AreRivals(s, buyer, n.Id) || Diplomacy.DiplomacyModel.Rivalry(s, buyer, n.Id, "technology")) continue;
             if (n.Economy.Gdp > best) { best = n.Economy.Gdp; seller = n.Id; }
         }
         if (seller == 0) return (0, 0);
@@ -63,7 +63,8 @@ public static class TechActions
         if (!s.Nation(giver).Tech.Known[tech]) return $"We do not know {t.Name}.";
         if (s.Nation(target).Tech.Known[tech]) return $"{name} already knows {t.Name}.";
         if (!TechModel.Available(t, s.Nation(target).Tech)) return $"{name} lacks the prerequisites of {t.Name}.";
-        if (TradeActions.AreRivals(s, giver, target)) return $"{name} is a rival.";
+        if (TradeActions.AreRivals(s, giver, target)) return $"{name} is a military rival.";
+        if (Diplomacy.DiplomacyModel.Rivalry(s, giver, target, "technology")) return $"{name} is a technology rival.";
         return null;
     }
 

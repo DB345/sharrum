@@ -36,7 +36,7 @@ public sealed class EconomyAiSystem : ISimSystem
         // In a debt crisis the AI trims guns and labs before it lets the country default.
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
         e.Social = Toward(e.Social, Math.Min(p.SliderMax, e.SocialRequired * e.AiSocial * b.Social * (crisis ? 0.9 : 1) + b.SocialOffset), step);
-        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military + b.MilitaryOffset), step);
+        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
         e.Research = Toward(e.Research, Math.Min(p.SliderMax, Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1)), step);
 
         double normalTax = p.TaxNormal.At(m) + b.TaxOffset;

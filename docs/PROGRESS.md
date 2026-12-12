@@ -291,6 +291,11 @@
 - Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
 - Tests: 181 pass (the "no real country names" test now checks the real names instead). A seed 2 run to 2100 is unaffected. Screenshot: `docs/screenshots/real_names_europe.png`.
 
+### Typed rivals (2026-12-12, owner request)
+- Each nation now has a military, an economic and a technology rival, picked by different rules and with different effects (arms race, trade penalty, tech race and research blocks). See DECISIONS. The diplomacy panel shows the kind of each rival and has a Declare/Drop row per kind.
+- Screenshot: `docs/screenshots/rival_kinds.png` (USA: China military, Japan economic, UK technology).
+- Runner catch-up raised to 20 days so speed 5 keeps its 120 days/s with the heavier monthly pulse.
+
 ## In progress
 _(none)_
 
@@ -366,3 +371,4 @@ _(none)_
 3. **Blocs:** apply to a regional bloc and an economic union (Blocs tab). Watch the Blocs map (Z three times) to about 2050. Do memberships shift believably? Knobs: `ai_diplomacy.join_opinion`, `leave_opinion`, `found_chance`.
 4. **Council:** play a permanent member and vote or veto in the Council tab for a few sessions; then table a condemnation yourself. Too many vetoes? Knobs: `diplomacy.vote_*`, `council_quorum`.
 5. **Opinion and Relations maps (Z):** run to about 2040. Do enemies and friends cluster as you would expect?
+6. **Rival kinds (Relations tab):** are your military, economic and technology rivals the ones you expect? Does an arms race against a stronger military rival show in your budget? Knobs: `diplomacy.rival_*`, `arms_race_*`, `tech_race_research`, `economic_rival_trade_penalty`.

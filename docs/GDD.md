@@ -254,7 +254,7 @@ A corporation with overwhelming influence in a weak or failed state can **captur
   - **Regional organizations.**
   Blocs have members, rules and votes, and nations can join, leave or be expelled.
 - **International Council** (UN-equivalent): member nations vote on sanctions, condemnations, peacekeeping missions and recognition. **Permanent seats with veto** go to the five great powers at start, and the seats can be reformed by vote later.
-- **Rivals:** each nation picks up to 3 rivals (EU4-style). There are bonuses for acting against rivals.
+- **Rivals:** each nation picks up to 3 rivals, one military, one economic and one technology, each with its own effects. There are bonuses for acting against rivals.
 
 ---
 

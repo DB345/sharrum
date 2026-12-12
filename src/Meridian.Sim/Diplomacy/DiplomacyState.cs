@@ -129,6 +129,8 @@ public sealed class NationDiplomacy
     public double InfluenceIncome { get; set; }
     public double InfluenceUpkeep { get; set; }
     public bool Recognized { get; set; } = true;
+    /// <summary>Kind of each rivalry in the nation's Rivals: military, economic or technology (a rival missing here is military).</summary>
+    public SortedDictionary<int, string> RivalKinds { get; set; } = new();
     /// <summary>The nation this one broke away from (0 if none).</summary>
     public int Parent { get; set; }
     public int Born { get; set; }

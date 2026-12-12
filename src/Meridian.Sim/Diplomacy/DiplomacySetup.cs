@@ -60,10 +60,13 @@ public static class DiplomacySetup
         DiplomacyModel.Touch(s);
 
         // Rivals: the trade setup's stand-in is replaced by a choice that also weighs history and alliances.
-        foreach (var n in s.Nations) n.Rivals.Clear();
-        DiplomacyModel.Touch(s);
+        foreach (var n in s.Nations) DiplomacyActions.AssignRivals(s, n.Id, Array.Empty<(string, int)>());
         var rivals = s.Nations.Where(n => n.Exists).Select(n => (n.Id, DiplomacyActions.BestRivals(sim, n.Id))).ToList();
-        foreach (var (id, list) in rivals) s.Nation(id).Rivals = list;
+        foreach (var (id, list) in rivals)
+        {
+            DiplomacyActions.AssignRivals(s, id, list);
+            s.Nation(id).Diplomacy.RivalsChangedDay = today; // the 1999 choice stands until the first review
+        }
         DiplomacyModel.Touch(s);
         s.EconomyRevision++;
 

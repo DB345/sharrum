@@ -28,7 +28,11 @@ public sealed class DiplomacySystem : ISimSystem
         w.Offers.RemoveAll(o => !Alive(o.From) || !Alive(o.To) || o.Expires <= today);
         if (w.Treaties.Count + w.Envoys.Count + w.Modifiers.Count + w.Offers.Count != before) DiplomacyModel.Touch(s);
         foreach (var n in s.Nations)
-            if (n.Rivals.RemoveAll(r => !Alive(r)) > 0) DiplomacyModel.Touch(s);
+            if (n.Rivals.RemoveAll(r => !Alive(r)) > 0)
+            {
+                foreach (var r in n.Diplomacy.RivalKinds.Keys.Where(r => !Alive(r)).ToList()) n.Diplomacy.RivalKinds.Remove(r);
+                DiplomacyModel.Touch(s);
+            }
 
         // Envoys raise the target's opinion of the sender; other modifiers fade toward zero.
         var active = new HashSet<long>(w.Envoys.Select(e => DiplomacyIndex.Directed(e.To, e.From)));
@@ -113,7 +117,7 @@ public sealed class DiplomacySystem : ISimSystem
         }
     }
 
-    /// <summary>Sets the economic effects of diplomacy: output (sanctions, unrecognized) and research (agreements, unions).</summary>
+    /// <summary>Sets the economic effects of diplomacy: output (sanctions, unrecognized), research (agreements, unions, a technology race) and the AI's military target (an arms race).</summary>
     public static void ApplyEffects(Simulation sim)
     {
         var s = sim.State;
@@ -134,6 +138,11 @@ public sealed class DiplomacySystem : ISimSystem
             if (sanctioned.Contains(n.Id)) output *= p.SanctionOutput;
             double rp = 1 + p.ResearchBonus * Math.Min(p.ResearchMaxAgreements, research.GetValueOrDefault(n.Id));
             foreach (var b in DiplomacyModel.BlocsOf(s, n.Id)) rp += b.Research;
+            // A technology rival level with or ahead of us spurs research; a stronger military rival starts an arms race.
+            int tech = DiplomacyModel.RivalOf(s, n.Id, "technology");
+            if (tech != 0 && s.Nation(tech).Tech.KnownCount >= n.Tech.KnownCount) rp += p.TechRaceResearch;
+            int mil = DiplomacyModel.RivalOf(s, n.Id, "military");
+            n.Economy.DiplomacyMilitary = mil != 0 && DiplomacyModel.Power(p, s.Nation(mil)) > p.ArmsRaceRatio * DiplomacyModel.Power(p, n) ? p.ArmsRaceMilitary : 1;
             n.Economy.DiplomacyOutput = output;
             n.Economy.DiplomacyResearch = rp;
         }

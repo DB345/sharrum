@@ -225,16 +225,18 @@ public sealed record TreatyOption(string Kind, string Name, bool Active, string?
 
 public sealed record DiplomacyNationRow(int Id, string Name, string Color, string Government, double Power, double DistanceKm,
     double Opinion, Breakdown OpinionBreakdown, double TheirOpinion, Breakdown TheirBreakdown,
-    bool Allied, bool Rival, bool TheyRivalUs, bool Recognized, bool Envoy, string? EnvoyProblem, string? InsultProblem, string? RivalProblem,
+    bool Allied, bool Rival, bool TheyRivalUs, string? RivalKind, string? TheirRivalKind, bool Recognized, bool Envoy, string? EnvoyProblem, string? InsultProblem,
+    ImmutableArray<string?> RivalProblems,
     string? RecognizeProblem, ImmutableArray<string> Blocs, ImmutableArray<TreatyOption> Treaties,
     ImmutableArray<string?> ProposeProblems, ImmutableArray<string?> FoundProblems);
 
 public sealed record OfferRow(int Id, string Kind, string Text, int From, string FromName, GameDate Expires);
 public sealed record ResolutionOption(string Kind, string Name, string Description, double Cost);
 
-/// <summary>The player's diplomacy (null while observing). ProposeProblems in each nation row follow <see cref="Resolutions"/>; FoundProblems follow alliance, economic, regional.</summary>
+/// <summary>The player's diplomacy (null while observing). ProposeProblems in each nation row follow <see cref="Resolutions"/>; FoundProblems follow alliance, economic, regional;
+/// RivalProblems follow military, economic, technology (as do <see cref="RivalKinds"/> for <see cref="Rivals"/>).</summary>
 public sealed record PlayerDiplomacy(int Nation, double Influence, double InfluenceMax, Breakdown Income, double Net, int EnvoysUsed, int EnvoysMax,
-    ImmutableArray<int> Rivals, ImmutableArray<string> RivalNames, int RivalsMax, bool Recognized, bool PermanentSeat, double Power,
+    ImmutableArray<int> Rivals, ImmutableArray<string> RivalNames, ImmutableArray<string> RivalKinds, int RivalsMax, bool Recognized, bool PermanentSeat, double Power,
     ImmutableArray<DiplomacyNationRow> Nations, ImmutableArray<OfferRow> Offers, ImmutableArray<ResolutionOption> Resolutions);
 
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);

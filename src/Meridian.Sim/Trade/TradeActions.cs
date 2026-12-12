@@ -19,7 +19,8 @@ public static class TradeActions
     public static IEnumerable<int> Partners(MarketState m, int nation)
         => m.Agreements.Where(a => a.Involves(nation)).Select(a => a.Other(nation)).OrderBy(x => x);
 
-    public static bool AreRivals(GameState s, int a, int b) => s.Nation(a).Rivals.Contains(b) || s.Nation(b).Rivals.Contains(a);
+    /// <summary>Hostile rivals: a military rivalry either way. Economic and technology rivals still trade, link grids and sign treaties.</summary>
+    public static bool AreRivals(GameState s, int a, int b) => Diplomacy.DiplomacyModel.MilitaryRivals(s, a, b);
 
     public static void Sign(GameState s, int a, int b)
     {
@@ -63,6 +64,8 @@ public static class TradeActions
         double op = Diplomacy.DiplomacyModel.Opinion(sim, to, from);
         if (op != 0) lines.Add(("Opinion of them", Math.Round(p.AcceptOpinionWeight * op / 100, 2)));
         if (AreRivals(s, from, to)) lines.Add(("Rivals", p.RivalPenalty));
+        else if (Diplomacy.DiplomacyModel.Rivalry(s, from, to, "economic"))
+            lines.Add(("Economic rivals", Diplomacy.DiplomacyParams.For(sim.Content).EconomicRivalTradePenalty));
         if (AgreementCount(s.Market, to) >= MaxAgreements(p, s.Nation(to).Economy)) lines.Add(("No free agreement slots", p.FullPenalty));
         if (!double.IsFinite(TradeRoutes.For(sim).CostBetween(from, to))) lines.Add(("No trade route", -10));
         return lines;

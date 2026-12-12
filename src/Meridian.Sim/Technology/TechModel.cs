@@ -39,7 +39,7 @@ public static class TechModel
         double pol = e.PoliticsResearch;
         if (pol != 1) lines.Add(new("× Government and leader", pol));
         double dip = e.DiplomacyResearch;
-        if (dip != 1) lines.Add(new("× Research agreements and unions", dip));
+        if (dip != 1) lines.Add(new("× Research agreements, unions and tech race", dip));
         return (basePts * hc * mods * pol * dip, lines);
     }
 

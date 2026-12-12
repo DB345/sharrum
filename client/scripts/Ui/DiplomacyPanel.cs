@@ -21,6 +21,15 @@ public partial class DiplomacyPanel : PanelContainer
 
     public const int Width = 940;
     private static readonly string[] FoundKinds = { "alliance", "economic", "regional" };
+    private static readonly string[] RivalKinds = { "military", "economic", "technology" };
+    private static readonly string[] RivalTips =
+    {
+        "Military: a neighbour or fellow great power we distrust. No treaties, trade agreements, power links or tech deals; a stronger one starts an arms race; allies with the same rival draw closer.",
+        "Economic: an economy of similar size competing for the same markets. Harder trade deals and capped dependence; we can still be allies.",
+        "Technology: a nation at the technological front level with us. No licences, gifts or research agreements between us; one level with or ahead of us spurs our research.",
+    };
+    private static string KindShort(string kind) => kind == "technology" ? "tech" : kind;
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     private Label _title = null!, _summary = null!, _detailText = null!, _councilText = null!, _world = null!;
     private TabContainer _tabs = null!;
     private GridContainer _nations = null!, _detail = null!, _offers = null!, _blocs = null!, _pending = null!, _recent = null!;
@@ -175,7 +184,7 @@ public partial class DiplomacyPanel : PanelContainer
         var me = snap.Nation(p.Nation);
         _title.Text = $"DIPLOMACY — {me.Name}";
         _summary.Text = $"Influence {F(p.Influence, "0")}/{F(p.InfluenceMax, "0")} ({F(p.Net, "+0.0;-0.0;0")}/month, hover)   Envoys {p.EnvoysUsed}/{p.EnvoysMax}   " +
-                        $"Rivals {(p.RivalNames.Length == 0 ? "none" : string.Join(", ", p.RivalNames))} ({p.Rivals.Length}/{p.RivalsMax})" +
+                        "Rivals: " + (p.RivalNames.Length == 0 ? "none" : string.Join(", ", p.RivalNames.Select((name, i) => $"{name} ({KindShort(p.RivalKinds[i])})"))) +
                         (p.PermanentSeat ? "   Permanent Council seat" : "") + (p.Recognized ? "" : "   NOT RECOGNIZED");
 
         Header(_nations, "Nation", "Government", "Power", "Our view", "Theirs", "Status", "Blocs", "");
@@ -217,8 +226,8 @@ public partial class DiplomacyPanel : PanelContainer
     {
         var parts = new List<string>();
         if (n.Allied) parts.Add("ally");
-        if (n.Rival) parts.Add("our rival");
-        if (n.TheyRivalUs) parts.Add("rivals us");
+        if (n.RivalKind is { } k) parts.Add($"our {KindShort(k)} rival");
+        if (n.TheirRivalKind is { } tk) parts.Add($"their {KindShort(tk)} rival");
         foreach (var t in n.Treaties.Where(t => t.Active && t.Kind != "alliance")) parts.Add(t.Name);
         if (n.Envoy) parts.Add("envoy");
         if (!n.Recognized) parts.Add("unrecognized");
@@ -254,9 +263,16 @@ public partial class DiplomacyPanel : PanelContainer
         Cell(_detail, "Envoy"); Cell(_detail, n.Envoy ? "improving relations" : ""); Cell(_detail, "");
         if (n.Envoy) Action(_detail, "Recall", null, "Recall the envoy.", () => new EnvoyCommand { Nation = nation, Target = target, Start = false });
         else Action(_detail, "Send", n.EnvoyProblem, "An envoy raises their opinion of us month by month, for influence upkeep.", () => new EnvoyCommand { Nation = nation, Target = target });
-        Cell(_detail, "Rival"); Cell(_detail, n.Rival ? "our rival" : ""); Cell(_detail, "");
-        if (n.Rival) Action(_detail, "Drop", null, "Stop treating them as a rival.", () => new SetRivalCommand { Nation = nation, Replace = target });
-        else Action(_detail, "Declare", n.RivalProblem, "Rivals of a similar or greater power give influence and opinion with their enemies.", () => new SetRivalCommand { Nation = nation, Target = target });
+        for (int i = 0; i < RivalKinds.Length; i++)
+        {
+            string kind = RivalKinds[i];
+            bool current = n.RivalKind == kind;
+            Cell(_detail, $"{Cap(KindShort(kind))} rival", null, RivalTips[i]);
+            Cell(_detail, current ? "our rival" : n.TheirRivalKind == kind ? "they rival us" : "");
+            Cell(_detail, "");
+            if (current) Action(_detail, "Drop", null, "Stop treating them as a rival.", () => new SetRivalCommand { Nation = nation, Replace = target });
+            else Action(_detail, "Declare", n.RivalProblems[i], RivalTips[i] + " Replaces our current one.", () => new SetRivalCommand { Nation = nation, Target = target, Kind = kind });
+        }
         Cell(_detail, "Insult"); Cell(_detail, ""); Cell(_detail, "");
         Action(_detail, "Insult", n.InsultProblem, "They will hate us; insulting a rival wins influence at home.", () => new InsultCommand { Nation = nation, Target = target });
         if (!n.Recognized)

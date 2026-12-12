@@ -176,7 +176,7 @@ public class TradeTests
         Assert.True(TradeActions.HasAgreement(s.Market, au, jp));
         Assert.NotNull(new ProposeAgreementCommand { Nation = jp, Target = au }.Validate(sim)); // already signed
         // Rivals refuse.
-        int rival = s.Nation(jp).Rivals.FirstOrDefault();
+        int rival = Diplomacy.DiplomacyModel.RivalOf(s, jp, "military");
         if (rival != 0)
         {
             var reason = new ProposeAgreementCommand { Nation = jp, Target = rival }.Validate(sim);
@@ -238,8 +238,8 @@ public class TradeTests
     {
         var sim = NewSim();
         var s = sim.State;
-        var a = s.Nations.First(n => n.Exists && n.Rivals.Count > 0);
-        int rival = a.Rivals[0];
+        var a = s.Nations.First(n => n.Exists && Diplomacy.DiplomacyModel.RivalOf(s, n.Id, "military") != 0);
+        int rival = Diplomacy.DiplomacyModel.RivalOf(s, a.Id, "military");
         TradeActions.Sign(s, a.Id, rival);
         TradeAiSystem.Decide(sim, a.Id);
         Assert.False(TradeActions.HasAgreement(s.Market, a.Id, rival));

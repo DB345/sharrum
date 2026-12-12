@@ -21,6 +21,8 @@ public sealed class DiplomacyAiSystem : ISimSystem
         var p = DiplomacyParams.For(sim.Content);
         var d = s.Clock.Date;
         int month = (d.Year - 1999) * 12 + d.Month;
+        // Only diplomacy actions change the state during this turn, and each bumps the revision, which clears the cache.
+        using var cache = DiplomacyModel.CacheOpinions(s);
         foreach (var n in s.Nations)
         {
             if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
@@ -48,17 +50,26 @@ public sealed class DiplomacyAiSystem : ISimSystem
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
-        var cands = DiplomacyActions.RivalCandidates(sim, n.Id);
-        foreach (var r in n.Rivals.ToList())
-            if (!cands.Contains(r) || DiplomacyModel.Allied(s, n.Id, r)) DiplomacyActions.DropRival(sim, n.Id, r);
-        bool review = n.Rivals.Count < p.RivalsMax || Today(s) - n.Diplomacy.RivalsChangedDay >= p.AiRivalReviewYears * 365.25;
+        // Drop rivals that no longer fit their kind (an ally, outgrown, fallen behind).
+        foreach (var kind in DiplomacyModel.RivalKindIds)
+        {
+            int r = DiplomacyModel.RivalOf(s, n.Id, kind);
+            if (r != 0 && !DiplomacyActions.StillFits(sim, n.Id, r, kind)) { DiplomacyActions.DropRival(sim, n.Id, r); n.Diplomacy.RivalsChangedDay = 0; }
+        }
+        // Empty slots are looked at yearly, full ones every rival_review_years.
+        bool full = DiplomacyModel.RivalKindIds.All(k => DiplomacyModel.RivalOf(s, n.Id, k) != 0);
+        bool review = Today(s) - n.Diplomacy.RivalsChangedDay >= (full ? p.AiRivalReviewYears : 1) * 365.25;
         if (!review) return;
+        // One change per turn: fill an empty slot first, otherwise swap in a better fit.
         var best = DiplomacyActions.BestRivals(sim, n.Id);
-        var add = best.FirstOrDefault(r => !n.Rivals.Contains(r));
-        if (add == 0) { if (n.Rivals.Count >= p.RivalsMax) n.Diplomacy.RivalsChangedDay = Today(s); return; } // nothing better: look again in a few years
-        if (DiplomacyActions.RivalProblem(sim, n.Id, add) is not null) return;
-        int replace = n.Rivals.FirstOrDefault(r => !best.Contains(r));
-        DiplomacyActions.SetRival(sim, n.Id, add, replace);
+        foreach (var (kind, id) in best.OrderBy(b => DiplomacyModel.RivalOf(s, n.Id, b.Kind) != 0))
+        {
+            if (DiplomacyModel.RivalOf(s, n.Id, kind) == id) continue;
+            if (DiplomacyActions.RivalProblem(sim, n.Id, id, kind) is not null) continue;
+            DiplomacyActions.SetRival(sim, n.Id, id, kind);
+            return;
+        }
+        n.Diplomacy.RivalsChangedDay = Today(s); // nothing better: look again in a few years
     }
 
     private static void Recognition(Simulation sim, NationState n)
@@ -124,12 +135,14 @@ public sealed class DiplomacyAiSystem : ISimSystem
         if (n.Diplomacy.InfluenceIncome - n.Diplomacy.InfluenceUpkeep <= p.ImproveCost) return;
         // Worth courting: nations sharing a rival, then top trade partners.
         var wanted = new List<(double Score, int Id)>();
+        var partners = new Dictionary<int, Trade.TradePartner>();
+        foreach (var x in n.Trade.Partners) partners.TryAdd(x.Nation, x);
+        double total = n.Trade.ExportValue + n.Trade.ImportValue;
         foreach (var o in s.Nations)
         {
             if (!o.Exists || o.Id == n.Id || TradeActions.AreRivals(s, n.Id, o.Id)) continue;
             int shared = n.Rivals.Count(r => o.Rivals.Contains(r));
-            var tp = n.Trade.Partners.FirstOrDefault(x => x.Nation == o.Id);
-            double total = n.Trade.ExportValue + n.Trade.ImportValue;
+            partners.TryGetValue(o.Id, out var tp);
             double trade = tp is null || total <= 0 ? 0 : (tp.Exports + tp.Imports) / total;
             double score = shared + p.AiEnvoyTradeWeight * trade;
             if (score <= p.AiEnvoyMinScore) continue;
@@ -192,15 +205,15 @@ public sealed class DiplomacyAiSystem : ISimSystem
         if (DiplomacyModel.TreatyCount(s, "alliance", me) < Math.Min(p.AllianceLimit, p.AiAlliancesMax))
         {
             // Alliances answer a threat: a rival we share that is stronger than us.
-            var threats = n.Rivals.Where(r => DiplomacyModel.Power(p, s.Nation(r)) > p.AiAllianceThreatRatio * pm).ToList();
+            var threats = DiplomacyModel.MilitaryRivalsOf(s, n).Where(r => DiplomacyModel.Power(p, s.Nation(r)) > p.AiAllianceThreatRatio * pm).ToList();
             var c = threats.Count == 0 ? Enumerable.Empty<NationState>()
-                : others.Where(o => !DiplomacyModel.Allied(s, me, o.Id) && threats.Any(r => o.Rivals.Contains(r)) && Op(o) >= p.AiAllianceOpinion / 2);
+                : others.Where(o => !DiplomacyModel.Allied(s, me, o.Id) && threats.Any(r => DiplomacyModel.RivalKind(s, o.Id, r) == "military") && Op(o) >= p.AiAllianceOpinion / 2);
             if (TryBest("alliance", c, o => Op(o) >= p.AiAllianceOpinion / 2)) return;
         }
         if (DiplomacyModel.TreatyCount(s, "guarantee", me, asA: true) < p.AiGuaranteesMax)
         {
             var c = others.Where(o => Near(o) && pm >= p.AiGuaranteePowerRatio * DiplomacyModel.Power(p, o) && Op(o) >= p.AiGuaranteeOpinion
-                && o.Rivals.Any(r => DiplomacyModel.Power(p, s.Nation(r)) > p.AiGuaranteeThreatRatio * DiplomacyModel.Power(p, o)));
+                && DiplomacyModel.MilitaryRivalsOf(s, o).Any(r => DiplomacyModel.Power(p, s.Nation(r)) > p.AiGuaranteeThreatRatio * DiplomacyModel.Power(p, o)));
             if (TryBest("guarantee", c, o => true)) return;
         }
         if (DiplomacyModel.TreatyCount(s, "non_aggression", me) < p.AiNonAggressionMax)
@@ -211,14 +224,15 @@ public sealed class DiplomacyAiSystem : ISimSystem
         if (DiplomacyModel.TreatyCount(s, "research", me) < p.ResearchMaxAgreements)
         {
             int k = n.Tech.KnownCount;
-            var c = others.Where(o => Op(o) >= p.AiResearchOpinion && Math.Abs(o.Tech.KnownCount - k) <= p.AiResearchTechSimilarity * Math.Max(1, k));
+            var c = others.Where(o => Math.Abs(o.Tech.KnownCount - k) <= p.AiResearchTechSimilarity * Math.Max(1, k) && Op(o) >= p.AiResearchOpinion);
             if (TryBest("research", c, o => Op(o) >= p.AiResearchOpinion)) return;
         }
         double world = DiplomacyModel.WorldGdp(s);
-        if (n.Rivals.Count > 0 && world > 0 && n.Economy.Gdp / world >= p.AiAccessMinShare && DiplomacyModel.TreatyCount(s, "access", me, asA: true) < p.AiAccessMax)
+        int militaryRival = DiplomacyModel.RivalOf(s, me, "military");
+        if (militaryRival != 0 && world > 0 && n.Economy.Gdp / world >= p.AiAccessMinShare && DiplomacyModel.TreatyCount(s, "access", me, asA: true) < p.AiAccessMax)
         {
-            var c = others.Where(o => Op(o) >= p.AiAccessOpinion
-                && n.Rivals.Any(r => DiplomacyModel.CapitalKm(sim, o.Id, r) <= p.AiAcceptDistanceKm));
+            var c = others.Where(o => DiplomacyModel.CapitalKm(sim, o.Id, militaryRival) <= p.AiAcceptDistanceKm
+                && Op(o) >= p.AiAccessOpinion);
             TryBest("access", c, o => Op(o) >= p.AiAccessOpinion);
         }
     }
