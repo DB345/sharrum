@@ -38,6 +38,9 @@ HEADLINE = {
     "diplomacy": ["averageOpinion", "alliances", "blocs"],
 }
 
+# Units for figures whose scale is not obvious from the name.
+UNITS = {("economy", "gdp"): "$ billions, 1999 dollars", ("economy", "population"): "people"}
+
 CSS = """
 :root{color-scheme:light dark;--bg:#fafaf7;--fg:#1d1d1b;--muted:#6b6b66;--card:#ffffff;--line:#e3e2dc;--ok:#1a7f37;--bad:#c0392b}
 @media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#ececea;--muted:#9a9a94;--card:#202026;--line:#34343c;--ok:#4cc26b;--bad:#ff6b5e}}
@@ -73,7 +76,7 @@ document.querySelectorAll('svg[data-series]').forEach(function(svg){
     var year=d.x0+(x-d.l)/(d.w-d.l-d.r)*(d.x1-d.x0);
     var parts=[];var best=null;
     d.lines.forEach(function(line){var p=null,bd=1e9;line.pts.forEach(function(q){var dd=Math.abs(q[0]-year);if(dd<bd){bd=dd;p=q}});
-      if(p){parts.push('<b style="color:'+line.c+'">'+line.s+'</b> '+p[2]);if(best===null)best=p[0]}});
+      if(p){parts.push('<b style="color:'+line.c+'">'+line.s+'</b> '+p[1]);if(best===null)best=p[0]}});
     if(best!==null){out.innerHTML=Math.floor(best)+': '+parts.join(' · ');
       var cx=d.l+(best-d.x0)/(d.x1-d.x0)*(d.w-d.l-d.r);cur.setAttribute('x1',cx);cur.setAttribute('x2',cx);cur.style.display='';}
   }
@@ -118,7 +121,7 @@ def chart_svg(metric: Metric, seed_colours: Dict[Any, str]) -> str:
         c = seed_colours.get(seed, "#888")
         path = " ".join(f"{'M' if i == 0 else 'L'}{sx(x):.1f},{sy(y):.1f}" for i, (x, y) in enumerate(pts))
         parts.append(f'<path d="{path}" fill="none" stroke="{c}" stroke-width="1.6" stroke-linejoin="round"/>')
-        data_lines.append({"s": f"seed {seed}", "c": c, "pts": [[round(x, 2), 0, fmt(y)] for x, y in pts]})
+        data_lines.append({"s": f"seed {seed}", "c": c, "pts": [[round(x, 1), fmt(y)] for x, y in pts]})
     parts.append(f'<line class="cursor" x1="0" y1="{t}" x2="0" y2="{h - b}" style="display:none"/>')
     payload = {"w": w, "l": l, "r": r, "x0": x0, "x1": x1, "lines": data_lines}
     return (f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(metric.label)}" '
@@ -213,7 +216,9 @@ def build_page(reports: List[Report], sanity: Optional[Dict[str, Any]], bench: O
     for i, (section, ms) in enumerate(metrics.items()):
         charts = []
         for m in ordered_metrics(section, ms):
-            charts.append(f'<div class="chart"><h3>{html.escape(m.label)}</h3>{chart_svg(m, seed_colours)}<div class="val"></div></div>')
+            unit = UNITS.get((section, m.key))
+            label = f"{m.label} ({unit})" if unit else m.label
+            charts.append(f'<div class="chart"><h3>{html.escape(label)}</h3>{chart_svg(m, seed_colours)}<div class="val"></div></div>')
         body.append(f'<details{" open" if i == 0 else ""}><summary>{html.escape(humanize(section))} '
                     f'<span class="muted">({len(ms)} charts)</span></summary><div class="grid">{"".join(charts)}</div></details>')
     return ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
