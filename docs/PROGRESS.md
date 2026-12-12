@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 7 — Diplomacy core (next)
+**Current phase:** Phase 8 — Land war & peace (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -250,6 +250,43 @@
 - Revolutions are rare (2–3 per run): the approval/stability conditions seldom hold because the economy AI keeps stability up. Coups, backsliding and reforms carry most change.
 - Separatists cannot fight until wars exist (Phase 7+); independence is a chance roll after a long rebellion.
 
+### Phase 7 — Diplomacy core (2026-12-12)
+- **Built:**
+  - Opinion between every pair of nations, computed from history, blocs, treaties, trade, rivals, government and fading modifiers, with a breakdown in every tooltip.
+  - Influence points (income from economic weight, Council seats, bloc leadership and rivals; upkeep for envoys and guarantees).
+  - Treaties: alliances, non-aggression pacts, guarantees, military access and research agreements; envoys, insults and up to 3 rivals.
+  - 18 blocs generated from 1999 equivalents (alliances, economic unions with a common market, regional organisations): applications put to a members' vote, leaving, expulsion, democracy-only rules, founding new blocs.
+  - The International Council: 5 permanent seats with a veto; condemnations, sanctions (an embargo by the yes voters plus an output penalty), lifting sanctions, recognising breakaways and new seats, decided twice a year by interest-based votes.
+  - Breakaway nations start unrecognised until half the world (or the Council) recognises them.
+  - Diplomacy AI: picks rivals, forms alliances against shared threats, guarantees and signs treaties, sends envoys, uses the Council, joins/leaves/founds blocs and invites the player. The trade AI now weighs opinion.
+  - Client: diplomacy panel (H / top bar "Diplomacy") with Nations, Relations, Offers, Blocs, Council (voting) and World tabs; Opinion, Relations and Blocs map modes (Z steps through them); an "Influence" top bar item; offer, Council, sanction, recognition and bloc-rule alerts; a "Diplomacy" outliner section; blocs and opinion in the province panel. Client flag `--diplomacy [TAB]`.
+- **Tests:** 181 pass (13 diplomacy tests are new), covering:
+  - start blocs, treaties and the Council;
+  - opinion breakdowns and the clamp;
+  - signing, cancelling and resentment;
+  - acceptance and offers to the player;
+  - envoys;
+  - bloc admission, leaving, the democracy rule and dissolution;
+  - founding blocs;
+  - the player's veto, and sanctions embargoing trade;
+  - recognition of a breakaway;
+  - the AI forming alliances, picking rivals and using the Council;
+  - command validation;
+  - save/load;
+  - snapshots.
+- **Observer to 2150, seeds 1–5:** sanity passes on every seed.
+  - All 18 of the 1999 blocs survive to 2150; 7–13 new blocs are founded per run.
+  - The Council decides 3–27 resolutions per decade (75–103 passed, 66–88 vetoed per run).
+  - Average opinion 7–9; 112–118 alliances, ~250 non-aggression pacts, ~95 guarantees and ~290 research agreements signed per run; ~10 rival changes and ~30 insults a year.
+  - Politics figures are in line with Phase 6 (300–325 government changes per run).
+- **Bench (`--enforce`):** every budget is met. Monthly pulse 59 ms (was 25.5 ms: the diplomacy AI is now the costliest system), one game year 0.71 s, projected full run 2.4 min, monthly snapshot 10.3 ms.
+- **Client:** screenshots in `docs/screenshots/phase7_*.png`: the Nations, Relations, Blocs and Council tabs, and the Opinion, Relations and Blocs maps.
+
+**Notes:**
+- Alliances, guarantees and access have no military effect until wars exist (Phase 8).
+- The diplomacy AI costs about 0.5 s per game year; if later phases need the budget, cache acceptance and opinion per quarter.
+- Vetoes are frequent (about half of the decisions): permanent members shield their friends.
+
 ## In progress
 _(none)_
 
@@ -318,3 +355,10 @@ _(none)_
 3. **Topple yourself:** play a poor autocracy, cut military spending and let stability fall. Watch the coup risk alert. Do coups and revolutions arrive at a believable pace? Knobs: `coupRisk` per government, `politics.coup_elite_weight`, `politics.coup_elite_floor`.
 4. **Separatism map (B) and Government map (M):** run to about 2080. Are breakaway regions plausible, and do new nations look sensible (name, size, capital)? Knobs: `separatism.*`.
 5. **Reform and plans:** as a one-party state, set five-year plan targets (Government tab), then reform to a democracy once modern. Is the reform cost right?
+
+### Phase 7
+1. **Play a middle power and open diplomacy (H).** Do the opinions in the Nations tab (hover for reasons) make sense in 1999? Who are your rivals, and why? Knobs: `diplomacy.opinion_*`, history in `content/diplomacy.json`, `diplomacy.rival_*`.
+2. **Sign treaties:** propose a non-aggression pact, a research agreement and an alliance (Relations tab). Do the "they would agree/refuse" breakdowns feel fair? Is influence too tight or too loose? Knobs: `ai_diplomacy.accept_*`, `diplomacy.cost_*`, `diplomacy.influence_*`.
+3. **Blocs:** apply to a regional bloc and an economic union (Blocs tab). Watch the Blocs map (Z three times) to about 2050. Do memberships shift believably? Knobs: `ai_diplomacy.join_opinion`, `leave_opinion`, `found_chance`.
+4. **Council:** play a permanent member and vote or veto in the Council tab for a few sessions; then table a condemnation yourself. Too many vetoes? Knobs: `diplomacy.vote_*`, `council_quorum`.
+5. **Opinion and Relations maps (Z):** run to about 2040. Do enemies and friends cluster as you would expect?

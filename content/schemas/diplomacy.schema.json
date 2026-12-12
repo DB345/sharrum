@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "diplomacy.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "blocs",
+    "treaties",
+    "history",
+    "council",
+    "resolutions"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "blocs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "short",
+          "kind",
+          "color",
+          "members",
+          "leader",
+          "continents",
+          "subregions",
+          "mutualDefense",
+          "commonMarket",
+          "democracyOnly",
+          "joinVote",
+          "opinion",
+          "research",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "short": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "alliance",
+              "economic",
+              "regional"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "members": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "leader": {
+            "type": "string",
+            "pattern": "^([A-Z]{3})?$"
+          },
+          "continents": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "subregions": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "mutualDefense": {
+            "type": "boolean"
+          },
+          "commonMarket": {
+            "type": "boolean"
+          },
+          "democracyOnly": {
+            "type": "boolean"
+          },
+          "joinVote": {
+            "enum": [
+              "majority",
+              "unanimous"
+            ]
+          },
+          "opinion": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          },
+          "research": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "treaties": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "a",
+          "b"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "alliance",
+              "non_aggression",
+              "guarantee",
+              "access",
+              "research"
+            ]
+          },
+          "a": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "b": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "a",
+          "b",
+          "opinion"
+        ],
+        "properties": {
+          "a": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "b": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "opinion": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 200
+          }
+        }
+      }
+    },
+    "council": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "permanent"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permanent": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        }
+      }
+    },
+    "resolutions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "target",
+          "majority",
+          "vetoable",
+          "cost"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "condemn",
+              "sanction",
+              "recognize",
+              "add_seat",
+              "lift_sanctions"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "enum": [
+              "nation"
+            ]
+          },
+          "majority": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1
+          },
+          "vetoable": {
+            "type": "boolean"
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

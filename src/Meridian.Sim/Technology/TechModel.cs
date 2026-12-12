@@ -38,7 +38,9 @@ public static class TechModel
         };
         double pol = e.PoliticsResearch;
         if (pol != 1) lines.Add(new("× Government and leader", pol));
-        return (basePts * hc * mods * pol, lines);
+        double dip = e.DiplomacyResearch;
+        if (dip != 1) lines.Add(new("× Research agreements and unions", dip));
+        return (basePts * hc * mods * pol * dip, lines);
     }
 
     /// <summary>Cost at the anchor year, before penalties and discounts.</summary>

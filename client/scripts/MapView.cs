@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -124,13 +124,21 @@ public partial class MapView : Node2D
         var old = _snap;
         _snap = snap;
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+        else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
             Refresh();
     }
 
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
-    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power or MapMode.Government or MapMode.Separatism;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power or MapMode.Government or MapMode.Separatism || IsDiplomatic;
+    private bool IsDiplomatic => Mode is MapMode.Opinion or MapMode.Relations or MapMode.Blocs;
+    private DiplomacyWorldSnapshot? _drawnDiplomacy;
+
+    /// <summary>Which bloc kind the Blocs mode shows: 0 alliance, 1 economic, 2 regional.</summary>
+    public int BlocKind { get; private set; }
+    public string BlocKindName => BlocKind switch { 0 => "Alliances", 1 => "Economic unions", _ => "Regional organisations" };
+    public void CycleBlocKind() { BlocKind = (BlocKind + 1) % 3; Refresh(); }
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
     private Color Gradient(string key, double t)
@@ -164,6 +172,7 @@ public partial class MapView : Node2D
         if (Mode == MapMode.Resources) BuildDeposits();
         _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
         _drawnRevision = _snap.EconomyRevision;
+        _drawnDiplomacy = _snap.DiplomacyWorld;
         _lastRefreshMs = Time.GetTicksMsec();
         _borders.Rebuild();
         _labels.Rebuild();
@@ -226,6 +235,33 @@ public partial class MapView : Node2D
                 if (OwnerOf(provinceId) == 0 || pw is null) return Colors.Gray;
                 double sep = pw.Separatism[provinceId - 1];
                 return sep >= pw.RebellionThreshold ? DefColor("client.separatism_rebellion_color") : Gradient("client.separatism_colors", sep / pw.RebellionThreshold);
+            }
+            case MapMode.Opinion:
+            {
+                int holder = OwnerOf(provinceId);
+                var dw = _snap.DiplomacyWorld;
+                if (holder == 0 || dw is null || _snap.PlayerNation == 0) return Colors.Gray;
+                if (holder == _snap.PlayerNation) return new Color(_defs.GetStringList("client.relation_colors")[7]);
+                // how they see us, -200..+200
+                return Gradient("client.opinion_colors", (dw.OpinionOfPlayer[holder] + 200) / 400);
+            }
+            case MapMode.Relations:
+            {
+                int holder = OwnerOf(provinceId);
+                var dw = _snap.DiplomacyWorld;
+                if (holder == 0 || dw is null) return Colors.Gray;
+                var c = new Color(_defs.GetStringList("client.relation_colors")[dw.Relation[holder]]);
+                return dw.Unrecognized[holder] || dw.Sanctioned[holder] ? c.Darkened(0.45f) : c;
+            }
+            case MapMode.Blocs:
+            {
+                int holder = OwnerOf(provinceId);
+                var dw = _snap.DiplomacyWorld;
+                if (holder == 0 || dw is null) return Colors.Gray;
+                var arr = BlocKind == 0 ? dw.AllianceBloc : BlocKind == 1 ? dw.EconomicBloc : dw.RegionalBloc;
+                int bloc = arr[holder];
+                var row = bloc == 0 ? null : dw.Blocs.FirstOrDefault(b => b.Id == bloc);
+                return row is null ? DefColor("client.bloc_none_color") : new Color(row.Color);
             }
             case MapMode.Regions:
             case MapMode.Continents:

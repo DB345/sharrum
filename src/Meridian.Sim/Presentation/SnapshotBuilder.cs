@@ -32,6 +32,7 @@ public sealed class SnapshotBuilder
     private readonly List<(GameDate Date, CommandRejectedEvent Event)> _rejections = new();
     private readonly int _rejectedAlertDays;
     private WorldSnapshot? _last;
+    private long _dipRevision = -1;
     private long _mapVersion;
     private long _tick;
 
@@ -39,7 +40,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -76,6 +77,10 @@ public sealed class SnapshotBuilder
         var playerEnergy = econChanged || mapChanged ? Energy.EnergyPresentation.Player(_sim, player) : _last!.PlayerEnergy;
         var politicsWorld = econChanged || mapChanged ? Politics.PoliticsPresentation.World(_sim) : _last!.PoliticsWorld;
         var playerPolitics = econChanged || mapChanged ? Politics.PoliticsPresentation.Player(_sim, player) : _last!.PlayerPolitics;
+        bool dipChanged = econChanged || mapChanged || _dipRevision != _sim.State.Diplomacy.Revision;
+        _dipRevision = _sim.State.Diplomacy.Revision;
+        var diplomacyWorld = dipChanged ? Diplomacy.DiplomacyPresentation.World(_sim, player) : _last!.DiplomacyWorld;
+        var playerDiplomacy = dipChanged ? Diplomacy.DiplomacyPresentation.Player(_sim, player) : _last!.PlayerDiplomacy;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -106,6 +111,8 @@ public sealed class SnapshotBuilder
             PlayerEnergy = playerEnergy,
             PoliticsWorld = politicsWorld,
             PlayerPolitics = playerPolitics,
+            DiplomacyWorld = diplomacyWorld,
+            PlayerDiplomacy = playerDiplomacy,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

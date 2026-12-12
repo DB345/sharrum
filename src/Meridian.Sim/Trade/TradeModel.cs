@@ -43,6 +43,7 @@ public sealed class TradeModel
 
     private readonly int _n, _g, _u;
     private readonly double[] _supply, _demand, _own, _remS, _remN, _x, _f, _base, _inputDemand, _pairValue, _gravity, _transport;
+    private bool[]? _embargo;
     private readonly List<(int E, int I, double R)> _req = new();
     private readonly double[] _reqTotal;
     private TradeRoutes? _gravityFor;
@@ -177,6 +178,26 @@ public sealed class TradeModel
             ns.Trade.Resize(G, _u, chokes);
         }
         var partners = AgreementLists(m, n, alive);
+        // Common markets trade as if under an agreement; Council sanctions cut trade between the target and those who voted for them.
+        foreach (var (x, y) in Diplomacy.DiplomacyModel.CommonMarketPairs(state))
+        {
+            if (x < 1 || y < 1 || x > n || y > n || !alive[x - 1] || !alive[y - 1]) continue;
+            if (!partners[x - 1].Contains(y - 1)) partners[x - 1].Add(y - 1);
+            if (!partners[y - 1].Contains(x - 1)) partners[y - 1].Add(x - 1);
+        }
+        foreach (var l in partners) l.Sort();
+        var embargo = Diplomacy.DiplomacyModel.EmbargoPairs(state);
+        if (embargo.Count == 0) _embargo = null;
+        else
+        {
+            if (_embargo is null || _embargo.Length != n * n) _embargo = new bool[n * n];
+            else Array.Clear(_embargo);
+            foreach (var (x, y) in embargo)
+            {
+                if (x < 1 || y < 1 || x > n || y > n) continue;
+                _embargo[(x - 1) * n + (y - 1)] = _embargo[(y - 1) * n + (x - 1)] = true;
+            }
+        }
         var rivals = new HashSet<int>[n];
         for (int i = 0; i < n; i++) rivals[i] = new HashSet<int>(state.Nations[i].Rivals);
 
@@ -390,6 +411,7 @@ public sealed class TradeModel
                 foreach (var e in cands)
                 {
                     double gw = _gravity[e * n + i];
+                    if (_embargo is not null && _embargo[e * n + i]) continue;
                     if (_remS[e] > 1e-12 && gw > 0) wsum += _remS[e] * (useGravity ? gw : 1);
                 }
                 if (wsum <= 0) continue;
@@ -397,6 +419,7 @@ public sealed class TradeModel
                 {
                     double gw = _gravity[e * n + i];
                     if (_remS[e] <= 1e-12 || gw <= 0) continue;
+                    if (_embargo is not null && _embargo[e * n + i]) continue;
                     double r = _remN[i] * _remS[e] * (useGravity ? gw : 1) / wsum;
                     _req.Add((e, i, r));
                     _reqTotal[e] += r;

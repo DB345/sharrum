@@ -48,6 +48,10 @@ public sealed class NationEconomy
     public double PoliticsOutput { get; set; } = 1;
     /// <summary>Research points multiplier (government, economic model, leader).</summary>
     public double PoliticsResearch { get; set; } = 1;
+    /// <summary>Output multiplier from diplomacy (sanctions, being unrecognized); set by the diplomacy system.</summary>
+    public double DiplomacyOutput { get; set; } = 1;
+    /// <summary>Research points multiplier from research agreements and economic unions.</summary>
+    public double DiplomacyResearch { get; set; } = 1;
     public double PoliticsTaxEfficiency { get; set; }
     /// <summary>Royalty multiplier (economic model).</summary>
     public double PoliticsRoyalty { get; set; } = 1;
@@ -188,7 +192,7 @@ public static class EconomyModel
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput);
+        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput);
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
     public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
@@ -202,7 +206,7 @@ public static class EconomyModel
         }
         double before = RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Total;
         double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
-        return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput;
+        return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput;
     }
 
     /// <summary>

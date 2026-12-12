@@ -27,7 +27,9 @@
     "politics",
     "ai_politics",
     "separatism",
-    "migration"
+    "migration",
+    "diplomacy",
+    "ai_diplomacy"
   ],
   "properties": {
     "$comment": {
@@ -874,7 +876,10 @@
         "power_range",
         "power_blackout_color",
         "separatism_colors",
-        "separatism_rebellion_color"
+        "separatism_rebellion_color",
+        "opinion_colors",
+        "relation_colors",
+        "bloc_none_color"
       ],
       "properties": {
         "$comment": {
@@ -1244,6 +1249,30 @@
         "separatism_rebellion_color": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "opinion_colors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "minItems": 2,
+          "description": "Opinion map mode gradient, from -200 (hate) to +200 (love)."
+        },
+        "relation_colors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "minItems": 8,
+          "maxItems": 8,
+          "description": "Relations map mode: none, ally, our rival, rivals us, guarantee, same bloc, non-aggression, the player."
+        },
+        "bloc_none_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Blocs map mode: nations outside any bloc of the shown kind."
         }
       }
     },
@@ -1267,7 +1296,10 @@
         "energy_max_blackout_share",
         "energy_price_index_range",
         "politics_changes_per_decade",
-        "politics_new_nations_2100"
+        "politics_new_nations_2100",
+        "diplomacy_resolutions_per_decade",
+        "diplomacy_start_blocs_alive_2100",
+        "diplomacy_avg_opinion"
       ],
       "properties": {
         "$comment": {
@@ -1362,6 +1394,27 @@
           "items": {
             "type": "number"
           }
+        },
+        "diplomacy_resolutions_per_decade": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "diplomacy_avg_opinion": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "diplomacy_start_blocs_alive_2100": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -1543,7 +1596,8 @@
         "expand_treasury_months",
         "rivals_max",
         "rival_gdp_ratio",
-        "rival_max_km"
+        "rival_max_km",
+        "accept_opinion_weight"
       ],
       "properties": {
         "$comment": {
@@ -1569,6 +1623,9 @@
           "type": "number"
         },
         "accept_value_weight": {
+          "type": "number"
+        },
+        "accept_opinion_weight": {
           "type": "number"
         },
         "rival_penalty": {
@@ -2678,6 +2735,692 @@
           "type": "number"
         },
         "destinations": {
+          "type": "number"
+        }
+      }
+    },
+    "diplomacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opinion_min",
+        "opinion_max",
+        "history_half_life_years",
+        "opinion_alliance",
+        "opinion_guarantee_by",
+        "opinion_guarantee_of",
+        "opinion_non_aggression",
+        "opinion_access",
+        "opinion_research",
+        "opinion_trade_agreement",
+        "opinion_trade_share_weight",
+        "opinion_trade_share_max",
+        "opinion_rival",
+        "opinion_rivaled",
+        "opinion_shared_rival",
+        "opinion_same_government",
+        "opinion_regime_gap",
+        "improve_rate",
+        "improve_max",
+        "improve_decay",
+        "improve_cost",
+        "envoys",
+        "insult_opinion",
+        "insult_decay",
+        "insult_rival_influence",
+        "insult_cooldown_months",
+        "condemn_opinion",
+        "condemn_decay",
+        "condemn_legitimacy",
+        "sanction_opinion",
+        "sanction_decay",
+        "sanction_years",
+        "sanction_output",
+        "sanction_legitimacy",
+        "recognition_opinion",
+        "recognition_decay",
+        "secession_opinion",
+        "secession_decay",
+        "expel_opinion",
+        "leave_opinion",
+        "bloc_exit_decay",
+        "unrecognized_output",
+        "recognition_share",
+        "influence_start",
+        "influence_base",
+        "influence_gdp_weight",
+        "influence_permanent_seat",
+        "influence_bloc_leader",
+        "influence_rival_power",
+        "influence_max",
+        "cost_alliance",
+        "cost_guarantee",
+        "cost_guarantee_upkeep",
+        "cost_access",
+        "cost_non_aggression",
+        "cost_research",
+        "cost_join_bloc",
+        "cost_found_bloc",
+        "cost_rival",
+        "non_aggression_years",
+        "research_years",
+        "research_bonus",
+        "research_max_agreements",
+        "alliance_limit",
+        "rivals_max",
+        "rival_change_years",
+        "rival_power_ratio",
+        "rival_max_km",
+        "great_power_share",
+        "power_military_weight",
+        "council_session_months",
+        "council_max_proposals",
+        "council_repeat_months",
+        "vote_threshold",
+        "vote_veto_threshold",
+        "vote_opinion_weight",
+        "vote_rival",
+        "vote_ally",
+        "vote_bloc",
+        "vote_regime",
+        "vote_trade_weight",
+        "vote_proposer_weight",
+        "vote_parent",
+        "vote_breakaway",
+        "vote_recognize_base",
+        "vote_parent_opinion_weight",
+        "vote_seat_dilution",
+        "sanction_voter_opinion",
+        "council_quorum",
+        "council_history_max",
+        "treaty_break_opinion",
+        "treaty_break_decay",
+        "new_bloc_opinion_alliance",
+        "new_bloc_opinion_economic",
+        "new_bloc_opinion_regional",
+        "new_bloc_research",
+        "bloc_join_opinion",
+        "bloc_expel_months",
+        "bloc_names_alliance",
+        "bloc_names_economic",
+        "bloc_names_regional",
+        "bloc_colors",
+        "offer_days",
+        "event_log"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "opinion_min": {
+          "type": "number"
+        },
+        "opinion_max": {
+          "type": "number"
+        },
+        "history_half_life_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "opinion_alliance": {
+          "type": "number"
+        },
+        "opinion_guarantee_by": {
+          "type": "number"
+        },
+        "opinion_guarantee_of": {
+          "type": "number"
+        },
+        "opinion_non_aggression": {
+          "type": "number"
+        },
+        "opinion_access": {
+          "type": "number"
+        },
+        "opinion_research": {
+          "type": "number"
+        },
+        "opinion_trade_agreement": {
+          "type": "number"
+        },
+        "opinion_trade_share_weight": {
+          "type": "number"
+        },
+        "opinion_trade_share_max": {
+          "type": "number"
+        },
+        "opinion_rival": {
+          "type": "number"
+        },
+        "opinion_rivaled": {
+          "type": "number"
+        },
+        "opinion_shared_rival": {
+          "type": "number"
+        },
+        "opinion_same_government": {
+          "type": "number"
+        },
+        "opinion_regime_gap": {
+          "type": "number"
+        },
+        "improve_rate": {
+          "type": "number"
+        },
+        "improve_max": {
+          "type": "number"
+        },
+        "improve_decay": {
+          "type": "number"
+        },
+        "improve_cost": {
+          "type": "number"
+        },
+        "envoys": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "insult_opinion": {
+          "type": "number"
+        },
+        "insult_decay": {
+          "type": "number"
+        },
+        "insult_rival_influence": {
+          "type": "number"
+        },
+        "insult_cooldown_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "condemn_opinion": {
+          "type": "number"
+        },
+        "condemn_decay": {
+          "type": "number"
+        },
+        "condemn_legitimacy": {
+          "type": "number"
+        },
+        "sanction_opinion": {
+          "type": "number"
+        },
+        "sanction_decay": {
+          "type": "number"
+        },
+        "sanction_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sanction_output": {
+          "type": "number"
+        },
+        "sanction_legitimacy": {
+          "type": "number"
+        },
+        "recognition_opinion": {
+          "type": "number"
+        },
+        "recognition_decay": {
+          "type": "number"
+        },
+        "secession_opinion": {
+          "type": "number"
+        },
+        "secession_decay": {
+          "type": "number"
+        },
+        "expel_opinion": {
+          "type": "number"
+        },
+        "leave_opinion": {
+          "type": "number"
+        },
+        "bloc_exit_decay": {
+          "type": "number"
+        },
+        "unrecognized_output": {
+          "type": "number"
+        },
+        "recognition_share": {
+          "type": "number"
+        },
+        "influence_start": {
+          "type": "number"
+        },
+        "influence_base": {
+          "type": "number"
+        },
+        "influence_gdp_weight": {
+          "type": "number"
+        },
+        "influence_permanent_seat": {
+          "type": "number"
+        },
+        "influence_bloc_leader": {
+          "type": "number"
+        },
+        "influence_rival_power": {
+          "type": "number"
+        },
+        "influence_max": {
+          "type": "number"
+        },
+        "cost_alliance": {
+          "type": "number"
+        },
+        "cost_guarantee": {
+          "type": "number"
+        },
+        "cost_guarantee_upkeep": {
+          "type": "number"
+        },
+        "cost_access": {
+          "type": "number"
+        },
+        "cost_non_aggression": {
+          "type": "number"
+        },
+        "cost_research": {
+          "type": "number"
+        },
+        "cost_join_bloc": {
+          "type": "number"
+        },
+        "cost_found_bloc": {
+          "type": "number"
+        },
+        "cost_rival": {
+          "type": "number"
+        },
+        "non_aggression_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "research_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "research_bonus": {
+          "type": "number"
+        },
+        "research_max_agreements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alliance_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rivals_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_change_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_power_ratio": {
+          "type": "number"
+        },
+        "rival_max_km": {
+          "type": "number"
+        },
+        "great_power_share": {
+          "type": "number"
+        },
+        "power_military_weight": {
+          "type": "number"
+        },
+        "council_session_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "council_max_proposals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "council_repeat_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vote_threshold": {
+          "type": "number"
+        },
+        "vote_veto_threshold": {
+          "type": "number"
+        },
+        "vote_opinion_weight": {
+          "type": "number"
+        },
+        "vote_rival": {
+          "type": "number"
+        },
+        "vote_ally": {
+          "type": "number"
+        },
+        "vote_bloc": {
+          "type": "number"
+        },
+        "vote_regime": {
+          "type": "number"
+        },
+        "vote_trade_weight": {
+          "type": "number"
+        },
+        "vote_proposer_weight": {
+          "type": "number"
+        },
+        "vote_parent": {
+          "type": "number"
+        },
+        "vote_breakaway": {
+          "type": "number"
+        },
+        "vote_recognize_base": {
+          "type": "number"
+        },
+        "vote_parent_opinion_weight": {
+          "type": "number"
+        },
+        "vote_seat_dilution": {
+          "type": "number"
+        },
+        "sanction_voter_opinion": {
+          "type": "number"
+        },
+        "council_quorum": {
+          "type": "number"
+        },
+        "council_history_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "treaty_break_opinion": {
+          "type": "number"
+        },
+        "treaty_break_decay": {
+          "type": "number"
+        },
+        "new_bloc_opinion_alliance": {
+          "type": "number"
+        },
+        "new_bloc_opinion_economic": {
+          "type": "number"
+        },
+        "new_bloc_opinion_regional": {
+          "type": "number"
+        },
+        "new_bloc_research": {
+          "type": "number"
+        },
+        "bloc_join_opinion": {
+          "type": "number"
+        },
+        "bloc_expel_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bloc_names_alliance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "bloc_names_economic": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "bloc_names_regional": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "bloc_colors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "offer_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "event_log": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ai_diplomacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "rival_review_years",
+        "accept_base_alliance",
+        "accept_base_guarantee",
+        "accept_base_access",
+        "accept_base_non_aggression",
+        "accept_base_research",
+        "accept_opinion_weight",
+        "accept_shared_rival",
+        "accept_power_weight",
+        "accept_distance_km",
+        "accept_distance_penalty",
+        "accept_regime",
+        "accept_rival",
+        "accept_allied",
+        "accept_full",
+        "accept_research_gap",
+        "alliance_opinion",
+        "alliances_max",
+        "alliance_threat_ratio",
+        "non_aggression_max",
+        "guarantee_power_ratio",
+        "guarantee_opinion",
+        "nap_threat_ratio",
+        "research_opinion",
+        "access_opinion",
+        "improve_target_opinion",
+        "insult_chance",
+        "insult_hawk_factor",
+        "join_opinion",
+        "leave_opinion",
+        "found_chance",
+        "found_min_members",
+        "expel_opinion",
+        "envoy_trade_weight",
+        "envoy_min_score",
+        "guarantee_threat_ratio",
+        "research_tech_similarity",
+        "guarantees_max",
+        "access_max",
+        "access_min_share",
+        "cancel_opinion",
+        "influence_reserve",
+        "propose_condemn_opinion",
+        "propose_sanction_condemnations",
+        "propose_window_years",
+        "propose_lift_years",
+        "seat_reform_share",
+        "seat_reform_years",
+        "recognize_years",
+        "recognize_parent_opinion"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_review_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accept_base_alliance": {
+          "type": "number"
+        },
+        "accept_base_guarantee": {
+          "type": "number"
+        },
+        "accept_base_access": {
+          "type": "number"
+        },
+        "accept_base_non_aggression": {
+          "type": "number"
+        },
+        "accept_base_research": {
+          "type": "number"
+        },
+        "accept_opinion_weight": {
+          "type": "number"
+        },
+        "accept_shared_rival": {
+          "type": "number"
+        },
+        "accept_power_weight": {
+          "type": "number"
+        },
+        "accept_distance_km": {
+          "type": "number"
+        },
+        "accept_distance_penalty": {
+          "type": "number"
+        },
+        "accept_regime": {
+          "type": "number"
+        },
+        "accept_rival": {
+          "type": "number"
+        },
+        "accept_allied": {
+          "type": "number"
+        },
+        "accept_full": {
+          "type": "number"
+        },
+        "accept_research_gap": {
+          "type": "number"
+        },
+        "alliance_opinion": {
+          "type": "number"
+        },
+        "alliances_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alliance_threat_ratio": {
+          "type": "number"
+        },
+        "non_aggression_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "guarantee_power_ratio": {
+          "type": "number"
+        },
+        "guarantee_opinion": {
+          "type": "number"
+        },
+        "nap_threat_ratio": {
+          "type": "number"
+        },
+        "research_opinion": {
+          "type": "number"
+        },
+        "access_opinion": {
+          "type": "number"
+        },
+        "improve_target_opinion": {
+          "type": "number"
+        },
+        "insult_chance": {
+          "type": "number"
+        },
+        "insult_hawk_factor": {
+          "type": "number"
+        },
+        "join_opinion": {
+          "type": "number"
+        },
+        "leave_opinion": {
+          "type": "number"
+        },
+        "found_chance": {
+          "type": "number"
+        },
+        "found_min_members": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expel_opinion": {
+          "type": "number"
+        },
+        "envoy_trade_weight": {
+          "type": "number"
+        },
+        "envoy_min_score": {
+          "type": "number"
+        },
+        "guarantee_threat_ratio": {
+          "type": "number"
+        },
+        "research_tech_similarity": {
+          "type": "number"
+        },
+        "guarantees_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "access_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "access_min_share": {
+          "type": "number"
+        },
+        "cancel_opinion": {
+          "type": "number"
+        },
+        "influence_reserve": {
+          "type": "number"
+        },
+        "propose_condemn_opinion": {
+          "type": "number"
+        },
+        "propose_sanction_condemnations": {
+          "type": "number"
+        },
+        "propose_window_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "propose_lift_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seat_reform_share": {
+          "type": "number"
+        },
+        "seat_reform_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recognize_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recognize_parent_opinion": {
           "type": "number"
         }
       }

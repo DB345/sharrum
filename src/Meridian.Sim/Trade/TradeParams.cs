@@ -27,7 +27,7 @@ public sealed class TradeParams
 
     public int AiInterval, AiRivalsMax;
     public double AiImportShareTrigger, AiShortageTrigger, AiMaxRivalShare, AiMaxPartnerShare;
-    public double AcceptBase, AcceptValueWeight, RivalPenalty, FullPenalty, AiDropRatio, AiExpandTrigger, AiExpandTreasuryMonths;
+    public double AcceptBase, AcceptValueWeight, AcceptOpinionWeight, RivalPenalty, FullPenalty, AiDropRatio, AiExpandTrigger, AiExpandTreasuryMonths;
     public double RivalGdpRatio, RivalMaxKm;
 
     private TradeParams(Defines d)
@@ -78,6 +78,7 @@ public sealed class TradeParams
         AcceptBase = A("accept_base");
         AcceptValueWeight = A("accept_value_weight");
         RivalPenalty = A("rival_penalty");
+        AcceptOpinionWeight = A("accept_opinion_weight");
         FullPenalty = A("full_penalty");
         AiDropRatio = A("drop_ratio");
         AiExpandTrigger = A("expand_trigger");

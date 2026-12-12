@@ -60,6 +60,8 @@ public static class TradeActions
         var gdp = s.Nation(to).Economy.Gdp;
         double gain = gdp > 0 ? Math.Min(2, p.AcceptValueWeight * TradePotential(s, from, to) / gdp) : 0;
         lines.Add(("Trade they could gain", gain));
+        double op = Diplomacy.DiplomacyModel.Opinion(sim, to, from);
+        if (op != 0) lines.Add(("Opinion of them", Math.Round(p.AcceptOpinionWeight * op / 100, 2)));
         if (AreRivals(s, from, to)) lines.Add(("Rivals", p.RivalPenalty));
         if (AgreementCount(s.Market, to) >= MaxAgreements(p, s.Nation(to).Economy)) lines.Add(("No free agreement slots", p.FullPenalty));
         if (!double.IsFinite(TradeRoutes.For(sim).CostBetween(from, to))) lines.Add(("No trade route", -10));

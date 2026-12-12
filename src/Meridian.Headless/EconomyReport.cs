@@ -134,6 +134,7 @@ internal static class Sanity
         var techs = new List<JsonObject>();
         var energies = new List<JsonObject>();
         var politics = new List<JsonObject>();
+        var diplomacies = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -143,6 +144,7 @@ internal static class Sanity
             if (root["tech"] is JsonObject te) techs.Add(te);
             if (root["energy"] is JsonObject en) energies.Add(en);
             if (root["politics"] is JsonObject po) politics.Add(po);
+            if (root["diplomacy"] is JsonObject di) diplomacies.Add(di);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -164,6 +166,8 @@ internal static class Sanity
         ok &= energyOk;
         var (politicsOk, politicsResult) = PoliticsReport.CrossSeed(politics);
         ok &= politicsOk;
+        var (diplomacyOk, diplomacyResult) = DiplomacyReport.CrossSeed(diplomacies);
+        ok &= diplomacyOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -175,6 +179,7 @@ internal static class Sanity
             ["tech"] = techResult,
             ["energy"] = energyResult,
             ["politics"] = politicsResult,
+            ["diplomacy"] = diplomacyResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -189,6 +194,8 @@ internal static class Sanity
                           $"blackouts rare {energyResult["blackouts"]}, price index in bounds {energyResult["priceIndex"]}");
         Console.WriteLine($"  politics: elections on schedule {politicsResult["electionsOnSchedule"]}, 10-40 government changes per decade {politicsResult["changesPerDecade"]}, " +
                           $"0-10 new nations by 2100 {politicsResult["newNations2100"]} ({politicsResult["newNations2100SeedsChecked"]} seeds reached the year)");
+        Console.WriteLine($"  diplomacy: council decides resolutions every decade {diplomacyResult["councilActive"]}, most 1999 blocs alive in 2100 {diplomacyResult["blocsSurvive"]} " +
+                          $"({diplomacyResult["blocsSurviveSeedsChecked"]} seeds reached the year), average opinion balanced {diplomacyResult["opinionBalanced"]}");
         return ok ? 0 : 4;
     }
 }

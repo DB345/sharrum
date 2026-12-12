@@ -196,6 +196,47 @@ public sealed record PlayerPolitics(int Nation, string GovernmentId, string Gove
     ImmutableArray<PoliticsOption> Reforms, ImmutableArray<PoliticsOption> EconomicModels, ImmutableArray<PoliticsOption> PlanTargets,
     string? Council, int RebellingProvinces, double AverageSeparatism);
 
+// ---- Diplomacy (Phase 7) ----
+
+public sealed record BlocRow(int Id, string Name, string Short, string Kind, string Color, string Description, ImmutableArray<int> Members,
+    ImmutableArray<string> MemberNames, int Leader, string LeaderName, bool MutualDefense, bool CommonMarket, bool DemocracyOnly, bool Unanimous,
+    double Opinion, double Research, string Area, GameDate Founded, bool PlayerMember, string? JoinProblem, ImmutableArray<string> WouldRefuse);
+
+/// <summary>A Council resolution. For pending ones Yes/No/Abstain and Vetoes are a forecast at today's interests.</summary>
+public sealed record ResolutionRow(int Id, string Kind, string Name, string Description, int Target, string TargetName, int Proposer, string ProposerName,
+    GameDate Proposed, string Status, int Yes, int No, int Abstain, ImmutableArray<string> Vetoes, GameDate Decided,
+    int PlayerVote, int PlayerInterest, Breakdown? PlayerReasons);
+
+public sealed record SanctionRow(int Target, string TargetName, int Supporters, GameDate Until);
+public sealed record DiplomaticEventRow(GameDate Date, string Kind, string Text, bool Player);
+
+/// <summary>
+/// World diplomacy for map modes and the bloc and Council screens. Nation-indexed arrays have entry 0 unused.
+/// Relation (the player's view): 0 none, 1 ally, 2 rival, 3 they rival us, 4 guarantee, 5 same bloc, 6 non-aggression, 7 the player.
+/// </summary>
+public sealed record DiplomacyWorldSnapshot(ImmutableArray<BlocRow> Blocs, ImmutableArray<int> AllianceBloc, ImmutableArray<int> EconomicBloc,
+    ImmutableArray<int> RegionalBloc, ImmutableArray<int> Relation, ImmutableArray<double> OpinionOfPlayer, ImmutableArray<double> PlayerOpinion,
+    ImmutableArray<bool> Unrecognized, ImmutableArray<bool> Sanctioned, string CouncilName, ImmutableArray<int> Permanent,
+    ImmutableArray<string> PermanentNames, ImmutableArray<ResolutionRow> Pending, ImmutableArray<ResolutionRow> Recent,
+    ImmutableArray<SanctionRow> Sanctions, GameDate NextSession, ImmutableArray<DiplomaticEventRow> Events);
+
+/// <summary>A treaty with one nation: in force, or what stands in the way, or how they would answer.</summary>
+public sealed record TreatyOption(string Kind, string Name, bool Active, string? Problem, Breakdown? Acceptance, double Cost);
+
+public sealed record DiplomacyNationRow(int Id, string Name, string Color, string Government, double Power, double DistanceKm,
+    double Opinion, Breakdown OpinionBreakdown, double TheirOpinion, Breakdown TheirBreakdown,
+    bool Allied, bool Rival, bool TheyRivalUs, bool Recognized, bool Envoy, string? EnvoyProblem, string? InsultProblem, string? RivalProblem,
+    string? RecognizeProblem, ImmutableArray<string> Blocs, ImmutableArray<TreatyOption> Treaties,
+    ImmutableArray<string?> ProposeProblems, ImmutableArray<string?> FoundProblems);
+
+public sealed record OfferRow(int Id, string Kind, string Text, int From, string FromName, GameDate Expires);
+public sealed record ResolutionOption(string Kind, string Name, string Description, double Cost);
+
+/// <summary>The player's diplomacy (null while observing). ProposeProblems in each nation row follow <see cref="Resolutions"/>; FoundProblems follow alliance, economic, regional.</summary>
+public sealed record PlayerDiplomacy(int Nation, double Influence, double InfluenceMax, Breakdown Income, double Net, int EnvoysUsed, int EnvoysMax,
+    ImmutableArray<int> Rivals, ImmutableArray<string> RivalNames, int RivalsMax, bool Recognized, bool PermanentSeat, double Power,
+    ImmutableArray<DiplomacyNationRow> Nations, ImmutableArray<OfferRow> Offers, ImmutableArray<ResolutionOption> Resolutions);
+
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
 
 /// <summary>
@@ -234,6 +275,10 @@ public sealed class WorldSnapshot
     public PoliticsWorldSnapshot? PoliticsWorld { get; init; }
     /// <summary>The player's politics (null while observing).</summary>
     public PlayerPolitics? PlayerPolitics { get; init; }
+    /// <summary>World diplomacy (rebuilt with the economy or any diplomatic change).</summary>
+    public DiplomacyWorldSnapshot? DiplomacyWorld { get; init; }
+    /// <summary>The player's diplomacy (null while observing).</summary>
+    public PlayerDiplomacy? PlayerDiplomacy { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

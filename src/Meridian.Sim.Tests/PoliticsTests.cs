@@ -109,8 +109,9 @@ public class PoliticsTests
         Assert.Equal(count + 1, child.Id);
         Assert.All(ids, id => Assert.Equal(child.Id, sim.State.Province(id).Owner));
         Assert.Contains(child.Capital, ids);
-        Assert.Contains(parent.Id, child.Rivals);
-        Assert.Contains(child.Id, parent.Rivals);
+        Assert.False(child.Diplomacy.Recognized); // the world has to recognize it first
+        Assert.Equal(parent.Id, child.Diplomacy.Parent);
+        Assert.True(Meridian.Sim.Diplomacy.DiplomacyModel.Opinion(sim, child.Id, parent.Id) < 0);
         Assert.Equal("transitional", Gov(sim, child.Id));
         Assert.True(child.Economy.Gdp > 0);
         Assert.InRange(child.Economy.Gdp + parent.Economy.Gdp, gdp * 0.9, gdp * 1.1);

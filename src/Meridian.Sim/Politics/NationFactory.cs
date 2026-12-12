@@ -106,13 +106,14 @@ public static class NationFactory
         PoliticsSetup.RollIdentity(sim, id);
         foreach (var x in provinces) s.Province(x).Separatism = Math.Min(s.Province(x).Separatism, p.SepNewNationSeparatism);
 
-        n.Rivals = new List<int> { parent.Id };
-        if (!parent.Rivals.Contains(id)) { parent.Rivals.Add(id); parent.Rivals.Sort(); }
+        n.Rivals = new List<int>();
+        n.Diplomacy = new Diplomacy.NationDiplomacy();
 
         var owned = WorldSetup.ProvincesByOwner(s);
         EconomySystem.Aggregate(ep, map, s, n, owned[id]);
         EconomySystem.Aggregate(ep, map, s, parent, owned[parent.Id]);
         PoliticsSetup.InitNation(sim, n, rng);
+        Diplomacy.DiplomacyActions.OnSecession(sim, parent.Id, id); // unrecognized at first; rivals by power and grudge
         np.Legitimacy = 40;
 
         parent.Economy.Stability = Math.Clamp(parent.Economy.Stability + p.SepIndependenceStability, -3, 3);

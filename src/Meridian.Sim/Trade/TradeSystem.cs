@@ -105,9 +105,10 @@ public sealed class TradeAiSystem : ISimSystem
         var current = new HashSet<int>(TradeActions.Partners(s.Market, nation));
         foreach (var b in s.Nations)
         {
-            // The player answers proposals themselves (diplomacy will let the AI ask them in a later phase).
+            // The player answers proposals themselves.
             if (b.Id == nation || b.Id == s.PlayerNation || !b.Exists || b.Economy.Gdp <= 0) continue;
             if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
+            if (Diplomacy.DiplomacyModel.SharedBlocs(s, nation, b.Id).Any(x => x.CommonMarket)) continue; // already trade freely
             double surplus = TradeActions.Surplus(b.Trade, good);
             if (surplus <= 0) continue;
             double km = routes.CostBetween(b.Id, nation);

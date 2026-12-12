@@ -59,4 +59,5 @@ public sealed class GameState
     public Energy.EnergyWorld Energy { get; set; } = new();
     /// <summary>Political news and counters.</summary>
     public Politics.PoliticsWorld Politics { get; set; } = new();
+    public Diplomacy.DiplomacyWorld Diplomacy { get; set; } = new();
 }

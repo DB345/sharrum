@@ -51,6 +51,7 @@ public sealed class Simulation
     public static IEnumerable<ISimSystem> DefaultSystems()
     {
         yield return new Politics.PoliticsAiSystem();
+        yield return new Diplomacy.DiplomacyAiSystem();
         yield return new Economy.EconomyAiSystem();
         yield return new Trade.TradeAiSystem();
         yield return new Technology.TechAiSystem();
@@ -60,6 +61,7 @@ public sealed class Simulation
         yield return new Trade.TradeSystem();
         yield return new Technology.TechSystem();
         yield return new Politics.PoliticsSystem();
+        yield return new Diplomacy.DiplomacySystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -80,6 +82,7 @@ public sealed class Simulation
         Trade.TradeSetup.Initialize(sim);
         Energy.EnergySetup.Finish(sim);
         Politics.PoliticsSetup.Initialize(sim);
+        Diplomacy.DiplomacySetup.Initialize(sim);
         return sim;
     }
 
