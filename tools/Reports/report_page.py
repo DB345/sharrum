@@ -36,6 +36,7 @@ HEADLINE = {
     "energy": ["worldTwh", "variableShare", "blackouts", "priceIndex"],
     "politics": ["democracies", "autocracies", "coups", "revolutions"],
     "diplomacy": ["averageOpinion", "alliances", "blocs"],
+    "war": ["warsActive", "warsStarted", "battles", "provincesCeded", "occupied", "top3ProvinceShare"],
 }
 
 # Units for figures whose scale is not obvious from the name.
