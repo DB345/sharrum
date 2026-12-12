@@ -7,7 +7,7 @@ Actions workflows that run them. None of this touches game logic: it only reads 
 |---|---|---|
 | Automatic checks | `.github/workflows/ci.yml`, on every push to `main` or `claude/**` and on pull requests | Tests, 5-seed observer run to 2150 with sanity checks, 10-year benchmark, and the world report page, with a short summary on the run's page |
 | World report page | `scripts/report_page.sh` after `scripts/observe.sh` (or `tools/Reports/report_page.py`) | `reports/world.html`: one self-contained page that works on a phone, with a chart for every yearly figure, one line per seed |
-| Balance report | `scripts/balance.sh [SEEDS=20] [UNTIL=2200-01-01]`, or Actions > Soak > Run workflow | `reports/balance.md`: share of seeds passing each sanity check (Phase 18 wants 80%+), spread of outcomes at checkpoint years, and whether the world's leaders change |
+| Balance report | `scripts/balance.sh [SEEDS=20] [UNTIL=2200-01-01]`, or `[soak]` in a commit message (see below) | `reports/balance.md`: share of seeds passing each sanity check (Phase 18 wants 80%+), spread of outcomes at checkpoint years, and whether the world's leaders change |
 | Save inspector | `tools/Reports/save_inspect.py info/show/diff/first-split`, or `scripts/divergence.sh [SEED] [UNTIL] [EVERY]` | What a save holds, any part of it by path, every field that differs between two saves, and the first snapshot where two runs that should match split apart |
 
 ## Save inspector examples
@@ -33,11 +33,16 @@ To also get a fixed web address that opens on a phone:
 Each CI run on a branch then publishes its page to `https://<owner>.github.io/<repo>/`. The repository
 is public, so the page is too.
 
-## Nightly soak
+## Soak and balance runs on GitHub
 
-`.github/workflows/soak.yml` runs nightly only once it is on the default branch. It then checks out
-the branch named by the repository variable `SOAK_BRANCH` (default `main`). Until then, run it by
-hand from the Actions tab and pick the branch.
+`.github/workflows/soak.yml` starts three ways:
+- `[soak]` in a commit message pushed to `main` or a `claude/**` branch: 20 seeds to 2200.
+  `[soak 5]` runs 5 seeds; `[soak 5 2100]` runs 5 seeds to 2100.
+- Actions > Soak > Run workflow. GitHub only shows this button once the file is on `main`.
+- Nightly, once the file is on `main`. It then checks out the branch named by the repository
+  variable `SOAK_BRANCH` (default `main`).
+
+Results: Actions > the Soak run > Artifacts > balance-report (`balance.md`, `balance.html`).
 
 ## Why the tools read reports generically
 

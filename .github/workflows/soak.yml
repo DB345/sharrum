@@ -6,12 +6,16 @@
 # - Determinism pinpoint: the same seed twice with snapshots; if they ever differ, the summary names
 #   the first date and the fields that differ.
 #
-# Run it from Actions > Soak > Run workflow (pick the game branch there). The nightly schedule only
-# fires once this file is on the default branch (main); it then checks out SOAK_BRANCH (a repository
-# variable) or main.
+# Three ways to start it:
+# - Put [soak] in a commit message pushed to main or a claude/** branch. [soak 5] runs 5 seeds,
+#   [soak 5 2100] runs 5 seeds to 2100-01-01.
+# - Actions > Soak > Run workflow (GitHub only offers this button once this file is on main).
+# - Nightly, once this file is on main; it then checks out SOAK_BRANCH (a repository variable) or main.
 name: Soak
 
 on:
+  push:
+    branches: ["main", "claude/**"]
   workflow_dispatch:
     inputs:
       seeds:
@@ -29,24 +33,37 @@ permissions:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  UNTIL: ${{ github.event.inputs.until || '2200-01-01' }}
   REF: ${{ github.event_name == 'schedule' && (vars.SOAK_BRANCH || 'main') || github.ref }}
 
 jobs:
   plan:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[soak')
     runs-on: ubuntu-latest
     outputs:
       seeds: ${{ steps.p.outputs.seeds }}
+      until: ${{ steps.p.outputs.until }}
       runnable: ${{ steps.p.outputs.runnable }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.REF }}
       - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          IN_SEEDS: ${{ github.event.inputs.seeds }}
+          IN_UNTIL: ${{ github.event.inputs.until }}
         run: |
-          n="${{ github.event.inputs.seeds || '20' }}"
+          n="${IN_SEEDS:-20}"; until="${IN_UNTIL:-2200-01-01}"
+          tag=$(printf '%s' "$MSG" | grep -oE '\[soak( [0-9]+)?( [0-9]{4})?\]' | head -n 1 || true)
+          if [ -n "$tag" ]; then
+            set -- $(printf '%s' "$tag" | tr -d '[]')
+            [ -n "${2:-}" ] && n="$2"
+            [ -n "${3:-}" ] && until="$3-01-01"
+          fi
           case "$n" in ''|*[!0-9]*) n=20;; esac
           [ "$n" -gt 50 ] && n=50
+          case "$until" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) until=2200-01-01;; esac
+          echo "until=$until" >> "$GITHUB_OUTPUT"
           echo "seeds=$(python3 -c "import json;print(json.dumps(list(range(1,$n+1))))")" >> "$GITHUB_OUTPUT"
           # main may hold only the design docs; skip quietly when there is no sim to run.
           if [ -f Meridian.sln ]; then echo "runnable=true" >> "$GITHUB_OUTPUT"; else echo "runnable=false" >> "$GITHUB_OUTPUT"; echo "No Meridian.sln on $REF; nothing to run." >> "$GITHUB_STEP_SUMMARY"; fi
@@ -55,6 +72,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.runnable == 'true'
     runs-on: ubuntu-latest
+    env:
+      UNTIL: ${{ needs.plan.outputs.until }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -87,6 +106,8 @@ jobs:
     needs: [plan, run]
     if: always() && needs.plan.outputs.runnable == 'true'
     runs-on: ubuntu-latest
+    env:
+      UNTIL: ${{ needs.plan.outputs.until }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
