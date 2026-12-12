@@ -33,7 +33,9 @@
     "military",
     "ai_military",
     "naval",
-    "ai_naval"
+    "ai_naval",
+    "air",
+    "ai_air"
   ],
   "properties": {
     "$comment": {
@@ -908,7 +910,12 @@
         "army_min_zoom",
         "fleet_marker_px",
         "fleet_route_color",
-        "blockade_color"
+        "blockade_color",
+        "air_marker_px",
+        "air_colors",
+        "air_none_color",
+        "air_presence_color",
+        "bomb_color"
       ],
       "properties": {
         "$comment": {
@@ -1376,6 +1383,35 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
           "description": "Ring around blockaded ports."
+        },
+        "air_marker_px": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Air wing marker half-size in screen pixels."
+        },
+        "air_colors": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+          },
+          "description": "Air map mode: our superiority from none (first) to full (last); the middle is contested."
+        },
+        "air_none_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Air map mode: regions where no air war is fought and we have no wings."
+        },
+        "air_presence_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Air map mode, in peace: regions our wings patrol."
+        },
+        "bomb_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Bombed provinces are tinted toward this colour by damage."
         }
       }
     },
@@ -1407,7 +1443,8 @@
         "war_long_years",
         "war_long_seed_share",
         "war_top3_province_share",
-        "naval_min_navies"
+        "naval_min_navies",
+        "air_min_forces"
       ],
       "properties": {
         "$comment": {
@@ -1542,6 +1579,10 @@
           "type": "number"
         },
         "naval_min_navies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "air_min_forces": {
           "type": "integer",
           "minimum": 0
         }
@@ -4105,6 +4146,7 @@
         "war_opinion",
         "war_chance",
         "war_target_decade",
+        "war_starts_max_year",
         "war_tension_min",
         "war_tension_max",
         "war_tension_power",
@@ -4160,6 +4202,9 @@
         },
         "war_target_decade": {
           "type": "number"
+        },
+        "war_starts_max_year": {
+          "type": "integer"
         },
         "war_tension_min": {
           "type": "number"
@@ -4392,6 +4437,180 @@
           "type": "number"
         },
         "landing_units": {
+          "type": "number"
+        }
+      }
+    },
+    "air": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "budget_share",
+        "wing_upkeep",
+        "build_days_factor",
+        "wing_size",
+        "repair",
+        "rebase_km_day",
+        "rounds",
+        "damage",
+        "dice_spread",
+        "aa_weight",
+        "aa_damage",
+        "destroyed_strength",
+        "shot_down_score",
+        "superiority_bonus",
+        "cas_bonus",
+        "cas_max",
+        "drone_floor",
+        "drone_attached_air",
+        "drone_exposed",
+        "drone_alone_loss",
+        "bomb_damage",
+        "bomb_max",
+        "bomb_recovery",
+        "bomb_supply",
+        "bomb_exhaustion",
+        "interdiction",
+        "interdiction_max",
+        "interdiction_attrition",
+        "supply_bonus",
+        "supply_max",
+        "wing_names"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "budget_share": {
+          "type": "number"
+        },
+        "wing_upkeep": {
+          "type": "number"
+        },
+        "build_days_factor": {
+          "type": "number"
+        },
+        "wing_size": {
+          "type": "integer"
+        },
+        "repair": {
+          "type": "number"
+        },
+        "rebase_km_day": {
+          "type": "number"
+        },
+        "rounds": {
+          "type": "integer"
+        },
+        "damage": {
+          "type": "number"
+        },
+        "dice_spread": {
+          "type": "number"
+        },
+        "aa_weight": {
+          "type": "number"
+        },
+        "aa_damage": {
+          "type": "number"
+        },
+        "destroyed_strength": {
+          "type": "number"
+        },
+        "shot_down_score": {
+          "type": "number"
+        },
+        "superiority_bonus": {
+          "type": "number"
+        },
+        "cas_bonus": {
+          "type": "number"
+        },
+        "cas_max": {
+          "type": "number"
+        },
+        "drone_floor": {
+          "type": "number"
+        },
+        "drone_attached_air": {
+          "type": "number"
+        },
+        "drone_exposed": {
+          "type": "number"
+        },
+        "drone_alone_loss": {
+          "type": "number"
+        },
+        "bomb_damage": {
+          "type": "number"
+        },
+        "bomb_max": {
+          "type": "number"
+        },
+        "bomb_recovery": {
+          "type": "number"
+        },
+        "bomb_supply": {
+          "type": "number"
+        },
+        "bomb_exhaustion": {
+          "type": "number"
+        },
+        "interdiction": {
+          "type": "number"
+        },
+        "interdiction_max": {
+          "type": "number"
+        },
+        "interdiction_attrition": {
+          "type": "number"
+        },
+        "supply_bonus": {
+          "type": "number"
+        },
+        "supply_max": {
+          "type": "number"
+        },
+        "wing_names": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ai_air": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recruit_fill",
+        "disband_over",
+        "order_days",
+        "front_regions",
+        "drones_per_army",
+        "bomb_superiority"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "recruit_fill": {
+          "type": "number"
+        },
+        "disband_over": {
+          "type": "number"
+        },
+        "order_days": {
+          "type": "integer"
+        },
+        "front_regions": {
+          "type": "integer"
+        },
+        "drones_per_army": {
+          "type": "integer"
+        },
+        "bomb_superiority": {
           "type": "number"
         }
       }

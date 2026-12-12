@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -130,6 +130,7 @@ public partial class MapView : Node2D
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
+        else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
             Refresh();
@@ -141,6 +142,9 @@ public partial class MapView : Node2D
     private bool IsDiplomatic => Mode is MapMode.Opinion or MapMode.Relations or MapMode.Blocs;
     private DiplomacyWorldSnapshot? _drawnDiplomacy;
     private System.Collections.Immutable.ImmutableArray<double> _drawnSupply;
+    private PlayerMilitary? _drawnAir;
+    private MilitaryWorldSnapshot? _drawnAirWorld;
+    private Dictionary<int, double> _bombs = new();
 
     /// <summary>Which bloc kind the Blocs mode shows: 0 alliance, 1 economic, 2 regional.</summary>
     public int BlocKind { get; private set; }
@@ -177,10 +181,18 @@ public partial class MapView : Node2D
     public void Refresh()
     {
         if (Mode == MapMode.Resources) BuildDeposits();
+        if (Mode == MapMode.Air)
+        {
+            _bombs = new Dictionary<int, double>();
+            var bw = _snap.MilitaryWorld?.Bombed ?? default;
+            if (!bw.IsDefault) foreach (var b in bw) _bombs[b.Province] = b.Damage;
+        }
         _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
         _drawnSupply = _snap.MilitaryWorld?.Supply ?? default;
+        _drawnAir = _snap.PlayerMilitary;
+        _drawnAirWorld = _snap.MilitaryWorld;
         _occupation.Rebuild();
         _armies.QueueRedraw();
         _lastRefreshMs = Time.GetTicksMsec();
@@ -278,6 +290,19 @@ public partial class MapView : Node2D
                 var mw = _snap.MilitaryWorld;
                 if (OwnerOf(provinceId) == 0 || mw is null || mw.Supply.Length < provinceId) return Colors.Gray;
                 return Gradient("client.supply_colors", LogPosition("client.supply_range", mw.Supply[provinceId - 1]));
+            }
+            case MapMode.Air:
+            {
+                // Our air superiority over each region (red: the enemy rules the sky, blue: we do); patrolled and quiet regions; bombed provinces glow.
+                if (OwnerOf(provinceId) == 0) return Colors.Gray;
+                int region = _mapData.Area(_mapData.Province(provinceId).Area).Region;
+                var air = _snap.PlayerMilitary?.Air;
+                Color c;
+                if (air is null || region < 1 || region > air.RegionSuperiority.Length) c = DefColor("client.air_none_color");
+                else if (air.RegionSuperiority[region - 1] >= 0) c = Gradient("client.air_colors", air.RegionSuperiority[region - 1]);
+                else c = air.RegionPatrolled[region - 1] ? DefColor("client.air_presence_color") : DefColor("client.air_none_color");
+                if (_bombs.TryGetValue(provinceId, out var dmg)) c = c.Lerp(DefColor("client.bomb_color"), (float)System.Math.Clamp(0.3 + dmg * 1.4, 0, 0.9));
+                return c;
             }
             case MapMode.Regions:
             case MapMode.Continents:
@@ -488,6 +513,7 @@ public partial class MapView : Node2D
 
     /// <summary>The fleet the player has selected (its route is drawn); 0 for none.</summary>
     public int SelectedFleet { get => _armies.SelectedFleet; set { if (_armies.SelectedFleet != value) { _armies.SelectedFleet = value; _armies.QueueRedraw(); } } }
+    public int SelectedWing { get => _armies.SelectedWing; set { if (_armies.SelectedWing != value) { _armies.SelectedWing = value; _armies.QueueRedraw(); } } }
 
     /// <summary>The route of the selected fleet, as sea zones.</summary>
     public int[] SelectedFleetPath { get => _armies.FleetPath; set { _armies.FleetPath = value; _armies.QueueRedraw(); } }
@@ -596,6 +622,7 @@ void fragment() {
         public int Selected;
         public int[] Path = System.Array.Empty<int>();
         public int SelectedFleet;
+        public int SelectedWing;
         public int[] FleetPath = System.Array.Empty<int>();
 
         public IEnumerable<(FleetMarker Fleet, Vector2 Pos)> FleetPositions(MilitaryWorldSnapshot mw)
@@ -713,6 +740,30 @@ void fragment() {
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs2);
                 DrawString(font, new Vector2(-w.X / 2, fs2 * 0.35f), text, HorizontalAlignment.Left, -1, fs2, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
+            if (!mw.AirWings.IsDefault && me > 0)
+            {
+                // Our air wings: a small triangle above their base (or army) with the squadron count.
+                var slot = new Dictionary<int, int>();
+                float P = map.DefFloat("client.air_marker_px");
+                var col = map.DefColor("client.army_own_color");
+                foreach (var w in mw.AirWings)
+                {
+                    if (w.Owner != me || w.Size == 0) continue;
+                    slot.TryGetValue(w.Location, out int k);
+                    slot[w.Location] = k + 1;
+                    var pos = map.ProvinceCentre(w.Location);
+                    DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
+                    var o = new Vector2(k * P * 2.4f, -P * 2.6f);
+                    var tri = new[] { o + new Vector2(0, -P), o + new Vector2(P, P * 0.8f), o + new Vector2(-P, P * 0.8f) };
+                    DrawColoredPolygon(tri, w.Role == "drone" ? new Color(0.25f, 0.15f, 0.3f, 0.95f) : new Color(0.1f, 0.15f, 0.25f, 0.95f));
+                    DrawPolyline(new[] { tri[0], tri[1], tri[2], tri[0] }, w.Id == SelectedWing ? Colors.White : col, w.Id == SelectedWing ? 2f : 1.2f);
+                    string text = w.Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    int fs3 = (int)(P * 1.0f);
+                    var ws = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs3);
+                    DrawString(font, o + new Vector2(-ws.X / 2, P * 0.55f), text, HorizontalAlignment.Left, -1, fs3, col);
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                }
             }
             foreach (var (a, pos) in Positions(mw))
             {

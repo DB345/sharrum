@@ -372,3 +372,55 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
 - **AI:** builds to its navy budget by the content mix (`aiWeight`), disbanding in peace when 30% over. In peace its strongest armed fleet guards the chokepoint its trade depends on most, within reach; the rest stay home. At war it attacks enemy fleets it outguns by 1.3×, else blockades the enemy home port, else goes home. Armies with no land target make landings; AI wars may now target overseas rivals within 5,000 km if the nation can carry the minimum army (chance × 0.5).
 - **War pacing retuned:** overseas targets gave each nation many more candidates, and late decades reached 27–30 wars. World tension is now ((target + 1) ÷ (wars + 1))², clamped 0.1–8 (was linear, 0.4–8). The defeat fall chance drops from 0.25 to 0.15, because more wars brought down more governments (up to 44 changes in a decade). Observe now shows 8–24 wars and 14–33 government changes per decade.
 - **Left for later:** port damage, naval bases and range, mines, shore bombardment, ship-by-ship design, and transports as escorted physical ships.
+
+## Phase 10 — Air force and drones (2026-12-12, Claude)
+- **Content:** `airTypes` in `content/military.json`: fighter, close air support, bomber, transport and drone. Each has air, defence, ground, bombing and supply values, a range, upkeep, build cost and days, manpower, an AI mix weight and generations from the military techs. Land units gain an `antiAir` value (air defence 2.0, infantry 0.1). Every number below is in the `air` and `ai_air` defines sections.
+- **Air regions are the map's 64 regions.** A province grid would be too fine for wings, and continents too coarse.
+- **Abstract wings:** a wing holds up to 6 squadrons of one type, with a size and a strength. It is based at a province we control and flies one mission over one region within its range. Missions depend on the role:
+  - fighters: superiority;
+  - close air support (CAS): CAS or interdiction;
+  - bombers: strategic bombing or interdiction;
+  - transports: air supply;
+  - drones: superiority, CAS, interdiction or attachment to an army.
+  
+  An order beyond the base's reach rebases the wing first, at 2,000 km a day. A wing whose base falls moves to the capital.
+- **Funding:** the air force gets 20% of military spending (`air.budget_share`). Wing upkeep is $0.45 bn × the type's upkeep × the cost index. Wings repair 20% a month at full funding, and half that away from base.
+- **Daily air war, not hourly:** each day, every region where enemies meet fights 4 rounds. This is the same simplification as the navy.
+  - A side's air power is its wings' air value plus anti-air from its armies in the region.
+  - Superiority = our power ÷ everyone's.
+  - Damage spreads over enemy wings by size, reduced by defence and quality.
+  - Shot-down squadrons add warscore and count toward the aircraft-lost statistics.
+- **Effects on land battles:**
+  - superiority above 50% adds up to +25%;
+  - CAS and attached drones add up to +50%, scaled by squadrons per unit.
+- **Interdiction** slows enemy armies (up to −50%) and adds an attrition line.
+- **Air transports** raise the supply limit in their region (up to +8).
+- **Strategic bombing is monthly.** It damages enemy provinces in the region (up to 50%, healing 10% a month). Bomb damage cuts output and the supply limit. The GDP-weighted bombed share adds war exhaustion.
+- **Drone vulnerability (roadmap test):** a drone squadron is weak in the air (0.4 defence).
+  - Drones fighting while their side has under 50% superiority and no fighters in the region take 3× damage.
+  - Drones whose army is lost are left behind, alone, and fly home. While an enemy army is in their province they lose 25% a day, more against big armies.
+  - Attached drones under fighter cover lose almost nothing.
+  - A scripted test (`AirTests.UnescortedDroneStackLosesHeavilyAgainstAnArmy`) checks both cases.
+- **Drones scale hard with tech:**
+  - generations: +100% (drones), +250% (swarms), +400% (autonomous), +600% (nano-munitions);
+  - attached drones' strike power is floored at half effect even without superiority.
+  
+  The AI builds no drones before the first drone tech. Without that rule, small 1999 nations filled half their air forces with cheap unarmed drones.
+- **AI:**
+  - builds to its air budget by the content mix, and disbands in peace when 30% over;
+  - re-plans every 7 days. In peace, fighters patrol the capital's region and the rest stand down.
+  - at war, it finds the two front regions with the most engaged troops (else the enemy leaders' capitals):
+    - fighters and CAS go to the fronts;
+    - transports supply the main front;
+    - bombers bomb the enemy capital's region when superiority there is at least 40% (else they interdict);
+    - drones attach to the largest front armies, one wing per army, flying under the fighters' cover.
+- **Client:**
+  - air map mode (comma key): our superiority by region, patrolled regions and bomb damage;
+  - wing triangles on the map;
+  - an Air tab in the army panel (G) with wings, missions, drone attachment, building and the hangar;
+  - right-click a province with a wing selected to fly a mission over its region.
+- **War pacing retuned again:** decisive air wars brought bursts of 22–29 wars in a decade, and up to 42 government changes. The 10-year tension feedback reacts too slowly to stop a burst.
+  - Tension is now cubed: ((target + 1) ÷ (wars + 1))³, clamped 0.03–8.
+  - A hard cap stops AI declarations once 2 wars have started worldwide in the calendar year (`ai_military.war_starts_max_year`).
+  - Observe now shows 7–19 wars and 10–36 government changes per decade.
+- **Left for later:** airbase capacity and construction, aircraft carriers' own wings, missiles, air-dropped paratroopers, reconnaissance reveal, and hourly air combat.

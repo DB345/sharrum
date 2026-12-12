@@ -205,5 +205,10 @@ Add a benchmark: `dotnet run --project src/Meridian.Headless -- --bench --years 
 
 ---
 
+## Phase 19b — Art pass (owner request, 2026-12-12)
+- Hand-picked colours for the major powers (the rest stay algorithmic), unit, fleet and air wing icons, city markers, and map styling. Flags may move toward real-style designs.
+
+---
+
 ## Later (not now)
-Tutorial · unique national decision trees · last-resort nuclear use · modding support · art pass · audio/music
+Tutorial · unique national decision trees · last-resort nuclear use · modding support · audio/music

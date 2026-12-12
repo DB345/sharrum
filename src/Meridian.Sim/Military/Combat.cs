@@ -146,6 +146,8 @@ public static class Combat
             double air = Naval.AirSupport(sim, armies.Select(a => a.Owner).Distinct(), province);
             if (air > 0) mult *= 1 + Math.Min(p.NavalCarrierLandMax, p.NavalCarrierLandBonus * air);
         }
+        // Air superiority, close air support and drones.
+        mult *= Air.BattleMultiplier(sim, armies, province, all.Count);
         v.Power *= mult;
         v.Guard = 1 + (g is null ? 0 : p.GeneralPip * g.Defense + trait!.Defense);
         return v;

@@ -14,6 +14,12 @@ namespace Meridian.Sim.Presentation
     public sealed record FleetMarker(int Id, int Owner, string Name, int Zone, int Next, double Progress, int Ships, double Strength, bool Retreating,
         bool Carriers, double Power);
 
+    /// <summary>An air wing on the map, drawn at its base (or with its army).</summary>
+    public sealed record AirWingMarker(int Id, int Owner, string Name, string Role, int Location, int Size, double Strength, string Mission, int Region);
+
+    /// <summary>A bombed province and its damage (0..max).</summary>
+    public sealed record BombRow(int Province, double Damage);
+
     public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
         double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice);
 
@@ -27,7 +33,8 @@ namespace Meridian.Sim.Presentation
     public sealed record MilitaryWorldSnapshot(ImmutableArray<ArmyMarker> Armies, ImmutableArray<BattleRow> Battles, ImmutableArray<WarRow> Wars,
         ImmutableArray<BattleLogRow> RecentBattles, ImmutableArray<WarHistoryRow> History, ImmutableArray<string> Events,
         ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade,
-        ImmutableArray<FleetMarker> Fleets = default, ImmutableArray<int> Blockaded = default, ImmutableArray<string> ChokepointsHeld = default);
+        ImmutableArray<FleetMarker> Fleets = default, ImmutableArray<int> Blockaded = default, ImmutableArray<string> ChokepointsHeld = default,
+        ImmutableArray<AirWingMarker> AirWings = default, ImmutableArray<BombRow> Bombed = default);
 
     public sealed record ShipTypeRow(string Id, string Name, string Role, string Generation, double Attack, double Defense, double Air, int Capacity,
         double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, string Description, string? Problem);
@@ -38,6 +45,23 @@ namespace Meridian.Sim.Presentation
     /// <summary>Our navy: budget, transport capacity (army units at sea at once), the share of our ports blockaded, ship types, fleets and the shipyard.</summary>
     public sealed record PlayerNavy(double Budget, double Upkeep, double Funding, int Capacity, int CapacityUsed, double Blockade, int HomeZone,
         ImmutableArray<ShipTypeRow> ShipTypes, ImmutableArray<FleetRow> Fleets, ImmutableArray<TrainingRow> Shipyard);
+
+    public sealed record AirTypeRow(string Id, string Name, string Role, string Generation, double Air, double Defense, double Ground, double Bombing,
+        double Supply, double RangeKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, string Description, string? Problem);
+
+    /// <summary>One of our air wings. Superiority: ours over the region it flies over (-1 if no air war there). Missions: those its type can fly.</summary>
+    public sealed record AirWingRow(int Id, string Name, string Type, string Role, int Size, double Strength, int Base, string BaseName, string Mission,
+        string MissionName, int Region, string RegionName, int Army, string ArmyName, GameDate? Ready, double Superiority, double Power,
+        ImmutableArray<string> Missions, double RangeKm);
+
+    /// <summary>
+    /// Our air force: budget, the bombed share of our economy, air types, wings and squadrons being built, and per air region (index = region id - 1)
+    /// our superiority (-1 where no air war is fought), whether our wings fly there, and how far it is from the nearest region we hold land in
+    /// (a wing reaches it if its range is at least that; orders are checked against our actual airbases).
+    /// </summary>
+    public sealed record PlayerAir(double Budget, double Upkeep, double Funding, double Bombed, ImmutableArray<AirTypeRow> AirTypes,
+        ImmutableArray<AirWingRow> Wings, ImmutableArray<TrainingRow> Hangar, ImmutableArray<double> RegionSuperiority, ImmutableArray<bool> RegionPatrolled,
+        ImmutableArray<double> RegionReachKm);
 
     public sealed record UnitTypeRow(string Id, string Name, string Generation, double Attack, double Defense, double Morale, double SpeedKm,
         double Upkeep, double RecruitCost, int Manpower, string Description, string? Problem);
@@ -67,12 +91,12 @@ namespace Meridian.Sim.Presentation
     public sealed record PlayerMilitary(int Nation, double Manpower, double ManpowerMax, double Budget, double Upkeep, double Funding,
         double WarExhaustion, GameDate? DisarmedUntil, double GeneralCost, ImmutableArray<UnitTypeRow> UnitTypes, ImmutableArray<ArmyRow> Armies,
         ImmutableArray<GeneralRow> Generals, ImmutableArray<TrainingRow> Training, ImmutableArray<PlayerWarRow> Wars, ImmutableArray<PeaceOfferRow> Offers,
-        ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null);
+        ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null, PlayerAir? Air = null);
 }
 
 namespace Meridian.Sim.Military
 {
-    /// <summary>Land and naval war for the UI: the army top bar item, alerts, the armies outliner and the world and player snapshots.</summary>
+    /// <summary>Land, naval and air war for the UI: the army top bar item, alerts, the armies outliner and the world and player snapshots.</summary>
     public sealed class MilitaryPresentation : IPresentationSource
     {
         private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
@@ -126,6 +150,12 @@ namespace Meridian.Sim.Military
             if (n.Military.Blockade > 0.05)
                 yield return new Alert("blockade", n.Military.Blockade > 0.3 ? AlertSeverity.Danger : AlertSeverity.Warning, "Blockaded",
                     $"Enemy fleets blockade {F(n.Military.Blockade * 100, "0")}% of our ports (by output): their trade and output fall. Break the blockade with our fleet (G, Navy).");
+            if (n.Military.Bombed > 0.02)
+                yield return new Alert("bombed", n.Military.Bombed > 0.15 ? AlertSeverity.Danger : AlertSeverity.Warning, "Bombed",
+                    $"Enemy bombers have knocked out {F(n.Military.Bombed * 100, "0")}% of our output: industry and supply lines suffer until it heals. Contest the sky with fighters (G, Air).");
+            if (n.Military.AirFunding < 0.95 && n.Military.AirUpkeep > 0)
+                yield return new Alert("air_underfunded", AlertSeverity.Warning, "Air force underfunded",
+                    $"Our air budget covers {F(n.Military.AirFunding * 100, "0")}% of the wings' upkeep: they fight weaker and repair slowly. Raise military spending (F).");
             if (n.Military.NavyFunding < 0.95 && n.Military.NavyUpkeep > 0)
                 yield return new Alert("navy_underfunded", AlertSeverity.Warning, "Navy underfunded",
                     $"Our naval budget covers {F(n.Military.NavyFunding * 100, "0")}% of the fleet's upkeep: damaged ships repair slowly. Raise military spending (F).");
@@ -154,6 +184,12 @@ namespace Meridian.Sim.Military
                 .Select(f => new OutlinerEntry($"{f.Name} ({f.Ships.Count})", f.Retreating ? "retreating" : f.Path.Count > 0 ? $"to {sim.Map.SeaZone(f.Path[^1]).Name}" : sim.Map.SeaZone(f.Location).Name))
                 .ToImmutableArray();
             if (fl.Length > 0) yield return new OutlinerSection("fleets", "Fleets", fl);
+            var acat = MilitaryCatalog.For(sim.Content);
+            var aw = s.Military.AirWings.Where(w => w.Owner == me).OrderBy(w => w.Id)
+                .Select(w => new OutlinerEntry($"{w.Name} ({w.Size} {acat.Air[w.Type].Name})",
+                    w.ReadyDay > s.Clock.Date.DayNumber ? "rebasing" : w.Mission == "attach" ? $"with {MilitaryModel.Army(s, w.Army)?.Name ?? "an army"}"
+                    : w.Mission == "none" ? "at base" : $"{Air.MissionName(w.Mission)}, {sim.Map.Region(w.Region).Name}", w.Location)).ToImmutableArray();
+            if (aw.Length > 0) yield return new OutlinerSection("air", "Air wings", aw);
             var wars = MilitaryModel.WarsOf(s, me).Select(id => MilitaryModel.War(s, id)!)
                 .Select(w => new OutlinerEntry(w.Name, $"warscore {F(w.Side(me) == 1 ? w.Warscore : -w.Warscore, "+0;-0;0")}")).ToImmutableArray();
             if (wars.Length > 0) yield return new OutlinerSection("wars", "Wars", wars);
@@ -235,8 +271,11 @@ namespace Meridian.Sim.Military
             var occ = new double[s.Provinces.Count];
             foreach (var o in s.Military.Occupations) occ[o.Province - 1] = o.Progress;
             int year = s.Clock.Date.Year;
+            var wings = s.Military.AirWings.Select(w => new AirWingMarker(w.Id, w.Owner, w.Name, mcat.Air[w.Type].Role, w.Location, w.Size, w.Strength, w.Mission,
+                Air.OperatingRegion(sim, w))).ToImmutableArray();
+            var bombed = s.Provinces.Where(pr => pr.BombDamage > 0).Select(pr => new BombRow(pr.Id, pr.BombDamage)).ToImmutableArray();
             return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
-                s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held);
+                s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held, wings, bombed);
         }
 
         public static ImmutableArray<WarTargetRow> Targets(Simulation sim, int player)
@@ -297,7 +336,53 @@ namespace Meridian.Sim.Military
             }).ToImmutableArray();
             return new PlayerMilitary(player, m.Manpower, m.ManpowerMax, m.Budget, m.Upkeep, m.Funding, m.WarExhaustion,
                 m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets,
-                Navy(sim, n, ci));
+                Navy(sim, n, ci), AirForce(sim, n, ci));
+        }
+
+        private static PlayerAir AirForce(Simulation sim, World.NationState n, double ci)
+        {
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            var cat = MilitaryCatalog.For(sim.Content);
+            var m = n.Military;
+            var types = cat.Air.Select(t => new AirTypeRow(t.Id, t.Name, t.Role, t.Generations[Air.Generation(t, n)].Name, t.Air, t.Defense, t.Ground, t.Bombing,
+                t.Supply, t.RangeKm, Air.WingUpkeep(p, t, ci), Air.BuildCost(p, t, ci), t.BuildDays, t.Manpower, t.Description,
+                Air.BuildProblem(sim, n.Id, t.Index, 1))).ToImmutableArray();
+            int today = s.Clock.Date.DayNumber;
+            var wings = s.Military.AirWings.Where(w => w.Owner == n.Id).OrderBy(w => w.Id).Select(w =>
+            {
+                var t = cat.Air[w.Type];
+                int region = Air.OperatingRegion(sim, w);
+                var c = region > 0 ? Air.Contest(s, region, n.Id) : null;
+                var army = w.Mission == "attach" ? MilitaryModel.Army(s, w.Army) : null;
+                int shown = w.Mission == "attach" ? 0 : w.Region;
+                return new AirWingRow(w.Id, w.Name, t.Name, t.Role, w.Size, w.Strength, w.Base, sim.Map.Province(w.Base).Name, w.Mission, Air.MissionName(w.Mission),
+                    shown, shown > 0 ? sim.Map.Region(shown).Name : "", army?.Id ?? 0, army?.Name ?? "", w.ReadyDay > today ? Date(w.ReadyDay) : null,
+                    c?.Superiority ?? -1, Air.AirPower(sim, w) + Air.GroundPower(sim, w) + Air.BombPower(sim, w), Air.MissionsFor(t).ToImmutableArray(), t.RangeKm);
+            }).ToImmutableArray();
+            var hangar = m.Hangar.Select(b => new TrainingRow(cat.Air[b.Type].Name, Date(b.ReadyDay))).ToImmutableArray();
+            var sup = new double[sim.Map.Regions.Count];
+            for (int i = 0; i < sup.Length; i++) sup[i] = -1;
+            foreach (var c in s.Military.AirContests) if (c.Nation == n.Id) sup[c.Region - 1] = c.Superiority;
+            var patrol = new bool[sim.Map.Regions.Count];
+            foreach (var w in s.Military.AirWings)
+            {
+                if (w.Owner != n.Id) continue;
+                int r = Air.OperatingRegion(sim, w);
+                if (r > 0) patrol[r - 1] = true;
+            }
+            var geo = AirGeometry.For(sim.Map);
+            var own = new SortedSet<int>();
+            foreach (var pr in s.Provinces) if (pr.Controller == n.Id) own.Add(geo.RegionOf[pr.Id]);
+            var reach = new double[sim.Map.Regions.Count];
+            for (int r = 1; r <= reach.Length; r++)
+            {
+                double best = double.MaxValue;
+                foreach (var o in own) best = Math.Min(best, geo.RegionKm(sim.Map, o, r));
+                reach[r - 1] = best;
+            }
+            return new PlayerAir(m.AirBudget, m.AirUpkeep, m.AirFunding, m.Bombed, types, wings, hangar, ImmutableArray.Create(sup), ImmutableArray.Create(patrol),
+                ImmutableArray.Create(reach));
         }
 
         private static PlayerNavy Navy(Simulation sim, World.NationState n, double ci)

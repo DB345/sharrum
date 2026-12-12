@@ -36,6 +36,8 @@ public sealed class ArmyState
     public List<int> SeaRoute { get; set; } = new();
     /// <summary>The day it last came ashore from the sea (0 = never): attacking straight off the boats is hard.</summary>
     public int LandedDay { get; set; }
+    /// <summary>Strike power of the drones flying with this army, set daily (0 = none).</summary>
+    public double DroneStrike { get; set; }
 }
 
 /// <summary>One ship in a fleet.</summary>
@@ -69,6 +71,56 @@ public sealed class ShipBuildState
 {
     public int Type { get; set; }
     public int ReadyDay { get; set; }
+}
+
+/// <summary>
+/// An air wing: squadrons of one type based at an airbase (a province we control), flying a mission over an air region (a map region).
+/// Drones may instead attach to an army and fly with it.
+/// </summary>
+public sealed class AirWingState
+{
+    public int Id { get; set; }
+    public int Owner { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Index into the air types (military.json order).</summary>
+    public int Type { get; set; }
+    /// <summary>Squadrons in the wing.</summary>
+    public int Size { get; set; } = 1;
+    /// <summary>0..1; the wing is destroyed below the destroyed threshold.</summary>
+    public double Strength { get; set; } = 1;
+    /// <summary>Airbase province.</summary>
+    public int Base { get; set; }
+    /// <summary>none, superiority, cas, interdiction, bombing, supply or attach (drones only).</summary>
+    public string Mission { get; set; } = "none";
+    /// <summary>Air region (map region id) the mission flies over; 0 for none or attach.</summary>
+    public int Region { get; set; }
+    /// <summary>Army the drones fly with (attach mission).</summary>
+    public int Army { get; set; }
+    /// <summary>Province the wing is in: its base, its army's province, or where it was left when its army was lost.</summary>
+    public int Location { get; set; }
+    /// <summary>Rebasing until this day: the wing flies no mission meanwhile.</summary>
+    public int ReadyDay { get; set; }
+}
+
+/// <summary>Squadrons being built; they join a wing at the capital when ready.</summary>
+public sealed class AirBuildState
+{
+    public int Type { get; set; }
+    public int ReadyDay { get; set; }
+}
+
+/// <summary>
+/// A nation's air situation in one region where it fights an air war, set daily: its share of air power (superiority, 0..1), how hard
+/// its aircraft interdict enemy armies there, its close-support and drone strike power, and air-lifted supply.
+/// </summary>
+public sealed class AirContest
+{
+    public int Region { get; set; }
+    public int Nation { get; set; }
+    public double Superiority { get; set; }
+    public double Interdiction { get; set; }
+    public double Cas { get; set; }
+    public double Supply { get; set; }
 }
 
 /// <summary>A chokepoint held by a nation's fleet: closed to its enemies' trade.</summary>
@@ -125,6 +177,14 @@ public sealed class NationMilitary
     /// <summary>0..1: GDP share of our coastal provinces under enemy blockade, as of the last monthly pulse.</summary>
     public double Blockade { get; set; }
     public int NextFleetNumber { get; set; } = 1;
+    public List<AirBuildState> Hangar { get; set; } = new();
+    /// <summary>Yearly air budget and wing upkeep (billions) and funding, as of the last monthly pulse.</summary>
+    public double AirBudget { get; set; }
+    public double AirUpkeep { get; set; }
+    public double AirFunding { get; set; } = 1;
+    /// <summary>0..1: GDP-weighted bombing damage across our provinces, as of the last monthly pulse.</summary>
+    public double Bombed { get; set; }
+    public int NextWingNumber { get; set; } = 1;
 }
 
 /// <summary>An engagement in one province, resolved in hourly sub-steps.</summary>
@@ -293,6 +353,10 @@ public sealed class MilitaryWorld
     /// <summary>Provinces under blockade (sorted), and chokepoints held against enemies, as of the last monthly pulse.</summary>
     public List<int> Blockaded { get; set; } = new();
     public List<ChokepointBlock> ChokepointBlocks { get; set; } = new();
+    public List<AirWingState> AirWings { get; set; } = new();
+    /// <summary>Air contests in regions with an air war, sorted by region then nation, as of the last daily step.</summary>
+    public List<AirContest> AirContests { get; set; } = new();
+    public int NextWing { get; set; } = 1;
 
     public int NextFleet { get; set; } = 1;
     public int NextShip { get; set; } = 1;
@@ -313,6 +377,12 @@ public sealed class MilitaryWorld
     public int Landings { get; set; }
     public int Intercepted { get; set; }
     public int BlockadeMonths { get; set; }
+    /// <summary>Air statistics for the observer: region-days of air war, squadrons lost (drones separately), months with bombing, drone-days attached to armies.</summary>
+    public int AirWarDays { get; set; }
+    public double AircraftLost { get; set; }
+    public double DronesLost { get; set; }
+    public int BombingMonths { get; set; }
+    public int DroneDays { get; set; }
 
     /// <summary>Bumped whenever an army or fleet moves, appears or disappears, or a war starts or ends (derived indexes rebuild on change).</summary>
     public long Revision { get; set; }

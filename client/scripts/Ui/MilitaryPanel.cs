@@ -12,7 +12,7 @@ namespace Meridian.Client.Ui;
 
 /// <summary>
 /// The army and war panel (G): our armies (select one, then right-click the map to move it), recruitment, generals,
-/// our wars with the peace deal screen, war declarations, the world's wars and battles, and our navy (fleets, shipbuilding). Every figure comes from
+/// our wars with the peace deal screen, war declarations, the world's wars and battles, our navy (fleets, shipbuilding) and our air force (wings, missions, drones). Every figure comes from
 /// the snapshot; buttons only send commands.
 /// </summary>
 public partial class MilitaryPanel : PanelContainer
@@ -24,12 +24,20 @@ public partial class MilitaryPanel : PanelContainer
     public event Action<int>? ProvinceClicked;
     /// <summary>A fleet was chosen in the panel (0 clears the selection).</summary>
     public event Action<int>? FleetSelected;
+    /// <summary>An air wing was chosen in the panel (0 clears the selection).</summary>
+    public event Action<int>? WingSelected;
 
     public const int Width = 940;
     private Label _title = null!, _summary = null!, _armyText = null!, _recruitText = null!, _worldText = null!, _navyText = null!, _fleetText = null!;
     private GridContainer _fleets = null!, _fleetDetail = null!, _ships = null!, _shipyard = null!;
     private int _fleet;
     public const int NavyTab = 6;
+    public const int AirTab = 7;
+    private Label _airText = null!, _wingText = null!;
+    private GridContainer _wings = null!, _wingDetail = null!, _airTypes = null!, _hangar = null!;
+    private int _wing, _airTarget;
+    private Meridian.Sim.Map.MapData? _map;
+    public int SelectedWing => _wing;
     private TabContainer _tabs = null!;
     private GridContainer _armies = null!, _armyDetail = null!, _units = null!, _training = null!, _generals = null!, _offers = null!, _targets = null!,
         _worldWars = null!, _battles = null!, _log = null!, _history = null!;
@@ -125,6 +133,152 @@ public partial class MilitaryPanel : PanelContainer
         _ships = Grid(na, 10);
         na.AddChild(new Label { Text = "In the shipyard:" });
         _shipyard = Grid(na, 2);
+
+        var ai = Box("Air");
+        _airText = Text(ai);
+        _wings = Grid(ai, 8);
+        _wingText = Text(ai);
+        _wingDetail = Grid(ai, 3);
+        ai.AddChild(new Label { Text = "Build squadrons:" });
+        _airTypes = Grid(ai, 10);
+        ai.AddChild(new Label { Text = "Being built:" });
+        _hangar = Grid(ai, 2);
+    }
+
+    /// <summary>The static map, for air region names.</summary>
+    public void SetMap(Meridian.Sim.Map.MapData map) => _map = map;
+
+    private string RegionName(int r) => _map is null || r <= 0 ? "" : _map.Region(r).Name;
+
+    /// <summary>Selects an air wing (from the list or the command line) and shows the Air tab.</summary>
+    public void SelectWing(int id)
+    {
+        _wing = id;
+        _airTarget = 0;
+        _tabs.CurrentTab = AirTab;
+        _p = null;
+        if (_snap is not null) Update(_snap);
+    }
+
+    /// <summary>Aims the selected wing at the air region of a province (right-click on the map).</summary>
+    public void SetAirTarget(int province)
+    {
+        if (_map is null || province <= 0) return;
+        _airTarget = _map.Area(_map.Province(province).Area).Region;
+        _tabs.CurrentTab = AirTab;
+        _p = null;
+        if (_snap is not null) Update(_snap);
+    }
+
+    private static readonly Dictionary<string, string> MissionHelp = new()
+    {
+        ["superiority"] = "contest the sky: shoot down enemy aircraft and drones",
+        ["cas"] = "strike enemy troops in our battles there",
+        ["interdiction"] = "slow and wear down enemy armies there",
+        ["bombing"] = "wreck enemy industry and supply lines there",
+        ["supply"] = "fly in supplies: our armies there need less from the land",
+    };
+
+    private void UpdateAir(PlayerMilitary p)
+    {
+        if (p.Air is not { } air) return;
+        if (_wing != 0 && air.Wings.All(w => w.Id != _wing)) { _wing = 0; _airTarget = 0; WingSelected?.Invoke(0); }
+        _airText.Text = $"Air budget {EconomyPresentation.Money(air.Budget)}/yr (20% of military spending), upkeep {EconomyPresentation.Money(air.Upkeep)}/yr " +
+                        $"(funding {F(air.Funding * 100, "0")}%). Enemy bombing has knocked out {F(air.Bombed * 100, "0")}% of our output.\n" +
+                        "Select a wing, right-click a province on the map to aim it at that province's air region, then pick a mission. Air superiority " +
+                        "gives our land battles there up to +25% and makes enemy ground attack and bombing fail. Drones fly with an army (strikes in its battles) " +
+                        "or contest the sky, but alone or without our fighters overhead they are shot down fast. The Air map mode shows who rules each region's sky.";
+        Header(_wings, "Wing", "Type", "Squadrons", "Strength", "Base", "Mission", "Sky", "");
+        foreach (var w in air.Wings)
+        {
+            Cell(_wings, w.Name, w.Id == _wing ? Gold : null);
+            Cell(_wings, w.Type);
+            Cell(_wings, w.Size.ToString(CultureInfo.InvariantCulture));
+            Cell(_wings, F(w.Strength * 100, "0") + "%", w.Strength < 0.5 ? Bad : null);
+            Cell(_wings, w.BaseName);
+            Cell(_wings, w.Ready is { } r ? $"rebasing (ready {r})" : w.Mission == "attach" ? $"with {w.ArmyName}" : w.Mission == "none" ? "at base" : $"{w.MissionName}, {w.RegionName}",
+                w.Mission == "none" ? Dim : null);
+            Cell(_wings, w.Superiority < 0 ? "—" : F(w.Superiority * 100, "0") + "%", w.Superiority < 0 ? Dim : w.Superiority >= 0.6 ? Good : w.Superiority < 0.4 ? Bad : null,
+                "Our share of air power over the region this wing flies over (aircraft plus anti-air); — where no air war is fought.");
+            int id = w.Id;
+            Plain(_wings, w.Id == _wing ? "Selected" : "Select", "Select this wing, then right-click the map to choose its region.", () =>
+            {
+                _wing = id;
+                _airTarget = 0;
+                WingSelected?.Invoke(id);
+                _p = null;
+                if (_snap is not null) Update(_snap);
+            }, w.Id == _wing);
+        }
+        if (air.Wings.Length == 0) Cell(_wings, "No air wings.");
+        var sel = air.Wings.FirstOrDefault(w => w.Id == _wing);
+        _wingText.Text = "";
+        if (sel is not null)
+        {
+            int nation = p.Nation, wing = sel.Id;
+            int target = _airTarget > 0 ? _airTarget : sel.Region;
+            double reach = target > 0 && target <= air.RegionReachKm.Length ? air.RegionReachKm[target - 1] : 0;
+            _wingText.Text = target > 0
+                ? $"{sel.Name}: target region {RegionName(target)}" + (reach > 0 ? $", {F(reach, "N0")} km from our nearest land" : " (we hold land there)") +
+                  $"; {sel.Type} range {F(sel.RangeKm, "N0")} km. Right-click the map to choose another region."
+                : $"{sel.Name}: right-click a province on the map to choose the air region for its mission.";
+            Header(_wingDetail, "Order", "", "");
+            foreach (var m in sel.Missions)
+            {
+                if (m == "attach") continue;
+                string mission = m;
+                if (m == "none")
+                {
+                    Cell(_wingDetail, "Stand down"); Cell(_wingDetail, "stay at base and fly nothing");
+                    Action(_wingDetail, "At base", sel.Mission == "none" ? "Already at base." : null, "Stand the wing down.",
+                        () => new AirMissionCommand { Nation = nation, Wing = wing, Mission = "none" });
+                    continue;
+                }
+                string? problem = target == 0 ? "Right-click the map to choose a region first."
+                    : reach > sel.RangeKm ? $"{RegionName(target)} is out of range ({F(reach, "N0")} km; {sel.Type} reach {F(sel.RangeKm, "N0")} km)."
+                    : sel.Mission == m && sel.Region == target ? "Already flying this." : null;
+                Cell(_wingDetail, char.ToUpperInvariant(Air.MissionName(m)[0]) + Air.MissionName(m)[1..]);
+                Cell(_wingDetail, MissionHelp.GetValueOrDefault(m, ""));
+                Action(_wingDetail, "Fly", problem, $"Fly {Air.MissionName(m)} over {RegionName(target)} (rebasing within range if needed).",
+                    () => new AirMissionCommand { Nation = nation, Wing = wing, Mission = mission, Region = target });
+            }
+            if (sel.Missions.Contains("attach"))
+                foreach (var a in p.Armies.Where(a => !a.AtSea && a.Units > 0).OrderByDescending(a => a.Units).ThenBy(a => a.Id).Take(6))
+                {
+                    int army = a.Id;
+                    Cell(_wingDetail, $"Fly with {a.Name}");
+                    Cell(_wingDetail, $"{a.Units} units in {a.LocationName}");
+                    Action(_wingDetail, "Attach", sel.Army == a.Id ? "Already with this army." : null, "The drones fly with this army: strikes in its battles.",
+                        () => new AttachDronesCommand { Nation = nation, Wing = wing, Army = army });
+                }
+            Cell(_wingDetail, "Disband"); Cell(_wingDetail, "scrap the wing (no refund)");
+            Action(_wingDetail, "Disband", null, "Disband this wing.", () => new DisbandWingCommand { Nation = nation, Wing = wing });
+        }
+        Header(_airTypes, "Type", "Generation", "Air", "Ground", "Bombing", "Supply", "Range", "Upkeep/yr", "Cost", "");
+        foreach (var t in air.AirTypes)
+        {
+            Cell(_airTypes, t.Name, null, t.Description);
+            Cell(_airTypes, t.Generation);
+            Cell(_airTypes, t.Air > 0 ? F(t.Air, "0.0") : "—");
+            Cell(_airTypes, t.Ground > 0 ? F(t.Ground, "0.0") : "—");
+            Cell(_airTypes, t.Bombing > 0 ? F(t.Bombing, "0.0") : "—");
+            Cell(_airTypes, t.Supply > 0 ? F(t.Supply, "0.0") : "—");
+            Cell(_airTypes, F(t.RangeKm, "N0") + " km");
+            Cell(_airTypes, EconomyPresentation.Money(t.Upkeep));
+            Cell(_airTypes, EconomyPresentation.Money(t.BuildCost), null, $"Takes {t.BuildDays} days to build; crews {t.Manpower}.");
+            int nation = p.Nation;
+            string type = t.Id;
+            var row = new HBoxContainer();
+            Action(row, "+1", t.Problem, $"Build one {t.Name}.", () => new BuildAirCommand { Nation = nation, Type = type, Count = 1 });
+            Action(row, "+3", t.Problem, $"Build three {t.Name}s.", () => new BuildAirCommand { Nation = nation, Type = type, Count = 3 });
+            _airTypes.AddChild(row);
+        }
+        if (air.Hangar.Length == 0) Cell(_hangar, "Nothing being built.");
+        foreach (var g in air.Hangar.GroupBy(t => (t.Type, t.Ready)))
+        {
+            Cell(_hangar, $"{g.Count()} × {g.Key.Type}");
+            Cell(_hangar, $"ready {g.Key.Ready}");
+        }
     }
 
     /// <summary>Selects a fleet (from the map or the list) and shows the Navy tab.</summary>
@@ -305,13 +459,13 @@ public partial class MilitaryPanel : PanelContainer
         _snap = snap;
         _p = snap.PlayerMilitary;
         _w = snap.MilitaryWorld;
-        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard }) Clear(g);
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)
         {
             _title.Text = "ARMIES AND WARS";
             _summary.Text = "You are observing. Choose a nation to command its army. The World tab follows every war.";
-            _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = "";
+            _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = _airText.Text = _wingText.Text = "";
             ResetSize();
             return;
         }
@@ -326,6 +480,7 @@ public partial class MilitaryPanel : PanelContainer
         UpdateWars(p);
         UpdateTargets(p);
         UpdateNavy(p);
+        UpdateAir(p);
         ResetSize();
     }
 

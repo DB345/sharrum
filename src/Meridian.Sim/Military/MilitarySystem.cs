@@ -5,8 +5,8 @@ using Meridian.Sim.Systems;
 namespace Meridian.Sim.Military;
 
 /// <summary>
-/// Land and naval war: daily movement (fleets, armies, sea legs), sea battles, battles (hourly), occupation and attrition; monthly manpower, funding, reinforcement,
-/// resistance, warscore, war exhaustion, reparations, cores, ship repair and blockades.
+/// Land, naval and air war: daily movement (fleets, armies, sea legs), sea battles, the air war, battles (hourly), occupation and attrition; monthly manpower, funding, reinforcement,
+/// resistance, warscore, war exhaustion, reparations, cores, ship repair and blockades, air funding, repair and bombing.
 /// </summary>
 public sealed class MilitarySystem : IHourlySystem
 {
@@ -26,10 +26,12 @@ public sealed class MilitarySystem : IHourlySystem
             if (!n.Exists) continue;
             if (n.Military.Training.Count > 0) MilitaryActions.FinishTraining(sim, n);
             if (n.Military.Shipyard.Count > 0) Naval.FinishBuilds(sim, n);
+            if (n.Military.Hangar.Count > 0) Air.FinishBuilds(sim, n);
         }
         Naval.MoveFleets(sim);
         Naval.Battles(sim);
         Move(sim);
+        Air.Daily(sim);
         Combat.StartBattles(sim);
         Occupy(sim);
         Attrition(sim);
@@ -204,6 +206,7 @@ public sealed class MilitarySystem : IHourlySystem
         double worldPc = pop > 0 ? world / pop : 0;
 
         Naval.Monthly(sim);
+        Air.Monthly(sim);
 
         // Upkeep per nation in one pass.
         var upkeep = new double[s.Nations.Count + 1];
@@ -250,7 +253,7 @@ public sealed class MilitarySystem : IHourlySystem
             {
                 double occupied = MilitaryModel.OccupiedShare(p, s, n.Id, c => MilitaryModel.AtWar(s, n.Id, c));
                 m.WarExhaustion += p.ExhaustionMonth + (m.ManpowerMax > 0 ? p.ExhaustionLosses * m.LossesThisMonth / m.ManpowerMax : 0) + p.ExhaustionOccupied * occupied
-                    + p.NavalBlockadeExhaustion * m.Blockade;
+                    + p.NavalBlockadeExhaustion * m.Blockade + p.AirBombExhaustion * m.Bombed;
             }
             else m.WarExhaustion -= p.ExhaustionDecay;
             m.WarExhaustion = Math.Clamp(m.WarExhaustion, 0, p.ExhaustionMax);

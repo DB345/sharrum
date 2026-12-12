@@ -1,5 +1,5 @@
 {
-  "$comment": "Land and naval war (Phases 8-9): unit types and ship types with their tech generations, terrain and climate effects on combat, movement, supply and attrition, casus belli, peace terms, general traits and wars already under way on 1 January 1999 (attacker and defender are internal 1999 references). Every number not here is in defines.json (military, ai_military).",
+  "$comment": "Land, naval and air war (Phases 8-10): unit types, ship types and air wing types with their tech generations, terrain and climate effects on combat, movement, supply and attrition, casus belli, peace terms, general traits and wars already under way on 1 January 1999 (attacker and defender are internal 1999 references). Every number not here is in defines.json (military, ai_military).",
   "unitTypes": [
     {
       "id": "infantry",
@@ -14,6 +14,7 @@
       "aiWeight": 0.5,
       "backline": false,
       "roughTerrain": 0.0,
+      "antiAir": 0.1,
       "description": "Cheap, sturdy and the backbone of every army.",
       "generations": [
         {
@@ -56,6 +57,7 @@
       "aiWeight": 0.2,
       "backline": false,
       "roughTerrain": 0.0,
+      "antiAir": 0.15,
       "description": "Infantry in armoured carriers: faster and harder hitting.",
       "generations": [
         {
@@ -98,6 +100,7 @@
       "aiWeight": 0.12,
       "backline": false,
       "roughTerrain": -0.1,
+      "antiAir": 0.05,
       "description": "Tanks: the strongest attack on open ground, weaker in rough terrain.",
       "generations": [
         {
@@ -145,6 +148,7 @@
       "aiWeight": 0.12,
       "backline": true,
       "roughTerrain": 0.0,
+      "antiAir": 0.0,
       "description": "Fires from the back line: it adds attack without taking frontage and takes half damage.",
       "generations": [
         {
@@ -182,6 +186,7 @@
       "aiWeight": 0.04,
       "backline": false,
       "roughTerrain": 0.25,
+      "antiAir": 0.1,
       "description": "Elite troops: high morale and best in hills, mountains, jungle and cities.",
       "generations": [
         {
@@ -219,7 +224,8 @@
       "aiWeight": 0.02,
       "backline": true,
       "roughTerrain": 0.0,
-      "description": "Missile and gun batteries; they matter once air forces fly (Phase 10). On the ground they only defend.",
+      "antiAir": 2.0,
+      "description": "Missile and gun batteries: they shoot down enemy aircraft and drones over the region and count toward our air superiority there. On the ground they only defend.",
       "generations": [
         {
           "name": "Gun and missile batteries",
@@ -437,6 +443,218 @@
           "name": "Swarm boat",
           "tech": "m_drone_swarms",
           "bonus": 0.6
+        }
+      ]
+    }
+  ],
+  "airTypes": [
+    {
+      "id": "fighter",
+      "name": "Fighter Squadron",
+      "role": "fighter",
+      "air": 3.0,
+      "defense": 2.0,
+      "ground": 0.3,
+      "bombing": 0.0,
+      "supply": 0,
+      "rangeKm": 1500,
+      "upkeep": 1.2,
+      "buildCost": 1.5,
+      "buildDays": 300,
+      "manpower": 150,
+      "aiWeight": 0.45,
+      "description": "Wins air superiority over a region: shoots down enemy aircraft and drones and lets our ground-attack planes work.",
+      "generations": [
+        {
+          "name": "Fourth-generation fighters",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Stealth fighters",
+          "tech": "m_stealth",
+          "bonus": 0.3
+        },
+        {
+          "name": "Networked stealth fighters",
+          "tech": "m_network_warfare",
+          "bonus": 0.45
+        },
+        {
+          "name": "Hypersonic interceptors",
+          "tech": "m_hypersonic",
+          "bonus": 0.7
+        },
+        {
+          "name": "Autonomous fighters",
+          "tech": "m_autonomous",
+          "bonus": 1.0
+        },
+        {
+          "name": "Directed-energy fighters",
+          "tech": "m_directed_energy",
+          "bonus": 1.2
+        }
+      ]
+    },
+    {
+      "id": "cas",
+      "name": "Close Air Support",
+      "role": "cas",
+      "air": 0.5,
+      "defense": 1.5,
+      "ground": 2.0,
+      "bombing": 0.2,
+      "supply": 0,
+      "rangeKm": 800,
+      "upkeep": 1.0,
+      "buildCost": 1.2,
+      "buildDays": 270,
+      "manpower": 120,
+      "aiWeight": 0.25,
+      "description": "Strikes enemy troops in land battles and interdicts their movement. Useless where the enemy rules the sky.",
+      "generations": [
+        {
+          "name": "Attack jets",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Precision strike jets",
+          "tech": "m_precision_munitions",
+          "bonus": 0.25
+        },
+        {
+          "name": "Networked strike jets",
+          "tech": "m_network_warfare",
+          "bonus": 0.4
+        },
+        {
+          "name": "Hypersonic strike craft",
+          "tech": "m_hypersonic",
+          "bonus": 0.7
+        },
+        {
+          "name": "Autonomous strike craft",
+          "tech": "m_autonomous",
+          "bonus": 1.0
+        }
+      ]
+    },
+    {
+      "id": "bomber",
+      "name": "Strategic Bomber",
+      "role": "bomber",
+      "air": 0.3,
+      "defense": 1.5,
+      "ground": 0.5,
+      "bombing": 2.0,
+      "supply": 0,
+      "rangeKm": 4000,
+      "upkeep": 2.0,
+      "buildCost": 3.0,
+      "buildDays": 450,
+      "manpower": 200,
+      "aiWeight": 0.08,
+      "description": "Bombs enemy industry and infrastructure far behind the front. Needs air superiority to get through.",
+      "generations": [
+        {
+          "name": "Heavy bombers",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Stealth bombers",
+          "tech": "m_stealth",
+          "bonus": 0.35
+        },
+        {
+          "name": "Precision bombers",
+          "tech": "m_precision_munitions",
+          "bonus": 0.5
+        },
+        {
+          "name": "Hypersonic strike bombers",
+          "tech": "m_hypersonic",
+          "bonus": 0.8
+        },
+        {
+          "name": "Orbital-cued bombers",
+          "tech": "m_orbital_strike",
+          "bonus": 1.2
+        }
+      ]
+    },
+    {
+      "id": "transport",
+      "name": "Air Transport",
+      "role": "transport",
+      "air": 0.0,
+      "defense": 1.0,
+      "ground": 0.0,
+      "bombing": 0.0,
+      "supply": 2.0,
+      "rangeKm": 3000,
+      "upkeep": 0.6,
+      "buildCost": 0.6,
+      "buildDays": 200,
+      "manpower": 80,
+      "aiWeight": 0.07,
+      "description": "Flies in supplies: raises the supply limit for our armies in its region. Unarmed.",
+      "generations": [
+        {
+          "name": "Cargo aircraft",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Autonomous cargo aircraft",
+          "tech": "m_autonomous",
+          "bonus": 0.4
+        }
+      ]
+    },
+    {
+      "id": "drone",
+      "name": "Drone Squadron",
+      "role": "drone",
+      "air": 0.6,
+      "defense": 0.4,
+      "ground": 1.0,
+      "bombing": 0.0,
+      "supply": 0,
+      "rangeKm": 1000,
+      "upkeep": 0.3,
+      "buildCost": 0.3,
+      "buildDays": 120,
+      "manpower": 20,
+      "aiWeight": 0.15,
+      "description": "Cheap and growing ever stronger with technology. Attach drones to an army for strikes, or send them to contest the sky. Alone or unescorted they are easy prey.",
+      "generations": [
+        {
+          "name": "Reconnaissance drones",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Armed drones",
+          "tech": "m_drones",
+          "bonus": 1.0
+        },
+        {
+          "name": "Drone swarms",
+          "tech": "m_drone_swarms",
+          "bonus": 2.5
+        },
+        {
+          "name": "Autonomous drone swarms",
+          "tech": "m_autonomous",
+          "bonus": 4.0
+        },
+        {
+          "name": "Nano-munition swarms",
+          "tech": "m_nano_munitions",
+          "bonus": 6.0
         }
       ]
     }

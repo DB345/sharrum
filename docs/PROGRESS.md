@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 10 — Air force (next)
+**Current phase:** Phase 11 — Modern brakes (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -371,6 +371,50 @@
 - Transports are capacity, not escorted ships; no ports, naval bases, mines or shore bombardment yet.
 - At world zoom only our own fleets are clearly visible.
 
+### Phase 10 — Air force and drones (2026-12-12)
+- **Content:** five air types in `content/military.json` (fighter, close air support, bomber, transport, drone) with tech generations; anti-air values on land units; new `air` and `ai_air` defines sections. Details and every number are in DECISIONS (Phase 10).
+- **Sim (`src/Meridian.Sim/Military/Air.cs`, `AirAi.cs`):**
+  - air budget from 20% of military spending; squadrons built at the capital and grouped into wings;
+  - missions over the 64 map regions within range: superiority, CAS, interdiction, bombing, air supply and drone attachment;
+  - daily air battles setting superiority, with anti-air from land units;
+  - superiority and CAS feed land battles, interdiction slows enemy armies, transports raise supply limits;
+  - monthly strategic bombing cuts output and supply and adds war exhaustion;
+  - drones are strong with an army under fighter cover, but cut down when unescorted or left behind;
+  - air AI: builds to budget (drones only from the first drone tech), patrols at home in peace, and at war contests the fronts, bombs enemy capitals once it holds the air and attaches drones to its biggest armies.
+- **Client:**
+  - Air tab in the army panel (G): wings, missions with range checks, drone attachment, build and hangar;
+  - air map mode (comma key): our superiority by region and bomb damage;
+  - wing triangles on the map (shown only); right-click a province with a wing selected (from the Air tab) to aim it;
+  - alerts for bombing and an underfunded air force.
+- **Headless:** air series (wings, squadrons, drones, air war days, losses, bombing, drone days), top air forces, and sanity checks: at least 40 air forces, and by 2100 every seed has had air war, losses, bombing and drones with armies.
+- **Tuning:** world tension is now cubed (floor 0.03), and the AI declares no new war once 2 have started worldwide that year.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 221/221 pass. 12 new air tests cover:
+  - starting air forces on patrol;
+  - fighters winning the sky and adding warscore;
+  - superiority and CAS in land battles;
+  - **an unescorted drone stack losing heavily against an army** while escorted drones survive (roadmap test);
+  - bombing and recovery;
+  - interdiction and air supply;
+  - order validation and rebasing;
+  - drones left behind by a lost army;
+  - building squadrons;
+  - the AI's air budget;
+  - save/load mid air war;
+  - the presentation snapshot.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - 111–124 air forces with 477–755 squadrons in 2150, about 45% of them drones; India and China lead.
+  - 480–1,620 aircraft and 550–860 drone squadrons lost per seed, and 245–362 months with bombing.
+  - 184–220 wars per seed, 7–19 per decade, and 10–36 government changes per decade.
+  - 89–97 navies; the top-3 province share is 0.26.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.82 ms, monthly pulse 65 ms, one game year 1.06 s, projected full run 3.6 min, monthly snapshot 12.5 ms.
+- **Client:** screenshots `docs/screenshots/phase10_air_tab.png` (the UK's Air tab, with the 1st Air Wing on patrol) and `phase10_air_map.png` (Ethiopia's air superiority over the Horn of Africa, with its wing at the capital).
+
+**Notes:**
+- No airbase capacity, missiles, paratroopers or reconnaissance reveal yet. Air combat is daily, not hourly.
+- Late-game drone forces are large: drones become about half of all squadrons once swarm tech arrives.
+
 ### Real country names (2026-12-12, owner request)
 - Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
 - Tests: 181 pass (the "no real country names" test now checks the real names instead). A seed 2 run to 2100 is unaffected. Screenshot: `docs/screenshots/real_names_europe.png`.
@@ -470,3 +514,10 @@ _(none)_
 3. **Blockade:** park a fleet on an enemy coast and watch their trade, output and the warscore "Blockades" line. Then hold a strait (Hormuz, Malacca, Gibraltar) and check whether the enemy's trade through it stops. Knobs: `blockade_trade_cut`, `gdp.blockaded_output`, `blockade_warscore`.
 4. **Land overseas:** with transports, right-click an enemy province across the sea. Does the army march to a port, sail (blue marker) and land? Is the week of −40% landing penalty fair? Try it with an enemy fleet on the route. Knobs: `amphibious_penalty`, `transit_loss`, `transport_speed_km`.
 5. **Watch the world** to about 2060. Do the great navies (USA, China, UK, Japan) look right, and do island nations get invaded too often? Knobs: `ai_naval.overseas_reach_km`, `overseas_factor`.
+### Phase 10
+1. **Play the UK or USA** and open the Air tab (G, then Air). Is the air budget sensible beside the army and navy? Build a few squadrons. Knobs: `air.budget_share`, `wing_upkeep`, `buildCost`/`buildDays` in `military.json`.
+2. **Fly missions:** select a wing in the Air tab list, right-click a province, then pick a mission. Are range limits and rebasing clear? Check the Air map mode (comma key).
+3. **Win the sky at war:** send fighters and CAS over a front. Do battles there swing your way? Is +25% superiority and up to +50% CAS too strong or too weak? Knobs: `superiority_bonus`, `cas_bonus`, `cas_max`, `damage`.
+4. **Drones:** attach a drone wing to an army (Air tab). Then try drones on a mission with no fighters overhead, or let their army be destroyed. Do unescorted drones die fast enough? Knobs: `drone_exposed`, `drone_alone_loss`, `drone_floor`.
+5. **Bombing:** bomb an enemy capital's region once you hold the air. Watch their output, supply and war exhaustion. Knobs: `bomb_damage`, `bomb_max`, `bomb_recovery`, `bomb_exhaustion`.
+6. **Watch the world** to about 2080. Do wars still feel frequent enough with the 2-a-year cap? Do drone forces grow too large? Knobs: `ai_military.war_starts_max_year`, `ai_air.drones_per_army`.

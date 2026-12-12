@@ -10,11 +10,15 @@ namespace Meridian.Sim.Military;
 public sealed record GenerationDef(string Name, int Tech, double Bonus);
 
 public sealed record UnitTypeDef(int Index, string Id, string Name, double Attack, double Defense, double Morale, double SpeedKm, double Upkeep,
-    double RecruitCost, int Manpower, double AiWeight, bool Backline, double RoughTerrain, string Description, IReadOnlyList<GenerationDef> Generations);
+    double RecruitCost, int Manpower, double AiWeight, bool Backline, double RoughTerrain, double AntiAir, string Description, IReadOnlyList<GenerationDef> Generations);
 
 /// <summary>A ship type. Role: carrier, escort, submarine, transport or patrol. Capacity is army units carried; air is carrier aircraft.</summary>
 public sealed record ShipTypeDef(int Index, string Id, string Name, string Role, double Attack, double Defense, double Air, int Capacity, double Blockade,
     double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, double AiWeight, string Description, IReadOnlyList<GenerationDef> Generations);
+
+/// <summary>An air wing type. Air is air-to-air power, Ground close support, Bombing strategic damage, Supply air-lifted supply.</summary>
+public sealed record AirTypeDef(int Index, string Id, string Name, string Role, double Air, double Defense, double Ground, double Bombing, double Supply,
+    double RangeKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, double AiWeight, string Description, IReadOnlyList<GenerationDef> Generations);
 
 public sealed record TerrainDef(double Defense, double Movement, double Attrition, double Width, double Supply);
 public sealed record CasusBelliDef(int Index, string Id, string Name, string Goal, double Aggression, double Legitimacy, double WorldOpinion, string Description);
@@ -34,6 +38,7 @@ public sealed class MilitaryCatalog
 
     public IReadOnlyList<UnitTypeDef> Units { get; }
     public IReadOnlyList<ShipTypeDef> Ships { get; }
+    public IReadOnlyList<AirTypeDef> Air { get; }
     /// <summary>By <see cref="Map.Terrain"/> value.</summary>
     public IReadOnlyList<TerrainDef> Terrain { get; }
     /// <summary>Extra attrition (% per month) by <see cref="Map.Climate"/> value.</summary>
@@ -55,20 +60,28 @@ public sealed class MilitaryCatalog
         return -1;
     }
 
+    public int AirType(string id)
+    {
+        for (int i = 0; i < Air.Count; i++) if (Air[i].Id == id) return i;
+        return -1;
+    }
+
     public CasusBelliDef? Cb(string id) => CasusBelli.FirstOrDefault(c => c.Id == id);
 
     private sealed record GenJson(string Name, string Tech, double Bonus);
     private sealed record UnitJson(string Id, string Name, double Attack, double Defense, double Morale, double SpeedKm, double Upkeep, double RecruitCost,
-        int Manpower, double AiWeight, bool Backline, double RoughTerrain, string Description, GenJson[] Generations);
+        int Manpower, double AiWeight, bool Backline, double RoughTerrain, double AntiAir, string Description, GenJson[] Generations);
     private sealed record ShipJson(string Id, string Name, string Role, double Attack, double Defense, double Air, int Capacity, double Blockade,
         double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, double AiWeight, string Description, GenJson[] Generations);
+    private sealed record AirJson(string Id, string Name, string Role, double Air, double Defense, double Ground, double Bombing, double Supply,
+        double RangeKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, double AiWeight, string Description, GenJson[] Generations);
     private sealed record TerrainJson(string Id, double Defense, double Movement, double Attrition, double Width, double Supply);
     private sealed record ClimateJson(string Id, double Attrition);
     private sealed record CbJson(string Id, string Name, string Goal, double Aggression, double Legitimacy, double WorldOpinion, string Description);
     private sealed record TermJson(string Id, string Name, string Description);
     private sealed record TraitJson(string Id, string Name, double Attack, double Defense, double Morale, double Attrition, double Speed, double Control);
     private sealed record WarJson(string Attacker, string Defender, string Cb);
-    private sealed record MilitaryFile(UnitJson[] UnitTypes, ShipJson[] ShipTypes, TerrainJson[] Terrain, ClimateJson[] Climate, CbJson[] CasusBelli, TermJson[] PeaceTerms,
+    private sealed record MilitaryFile(UnitJson[] UnitTypes, ShipJson[] ShipTypes, AirJson[] AirTypes, TerrainJson[] Terrain, ClimateJson[] Climate, CbJson[] CasusBelli, TermJson[] PeaceTerms,
         TraitJson[] GeneralTraits, WarJson[] StartWars);
 
     private MilitaryCatalog(ContentDatabase content)
@@ -98,7 +111,7 @@ public sealed class MilitaryCatalog
             if (gens.Count == 0 || gens[0].Tech >= 0) errors.Add(new(F, $"unitTypes.{u.Id}", "The first generation must need no technology."));
             if (u.Attack < 0 || u.Defense <= 0 || u.Morale <= 0 || u.SpeedKm <= 0 || u.Upkeep <= 0) errors.Add(new(F, $"unitTypes.{u.Id}", "Stats must be positive."));
             units.Add(new UnitTypeDef(units.Count, u.Id, u.Name, u.Attack, u.Defense, u.Morale, u.SpeedKm, u.Upkeep, u.RecruitCost, u.Manpower, u.AiWeight,
-                u.Backline, u.RoughTerrain, u.Description, gens));
+                u.Backline, u.RoughTerrain, u.AntiAir, u.Description, gens));
         }
         Units = units;
 
@@ -123,6 +136,30 @@ public sealed class MilitaryCatalog
                 u.BuildDays, u.Manpower, u.AiWeight, u.Description, gens));
         }
         Ships = ships;
+
+        var air = new List<AirTypeDef>();
+        foreach (var u in f.AirTypes)
+        {
+            if (air.Any(x => x.Id == u.Id)) errors.Add(new(F, "airTypes", $"Duplicate id '{u.Id}'."));
+            var gens = new List<GenerationDef>();
+            foreach (var g in u.Generations)
+            {
+                int t = -1;
+                if (g.Tech != "")
+                {
+                    t = tech.IndexOf(g.Tech);
+                    if (t < 0) errors.Add(new(F, $"airTypes.{u.Id}", $"Unknown technology '{g.Tech}'."));
+                }
+                gens.Add(new GenerationDef(g.Name, t, g.Bonus));
+            }
+            if (gens.Count == 0 || gens[0].Tech >= 0) errors.Add(new(F, $"airTypes.{u.Id}", "The first generation must need no technology."));
+            if (u.Defense <= 0 || u.RangeKm <= 0 || u.Upkeep <= 0 || u.BuildDays < 1) errors.Add(new(F, $"airTypes.{u.Id}", "Stats must be positive."));
+            air.Add(new AirTypeDef(air.Count, u.Id, u.Name, u.Role, u.Air, u.Defense, u.Ground, u.Bombing, u.Supply, u.RangeKm, u.Upkeep, u.BuildCost,
+                u.BuildDays, u.Manpower, u.AiWeight, u.Description, gens));
+        }
+        foreach (var role in new[] { "fighter", "drone" })
+            if (!air.Any(a => a.Role == role)) errors.Add(new(F, "airTypes", $"An air type with role '{role}' is required."));
+        Air = air;
 
         var terrain = new TerrainDef[Enum.GetValues<Terrain>().Length];
         foreach (var t in f.Terrain)

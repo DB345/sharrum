@@ -26,7 +26,11 @@ public static class MilitarySetup
                 armies[i].Location = posts[i];
             }
             NavalAi.Build(sim, n, instant: true);
+            AirAi.Build(sim, n, instant: true);
             double ci = MilitaryModel.CostIndex(p, s, n);
+            n.Military.AirBudget = Air.AirBudget(p, n);
+            n.Military.AirUpkeep = Air.AirUpkeep(cat, p, s, n, ci);
+            n.Military.AirFunding = n.Military.AirUpkeep > 0 ? Math.Min(1, n.Military.AirBudget / n.Military.AirUpkeep) : 1;
             n.Military.NavyBudget = Naval.NavyBudget(p, n);
             n.Military.NavyUpkeep = Naval.NavyUpkeep(cat, p, s, n, ci);
             n.Military.NavyFunding = n.Military.NavyUpkeep > 0 ? Math.Min(1, n.Military.NavyBudget / n.Military.NavyUpkeep) : 1;
@@ -51,5 +55,7 @@ public static class MilitarySetup
             MilitaryActions.Log(sim, "war", a, d, $"The {s.Military.Wars[^1].Name} is under way.");
         }
         DiplomacyModel.Touch(s);
+        // Air forces start on their first orders (fighters over home, or the front for wars under way).
+        foreach (var n in s.Nations) if (n.Exists) AirAi.Orders(sim, n);
     }
 }

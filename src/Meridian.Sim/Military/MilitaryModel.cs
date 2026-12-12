@@ -167,6 +167,13 @@ public static class MilitaryModel
         return 1 + p.QualityWeight * q;
     }
 
+    /// <summary>A military technology effect (sum of researched values) by kind, e.g. "air" or "drones".</summary>
+    public static double TechEffect(Technology.TechCatalog tc, NationState n, string kind)
+    {
+        int i = IndexOfKind(tc, kind);
+        return i >= 0 && i < n.Tech.Effects.Military.Length ? n.Tech.Effects.Military[i] : 0;
+    }
+
     private static int IndexOfKind(Technology.TechCatalog tc, string kind)
     {
         for (int i = 0; i < tc.MilitaryKinds.Count; i++) if (tc.MilitaryKinds[i] == kind) return i;
@@ -254,7 +261,10 @@ public static class MilitaryModel
         var def = sim.Map.Province(province);
         double limit = (p.SupplyBase + p.SupplyInfra * Math.Max(0, ps.Infrastructure - 1)) * cat.Terrain[(int)def.Terrain].Supply;
         bool friendly = ps.Controller == nation || (ps.Controller != 0 && !AtWar(sim.State, nation, ps.Controller) && GrantsAccess(sim.State, ps.Controller, nation));
-        return friendly ? limit * p.SupplyOwn : limit;
+        if (friendly) limit *= p.SupplyOwn;
+        // Bombed roads and depots carry less; air transports fly more in.
+        if (ps.BombDamage > 0) limit *= Math.Max(0, 1 - p.AirBombSupply * ps.BombDamage);
+        return limit + Air.SupplyBonus(sim, nation, province);
     }
 
     public static int UnitsOf(GameState s, int nation, int province)
@@ -280,6 +290,8 @@ public static class MilitaryModel
         int units = UnitsOf(s, a.Owner, province);
         if (limit > 0 && units > limit) L($"Over supply limit ({units} units, limit {limit:0.#})", p.AttritionOver * (units / limit - 1));
         if (s.Military.Resistance.TryGetValue(province, out var r) && s.Province(province).Controller == a.Owner) L("Resistance", p.AttritionResistance * r / 100);
+        double interdiction = Air.InterdictionOn(sim, a.Owner, province);
+        if (interdiction > 0) L("Enemy air interdiction", p.AirInterdictionAttrition * interdiction);
         double total = lines.Sum(l => l.Value);
         var g = General(s, a.General);
         if (g is not null && total > 0)
@@ -302,6 +314,7 @@ public static class MilitaryModel
         var g = General(sim.State, a.General);
         if (g is not null) v *= 1 + cat.Traits[g.Trait].Speed;
         v *= cat.Terrain[(int)sim.Map.Province(toProvince).Terrain].Movement;
+        v *= 1 - Air.InterdictionOn(sim, a.Owner, a.Location);
         return Math.Max(p.SpeedMinKm, v);
     }
 

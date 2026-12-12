@@ -40,6 +40,8 @@ public sealed class ProvinceState
     public int RebellionMonths { get; set; }
     /// <summary>An enemy fleet blockades this port (set monthly): its output falls.</summary>
     public bool Blockaded { get; set; }
+    /// <summary>0..max: strategic bombing damage to industry and infrastructure; output and supply fall, and it heals monthly.</summary>
+    public double BombDamage { get; set; }
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>

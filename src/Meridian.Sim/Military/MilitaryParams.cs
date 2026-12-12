@@ -3,7 +3,7 @@ using Meridian.Sim.Content;
 
 namespace Meridian.Sim.Military;
 
-/// <summary>Every land- and naval-war tunable (defines.json: military, ai_military, naval, ai_naval), read once per content set. AI keys carry the Ai prefix, naval keys Naval, naval AI keys AiNaval. Generated from defines.</summary>
+/// <summary>Every land, naval and air war tunable (defines.json: military, ai_military, naval, ai_naval, air, ai_air), read once per content set. AI keys carry the Ai prefix, naval keys Naval, naval AI keys AiNaval, air keys Air, air AI keys AiAir. Generated from defines.</summary>
 public sealed class MilitaryParams
 {
     private static readonly ConditionalWeakTable<ContentDatabase, MilitaryParams> Cache = new();
@@ -129,6 +129,7 @@ public sealed class MilitaryParams
     public int AiWarOpinion { get; }
     public double AiWarChance { get; }
     public double AiWarTargetDecade { get; }
+    public int AiWarStartsMaxYear { get; }
     public double AiWarTensionMin { get; }
     public double AiWarTensionMax { get; }
     public double AiWarTensionPower { get; }
@@ -186,6 +187,43 @@ public sealed class MilitaryParams
     public double AiNavalOverseasReachKm { get; }
     public double AiNavalOverseasFactor { get; }
     public double AiNavalLandingUnits { get; }
+    public double AirBudgetShare { get; }
+    public double AirWingUpkeep { get; }
+    public double AirBuildDaysFactor { get; }
+    public int AirWingSize { get; }
+    public double AirRepair { get; }
+    public double AirRebaseKmDay { get; }
+    public int AirRounds { get; }
+    public double AirDamage { get; }
+    public double AirDiceSpread { get; }
+    public double AirAaWeight { get; }
+    public double AirAaDamage { get; }
+    public double AirDestroyedStrength { get; }
+    public double AirShotDownScore { get; }
+    public double AirSuperiorityBonus { get; }
+    public double AirCasBonus { get; }
+    public double AirCasMax { get; }
+    public double AirDroneFloor { get; }
+    public double AirDroneAttachedAir { get; }
+    public double AirDroneExposed { get; }
+    public double AirDroneAloneLoss { get; }
+    public double AirBombDamage { get; }
+    public double AirBombMax { get; }
+    public double AirBombRecovery { get; }
+    public double AirBombSupply { get; }
+    public double AirBombExhaustion { get; }
+    public double AirInterdiction { get; }
+    public double AirInterdictionMax { get; }
+    public double AirInterdictionAttrition { get; }
+    public double AirSupplyBonus { get; }
+    public double AirSupplyMax { get; }
+    public string[] AirWingNames { get; }
+    public double AiAirRecruitFill { get; }
+    public double AiAirDisbandOver { get; }
+    public int AiAirOrderDays { get; }
+    public int AiAirFrontRegions { get; }
+    public int AiAirDronesPerArmy { get; }
+    public double AiAirBombSuperiority { get; }
 
     private MilitaryParams(Defines d)
     {
@@ -305,6 +343,7 @@ public sealed class MilitaryParams
         AiWarOpinion = d.GetInt("ai_military.war_opinion");
         AiWarChance = d.GetDouble("ai_military.war_chance");
         AiWarTargetDecade = d.GetDouble("ai_military.war_target_decade");
+        AiWarStartsMaxYear = d.GetInt("ai_military.war_starts_max_year");
         AiWarTensionMin = d.GetDouble("ai_military.war_tension_min");
         AiWarTensionMax = d.GetDouble("ai_military.war_tension_max");
         AiWarTensionPower = d.GetDouble("ai_military.war_tension_power");
@@ -362,5 +401,42 @@ public sealed class MilitaryParams
         AiNavalOverseasReachKm = d.GetDouble("ai_naval.overseas_reach_km");
         AiNavalOverseasFactor = d.GetDouble("ai_naval.overseas_factor");
         AiNavalLandingUnits = d.GetDouble("ai_naval.landing_units");
+        AirBudgetShare = d.GetDouble("air.budget_share");
+        AirWingUpkeep = d.GetDouble("air.wing_upkeep");
+        AirBuildDaysFactor = d.GetDouble("air.build_days_factor");
+        AirWingSize = d.GetInt("air.wing_size");
+        AirRepair = d.GetDouble("air.repair");
+        AirRebaseKmDay = d.GetDouble("air.rebase_km_day");
+        AirRounds = d.GetInt("air.rounds");
+        AirDamage = d.GetDouble("air.damage");
+        AirDiceSpread = d.GetDouble("air.dice_spread");
+        AirAaWeight = d.GetDouble("air.aa_weight");
+        AirAaDamage = d.GetDouble("air.aa_damage");
+        AirDestroyedStrength = d.GetDouble("air.destroyed_strength");
+        AirShotDownScore = d.GetDouble("air.shot_down_score");
+        AirSuperiorityBonus = d.GetDouble("air.superiority_bonus");
+        AirCasBonus = d.GetDouble("air.cas_bonus");
+        AirCasMax = d.GetDouble("air.cas_max");
+        AirDroneFloor = d.GetDouble("air.drone_floor");
+        AirDroneAttachedAir = d.GetDouble("air.drone_attached_air");
+        AirDroneExposed = d.GetDouble("air.drone_exposed");
+        AirDroneAloneLoss = d.GetDouble("air.drone_alone_loss");
+        AirBombDamage = d.GetDouble("air.bomb_damage");
+        AirBombMax = d.GetDouble("air.bomb_max");
+        AirBombRecovery = d.GetDouble("air.bomb_recovery");
+        AirBombSupply = d.GetDouble("air.bomb_supply");
+        AirBombExhaustion = d.GetDouble("air.bomb_exhaustion");
+        AirInterdiction = d.GetDouble("air.interdiction");
+        AirInterdictionMax = d.GetDouble("air.interdiction_max");
+        AirInterdictionAttrition = d.GetDouble("air.interdiction_attrition");
+        AirSupplyBonus = d.GetDouble("air.supply_bonus");
+        AirSupplyMax = d.GetDouble("air.supply_max");
+        AirWingNames = d.GetStringList("air.wing_names").ToArray();
+        AiAirRecruitFill = d.GetDouble("ai_air.recruit_fill");
+        AiAirDisbandOver = d.GetDouble("ai_air.disband_over");
+        AiAirOrderDays = d.GetInt("ai_air.order_days");
+        AiAirFrontRegions = d.GetInt("ai_air.front_regions");
+        AiAirDronesPerArmy = d.GetInt("ai_air.drones_per_army");
+        AiAirBombSuperiority = d.GetDouble("ai_air.bomb_superiority");
     }
 }

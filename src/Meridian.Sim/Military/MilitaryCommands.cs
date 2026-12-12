@@ -109,6 +109,64 @@ public sealed class MergeFleetsCommand : ICommand
     public void Apply(Simulation sim) => Naval.Merge(sim, Naval.Fleet(sim.State, Fleet)!);
 }
 
+/// <summary>Orders aircraft squadrons to be built; they join a wing at the capital when ready.</summary>
+[CommandType("military.build_air")]
+public sealed class BuildAirCommand : ICommand
+{
+    public int Nation { get; set; }
+    public string Type { get; set; } = "fighter";
+    public int Count { get; set; } = 1;
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation)
+        ?? Air.BuildProblem(sim, Nation, MilitaryCatalog.For(sim.Content).AirType(Type), Count);
+
+    public void Apply(Simulation sim) => Air.Build(sim, Nation, MilitaryCatalog.For(sim.Content).AirType(Type), Count);
+}
+
+/// <summary>Sends an air wing on a mission over an air region (rebasing it within range if needed), or stands it down ("none").</summary>
+[CommandType("military.air_mission")]
+public sealed class AirMissionCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Wing { get; set; }
+    public string Mission { get; set; } = "none";
+    public int Region { get; set; }
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Air.MissionProblem(sim, Nation, Wing, Mission, Region);
+
+    public void Apply(Simulation sim) => Air.Assign(sim, Air.Wing(sim.State, Wing)!, Mission, Region);
+}
+
+/// <summary>Drones fly with an army: strikes in its battles and a little cover against enemy aircraft.</summary>
+[CommandType("military.attach_drones")]
+public sealed class AttachDronesCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Wing { get; set; }
+    public int Army { get; set; }
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Air.AttachProblem(sim, Nation, Wing, Army);
+
+    public void Apply(Simulation sim) => Air.Attach(sim, Air.Wing(sim.State, Wing)!, MilitaryModel.Army(sim.State, Army)!);
+}
+
+/// <summary>Disbands an air wing (no refund).</summary>
+[CommandType("military.disband_wing")]
+public sealed class DisbandWingCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Wing { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        if (PoliticsCommands.Nation(sim, Nation) is { } e) return e;
+        var w = Air.Wing(sim.State, Wing);
+        return w is null || w.Owner != Nation ? "Not our air wing." : null;
+    }
+
+    public void Apply(Simulation sim) => Air.RemoveWing(sim, Air.Wing(sim.State, Wing)!);
+}
+
 /// <summary>Splits an army in two (every other unit leaves).</summary>
 [CommandType("military.split")]
 public sealed class SplitArmyCommand : ICommand

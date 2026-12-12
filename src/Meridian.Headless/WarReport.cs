@@ -10,7 +10,8 @@ namespace Meridian.Headless;
 /// and the Phase 8 checks: wars happen (5–25 per decade), they end (no war longer than 15 years in more than 10% of seeds),
 /// and the map does not collapse (the three largest nations hold under half the provinces in 2100). Naval figures
 /// (Phase 9): fleets, ships, sea battles, ships sunk, landings, armies caught at sea and blockades; checks that enough
-/// nations keep navies and that by 2100 navies have fought, landed armies and blockaded.
+/// nations keep navies and that by 2100 navies have fought, landed armies and blockaded; likewise
+/// that nations keep air forces and that by 2100 air wars, losses, bombing and drones with armies have happened.
 /// </summary>
 internal sealed class WarReport
 {
@@ -21,6 +22,7 @@ internal sealed class WarReport
     private double? _top3In2100;
     private int? _nations2100;
     private JsonObject? _naval2100;
+    private JsonObject? _air2100;
     private readonly int _startNations;
 
     public WarReport(Simulation sim)
@@ -48,6 +50,7 @@ internal sealed class WarReport
             _top3In2100 = Top3Share();
             _nations2100 = s.Nations.Count(n => n.Exists);
             _naval2100 = new JsonObject { ["sunk"] = w.ShipsSunk, ["landings"] = w.Landings, ["blockadeMonths"] = w.BlockadeMonths };
+            _air2100 = new JsonObject { ["airWarDays"] = w.AirWarDays, ["aircraftLost"] = Math.Round(w.AircraftLost, 1), ["bombingMonths"] = w.BombingMonths, ["droneDays"] = w.DroneDays };
         }
         var alive = s.Nations.Where(n => n.Exists).ToList();
         _series.Add(new JsonObject
@@ -73,6 +76,17 @@ internal sealed class WarReport
             ["blockadeMonths"] = w.BlockadeMonths,
             ["blockadedProvinces"] = w.Blockaded.Count,
             ["chokepointsHeld"] = w.ChokepointBlocks.Select(b => b.Chokepoint).Distinct().Count(),
+            ["airWings"] = w.AirWings.Count,
+            ["squadrons"] = w.AirWings.Sum(x => x.Size),
+            ["airForces"] = w.AirWings.Where(x => x.Size > 0).Select(x => x.Owner).Distinct().Count(),
+            ["droneSquadrons"] = w.AirWings.Where(x => MilitaryCatalog.For(_sim.Content).Air[x.Type].Role == "drone").Sum(x => x.Size),
+            ["airContests"] = w.AirContests.Count,
+            ["airWarDays"] = w.AirWarDays,
+            ["aircraftLost"] = Math.Round(w.AircraftLost, 1),
+            ["dronesLost"] = Math.Round(w.DronesLost, 1),
+            ["bombingMonths"] = w.BombingMonths,
+            ["bombedProvinces"] = s.Provinces.Count(p => p.BombDamage > 0),
+            ["droneDays"] = w.DroneDays,
         });
     }
 
@@ -117,6 +131,9 @@ internal sealed class WarReport
             ["topNavies"] = new JsonArray(w.Fleets.GroupBy(f => f.Owner).Select(g => (Owner: g.Key, Ships: g.Sum(f => f.Ships.Count)))
                 .OrderByDescending(x => x.Ships).ThenBy(x => x.Owner).Take(10)
                 .Select(x => (JsonNode?)new JsonObject { ["nation"] = _sim.State.Nation(x.Owner).Name, ["ships"] = x.Ships }).ToArray()),
+            ["topAirForces"] = new JsonArray(w.AirWings.GroupBy(x => x.Owner).Select(g => (Owner: g.Key, Squadrons: g.Sum(x => x.Size)))
+                .OrderByDescending(x => x.Squadrons).ThenBy(x => x.Owner).Take(10)
+                .Select(x => (JsonNode?)new JsonObject { ["nation"] = _sim.State.Nation(x.Owner).Name, ["squadrons"] = x.Squadrons }).ToArray()),
             ["events"] = new JsonArray(w.Events.TakeLast(60).Select(e => (JsonNode?)new JsonObject { ["day"] = e.Day, ["kind"] = e.Kind, ["text"] = e.Text }).ToArray()),
             ["sanity"] = new JsonObject
             {
@@ -132,6 +149,11 @@ internal sealed class WarReport
                 ["navalWar"] = new JsonObject { ["checked"] = _naval2100 is not null,
                     ["pass"] = _naval2100 is null || ((int)_naval2100["sunk"]! > 0 && (int)_naval2100["landings"]! > 0 && (int)_naval2100["blockadeMonths"]! > 0),
                     ["by2100"] = _naval2100?.DeepClone() },
+                ["airForcesExist"] = new JsonObject { ["checked"] = true, ["pass"] = (int)_series[^1]!["airForces"]! >= d.GetInt("sanity.air_min_forces"),
+                    ["airForces"] = (int)_series[^1]!["airForces"]! },
+                ["airWar"] = new JsonObject { ["checked"] = _air2100 is not null,
+                    ["pass"] = _air2100 is null || ((int)_air2100["airWarDays"]! > 0 && (double)_air2100["aircraftLost"]! > 0 && (int)_air2100["bombingMonths"]! > 0 && (int)_air2100["droneDays"]! > 0),
+                    ["by2100"] = _air2100?.DeepClone() },
             },
         };
     }
@@ -144,14 +166,16 @@ internal sealed class WarReport
                $"by decade {string.Join(" ", Decades().Select(x => $"{x.Decade}s:{x.Wars}"))}; battles {w.BattlesFought}; provinces ceded {w.ProvincesCeded}; " +
                $"longest {LongestWar():F1} years; units now {last["units"]} in {last["armies"]} armies; top-3 province share {last["top3ProvinceShare"]} (start {_startTop3:F3})\n" +
                $"Navy: {last["ships"]} ships in {last["fleets"]} fleets ({last["navies"]} navies); sea battle days {w.NavalBattleDays}, ships sunk {w.ShipsSunk}; " +
-               $"landings {w.Landings}, caught at sea {w.Intercepted}; months with a blockade {w.BlockadeMonths}, blockaded ports now {w.Blockaded.Count}, chokepoints held {last["chokepointsHeld"]}";
+               $"landings {w.Landings}, caught at sea {w.Intercepted}; months with a blockade {w.BlockadeMonths}, blockaded ports now {w.Blockaded.Count}, chokepoints held {last["chokepointsHeld"]}\n" +
+               $"Air: {last["squadrons"]} squadrons ({last["droneSquadrons"]} drone) in {last["airWings"]} wings ({last["airForces"]} air forces); air war region-days {w.AirWarDays}, " +
+               $"aircraft lost {w.AircraftLost:0.#}, drones lost {w.DronesLost:0.#}; months with bombing {w.BombingMonths}, bombed provinces now {last["bombedProvinces"]}; drone-days with armies {w.DroneDays}";
     }
 
     public static (bool Pass, JsonObject Result) CrossSeed(IReadOnlyList<JsonObject> reports, Defines d)
     {
         var r = new JsonObject();
         bool pass = true;
-        foreach (var key in new[] { "warsHappen", "mapHolds", "naviesExist", "navalWar" })
+        foreach (var key in new[] { "warsHappen", "mapHolds", "naviesExist", "navalWar", "airForcesExist", "airWar" })
         {
             int checkedSeeds = 0;
             bool ok = true;

@@ -20,8 +20,8 @@ namespace Meridian.Client;
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
-/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -83,7 +83,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0;
+        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -132,6 +132,8 @@ public partial class Main : Node2D
                     break;
                 case "--select-army": selectArmy = NextInt(); break;
                 case "--select-fleet": selectFleet = NextInt(); break;
+                case "--select-wing": selectWing = NextInt(); break;
+                case "--air-target": airTarget = NextInt(); break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
@@ -173,6 +175,13 @@ public partial class Main : Node2D
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
+        if (selectWing != 0)
+        {
+            var wings = _snap.PlayerMilitary?.Air?.Wings;
+            int wid = selectWing < 0 ? (wings?.OrderByDescending(w => w.Size).ThenBy(w => w.Id).FirstOrDefault()?.Id ?? 0) : selectWing;
+            if (wid != 0) { if (!_military.Visible) ToggleMilitary(); _military.SelectWing(wid); SelectWing(wid); }
+            if (airTarget > 0) _military.SetAirTarget(airTarget);
+        }
         if (selectFleet != 0) SelectFleet(selectFleet < 0 ? (_snap.PlayerMilitary?.Navy?.Fleets.OrderByDescending(f => f.Ships).FirstOrDefault()?.Id ?? 0) : selectFleet);
         if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy);
         if (armyTab >= 0) _military.ShowTab(armyTab);
@@ -293,6 +302,8 @@ public partial class Main : Node2D
         _military.CloseRequested += ToggleMilitary;
         _military.ArmySelected += id => SelectArmy(id, fromPanel: true);
         _military.FleetSelected += id => SelectFleet(id, fromPanel: true);
+        _military.WingSelected += id => SelectWing(id);
+        _military.SetMap(_mapData);
         _military.ProvinceClicked += id => { var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
 
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
@@ -317,6 +328,7 @@ public partial class Main : Node2D
                 MapMode.Opinion => "\nWhat each nation thinks of us: red hostile, blue friendly. Press Z again for relations.",
                 MapMode.Relations => "\nOur relations: blue allies, red our rivals, orange nations that rival us, cyan guarantees, green same bloc, khaki non-aggression; darker: unrecognized or sanctioned.",
                 MapMode.Blocs => "\nBlocs by kind. Press again to step through alliances, economic unions and regional organisations.",
+                MapMode.Air => "\nAir superiority over each air region where we fight (red: the enemy rules the sky, blue: we do); lighter blue: regions our wings patrol. Bombed provinces glow red.",
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
             });
@@ -368,7 +380,7 @@ public partial class Main : Node2D
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","),
     };
 
     private void ToggleBudget()
@@ -416,6 +428,7 @@ public partial class Main : Node2D
         _army = id;
         _map.SelectedArmy = id;
         if (id != 0 && _fleet != 0) { _fleet = 0; _map.SelectedFleet = 0; }
+        if (id != 0 && _wing != 0) { _wing = 0; _map.SelectedWing = 0; }
         UpdateArmyPath();
         if (!fromPanel && id != 0)
         {
@@ -425,6 +438,19 @@ public partial class Main : Node2D
     }
 
     private int _fleet;
+    private int _wing;
+
+    /// <summary>Selects one of our air wings (from the Air tab): right-click on the map then aims it at that province's air region.</summary>
+    private void SelectWing(int id)
+    {
+        _wing = id;
+        _map.SelectedWing = id;
+        if (id != 0)
+        {
+            if (_army != 0) SelectArmy(0);
+            if (_fleet != 0) SelectFleet(0);
+        }
+    }
 
     /// <summary>Selects one of our fleets: its route is drawn, the Navy tab shows it and right-click on a sea zone sails it.</summary>
     private void SelectFleet(int id, bool fromPanel = false)
@@ -432,6 +458,7 @@ public partial class Main : Node2D
         _fleet = id;
         _map.SelectedFleet = id;
         if (id != 0 && _army != 0) SelectArmy(0);
+        if (id != 0 && _wing != 0) { _wing = 0; _map.SelectedWing = 0; }
         UpdateArmyPath();
         if (!fromPanel && id != 0)
         {
@@ -691,6 +718,7 @@ public partial class Main : Node2D
                     case Key.G: ToggleMilitary(); break;
                     case Key.C: SetMapMode(_map.Mode == MapMode.Regions ? MapMode.Continents : MapMode.Regions); break;
                     case Key.Period: SetMapMode(MapMode.Supply); break;
+                    case Key.Comma: SetMapMode(MapMode.Air); break;
                     case Key.Y: SetMapMode(MapMode.Economy); break;
                     case Key.U: SetMapMode(MapMode.Development); break;
                     case Key.P: SetMapMode(MapMode.Population); break;
@@ -744,6 +772,11 @@ public partial class Main : Node2D
                 {
                     int zone = _map.SeaZoneAt(GetGlobalMousePosition());
                     if (zone > 0) _runner.Enqueue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
+                }
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _wing != 0)
+                {
+                    int prov = _map.ProvinceAt(GetGlobalMousePosition());
+                    if (prov > 0) { if (!_military.Visible) ToggleMilitary(); _military.SetAirTarget(prov); }
                 }
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:

@@ -30,6 +30,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (MilitaryModel.AtWar(s, n.Id)) { if ((n.Id + day) % ap.AiOrderDays == 0) WarOrders(sim, n); }
             else if ((n.Id + day) % ap.AiPeaceOrderDays == 0) PeaceOrders(sim, n);
             if ((n.Id + day) % ap.AiNavalOrderDays == 0) NavalAi.Orders(sim, n);
+            if ((n.Id + day) % ap.AiAirOrderDays == 0) AirAi.Orders(sim, n);
         }
     }
 
@@ -47,12 +48,16 @@ public sealed class MilitaryAiSystem : ISimSystem
             Organize(sim, n);
             NavalAi.Build(sim, n);
             NavalAi.Organize(sim, n);
+            AirAi.Build(sim, n);
         }
         Peace(sim);
         double tension = Tension(s, p);
+        int year = s.Clock.Date.Year;
         foreach (var n in s.Nations)
         {
             if (!Ai(s, n) || (n.Id + month) % p.AiIntervalMonths != 0) continue;
+            // a hard cap on new wars a year: the decade-long tension feedback reacts too slowly to stop a burst
+            if (s.Military.WarYears.Count(y => y == year) >= p.AiWarStartsMaxYear) break;
             ConsiderWar(sim, n, powers, tension);
         }
     }

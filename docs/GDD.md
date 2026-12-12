@@ -281,12 +281,14 @@ Design rule: **EU4-simple on the ground and at sea, HOI-flavored in the air.** P
 - Missions: **Air Superiority**, Close Air Support, Strategic Bombing (damages Industry and Infrastructure), Interdiction and Air Defense.
 - **Air superiority** per region (0–100%) comes from the balance of fighter strength, air defense and drones. It gives combat bonuses to the side controlling the skies, and enemy CAS and bombing become ineffective.
 - Air combat resolves in hourly sub-steps.
+- *Built so far (air):* fighters, close air support, bombers, transports and drones in wings based at controlled provinces, flying missions over the 64 map regions within range. Daily air battles (not hourly) set superiority, which, with CAS and anti-air from land units, shapes land battles. Interdiction slows enemy armies, air transports raise supply limits, and monthly strategic bombing cuts output and supply and adds war exhaustion. The AI contests the skies over its fronts and bombs enemy capitals once it holds the air. Airbase capacity, missiles and reconnaissance are left for later. See `DECISIONS.md`, Phase 10.
 
 ### 11.4 Drones
 - **Attachment mode:** drones attach to an army stack and move with it. They give reconnaissance (reveal enemy stacks), +attack (strike) and a partial counter to enemy air superiority.
 - **Air superiority mode:** drones can be assigned to an air region to contest superiority (cheaper and weaker than fighters).
 - **Vulnerability:** drones alone in a province, or a drone stack attacked without escort, take massive losses. They need an army or air cover.
 - Drone tech scales hard over the eras and should become a dominant late-game force.
+- *Built so far (drones):* attachment to an army (strike power in its battles, floored at half effect without superiority), superiority, CAS and interdiction missions. Unescorted drones take triple losses, and drones left behind by a lost army are hunted down. Four tech generations push drones from 1× to 7× quality. The AI attaches one drone wing to each of its largest front armies. See `DECISIONS.md`, Phase 10.
 
 ### 11.5 War, warscore & peace
 - **Casus belli** are required for war. Sources: claims, cores, rival status, Council authorization, defending allies, a fabricated claim (via espionage, risky), regime change (needs high-level CB), and humanitarian intervention.
