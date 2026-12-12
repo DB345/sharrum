@@ -8,7 +8,9 @@ namespace Meridian.Headless;
 /// <summary>
 /// Collects land-war figures during an observer run (wars started and ended, battles, provinces ceded, units, war exhaustion)
 /// and the Phase 8 checks: wars happen (5–25 per decade), they end (no war longer than 15 years in more than 10% of seeds),
-/// and the map does not collapse (the three largest nations hold under half the provinces in 2100).
+/// and the map does not collapse (the three largest nations hold under half the provinces in 2100). Naval figures
+/// (Phase 9): fleets, ships, sea battles, ships sunk, landings, armies caught at sea and blockades; checks that enough
+/// nations keep navies and that by 2100 navies have fought, landed armies and blockaded.
 /// </summary>
 internal sealed class WarReport
 {
@@ -18,6 +20,7 @@ internal sealed class WarReport
     private readonly double _startTop3;
     private double? _top3In2100;
     private int? _nations2100;
+    private JsonObject? _naval2100;
     private readonly int _startNations;
 
     public WarReport(Simulation sim)
@@ -40,7 +43,12 @@ internal sealed class WarReport
     {
         var s = _sim.State;
         var w = s.Military;
-        if (s.Clock.Date.Year == 2100 && _top3In2100 is null) { _top3In2100 = Top3Share(); _nations2100 = s.Nations.Count(n => n.Exists); }
+        if (s.Clock.Date.Year == 2100 && _top3In2100 is null)
+        {
+            _top3In2100 = Top3Share();
+            _nations2100 = s.Nations.Count(n => n.Exists);
+            _naval2100 = new JsonObject { ["sunk"] = w.ShipsSunk, ["landings"] = w.Landings, ["blockadeMonths"] = w.BlockadeMonths };
+        }
         var alive = s.Nations.Where(n => n.Exists).ToList();
         _series.Add(new JsonObject
         {
@@ -55,6 +63,16 @@ internal sealed class WarReport
             ["occupied"] = s.Provinces.Count(p => p.Controller != p.Owner),
             ["avgExhaustion"] = Math.Round(alive.Average(n => n.Military.WarExhaustion), 2),
             ["top3ProvinceShare"] = Math.Round(Top3Share(), 3),
+            ["fleets"] = w.Fleets.Count,
+            ["ships"] = w.Fleets.Sum(f => f.Ships.Count),
+            ["navies"] = w.Fleets.Where(f => f.Ships.Count > 0).Select(f => f.Owner).Distinct().Count(),
+            ["navalBattleDays"] = w.NavalBattleDays,
+            ["shipsSunk"] = w.ShipsSunk,
+            ["landings"] = w.Landings,
+            ["intercepted"] = w.Intercepted,
+            ["blockadeMonths"] = w.BlockadeMonths,
+            ["blockadedProvinces"] = w.Blockaded.Count,
+            ["chokepointsHeld"] = w.ChokepointBlocks.Select(b => b.Chokepoint).Distinct().Count(),
         });
     }
 
@@ -96,6 +114,9 @@ internal sealed class WarReport
             }).ToArray()),
             ["warsByDecade"] = new JsonObject(decades.Select(x => KeyValuePair.Create(x.Decade.ToString(), (JsonNode?)x.Wars))),
             ["outcomes"] = new JsonObject(outcomes.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+            ["topNavies"] = new JsonArray(w.Fleets.GroupBy(f => f.Owner).Select(g => (Owner: g.Key, Ships: g.Sum(f => f.Ships.Count)))
+                .OrderByDescending(x => x.Ships).ThenBy(x => x.Owner).Take(10)
+                .Select(x => (JsonNode?)new JsonObject { ["nation"] = _sim.State.Nation(x.Owner).Name, ["ships"] = x.Ships }).ToArray()),
             ["events"] = new JsonArray(w.Events.TakeLast(60).Select(e => (JsonNode?)new JsonObject { ["day"] = e.Day, ["kind"] = e.Kind, ["text"] = e.Text }).ToArray()),
             ["sanity"] = new JsonObject
             {
@@ -106,6 +127,11 @@ internal sealed class WarReport
                 ["mapHolds"] = new JsonObject { ["checked"] = _top3In2100 is not null, ["pass"] = _top3In2100 is null || _top3In2100 <= top3Max,
                     ["top3Share2100"] = Math.Round(_top3In2100 ?? -1, 3), ["top3ShareStart"] = Math.Round(_startTop3, 3),
                     ["nations2100"] = _nations2100 ?? -1, ["nationsStart"] = _startNations },
+                ["naviesExist"] = new JsonObject { ["checked"] = true, ["pass"] = (int)_series[^1]!["navies"]! >= d.GetInt("sanity.naval_min_navies"),
+                    ["navies"] = (int)_series[^1]!["navies"]! },
+                ["navalWar"] = new JsonObject { ["checked"] = _naval2100 is not null,
+                    ["pass"] = _naval2100 is null || ((int)_naval2100["sunk"]! > 0 && (int)_naval2100["landings"]! > 0 && (int)_naval2100["blockadeMonths"]! > 0),
+                    ["by2100"] = _naval2100?.DeepClone() },
             },
         };
     }
@@ -116,14 +142,16 @@ internal sealed class WarReport
         var last = _series[^1]!.AsObject();
         return $"War: {w.WarYears.Count} wars started, {w.History.Count} ended ({string.Join(", ", w.History.GroupBy(h => h.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}); " +
                $"by decade {string.Join(" ", Decades().Select(x => $"{x.Decade}s:{x.Wars}"))}; battles {w.BattlesFought}; provinces ceded {w.ProvincesCeded}; " +
-               $"longest {LongestWar():F1} years; units now {last["units"]} in {last["armies"]} armies; top-3 province share {last["top3ProvinceShare"]} (start {_startTop3:F3})";
+               $"longest {LongestWar():F1} years; units now {last["units"]} in {last["armies"]} armies; top-3 province share {last["top3ProvinceShare"]} (start {_startTop3:F3})\n" +
+               $"Navy: {last["ships"]} ships in {last["fleets"]} fleets ({last["navies"]} navies); sea battle days {w.NavalBattleDays}, ships sunk {w.ShipsSunk}; " +
+               $"landings {w.Landings}, caught at sea {w.Intercepted}; months with a blockade {w.BlockadeMonths}, blockaded ports now {w.Blockaded.Count}, chokepoints held {last["chokepointsHeld"]}";
     }
 
     public static (bool Pass, JsonObject Result) CrossSeed(IReadOnlyList<JsonObject> reports, Defines d)
     {
         var r = new JsonObject();
         bool pass = true;
-        foreach (var key in new[] { "warsHappen", "mapHolds" })
+        foreach (var key in new[] { "warsHappen", "mapHolds", "naviesExist", "navalWar" })
         {
             int checkedSeeds = 0;
             bool ok = true;

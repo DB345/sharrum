@@ -274,6 +274,7 @@ Design rule: **EU4-simple on the ground and at sea, HOI-flavored in the air.** P
 - EU4-style **fleets** of ship types: Carriers, Destroyers, Submarines, Amphibious/Transport and Patrol. Each has strength, speed, upkeep and a resource cost.
 - Fleets move between sea zones, fight battles, **blockade** ports and chokepoints (cutting trade and income), **transport** armies, and support landings.
 - **Carriers** project air power into sea zones and coastal regions.
+- *Built so far (navy):* the five ship types with tech generations; fleets that move between sea zones, fight daily battles and retreat; blockades of coasts (output, trade, warscore, war exhaustion) and of chokepoints (closing trade routes to enemies); abstract transport capacity for sea crossings and amphibious landings, with interception; carrier air support for coastal land battles. The AI guards its trade chokepoints, blockades enemies and lands overseas. Ports, naval bases, mines and bombardment are left for later. See `DECISIONS.md`, Phase 9.
 
 ### 11.3 Air force (HOI-style)
 - Air units (Fighters, Bombers, Close Air Support, Transport, Strategic Bombers/Missiles) are based at airbases in provinces and assigned to **air regions** (areas or regions).

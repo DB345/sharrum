@@ -46,6 +46,69 @@ public sealed class MoveArmyCommand : ICommand
     }
 }
 
+/// <summary>Orders ships to be built; they join the fleet at home when ready.</summary>
+[CommandType("military.build_ship")]
+public sealed class BuildShipCommand : ICommand
+{
+    public int Nation { get; set; }
+    public string Type { get; set; } = "destroyer";
+    public int Count { get; set; } = 1;
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation)
+        ?? Naval.BuildProblem(sim, Nation, MilitaryCatalog.For(sim.Content).Ship(Type), Count);
+
+    public void Apply(Simulation sim) => Naval.Build(sim, Nation, MilitaryCatalog.For(sim.Content).Ship(Type), Count);
+}
+
+/// <summary>Orders a fleet to sail to a sea zone (where it blockades enemy ports and fights enemy fleets).</summary>
+[CommandType("military.move_fleet")]
+public sealed class MoveFleetCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Fleet { get; set; }
+    public int Zone { get; set; }
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Naval.MoveProblem(sim, Nation, Fleet, Zone);
+
+    public void Apply(Simulation sim) => Naval.Move(sim, Naval.Fleet(sim.State, Fleet)!, Zone);
+}
+
+/// <summary>Splits a fleet in two (every other ship leaves).</summary>
+[CommandType("military.split_fleet")]
+public sealed class SplitFleetCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Fleet { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        if (PoliticsCommands.Nation(sim, Nation) is { } e) return e;
+        var f = Naval.Fleet(sim.State, Fleet);
+        if (f is null || f.Owner != Nation) return "Not our fleet.";
+        return f.Ships.Count < 2 ? "Too few ships to split." : f.Retreating ? "The fleet is retreating." : null;
+    }
+
+    public void Apply(Simulation sim) => Naval.Split(sim, Naval.Fleet(sim.State, Fleet)!);
+}
+
+/// <summary>Merges every other fleet of ours on station in the same zone into this one.</summary>
+[CommandType("military.merge_fleets")]
+public sealed class MergeFleetsCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Fleet { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        if (PoliticsCommands.Nation(sim, Nation) is { } e) return e;
+        var f = Naval.Fleet(sim.State, Fleet);
+        if (f is null || f.Owner != Nation) return "Not our fleet.";
+        return Naval.MergeCandidates(sim.State, f).Count == 0 ? "No other fleet of ours is on station here." : null;
+    }
+
+    public void Apply(Simulation sim) => Naval.Merge(sim, Naval.Fleet(sim.State, Fleet)!);
+}
+
 /// <summary>Splits an army in two (every other unit leaves).</summary>
 [CommandType("military.split")]
 public sealed class SplitArmyCommand : ICommand
@@ -57,6 +120,7 @@ public sealed class SplitArmyCommand : ICommand
     {
         if (MilChecks.OwnArmy(sim, Nation, Army, out var a) is { } e) return e;
         if (a!.Units.Count < 2) return "Too few units to split.";
+        if (a.AtSea) return "The army is at sea.";
         return MilitaryActions.InBattle(sim.State, Army) ? "The army is in battle." : null;
     }
 
@@ -77,6 +141,7 @@ public sealed class MergeArmiesCommand : ICommand
         if (MilChecks.OwnArmy(sim, Nation, Other, out var b) is { } e2) return e2;
         if (Army == Other) return "Same army.";
         if (a!.Location != b!.Location) return "The armies are not in the same province.";
+        if (a.AtSea || b.AtSea) return "An army is at sea.";
         return MilitaryActions.InBattle(sim.State, Army) || MilitaryActions.InBattle(sim.State, Other) ? "An army is in battle." : null;
     }
 

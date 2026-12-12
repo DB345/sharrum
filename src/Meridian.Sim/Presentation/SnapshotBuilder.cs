@@ -92,7 +92,7 @@ public sealed class SnapshotBuilder
         var supply = econChanged || mapChanged || _supply.IsDefault ? Military.MilitaryPresentation.Supply(_sim, player) : _supply;
         _supply = supply;
         if (targetsChanged) _targets = Military.MilitaryPresentation.Targets(_sim, player);
-        bool milChanged = targetsChanged || econChanged || mapChanged || _milRevision != mw.Revision || mw.Battles.Count > 0 || mw.Armies.Any(a => a.Path.Count > 0);
+        bool milChanged = targetsChanged || econChanged || mapChanged || _milRevision != mw.Revision || mw.Battles.Count > 0 || mw.Armies.Any(a => a.Path.Count > 0) || mw.Fleets.Any(f => f.Path.Count > 0);
         _milRevision = mw.Revision;
         var militaryWorld = milChanged || _last!.MilitaryWorld is null ? Military.MilitaryPresentation.World(_sim, supply) : _last.MilitaryWorld;
         var playerMilitary = milChanged ? Military.MilitaryPresentation.Player(_sim, player, _targets) : _last!.PlayerMilitary;

@@ -38,6 +38,8 @@ public sealed class ProvinceState
     public double Separatism { get; set; }
     /// <summary>Consecutive months at or above the rebellion threshold.</summary>
     public int RebellionMonths { get; set; }
+    /// <summary>An enemy fleet blockades this port (set monthly): its output falls.</summary>
+    public bool Blockaded { get; set; }
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>

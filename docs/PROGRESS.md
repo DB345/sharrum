@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 9 — Navy (next)
+**Current phase:** Phase 10 — Air force (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -330,6 +330,47 @@
 - Separatist rebels still have no armies.
 - Many wars end in a white peace: the AI settles even, slow wars after 3 years.
 
+### Phase 9 — Navy (2026-12-12)
+- **Content:** five ship types in `content/military.json` (carrier, destroyer, submarine, transport, patrol) with tech generations; new `naval` and `ai_naval` defines sections; `gdp.blockaded_output`. Details and every number are in DECISIONS (Phase 9).
+- **Sim (`src/Meridian.Sim/Military/Naval.cs`, `NavalAi.cs`):**
+  - navy budget from 30% of military spending; ships built at the home port;
+  - fleets sailing between sea zones on shortest routes; daily sea battles with retreat and sinkings;
+  - monthly blockades of enemy coasts (output −15%, trade cut, warscore, war exhaustion) and of chokepoints (enemy trade through them stops);
+  - abstract transport capacity: armies cross the sea and land (−40% for a week), and enemy fleets can catch them at sea;
+  - carrier air support for coastal land battles;
+  - naval AI: builds to budget, guards trade chokepoints in peace, attacks or blockades in war, makes landings and fights overseas wars within 5,000 km.
+- **Client:** fleet diamonds with ship counts (a dot marks carriers), blockade rings, fleet routes, and armies at sea in blue. Click a fleet to select it; right-click a sea zone to sail there. New Navy tab in the army panel (G): build, split, merge, halt, go home. Alerts for blockades and an underfunded navy.
+- **Headless:** navy series (fleets, ships, sea battles, sinkings, landings, interceptions, blockade months), top navies, and sanity checks: at least 30 navies, and by 2100 every seed has had sinkings, landings and blockades.
+- **Tuning:** world tension is now squared (floor 0.1) and the defeat fall chance drops to 0.15. Overseas wars had pushed late decades to 27–30 wars and up to 44 government changes.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 209/209 pass. 14 new naval tests cover:
+  - starting navies (none for landlocked nations);
+  - sea routes across the oceans;
+  - fleets following orders;
+  - sea battles with sinkings and retreat;
+  - blockades cutting output and trade;
+  - chokepoint closure;
+  - an army crossing to Cuba and landing;
+  - too few transports;
+  - interception at sea;
+  - carrier support;
+  - shipbuilding;
+  - the AI's navy budget;
+  - save/load with an army mid-crossing to Hawaii;
+  - the presentation snapshot.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - 85–93 navies, 660–800 ships in 2150.
+  - 210–380 ships sunk, 69–361 landings and 836–1,266 blockade-months per seed.
+  - 184–244 wars per seed, 8–24 per decade; the longest lasts 10.1 years; the top-3 province share is 0.25–0.26.
+  - 14–33 government changes per decade.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.66 ms, monthly pulse 72 ms, one game year 1.1 s, projected full run 3.7 min, monthly snapshot 12.2 ms.
+- **Client:** screenshots `docs/screenshots/phase9_navy_tab.png` (the UK's Navy tab, with the 1st Fleet selected in the English Channel) and `phase9_fleets_map.png` (fleet markers in 2007).
+
+**Notes:**
+- Transports are capacity, not escorted ships; no ports, naval bases, mines or shore bombardment yet.
+- At world zoom only our own fleets are clearly visible.
+
 ### Real country names (2026-12-12, owner request)
 - Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
 - Tests: 181 pass (the "no real country names" test now checks the real names instead). A seed 2 run to 2100 is unaffected. Screenshot: `docs/screenshots/real_names_europe.png`.
@@ -423,3 +464,9 @@ _(none)_
 4. **Supply (period key):** march a big stack into poor terrain. Does attrition bite hard enough to make you split stacks?
 5. **Watch the world:** observe to about 2060. Wars per decade, who fights whom, and the map (no runaway blobs)? Knob: `ai_military.war_target_decade` (world tension's target), `war_chance`.
 6. **Defend:** play a small nation next to a strong hostile one and see if your allies come (calls to arms).
+### Phase 9
+1. **Play the UK or Japan** and open the Navy tab (G, then Navy). Is the navy budget sensible beside the army? Build a few ships. Do 240–900 days feel right? Knobs: `naval.budget_share`, `ship_upkeep`, ship `buildCost`/`buildDays` in `military.json`.
+2. **Sail and fight:** select a fleet (click its diamond) and right-click a sea zone. At war, sail onto an enemy fleet. Do battles end in a few days with a clear winner and sinkings? Knobs: `naval.damage`, `battle_rounds`, `retreat_ratio`, `sub_evasion`.
+3. **Blockade:** park a fleet on an enemy coast and watch their trade, output and the warscore "Blockades" line. Then hold a strait (Hormuz, Malacca, Gibraltar) and check whether the enemy's trade through it stops. Knobs: `blockade_trade_cut`, `gdp.blockaded_output`, `blockade_warscore`.
+4. **Land overseas:** with transports, right-click an enemy province across the sea. Does the army march to a port, sail (blue marker) and land? Is the week of −40% landing penalty fair? Try it with an enemy fleet on the route. Knobs: `amphibious_penalty`, `transit_loss`, `transport_speed_km`.
+5. **Watch the world** to about 2060. Do the great navies (USA, China, UK, Japan) look right, and do island nations get invaded too often? Knobs: `ai_naval.overseas_reach_km`, `overseas_factor`.

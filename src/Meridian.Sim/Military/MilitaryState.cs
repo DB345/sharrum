@@ -30,6 +30,53 @@ public sealed class ArmyState
     public int ArrivedDay { get; set; }
     /// <summary>The AI's current objective province (0 = none).</summary>
     public int Objective { get; set; }
+    /// <summary>On a sea leg (the first path step is negative: the province it sails to). At sea it is in no province.</summary>
+    public bool AtSea { get; set; }
+    /// <summary>Sea zones of the current sea leg, the first being where it embarked.</summary>
+    public List<int> SeaRoute { get; set; } = new();
+    /// <summary>The day it last came ashore from the sea (0 = never): attacking straight off the boats is hard.</summary>
+    public int LandedDay { get; set; }
+}
+
+/// <summary>One ship in a fleet.</summary>
+public sealed class ShipState
+{
+    public int Id { get; set; }
+    /// <summary>Index into the ship types (military.json order).</summary>
+    public int Type { get; set; }
+    /// <summary>0..1; ships below the sink threshold are lost.</summary>
+    public double Strength { get; set; } = 1;
+}
+
+/// <summary>A fleet: ships that sail and fight together in a sea zone.</summary>
+public sealed class FleetState
+{
+    public int Id { get; set; }
+    public int Owner { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Sea zone id.</summary>
+    public int Location { get; set; }
+    /// <summary>Zones still to sail through, in order (empty = on station).</summary>
+    public List<int> Path { get; set; } = new();
+    public double Progress { get; set; }
+    public List<ShipState> Ships { get; set; } = new();
+    /// <summary>Retreating fleets sail home and neither fight nor blockade until they arrive.</summary>
+    public bool Retreating { get; set; }
+}
+
+/// <summary>A ship being built; it joins the home fleet when ready.</summary>
+public sealed class ShipBuildState
+{
+    public int Type { get; set; }
+    public int ReadyDay { get; set; }
+}
+
+/// <summary>A chokepoint held by a nation's fleet: closed to its enemies' trade.</summary>
+public sealed class ChokepointBlock
+{
+    /// <summary>Index in the map's chokepoint list.</summary>
+    public int Chokepoint { get; set; }
+    public int Nation { get; set; }
 }
 
 public sealed class GeneralState
@@ -70,6 +117,14 @@ public sealed class NationMilitary
     /// <summary>Military spending is capped until this day (peace term).</summary>
     public int DisarmedUntil { get; set; }
     public int NextArmyNumber { get; set; } = 1;
+    public List<ShipBuildState> Shipyard { get; set; } = new();
+    /// <summary>Yearly naval budget and ship upkeep (billions) and funding, as of the last monthly pulse.</summary>
+    public double NavyBudget { get; set; }
+    public double NavyUpkeep { get; set; }
+    public double NavyFunding { get; set; } = 1;
+    /// <summary>0..1: GDP share of our coastal provinces under enemy blockade, as of the last monthly pulse.</summary>
+    public double Blockade { get; set; }
+    public int NextFleetNumber { get; set; } = 1;
 }
 
 /// <summary>An engagement in one province, resolved in hourly sub-steps.</summary>
@@ -123,6 +178,8 @@ public sealed class WarState
     /// <summary>Warscore parts, from the attacker's side (-100..100).</summary>
     public double BattleScore { get; set; }
     public double TickScore { get; set; }
+    /// <summary>Blockade warscore, from the attacker's side.</summary>
+    public double BlockadeScore { get; set; }
     public double Warscore { get; set; }
     public int Battles { get; set; }
     /// <summary>Manpower lost by each side.</summary>
@@ -211,7 +268,7 @@ public sealed class WarEvent
     public string Text { get; set; } = "";
 }
 
-/// <summary>Everything about land war in a campaign.</summary>
+/// <summary>Everything about land and naval war in a campaign.</summary>
 public sealed class MilitaryWorld
 {
     /// <summary>World GDP per person at the start: unit costs follow world income per person relative to this.</summary>
@@ -232,7 +289,13 @@ public sealed class MilitaryWorld
     public List<CoreClaim> CoreClaims { get; set; } = new();
     public List<PeaceOffer> Offers { get; set; } = new();
     public List<WarEvent> Events { get; set; } = new();
+    public List<FleetState> Fleets { get; set; } = new();
+    /// <summary>Provinces under blockade (sorted), and chokepoints held against enemies, as of the last monthly pulse.</summary>
+    public List<int> Blockaded { get; set; } = new();
+    public List<ChokepointBlock> ChokepointBlocks { get; set; } = new();
 
+    public int NextFleet { get; set; } = 1;
+    public int NextShip { get; set; } = 1;
     public int NextArmy { get; set; } = 1;
     public int NextUnit { get; set; } = 1;
     public int NextGeneral { get; set; } = 1;
@@ -244,7 +307,13 @@ public sealed class MilitaryWorld
     public List<int> WarYears { get; set; } = new();
     public int BattlesFought { get; set; }
     public int ProvincesCeded { get; set; }
+    /// <summary>Naval statistics for the observer: days of sea battle, ships sunk, landings, armies caught at sea, months with any blockade.</summary>
+    public int NavalBattleDays { get; set; }
+    public int ShipsSunk { get; set; }
+    public int Landings { get; set; }
+    public int Intercepted { get; set; }
+    public int BlockadeMonths { get; set; }
 
-    /// <summary>Bumped whenever an army moves, appears or disappears, or a war starts or ends (derived indexes rebuild on change).</summary>
+    /// <summary>Bumped whenever an army or fleet moves, appears or disappears, or a war starts or ends (derived indexes rebuild on change).</summary>
     public long Revision { get; set; }
 }

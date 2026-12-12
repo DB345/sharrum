@@ -150,14 +150,18 @@ public static class MilitaryActions
         if (a.Retreating) return "The army is retreating.";
         if (InBattle(s, a.Id)) return "The army is in battle.";
         if (a.Units.Count == 0) return "The army has no units.";
+        if (a.AtSea) return "The army is at sea.";
         if (!MilitaryModel.CanEnter(s, a.Owner, province)) return "We have no access there.";
-        if (province != a.Location && MilitaryModel.Path(sim, a.Owner, a.Location, province) is null) return "No land route there.";
+        if (province != a.Location && Naval.Route(sim, a, province) is null)
+            return Naval.FreeCapacity(sim, a.Owner) < a.Units.Count ? $"No land route there, and too few transports to carry {a.Units.Count} units by sea." : "No route there.";
         return null;
     }
 
+    /// <summary>Orders an army to a province, by land or, with transports, across the sea.</summary>
     public static void Move(Simulation sim, ArmyState a, int province)
     {
-        var path = province == a.Location ? new List<int>() : MilitaryModel.Path(sim, a.Owner, a.Location, province);
+        if (a.AtSea) return;
+        var path = province == a.Location ? new List<int>() : Naval.Route(sim, a, province);
         if (path is null) return;
         if (a.Path.Count == 0 || path.Count == 0 || a.Path[0] != path.FirstOrDefault()) a.Progress = 0;
         a.Path = path;
@@ -400,6 +404,8 @@ public static class MilitaryActions
             a.Path.Clear();
             a.Progress = 0;
             a.Retreating = false;
+            a.AtSea = false;
+            a.SeaRoute.Clear();
             a.Objective = 0;
             a.ArrivedDay = Today(s);
             MilitaryModel.Touch(s);
@@ -407,7 +413,8 @@ public static class MilitaryActions
         // Paths through land we can no longer enter stop at the border.
         foreach (var a in s.Military.Armies)
         {
-            int i = a.Path.FindIndex(x => !MilitaryModel.CanEnter(s, a.Owner, x));
+            int i = a.Path.FindIndex(x => !MilitaryModel.CanEnter(s, a.Owner, Math.Abs(x)));
+            if (i == 0 && a.AtSea) continue; // already sailing: it turns back on arrival
             if (i >= 0) a.Path.RemoveRange(i, a.Path.Count - i);
         }
     }

@@ -1,5 +1,5 @@
 {
-  "$comment": "Land war (Phase 8): unit types and their tech generations, terrain and climate effects on combat, movement, supply and attrition, casus belli, peace terms, general traits and wars already under way on 1 January 1999 (attacker and defender are internal 1999 references). Every number not here is in defines.json (military, ai_military).",
+  "$comment": "Land and naval war (Phases 8-9): unit types and ship types with their tech generations, terrain and climate effects on combat, movement, supply and attrition, casus belli, peace terms, general traits and wars already under way on 1 January 1999 (attacker and defender are internal 1999 references). Every number not here is in defines.json (military, ai_military).",
   "unitTypes": [
     {
       "id": "infantry",
@@ -240,6 +240,203 @@
           "name": "Orbital shield batteries",
           "tech": "m_orbital_shield",
           "bonus": 0.9
+        }
+      ]
+    }
+  ],
+  "shipTypes": [
+    {
+      "id": "carrier",
+      "name": "Carrier",
+      "role": "carrier",
+      "attack": 1.0,
+      "defense": 3.0,
+      "air": 3.0,
+      "capacity": 0,
+      "blockade": 1.0,
+      "speedKm": 550,
+      "upkeep": 6.0,
+      "buildCost": 8.0,
+      "buildDays": 900,
+      "manpower": 5000,
+      "aiWeight": 0.05,
+      "description": "Projects air power: its aircraft strike first at sea and support land battles on nearby coasts.",
+      "generations": [
+        {
+          "name": "Fleet carrier",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Drone carrier",
+          "tech": "m_drones",
+          "bonus": 0.25
+        },
+        {
+          "name": "Swarm carrier",
+          "tech": "m_drone_swarms",
+          "bonus": 0.45
+        },
+        {
+          "name": "Autonomous carrier",
+          "tech": "m_autonomous",
+          "bonus": 0.7
+        },
+        {
+          "name": "Orbital-linked carrier",
+          "tech": "m_orbital_strike",
+          "bonus": 0.9
+        }
+      ]
+    },
+    {
+      "id": "destroyer",
+      "name": "Destroyer",
+      "role": "escort",
+      "attack": 2.0,
+      "defense": 2.0,
+      "air": 0,
+      "capacity": 0,
+      "blockade": 1.0,
+      "speedKm": 600,
+      "upkeep": 1.5,
+      "buildCost": 1.5,
+      "buildDays": 365,
+      "manpower": 300,
+      "aiWeight": 0.35,
+      "description": "The workhorse warship: escorts, hunts submarines and enforces blockades.",
+      "generations": [
+        {
+          "name": "Guided-missile destroyer",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Networked destroyer",
+          "tech": "m_network_warfare",
+          "bonus": 0.15
+        },
+        {
+          "name": "Hypersonic destroyer",
+          "tech": "m_hypersonic",
+          "bonus": 0.35
+        },
+        {
+          "name": "Directed-energy destroyer",
+          "tech": "m_directed_energy",
+          "bonus": 0.6
+        },
+        {
+          "name": "Autonomous destroyer",
+          "tech": "m_autonomous",
+          "bonus": 0.8
+        },
+        {
+          "name": "Nano-armoured destroyer",
+          "tech": "m_nano_munitions",
+          "bonus": 1.1
+        }
+      ]
+    },
+    {
+      "id": "submarine",
+      "name": "Submarine",
+      "role": "submarine",
+      "attack": 2.5,
+      "defense": 1.0,
+      "air": 0,
+      "capacity": 0,
+      "blockade": 1.5,
+      "speedKm": 450,
+      "upkeep": 1.8,
+      "buildCost": 2.0,
+      "buildDays": 450,
+      "manpower": 130,
+      "aiWeight": 0.2,
+      "description": "Hard-hitting and hard to find; the best ship for strangling enemy trade.",
+      "generations": [
+        {
+          "name": "Attack submarine",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Networked submarine",
+          "tech": "m_network_warfare",
+          "bonus": 0.15
+        },
+        {
+          "name": "Autonomous submarine",
+          "tech": "m_autonomous",
+          "bonus": 0.5
+        },
+        {
+          "name": "Quantum-silent submarine",
+          "tech": "m_quantum_command",
+          "bonus": 0.8
+        }
+      ]
+    },
+    {
+      "id": "transport",
+      "name": "Amphibious Transport",
+      "role": "transport",
+      "attack": 0,
+      "defense": 1.0,
+      "air": 0,
+      "capacity": 2,
+      "blockade": 0,
+      "speedKm": 450,
+      "upkeep": 0.6,
+      "buildCost": 0.6,
+      "buildDays": 240,
+      "manpower": 200,
+      "aiWeight": 0.2,
+      "description": "Carries two army units across the sea and puts them ashore. Unarmed.",
+      "generations": [
+        {
+          "name": "Amphibious ship",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Autonomous transport",
+          "tech": "m_autonomous",
+          "bonus": 0.3
+        }
+      ]
+    },
+    {
+      "id": "patrol",
+      "name": "Patrol Boat",
+      "role": "patrol",
+      "attack": 0.6,
+      "defense": 0.8,
+      "air": 0,
+      "capacity": 0,
+      "blockade": 0.5,
+      "speedKm": 500,
+      "upkeep": 0.4,
+      "buildCost": 0.4,
+      "buildDays": 180,
+      "manpower": 60,
+      "aiWeight": 0.2,
+      "description": "Cheap coastal craft: guards home waters and helps blockade.",
+      "generations": [
+        {
+          "name": "Patrol boat",
+          "tech": "",
+          "bonus": 0
+        },
+        {
+          "name": "Drone boat",
+          "tech": "m_drones",
+          "bonus": 0.3
+        },
+        {
+          "name": "Swarm boat",
+          "tech": "m_drone_swarms",
+          "bonus": 0.6
         }
       ]
     }

@@ -17,6 +17,9 @@ public sealed class MilitaryIndex
     /// <summary>Directed pairs (a, b) of nations at war with each other, mapped to the war id.</summary>
     public Dictionary<long, int> Enemies = new();
     public Dictionary<int, List<int>> WarsOf = new();
+    public Dictionary<int, FleetState> Fleets = new();
+    /// <summary>Fleets by sea zone id.</summary>
+    public List<FleetState>[] ByZone = Array.Empty<List<FleetState>>();
 }
 
 public static class MilitaryModel
@@ -42,7 +45,21 @@ public static class MilitaryModel
         foreach (var a in w.Armies)
         {
             ix.Armies[a.Id] = a;
-            if (a.Location > 0 && a.Location < ix.ByProvince.Length) ix.ByProvince[a.Location].Add(a);
+            if (!a.AtSea && a.Location > 0 && a.Location < ix.ByProvince.Length) ix.ByProvince[a.Location].Add(a);
+        }
+        ix.Fleets.Clear();
+        int zones = Math.Max(1, w.Fleets.Count == 0 ? 1 : w.Fleets.Max(f => f.Location) + 1);
+        if (ix.ByZone.Length < zones)
+        {
+            int n = Math.Max(zones, 512);
+            ix.ByZone = new List<FleetState>[n];
+            for (int i = 0; i < n; i++) ix.ByZone[i] = new List<FleetState>();
+        }
+        else foreach (var l in ix.ByZone) l.Clear();
+        foreach (var f in w.Fleets)
+        {
+            ix.Fleets[f.Id] = f;
+            if (f.Location > 0) ix.ByZone[f.Location].Add(f);
         }
         ix.Enemies.Clear();
         ix.WarsOf.Clear();
@@ -139,11 +156,15 @@ public static class MilitaryModel
 
     /// <summary>Combat multiplier from technology: the generation bonus and the military.quality effect.</summary>
     public static double Quality(MilitaryCatalog cat, MilitaryParams p, Technology.TechCatalog tc, UnitTypeDef t, NationState n)
+        => (1 + t.Generations[Generation(t, n)].Bonus) * TechQuality(p, tc, n);
+
+    /// <summary>The military.quality technology effect as a multiplier.</summary>
+    public static double TechQuality(MilitaryParams p, Technology.TechCatalog tc, NationState n)
     {
         double q = 0;
         int qi = IndexOfKind(tc, "quality");
         if (qi >= 0 && qi < n.Tech.Effects.Military.Length) q = n.Tech.Effects.Military[qi];
-        return (1 + t.Generations[Generation(t, n)].Bonus) * (1 + p.QualityWeight * q);
+        return 1 + p.QualityWeight * q;
     }
 
     private static int IndexOfKind(Technology.TechCatalog tc, string kind)
@@ -269,7 +290,7 @@ public static class MilitaryModel
         return (Math.Max(0, total), lines);
     }
 
-    public static bool OutOfSupply(Simulation sim, ArmyState a) => UnitsOf(sim.State, a.Owner, a.Location) > SupplyLimit(sim, a.Owner, a.Location);
+    public static bool OutOfSupply(Simulation sim, ArmyState a) => !a.AtSea && UnitsOf(sim.State, a.Owner, a.Location) > SupplyLimit(sim, a.Owner, a.Location);
 
     // ---- Movement ----
 
@@ -284,7 +305,8 @@ public static class MilitaryModel
         return Math.Max(p.SpeedMinKm, v);
     }
 
-    public static double StepKm(Simulation sim, int from, int to) => Math.Max(20, PoliticsModel.DistanceKm(sim.Map, from, to));
+    public static double StepKm(Simulation sim, int from, int to)
+        => to < 0 ? Naval.LegKm(sim, from, -to).Km : Math.Max(20, PoliticsModel.DistanceKm(sim.Map, from, to));
 
     /// <summary>Land and strait neighbours of a province.</summary>
     public static IEnumerable<int> Neighbours(MapData map, int province)
@@ -400,7 +422,8 @@ public static class MilitaryModel
         lines.Add(new BreakdownLine($"They occupy of {s.Nation(w.AttackerLeader).Name}", -occA));
         lines.Add(new BreakdownLine("Battles", w.BattleScore));
         lines.Add(new BreakdownLine("War goal", w.TickScore));
-        return (Math.Clamp(occD - occA + w.BattleScore + w.TickScore, -100, 100), lines);
+        if (w.BlockadeScore != 0) lines.Add(new BreakdownLine("Blockades", w.BlockadeScore));
+        return (Math.Clamp(occD - occA + w.BattleScore + w.TickScore + w.BlockadeScore, -100, 100), lines);
     }
 
     /// <summary>Is the war goal held by the attackers this month?</summary>

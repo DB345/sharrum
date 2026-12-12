@@ -12,7 +12,7 @@ public static class Combat
 {
     private static int Today(GameState s) => s.Clock.Date.DayNumber;
 
-    private static bool Fighting(ArmyState a) => !a.Retreating && a.Units.Count > 0;
+    private static bool Fighting(ArmyState a) => !a.Retreating && !a.AtSea && a.Units.Count > 0;
 
     /// <summary>Starts battles where hostile armies meet, and adds newcomers to battles already under way.</summary>
     public static void StartBattles(Simulation sim)
@@ -138,6 +138,14 @@ public static class Combat
         if (g is not null) mult *= 1 + p.GeneralPip * g.Attack + trait!.Attack;
         if (armies.Count > 0 && armies.All(a => MilitaryModel.OutOfSupply(sim, a))) mult *= 1 - p.OutOfSupplyPenalty;
         if (cameIn) mult *= 1 - terrain.Defense;
+        // Straight off the boats: an amphibious assault is hard.
+        if (cameIn && armies.Any(a => a.LandedDay > 0 && Today(s) - a.LandedDay <= p.NavalAmphibiousDays)) mult *= 1 - p.NavalAmphibiousPenalty;
+        // Carrier aircraft from nearby waters.
+        if (def.SeaNeighbors.Count > 0 && s.Military.Fleets.Count > 0)
+        {
+            double air = Naval.AirSupport(sim, armies.Select(a => a.Owner).Distinct(), province);
+            if (air > 0) mult *= 1 + Math.Min(p.NavalCarrierLandMax, p.NavalCarrierLandBonus * air);
+        }
         v.Power *= mult;
         v.Guard = 1 + (g is null ? 0 : p.GeneralPip * g.Defense + trait!.Defense);
         return v;

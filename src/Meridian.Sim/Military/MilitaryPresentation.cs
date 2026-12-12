@@ -8,7 +8,11 @@ namespace Meridian.Sim.Presentation
 {
     /// <summary>An army on the map: where it stands, where it is heading and how far along (0..1).</summary>
     public sealed record ArmyMarker(int Id, int Owner, string Name, int Location, int Next, double Progress, int Units, double Strength, double Morale,
-        bool InBattle, bool Retreating);
+        bool InBattle, bool Retreating, bool AtSea = false);
+
+    /// <summary>A fleet on the map: its sea zone, the next zone and how far along (0..1).</summary>
+    public sealed record FleetMarker(int Id, int Owner, string Name, int Zone, int Next, double Progress, int Ships, double Strength, bool Retreating,
+        bool Carriers, double Power);
 
     public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
         double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice);
@@ -22,7 +26,18 @@ namespace Meridian.Sim.Presentation
     /// <summary>Land war seen from above: every army, battle and war; the supply limit of each province for the viewer, and occupation progress (0..100).</summary>
     public sealed record MilitaryWorldSnapshot(ImmutableArray<ArmyMarker> Armies, ImmutableArray<BattleRow> Battles, ImmutableArray<WarRow> Wars,
         ImmutableArray<BattleLogRow> RecentBattles, ImmutableArray<WarHistoryRow> History, ImmutableArray<string> Events,
-        ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade);
+        ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade,
+        ImmutableArray<FleetMarker> Fleets = default, ImmutableArray<int> Blockaded = default, ImmutableArray<string> ChokepointsHeld = default);
+
+    public sealed record ShipTypeRow(string Id, string Name, string Role, string Generation, double Attack, double Defense, double Air, int Capacity,
+        double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, string Description, string? Problem);
+
+    public sealed record FleetRow(int Id, string Name, int Zone, string ZoneName, int Destination, string DestinationName, int Ships,
+        ImmutableArray<UnitGroupRow> Groups, double Strength, double Power, bool Retreating, int Blockading, ImmutableArray<int> Path);
+
+    /// <summary>Our navy: budget, transport capacity (army units at sea at once), the share of our ports blockaded, ship types, fleets and the shipyard.</summary>
+    public sealed record PlayerNavy(double Budget, double Upkeep, double Funding, int Capacity, int CapacityUsed, double Blockade, int HomeZone,
+        ImmutableArray<ShipTypeRow> ShipTypes, ImmutableArray<FleetRow> Fleets, ImmutableArray<TrainingRow> Shipyard);
 
     public sealed record UnitTypeRow(string Id, string Name, string Generation, double Attack, double Defense, double Morale, double SpeedKm,
         double Upkeep, double RecruitCost, int Manpower, string Description, string? Problem);
@@ -31,7 +46,7 @@ namespace Meridian.Sim.Presentation
 
     public sealed record ArmyRow(int Id, string Name, int Location, string LocationName, int Destination, string DestinationName, int Units,
         ImmutableArray<UnitGroupRow> Groups, double Strength, double Morale, double Power, int General, string GeneralName, Breakdown Attrition,
-        double SupplyLimit, int UnitsHere, bool InBattle, bool Retreating, ImmutableArray<int> Path);
+        double SupplyLimit, int UnitsHere, bool InBattle, bool Retreating, ImmutableArray<int> Path, bool AtSea = false);
 
     public sealed record GeneralRow(int Id, string Name, int Attack, int Defense, string Trait, int Army);
     public sealed record TrainingRow(string Type, GameDate Ready);
@@ -52,12 +67,12 @@ namespace Meridian.Sim.Presentation
     public sealed record PlayerMilitary(int Nation, double Manpower, double ManpowerMax, double Budget, double Upkeep, double Funding,
         double WarExhaustion, GameDate? DisarmedUntil, double GeneralCost, ImmutableArray<UnitTypeRow> UnitTypes, ImmutableArray<ArmyRow> Armies,
         ImmutableArray<GeneralRow> Generals, ImmutableArray<TrainingRow> Training, ImmutableArray<PlayerWarRow> Wars, ImmutableArray<PeaceOfferRow> Offers,
-        ImmutableArray<WarTargetRow> Targets);
+        ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null);
 }
 
 namespace Meridian.Sim.Military
 {
-    /// <summary>Land war for the UI: the army top bar item, alerts, the armies outliner and the world and player snapshots.</summary>
+    /// <summary>Land and naval war for the UI: the army top bar item, alerts, the armies outliner and the world and player snapshots.</summary>
     public sealed class MilitaryPresentation : IPresentationSource
     {
         private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
@@ -108,10 +123,16 @@ namespace Meridian.Sim.Military
             if (n.Military.Funding < 0.95)
                 yield return new Alert("underfunded", AlertSeverity.Warning, "Army underfunded",
                     $"Our land budget covers {F(n.Military.Funding * 100, "0")}% of the army's upkeep: morale and reinforcement suffer. Raise military spending (F) or disband units.");
+            if (n.Military.Blockade > 0.05)
+                yield return new Alert("blockade", n.Military.Blockade > 0.3 ? AlertSeverity.Danger : AlertSeverity.Warning, "Blockaded",
+                    $"Enemy fleets blockade {F(n.Military.Blockade * 100, "0")}% of our ports (by output): their trade and output fall. Break the blockade with our fleet (G, Navy).");
+            if (n.Military.NavyFunding < 0.95 && n.Military.NavyUpkeep > 0)
+                yield return new Alert("navy_underfunded", AlertSeverity.Warning, "Navy underfunded",
+                    $"Our naval budget covers {F(n.Military.NavyFunding * 100, "0")}% of the fleet's upkeep: damaged ships repair slowly. Raise military spending (F).");
             if (n.Military.WarExhaustion >= p.WhitePeaceExhaustion)
                 yield return new Alert("war_exhaustion", AlertSeverity.Danger, "War exhaustion",
                     $"War exhaustion is {F(n.Military.WarExhaustion, "0.0")}, costing {F(-n.Military.ApprovalEffect, "0")} approval. Make peace.");
-            foreach (var e in s.Military.Events.Where(e => today - e.Day <= 30 && (e.A == me || e.B == me) && e.Kind is "war" or "joined" or "declined" or "peace" or "occupied" or "revolt" or "refused" or "separate_peace" or "destroyed"))
+            foreach (var e in s.Military.Events.Where(e => today - e.Day <= 30 && (e.A == me || e.B == me) && e.Kind is "war" or "joined" or "declined" or "peace" or "occupied" or "revolt" or "refused" or "separate_peace" or "destroyed" or "naval" or "intercepted"))
                 yield return new Alert($"mil_{e.Kind}_{e.Day}_{e.A}_{e.B}", e.Kind is "war" or "destroyed" ? AlertSeverity.Danger : AlertSeverity.Info, "War", e.Text);
         }
 
@@ -125,10 +146,14 @@ namespace Meridian.Sim.Military
             foreach (var a in s.Military.Armies.Where(a => a.Owner == me).OrderBy(a => a.Id))
             {
                 string where = sim.Map.Province(a.Location).Name;
-                string state = MilitaryActions.InBattle(s, a.Id) ? "in battle" : a.Retreating ? "retreating" : a.Path.Count > 0 ? $"to {sim.Map.Province(a.Path[^1]).Name}" : where;
+                string state = MilitaryActions.InBattle(s, a.Id) ? "in battle" : a.Retreating ? "retreating" : a.Path.Count > 0 ? $"to {sim.Map.Province(Math.Abs(a.Path[^1])).Name}" : where;
                 items.Add(new OutlinerEntry($"{a.Name} ({a.Units.Count})", state, a.Location));
             }
             yield return new OutlinerSection("armies", "Armies", items.ToImmutableArray());
+            var fl = s.Military.Fleets.Where(f => f.Owner == me).OrderBy(f => f.Id)
+                .Select(f => new OutlinerEntry($"{f.Name} ({f.Ships.Count})", f.Retreating ? "retreating" : f.Path.Count > 0 ? $"to {sim.Map.SeaZone(f.Path[^1]).Name}" : sim.Map.SeaZone(f.Location).Name))
+                .ToImmutableArray();
+            if (fl.Length > 0) yield return new OutlinerSection("fleets", "Fleets", fl);
             var wars = MilitaryModel.WarsOf(s, me).Select(id => MilitaryModel.War(s, id)!)
                 .Select(w => new OutlinerEntry(w.Name, $"warscore {F(w.Side(me) == 1 ? w.Warscore : -w.Warscore, "+0;-0;0")}")).ToImmutableArray();
             if (wars.Length > 0) yield return new OutlinerSection("wars", "Wars", wars);
@@ -179,10 +204,15 @@ namespace Meridian.Sim.Military
             var s = sim.State;
             var cat = MilitaryCatalog.For(sim.Content);
             var cbName = (string id) => cat.Cb(id)?.Name ?? id;
-            var armies = s.Military.Armies.Select(a => new ArmyMarker(a.Id, a.Owner, a.Name, a.Location, a.Path.Count > 0 ? a.Path[0] : 0,
+            var armies = s.Military.Armies.Select(a => new ArmyMarker(a.Id, a.Owner, a.Name, a.Location, a.Path.Count > 0 ? Math.Abs(a.Path[0]) : 0,
                 a.Path.Count > 0 ? Math.Clamp(a.Progress / MilitaryModel.StepKm(sim, a.Location, a.Path[0]), 0, 1) : 0,
                 a.Units.Count, a.Units.Count > 0 ? a.Units.Average(u => u.Strength) : 0, MoraleRatio(sim, new[] { a }),
-                MilitaryActions.InBattle(s, a.Id), a.Retreating)).ToImmutableArray();
+                MilitaryActions.InBattle(s, a.Id), a.Retreating, a.AtSea)).ToImmutableArray();
+            var mcat = cat;
+            var fleets = s.Military.Fleets.Select(f => new FleetMarker(f.Id, f.Owner, f.Name, f.Location, f.Path.Count > 0 ? f.Path[0] : 0,
+                f.Path.Count > 0 ? Math.Clamp(f.Progress / SeaGeometry.ZoneKm(sim.Map, f.Location, f.Path[0]), 0, 1) : 0, f.Ships.Count,
+                f.Ships.Count > 0 ? f.Ships.Average(x => x.Strength) : 0, f.Retreating, f.Ships.Any(x => mcat.Ships[x.Type].Air > 0), Naval.FleetPower(sim, f))).ToImmutableArray();
+            var held = s.Military.ChokepointBlocks.Select(b => $"{sim.Map.Chokepoints[b.Chokepoint].Name} ({s.Nation(b.Nation).Name})").ToImmutableArray();
             var battles = s.Military.Battles.Select(b =>
             {
                 var at = b.Attackers.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
@@ -206,7 +236,7 @@ namespace Meridian.Sim.Military
             foreach (var o in s.Military.Occupations) occ[o.Province - 1] = o.Progress;
             int year = s.Clock.Date.Year;
             return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
-                s.Military.WarYears.Count(y => y > year - 10));
+                s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held);
         }
 
         public static ImmutableArray<WarTargetRow> Targets(Simulation sim, int player)
@@ -250,11 +280,11 @@ namespace Meridian.Sim.Military
                     g.Average(u => u.Strength), MoraleRatio(sim, new[] { new ArmyState { Owner = a.Owner, Units = g.ToList() } }))).ToImmutableArray();
                 var (attr, lines) = MilitaryModel.Attrition(sim, a, a.Location);
                 var g = MilitaryModel.General(s, a.General);
-                int dest = a.Path.Count > 0 ? a.Path[^1] : 0;
+                int dest = a.Path.Count > 0 ? Math.Abs(a.Path[^1]) : 0;
                 return new ArmyRow(a.Id, a.Name, a.Location, sim.Map.Province(a.Location).Name, dest, dest > 0 ? sim.Map.Province(dest).Name : "",
                     a.Units.Count, groups, a.Units.Count > 0 ? a.Units.Average(u => u.Strength) : 0, MoraleRatio(sim, new[] { a }), MilitaryModel.ArmyPower(sim, a),
                     a.General, g?.Name ?? "", new Breakdown("Attrition (% strength per month)", attr, "0.0", lines.ToImmutableArray()),
-                    MilitaryModel.SupplyLimit(sim, player, a.Location), MilitaryModel.UnitsOf(s, player, a.Location), MilitaryActions.InBattle(s, a.Id), a.Retreating, a.Path.ToImmutableArray());
+                    MilitaryModel.SupplyLimit(sim, player, a.Location), MilitaryModel.UnitsOf(s, player, a.Location), MilitaryActions.InBattle(s, a.Id), a.Retreating, a.Path.ToImmutableArray(), a.AtSea);
             }).ToImmutableArray();
             var generals = s.Military.Generals.Where(g => g.Owner == player).OrderBy(g => g.Id).Select(g => new GeneralRow(g.Id, g.Name, g.Attack, g.Defense,
                 cat.Traits[g.Trait].Name, s.Military.Armies.FirstOrDefault(a => a.General == g.Id)?.Id ?? 0)).ToImmutableArray();
@@ -266,7 +296,31 @@ namespace Meridian.Sim.Military
                 return new PeaceOfferRow(o.Id, o.War, o.From, MilitaryActions.Describe(sim, o.Terms), w is null ? 0 : MilitaryModel.TermsCost(sim, w, o.From, o.Terms), Date(o.ExpiresDay));
             }).ToImmutableArray();
             return new PlayerMilitary(player, m.Manpower, m.ManpowerMax, m.Budget, m.Upkeep, m.Funding, m.WarExhaustion,
-                m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets);
+                m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets,
+                Navy(sim, n, ci));
+        }
+
+        private static PlayerNavy Navy(Simulation sim, World.NationState n, double ci)
+        {
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            var cat = MilitaryCatalog.For(sim.Content);
+            var m = n.Military;
+            var types = cat.Ships.Select(t => new ShipTypeRow(t.Id, t.Name, t.Role, t.Generations[Naval.Generation(t, n)].Name, t.Attack, t.Defense, t.Air, t.Capacity,
+                t.SpeedKm, Naval.ShipUpkeep(p, t, ci), Naval.BuildCost(p, t, ci), t.BuildDays, t.Manpower, t.Description,
+                Naval.BuildProblem(sim, n.Id, t.Index, 1))).ToImmutableArray();
+            var blockaded = new HashSet<int>(s.Military.Blockaded);
+            var fleets = s.Military.Fleets.Where(f => f.Owner == n.Id).OrderBy(f => f.Id).Select(f =>
+            {
+                var groups = f.Ships.GroupBy(x => x.Type).OrderBy(g => g.Key).Select(g => new UnitGroupRow(cat.Ships[g.Key].Name, g.Count(), g.Average(x => x.Strength), 1)).ToImmutableArray();
+                int dest = f.Path.Count > 0 ? f.Path[^1] : 0;
+                int blk = f.Path.Count == 0 ? sim.Map.SeaZone(f.Location).CoastalProvinces.Count(x => blockaded.Contains(x) && MilitaryModel.AtWar(s, n.Id, s.Province(x).Controller)) : 0;
+                return new FleetRow(f.Id, f.Name, f.Location, sim.Map.SeaZone(f.Location).Name, dest, dest > 0 ? sim.Map.SeaZone(dest).Name : "", f.Ships.Count, groups,
+                    f.Ships.Count > 0 ? f.Ships.Average(x => x.Strength) : 0, Naval.FleetPower(sim, f), f.Retreating, blk, f.Path.ToImmutableArray());
+            }).ToImmutableArray();
+            var yard = m.Shipyard.Select(b => new TrainingRow(cat.Ships[b.Type].Name, Date(b.ReadyDay))).ToImmutableArray();
+            return new PlayerNavy(m.NavyBudget, m.NavyUpkeep, m.NavyFunding, Naval.Capacity(sim, n.Id), Naval.CapacityUsed(s, n.Id), m.Blockade,
+                Naval.HomeZone(sim, n), types, fleets, yard);
         }
 
         private static PlayerWarRow PlayerWar(Simulation sim, WarState w, int player)

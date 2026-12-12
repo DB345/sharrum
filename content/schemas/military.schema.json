@@ -5,6 +5,7 @@
   "additionalProperties": false,
   "required": [
     "unitTypes",
+    "shipTypes",
     "terrain",
     "climate",
     "casusBelli",
@@ -74,6 +75,113 @@
             "type": "boolean"
           },
           "roughTerrain": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "generations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "tech",
+                "bonus"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "tech": {
+                  "type": "string"
+                },
+                "bonus": {
+                  "type": "number"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "shipTypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "role",
+          "attack",
+          "defense",
+          "air",
+          "capacity",
+          "blockade",
+          "speedKm",
+          "upkeep",
+          "buildCost",
+          "buildDays",
+          "manpower",
+          "aiWeight",
+          "description",
+          "generations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "carrier",
+              "escort",
+              "submarine",
+              "transport",
+              "patrol"
+            ]
+          },
+          "attack": {
+            "type": "number"
+          },
+          "defense": {
+            "type": "number"
+          },
+          "air": {
+            "type": "number"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blockade": {
+            "type": "number"
+          },
+          "speedKm": {
+            "type": "number"
+          },
+          "upkeep": {
+            "type": "number"
+          },
+          "buildCost": {
+            "type": "number"
+          },
+          "buildDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "manpower": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "aiWeight": {
             "type": "number"
           },
           "description": {

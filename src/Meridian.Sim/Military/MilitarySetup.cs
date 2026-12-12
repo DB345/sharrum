@@ -2,7 +2,7 @@ using Meridian.Sim.Diplomacy;
 
 namespace Meridian.Sim.Military;
 
-/// <summary>1999 armies: every nation fields its land budget's worth of units, in stacks on its threatened borders, and the wars already under way begin.</summary>
+/// <summary>1999 forces: every nation fields its land budget's worth of units and coastal nations their naval budget's worth of ships at home, in stacks on its threatened borders, and the wars already under way begin.</summary>
 public static class MilitarySetup
 {
     public static void Initialize(Simulation sim)
@@ -25,7 +25,11 @@ public static class MilitarySetup
                 if (i >= Math.Ceiling(armies.Count * p.AiDefendBorderShare)) break;
                 armies[i].Location = posts[i];
             }
+            NavalAi.Build(sim, n, instant: true);
             double ci = MilitaryModel.CostIndex(p, s, n);
+            n.Military.NavyBudget = Naval.NavyBudget(p, n);
+            n.Military.NavyUpkeep = Naval.NavyUpkeep(cat, p, s, n, ci);
+            n.Military.NavyFunding = n.Military.NavyUpkeep > 0 ? Math.Min(1, n.Military.NavyBudget / n.Military.NavyUpkeep) : 1;
             n.Military.Budget = MilitaryModel.LandBudget(p, n, ci);
             n.Military.Upkeep = MilitaryModel.Upkeep(cat, p, s, n, ci);
             n.Military.Funding = n.Military.Upkeep > 0 ? Math.Min(1, n.Military.Budget / n.Military.Upkeep) : 1;

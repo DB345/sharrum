@@ -7,7 +7,7 @@ namespace Meridian.Sim.Military;
 
 /// <summary>
 /// Military AI. Monthly: recruit to the land budget (disband when far over it), keep stacks of a set size with generals,
-/// declare wars on weaker neighbours it has a cause against (staggered checks), and make peace. Every few days
+/// declare wars on weaker neighbours (or, with transports, nations across the sea) it has a cause against (staggered checks), and make peace. Every few days
 /// (staggered by nation): move armies to guard threatened borders in peace, and to beat weaker enemy armies,
 /// free occupied land and occupy enemy provinces in war.
 /// </summary>
@@ -29,6 +29,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (!Ai(s, n)) continue;
             if (MilitaryModel.AtWar(s, n.Id)) { if ((n.Id + day) % ap.AiOrderDays == 0) WarOrders(sim, n); }
             else if ((n.Id + day) % ap.AiPeaceOrderDays == 0) PeaceOrders(sim, n);
+            if ((n.Id + day) % ap.AiNavalOrderDays == 0) NavalAi.Orders(sim, n);
         }
     }
 
@@ -44,6 +45,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (!Ai(s, n)) continue;
             Recruit(sim, n);
             Organize(sim, n);
+            NavalAi.Build(sim, n);
+            NavalAi.Organize(sim, n);
         }
         Peace(sim);
         double tension = Tension(s, p);
@@ -148,7 +151,7 @@ public sealed class MilitaryAiSystem : ISimSystem
     private static void PeaceOrders(Simulation sim, NationState n)
     {
         var s = sim.State;
-        var armies = s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList();
+        var armies = s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList();
         if (armies.Count == 0) return;
         var posts = GuardPosts(sim, n);
         for (int i = 0; i < armies.Count; i++)
@@ -215,9 +218,11 @@ public sealed class MilitaryAiSystem : ISimSystem
             return memo[prov] = MilitaryModel.CanEnter(s, n.Id, prov);
         }
         var claimed = new HashSet<int>();
-        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
         {
             if (MilitaryActions.InBattle(s, a.Id)) continue;
+            // Mid-way through a crossing (waiting to board or marching to a port): keep going while the target is worth it.
+            if (a.Objective != 0 && a.Path.Any(x => x < 0) && StillWorth(sim, n.Id, a.Objective, MilitaryModel.ArmyPower(sim, a), p)) { claimed.Add(a.Objective); continue; }
             double ours = MilitaryModel.ArmyPower(sim, a);
             // Keep going if the objective is still worth it.
             if (a.Objective != 0 && a.Path.Count > 0 && StillWorth(sim, n.Id, a.Objective, ours, p)) { claimed.Add(a.Objective); continue; }
@@ -247,6 +252,9 @@ public sealed class MilitaryAiSystem : ISimSystem
             }
             if (best == 0 || best == a.Location)
             {
+                // Nothing to do by land: cross the sea to an enemy goal or capital if we have the transports.
+                int over = best == a.Location ? 0 : Landing(sim, n, a, ours, claimed);
+                if (over != 0) { claimed.Add(over); continue; }
                 a.Objective = best;
                 continue;
             }
@@ -258,6 +266,39 @@ public sealed class MilitaryAiSystem : ISimSystem
             a.Objective = best;
             claimed.Add(best);
         }
+    }
+
+    /// <summary>Sends the army across the sea to the best enemy war goal or capital it can beat; returns the target or 0.</summary>
+    private static int Landing(Simulation sim, NationState n, ArmyState a, double ours, HashSet<int> claimed)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        if (a.Units.Count < Math.Min(p.AiNavalLandingUnits, MilitaryModel.UnitCount(s, n.Id)) || Naval.FreeCapacity(sim, n.Id) < a.Units.Count) return 0;
+        var targets = new SortedSet<int>();
+        foreach (var wid in MilitaryModel.WarsOf(s, n.Id))
+        {
+            var w = MilitaryModel.War(s, wid)!;
+            if (w.Side(n.Id) == 1) foreach (var g in w.Goal) targets.Add(g);
+            foreach (var e in w.Side(n.Id) == 1 ? w.Defenders : w.Attackers)
+                if (s.Nation(e).Capital > 0) targets.Add(s.Nation(e).Capital);
+        }
+        int best = 0;
+        double bestKm = double.MaxValue;
+        foreach (int t in targets)
+        {
+            if (claimed.Contains(t) || Score(sim, n.Id, t, ours, p) <= 0) continue;
+            double km = Politics.PoliticsModel.DistanceKm(sim.Map, a.Location, t);
+            if (km > p.AiNavalOverseasReachKm || km >= bestKm) continue;
+            bestKm = km;
+            best = t;
+        }
+        if (best == 0) return 0;
+        var path = Naval.Route(sim, a, best);
+        if (path is null || !path.Any(x => x < 0)) return 0;
+        a.Path = path;
+        a.Progress = 0;
+        a.Objective = best;
+        return best;
     }
 
     private static bool StillWorth(Simulation sim, int nation, int prov, double ours, MilitaryParams p) => Score(sim, nation, prov, ours, p) > 0;
@@ -303,7 +344,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         double span = Math.Clamp(year - s.Military.StartYear + 1, 5, 10);
         double expected = p.AiWarTargetDecade * span / 10;
         int actual = s.Military.WarYears.Count(y => y > year - 10);
-        return Math.Clamp((expected + 1) / (actual + 1), p.AiWarTensionMin, p.AiWarTensionMax);
+        return Math.Clamp(Math.Pow((expected + 1) / (actual + 1), p.AiWarTensionPower), p.AiWarTensionMin, p.AiWarTensionMax);
     }
 
     private static void ConsiderWar(Simulation sim, NationState n, double[] powers, double tension)
@@ -329,9 +370,14 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (!offensive) foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader)) sum += p.AiWarAllyWeight * powers[t.A];
             return sum;
         }
+        // Overseas wars need transports for a landing force and a target within reach.
+        bool canLand = Naval.Capacity(sim, n.Id) >= p.AiWarMinUnits;
         foreach (var o in s.Nations)
         {
-            if (!o.Exists || o.Id == n.Id || !DiplomacyActions.Touching(land, n.Id, o.Id)) continue;
+            if (!o.Exists || o.Id == n.Id) continue;
+            bool overseas = !DiplomacyActions.Touching(land, n.Id, o.Id);
+            if (overseas && (!canLand || n.Capital <= 0 || o.Capital <= 0
+                || Politics.PoliticsModel.DistanceKm(sim.Map, n.Capital, o.Capital) > p.AiNavalOverseasReachKm || Naval.HomeZone(sim, o) == 0)) continue;
             double op = DiplomacyModel.Opinion(sim, n.Id, o.Id);
             string? cb = null;
             foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
@@ -353,6 +399,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
             double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, _ => 1 };
             chance *= tension;
+            if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
             if (!s.Rng.Chance(chance)) continue;

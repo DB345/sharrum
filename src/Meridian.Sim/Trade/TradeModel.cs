@@ -44,6 +44,8 @@ public sealed class TradeModel
     private readonly int _n, _g, _u;
     private readonly double[] _supply, _demand, _own, _remS, _remN, _x, _f, _base, _inputDemand, _pairValue, _gravity, _transport;
     private bool[]? _embargo;
+    /// <summary>Share of trade between a pair that blockades let through (null when nobody is blockaded).</summary>
+    private double[]? _cut;
     private readonly List<(int E, int I, double R)> _req = new();
     private readonly double[] _reqTotal;
     private TradeRoutes? _gravityFor;
@@ -196,6 +198,28 @@ public sealed class TradeModel
             {
                 if (x < 1 || y < 1 || x > n || y > n) continue;
                 _embargo[(x - 1) * n + (y - 1)] = _embargo[(y - 1) * n + (x - 1)] = true;
+            }
+        }
+        // Blockades: a blockaded nation's trade shrinks with the blockaded share of its ports, and routes through a chokepoint
+        // held by an enemy fleet are closed.
+        var mp = Military.MilitaryParams.For(sim.Content);
+        var blockMasks = Military.Naval.ChokepointMasks(state);
+        bool anyBlock = false;
+        for (int i = 0; i < n && !anyBlock; i++) anyBlock = state.Nations[i].Military.Blockade > 0 || blockMasks[i] != 0;
+        if (!anyBlock) _cut = null;
+        else
+        {
+            if (_cut is null || _cut.Length != n * n) _cut = new double[n * n];
+            for (int e = 0; e < n; e++)
+            {
+                double ce = 1 - mp.NavalBlockadeTradeCut * state.Nations[e].Military.Blockade;
+                for (int i = 0; i < n; i++)
+                {
+                    double c = ce * (1 - mp.NavalBlockadeTradeCut * state.Nations[i].Military.Blockade);
+                    int blocked = blockMasks[e] | blockMasks[i];
+                    if (blocked != 0 && e != i && (routes.MaskBetween(e + 1, i + 1) & blocked) != 0) c = 0;
+                    _cut[e * n + i] = c;
+                }
             }
         }
         var rivals = new HashSet<int>[n];
@@ -410,17 +434,19 @@ public sealed class TradeModel
                 double wsum = 0;
                 foreach (var e in cands)
                 {
-                    double gw = _gravity[e * n + i];
+                    double c = _cut is null ? 1 : _cut[e * n + i];
+                    double gw = _gravity[e * n + i] * c;
                     if (_embargo is not null && _embargo[e * n + i]) continue;
-                    if (_remS[e] > 1e-12 && gw > 0) wsum += _remS[e] * (useGravity ? gw : 1);
+                    if (_remS[e] > 1e-12 && gw > 0) wsum += _remS[e] * (useGravity ? gw : c);
                 }
                 if (wsum <= 0) continue;
                 foreach (var e in cands)
                 {
-                    double gw = _gravity[e * n + i];
+                    double c = _cut is null ? 1 : _cut[e * n + i];
+                    double gw = _gravity[e * n + i] * c;
                     if (_remS[e] <= 1e-12 || gw <= 0) continue;
                     if (_embargo is not null && _embargo[e * n + i]) continue;
-                    double r = _remN[i] * _remS[e] * (useGravity ? gw : 1) / wsum;
+                    double r = _remN[i] * _remS[e] * (useGravity ? gw : c) / wsum;
                     _req.Add((e, i, r));
                     _reqTotal[e] += r;
                 }

@@ -5,8 +5,8 @@ using Meridian.Sim.Systems;
 namespace Meridian.Sim.Military;
 
 /// <summary>
-/// Land war: daily movement, battles (hourly), occupation and attrition; monthly manpower, funding, reinforcement,
-/// resistance, warscore, war exhaustion, reparations and cores.
+/// Land and naval war: daily movement (fleets, armies, sea legs), sea battles, battles (hourly), occupation and attrition; monthly manpower, funding, reinforcement,
+/// resistance, warscore, war exhaustion, reparations, cores, ship repair and blockades.
 /// </summary>
 public sealed class MilitarySystem : IHourlySystem
 {
@@ -22,7 +22,13 @@ public sealed class MilitarySystem : IHourlySystem
     {
         var s = sim.State;
         foreach (var n in s.Nations)
-            if (n.Exists && n.Military.Training.Count > 0) MilitaryActions.FinishTraining(sim, n);
+        {
+            if (!n.Exists) continue;
+            if (n.Military.Training.Count > 0) MilitaryActions.FinishTraining(sim, n);
+            if (n.Military.Shipyard.Count > 0) Naval.FinishBuilds(sim, n);
+        }
+        Naval.MoveFleets(sim);
+        Naval.Battles(sim);
         Move(sim);
         Combat.StartBattles(sim);
         Occupy(sim);
@@ -38,6 +44,7 @@ public sealed class MilitarySystem : IHourlySystem
             if (a.Path.Count == 0) continue;
             if (MilitaryActions.InBattle(s, a.Id)) continue;
             int next = a.Path[0];
+            if (next < 0) { Sail(sim, a); continue; }
             if (!MilitaryModel.CanEnter(s, a.Owner, next)) { a.Path.Clear(); a.Progress = 0; continue; }
             a.Progress += MilitaryModel.SpeedKm(sim, a, next);
             if (a.Progress < MilitaryModel.StepKm(sim, a.Location, next)) continue;
@@ -48,6 +55,61 @@ public sealed class MilitarySystem : IHourlySystem
             if (a.Path.Count == 0) a.Retreating = false;
             MilitaryModel.Touch(s);
         }
+    }
+
+    /// <summary>
+    /// A sea leg: the army boards if there are free transports, sails at transport speed through the leg's zones, and comes
+    /// ashore at the end. An enemy fleet holding a zone on the way, with none of ours to contest it, sinks part of the army
+    /// and sends the rest back to port.
+    /// </summary>
+    private static void Sail(Simulation sim, ArmyState a)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        int to = -a.Path[0];
+        if (!a.AtSea)
+        {
+            if (Naval.FreeCapacity(sim, a.Owner) < a.Units.Count) return; // wait for transports
+            a.AtSea = true;
+            a.SeaRoute = Naval.LegZones(sim, a.Location, to);
+            a.Progress = 0;
+            MilitaryModel.Touch(s);
+        }
+        double total = MilitaryModel.StepKm(sim, a.Location, a.Path[0]);
+        a.Progress += p.NavalTransportSpeedKm;
+        int idx = a.SeaRoute.Count == 0 ? -1 : Math.Min(a.SeaRoute.Count - 1, (int)(a.Progress / Math.Max(1, total) * a.SeaRoute.Count));
+        if (idx >= 0 && Naval.EnemyHolds(sim, a.Owner, a.SeaRoute[idx]))
+        {
+            var cat = MilitaryCatalog.For(sim.Content);
+            var n = s.Nation(a.Owner);
+            foreach (var u in a.Units)
+            {
+                double lost = u.Strength * p.NavalTransitLoss;
+                u.Strength -= lost;
+                n.Military.LossesThisMonth += lost * cat.Units[u.Type].Manpower;
+            }
+            a.Units.RemoveAll(u => u.Strength < p.MinUnitStrength);
+            MilitaryActions.Log(sim, "intercepted", 0, a.Owner, $"{n.Adjective} troops are caught at sea in the {sim.Map.SeaZone(a.SeaRoute[idx]).Name} and turn back with heavy losses.");
+            s.Military.Intercepted++;
+            a.AtSea = false;
+            a.SeaRoute.Clear();
+            a.Path.Clear();
+            a.Progress = 0;
+            a.Objective = 0;
+            MilitaryModel.Touch(s);
+            return;
+        }
+        if (a.Progress < total) return;
+        if (!MilitaryModel.CanEnter(s, a.Owner, to)) { a.AtSea = false; a.SeaRoute.Clear(); a.Path.Clear(); a.Progress = 0; MilitaryModel.Touch(s); return; }
+        a.Location = to;
+        a.Path.RemoveAt(0);
+        a.Progress = 0;
+        a.AtSea = false;
+        a.SeaRoute.Clear();
+        a.ArrivedDay = a.LandedDay = Today(s);
+        if (a.Path.Count == 0) a.Retreating = false;
+        s.Military.Landings++;
+        MilitaryModel.Touch(s);
     }
 
     /// <summary>Armies standing in enemy-held provinces build control; at 100 the province changes hands.</summary>
@@ -108,6 +170,7 @@ public sealed class MilitarySystem : IHourlySystem
                 if (!MilitaryActions.InBattle(s, a.Id)) MilitaryActions.RemoveArmy(sim, a);
                 continue;
             }
+            if (a.AtSea) continue;
             var (rate, _) = MilitaryModel.Attrition(sim, a, a.Location);
             var n = s.Nation(a.Owner);
             bool inBattle = MilitaryActions.InBattle(s, a.Id);
@@ -139,6 +202,8 @@ public sealed class MilitarySystem : IHourlySystem
         double world = 0, pop = 0;
         foreach (var n in s.Nations) if (n.Exists) { world += Math.Max(0, n.Economy.Gdp); pop += Math.Max(0, n.Economy.Population); }
         double worldPc = pop > 0 ? world / pop : 0;
+
+        Naval.Monthly(sim);
 
         // Upkeep per nation in one pass.
         var upkeep = new double[s.Nations.Count + 1];
@@ -184,7 +249,8 @@ public sealed class MilitarySystem : IHourlySystem
             if (atWar)
             {
                 double occupied = MilitaryModel.OccupiedShare(p, s, n.Id, c => MilitaryModel.AtWar(s, n.Id, c));
-                m.WarExhaustion += p.ExhaustionMonth + (m.ManpowerMax > 0 ? p.ExhaustionLosses * m.LossesThisMonth / m.ManpowerMax : 0) + p.ExhaustionOccupied * occupied;
+                m.WarExhaustion += p.ExhaustionMonth + (m.ManpowerMax > 0 ? p.ExhaustionLosses * m.LossesThisMonth / m.ManpowerMax : 0) + p.ExhaustionOccupied * occupied
+                    + p.NavalBlockadeExhaustion * m.Blockade;
             }
             else m.WarExhaustion -= p.ExhaustionDecay;
             m.WarExhaustion = Math.Clamp(m.WarExhaustion, 0, p.ExhaustionMax);
@@ -198,6 +264,9 @@ public sealed class MilitarySystem : IHourlySystem
         {
             if (MilitaryModel.GoalHeld(s, w)) w.TickScore = Math.Min(p.WarscoreTickMax, w.TickScore + p.WarscoreTick);
             else if (!MilitaryModel.HoldsAny(s, w)) w.TickScore = Math.Max(-p.WarscoreTickMax, w.TickScore - p.WarscoreDefenderTick);
+            // Blockading the enemy leader's ports ticks warscore up; being blockaded ticks it down.
+            double blk = s.Nation(w.DefenderLeader).Military.Blockade - s.Nation(w.AttackerLeader).Military.Blockade;
+            w.BlockadeScore = Math.Clamp(w.BlockadeScore + p.NavalBlockadeWarscore * blk, -p.NavalBlockadeWarscoreMax, p.NavalBlockadeWarscoreMax);
             w.Warscore = MilitaryModel.Warscore(sim, w).Total;
         }
 

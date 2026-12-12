@@ -486,6 +486,47 @@ public partial class MapView : Node2D
     /// <summary>The route of the selected army, as provinces (set by the client from the player snapshot).</summary>
     public int[] SelectedPath { get => _armies.Path; set { _armies.Path = value; _armies.QueueRedraw(); } }
 
+    /// <summary>The fleet the player has selected (its route is drawn); 0 for none.</summary>
+    public int SelectedFleet { get => _armies.SelectedFleet; set { if (_armies.SelectedFleet != value) { _armies.SelectedFleet = value; _armies.QueueRedraw(); } } }
+
+    /// <summary>The route of the selected fleet, as sea zones.</summary>
+    public int[] SelectedFleetPath { get => _armies.FleetPath; set { _armies.FleetPath = value; _armies.QueueRedraw(); } }
+
+    public Vector2 ZoneCentre(int id)
+    {
+        var z = _mapData.SeaZone(id);
+        return _geo.Project(z.Lon, z.Lat);
+    }
+
+    /// <summary>The sea zone under a map-space point, or 0.</summary>
+    public int SeaZoneAt(Vector2 pt)
+    {
+        foreach (var p in _geo.SeaZones)
+        {
+            if (!p.Bounds.Grow(0.01f).HasPoint(pt)) continue;
+            for (int i = 0; i < p.Indices.Length; i += 3)
+                if (Geometry2D.PointIsInsideTriangle(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
+                    return p.Id;
+        }
+        return 0;
+    }
+
+    /// <summary>Our fleet nearest a map point, within the marker's radius; 0 if none.</summary>
+    public int FleetAt(Vector2 pt, int owner)
+    {
+        if (_snap.MilitaryWorld is not { } mw || mw.Fleets.IsDefault) return 0;
+        float r = DefFloat("client.fleet_marker_px") * 1.6f / Zoom;
+        int best = 0;
+        float bestD = r;
+        foreach (var (f, pos) in _armies.FleetPositions(mw))
+        {
+            if (owner > 0 && f.Owner != owner) continue;
+            float d = pos.DistanceTo(pt);
+            if (d <= bestD) { bestD = d; best = f.Id; }
+        }
+        return best;
+    }
+
     public Vector2 ProvinceCentre(int id)
     {
         var p = _mapData.Province(id);
@@ -546,11 +587,36 @@ void fragment() {
         }
     }
 
-    /// <summary>Army markers: a box per army (several in one province fan out), coloured by side, with the unit count; battles flash red.</summary>
+    /// <summary>
+    /// Army markers: a box per army (several in one province fan out), coloured by side, with the unit count; battles flash red.
+    /// Fleet markers: a diamond per fleet in its sea zone with the ship count (a dot marks carriers). Blockaded ports get a ring.
+    /// </summary>
     private partial class ArmyLayer(MapView map) : Node2D
     {
         public int Selected;
         public int[] Path = System.Array.Empty<int>();
+        public int SelectedFleet;
+        public int[] FleetPath = System.Array.Empty<int>();
+
+        public IEnumerable<(FleetMarker Fleet, Vector2 Pos)> FleetPositions(MilitaryWorldSnapshot mw)
+        {
+            if (mw.Fleets.IsDefault) yield break;
+            float px = map.DefFloat("client.fleet_marker_px") / map.Zoom;
+            var slot = new Dictionary<int, int>();
+            foreach (var f in mw.Fleets)
+            {
+                if (f.Ships == 0) continue;
+                var pos = map.ZoneCentre(f.Zone);
+                if (f.Next > 0)
+                {
+                    var next = map.ZoneCentre(f.Next);
+                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)f.Progress);
+                }
+                slot.TryGetValue(f.Zone, out int k);
+                slot[f.Zone] = k + 1;
+                yield return (f, pos + new Vector2(0, k * px * 2.6f));
+            }
+        }
 
         public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
         {
@@ -563,7 +629,7 @@ void fragment() {
                 if (a.Next > 0)
                 {
                     var next = map.ProvinceCentre(a.Next);
-                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * 0.5f);
+                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * (a.AtSea ? 1f : 0.5f));
                 }
                 slot.TryGetValue(a.Location, out int k);
                 slot[a.Location] = k + 1;
@@ -600,9 +666,9 @@ void fragment() {
             {
                 var segs = new List<Vector2>();
                 var prev = map.ProvinceCentre(sel.Location);
-                foreach (var id in Path)
+                foreach (var step in Path)
                 {
-                    var next = map.ProvinceCentre(id);
+                    var next = map.ProvinceCentre(System.Math.Abs(step)); // negative: a sea leg
                     if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
                     prev = next;
                 }
@@ -613,6 +679,41 @@ void fragment() {
                 var c = map.ProvinceCentre(b.Province);
                 DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
             }
+            if (!mw.Blockaded.IsDefault && showAll)
+            {
+                var bc = map.DefColor("client.blockade_color");
+                foreach (var prov in mw.Blockaded) DrawArc(map.ProvinceCentre(prov), px * 1.1f, 0, Mathf.Tau, 16, bc, 1.6f / z);
+            }
+            if (SelectedFleet != 0 && FleetPath.Length > 0 && !mw.Fleets.IsDefault && mw.Fleets.FirstOrDefault(f => f.Id == SelectedFleet) is { } selF)
+            {
+                var segs = new List<Vector2>();
+                var prev = map.ZoneCentre(selF.Zone);
+                foreach (var zid in FleetPath)
+                {
+                    var next = map.ZoneCentre(zid);
+                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    prev = next;
+                }
+                if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.fleet_route_color"), 2.5f / z);
+            }
+            foreach (var (f, pos) in FleetPositions(mw))
+            {
+                if (!showAll && f.Owner != me) continue;
+                var col = ColourOf(f.Owner);
+                float P = map.DefFloat("client.fleet_marker_px");
+                DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
+                var pts = new[] { new Vector2(0, -P), new Vector2(P * 1.25f, 0), new Vector2(0, P), new Vector2(-P * 1.25f, 0) };
+                DrawColoredPolygon(pts, new Color(0.05f, 0.1f, 0.2f, 0.92f));
+                var outline = new[] { pts[0], pts[1], pts[2], pts[3], pts[0] };
+                DrawPolyline(outline, f.Id == SelectedFleet ? Colors.White : col, f.Id == SelectedFleet ? 2.2f : 1.4f);
+                if (f.Retreating) DrawPolyline(outline, new Color(1, 1, 1, 0.4f), 0.8f);
+                if (f.Carriers) DrawCircle(new Vector2(P * 0.95f, -P * 0.55f), P * 0.22f, col);
+                string text = f.Ships.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                int fs2 = (int)(P * 1.05f);
+                var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs2);
+                DrawString(font, new Vector2(-w.X / 2, fs2 * 0.35f), text, HorizontalAlignment.Left, -1, fs2, col);
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
             foreach (var (a, pos) in Positions(mw))
             {
                 if (!showAll && a.Owner != me) continue;
@@ -621,7 +722,7 @@ void fragment() {
                 float P = map.DefFloat("client.army_marker_px");
                 DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
                 var rect = new Rect2(new Vector2(-P, -P * 0.7f), new Vector2(P * 2, P * 1.4f));
-                DrawRect(rect, new Color(0.08f, 0.08f, 0.1f, 0.9f));
+                DrawRect(rect, a.AtSea ? new Color(0.05f, 0.12f, 0.28f, 0.92f) : new Color(0.08f, 0.08f, 0.1f, 0.9f));
                 DrawRect(new Rect2(rect.Position + new Vector2(0, rect.Size.Y), new Vector2(rect.Size.X * (float)System.Math.Clamp(a.Strength, 0, 1), 2.5f)), new Color(0.4f, 0.9f, 0.4f));
                 DrawRect(rect, a.Id == Selected ? Colors.White : col, false, a.Id == Selected ? 2.2f : 1.4f);
                 if (a.InBattle) DrawRect(rect.Grow(2.5f), new Color(1f, 0.2f, 0.1f), false, 1.5f);

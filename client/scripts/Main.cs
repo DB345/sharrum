@@ -21,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -83,7 +83,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0;
+        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -131,6 +131,7 @@ public partial class Main : Node2D
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out var atab)) { armyTab = atab; i++; }
                     break;
                 case "--select-army": selectArmy = NextInt(); break;
+                case "--select-fleet": selectFleet = NextInt(); break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
@@ -172,6 +173,7 @@ public partial class Main : Node2D
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
+        if (selectFleet != 0) SelectFleet(selectFleet < 0 ? (_snap.PlayerMilitary?.Navy?.Fleets.OrderByDescending(f => f.Ships).FirstOrDefault()?.Id ?? 0) : selectFleet);
         if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy);
         if (armyTab >= 0) _military.ShowTab(armyTab);
         _runner.Paused = !run;
@@ -290,6 +292,7 @@ public partial class Main : Node2D
         _military.CommandIssued += c => _runner.Enqueue(c);
         _military.CloseRequested += ToggleMilitary;
         _military.ArmySelected += id => SelectArmy(id, fromPanel: true);
+        _military.FleetSelected += id => SelectFleet(id, fromPanel: true);
         _military.ProvinceClicked += id => { var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
 
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
@@ -412,6 +415,7 @@ public partial class Main : Node2D
     {
         _army = id;
         _map.SelectedArmy = id;
+        if (id != 0 && _fleet != 0) { _fleet = 0; _map.SelectedFleet = 0; }
         UpdateArmyPath();
         if (!fromPanel && id != 0)
         {
@@ -420,8 +424,27 @@ public partial class Main : Node2D
         }
     }
 
+    private int _fleet;
+
+    /// <summary>Selects one of our fleets: its route is drawn, the Navy tab shows it and right-click on a sea zone sails it.</summary>
+    private void SelectFleet(int id, bool fromPanel = false)
+    {
+        _fleet = id;
+        _map.SelectedFleet = id;
+        if (id != 0 && _army != 0) SelectArmy(0);
+        UpdateArmyPath();
+        if (!fromPanel && id != 0)
+        {
+            if (!_military.Visible) ToggleMilitary();
+            _military.SelectFleet(id);
+        }
+    }
+
     private void UpdateArmyPath()
     {
+        var frow = _fleet == 0 ? null : _snap?.PlayerMilitary?.Navy?.Fleets.FirstOrDefault(f => f.Id == _fleet);
+        var fpath = frow?.Path.ToArray() ?? Array.Empty<int>();
+        if (!fpath.AsSpan().SequenceEqual(_map.SelectedFleetPath)) _map.SelectedFleetPath = fpath;
         var row = _army == 0 ? null : _snap?.PlayerMilitary?.Armies.FirstOrDefault(a => a.Id == _army);
         var path = row?.Path.ToArray() ?? Array.Empty<int>();
         if (!path.AsSpan().SequenceEqual(_map.SelectedPath)) _map.SelectedPath = path;
@@ -474,7 +497,7 @@ public partial class Main : Node2D
         if (_politics.Visible) _politics.Update(snap);
         if (_diplomacy.Visible) _diplomacy.Update(snap);
         if (_military.Visible) _military.Update(snap);
-        if (_army != 0) UpdateArmyPath();
+        if (_army != 0 || _fleet != 0) UpdateArmyPath();
         if (_trade.Visible)
         {
             _trade.Update(snap);
@@ -687,6 +710,7 @@ public partial class Main : Node2D
                     case Key.Escape:
                         if (_military.Visible) ToggleMilitary();
                         else if (_army != 0) SelectArmy(0);
+                        else if (_fleet != 0) SelectFleet(0);
                         else if (_diplomacy.Visible) ToggleDiplomacy();
                         else if (_politics.Visible) TogglePolitics();
                         else if (_energy.Visible) ToggleEnergy();
@@ -710,17 +734,24 @@ public partial class Main : Node2D
             case InputEventMouseButton mb when mb.ButtonIndex is MouseButton.Right or MouseButton.Middle:
                 _dragging = mb.Pressed;
                 if (mb.Pressed) _dragDistance = 0;
-                // a right click without a drag moves the selected army
+                // a right click without a drag moves the selected army (overseas too) or sails the selected fleet
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
                     int to = _map.ProvinceAt(GetGlobalMousePosition());
                     if (to > 0) _runner.Enqueue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
+                {
+                    int zone = _map.SeaZoneAt(GetGlobalMousePosition());
+                    if (zone > 0) _runner.Enqueue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
+                }
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
             {
                 int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
+                int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 if (army != 0) SelectArmy(army);
+                else if (fleet != 0) SelectFleet(fleet);
                 else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
             }

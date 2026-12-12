@@ -3,7 +3,7 @@ using Meridian.Sim.Content;
 
 namespace Meridian.Sim.Military;
 
-/// <summary>Every land-war tunable (defines.json: military, ai_military), read once per content set. AI keys carry the Ai prefix. Generated from defines.</summary>
+/// <summary>Every land- and naval-war tunable (defines.json: military, ai_military, naval, ai_naval), read once per content set. AI keys carry the Ai prefix, naval keys Naval, naval AI keys AiNaval. Generated from defines.</summary>
 public sealed class MilitaryParams
 {
     private static readonly ConditionalWeakTable<ContentDatabase, MilitaryParams> Cache = new();
@@ -131,6 +131,7 @@ public sealed class MilitaryParams
     public double AiWarTargetDecade { get; }
     public double AiWarTensionMin { get; }
     public double AiWarTensionMax { get; }
+    public double AiWarTensionPower { get; }
     public double AiWarHawkFactor { get; }
     public int AiWarMinUnits { get; }
     public int AiWarExhaustionMax { get; }
@@ -149,6 +150,42 @@ public sealed class MilitaryParams
     public double AiDefendBorderShare { get; }
     public int AiPeaceMinWarscore { get; }
     public int AiSeparatePeaceExhaustion { get; }
+    public double NavalBudgetShare { get; }
+    public double NavalShipUpkeep { get; }
+    public double NavalRepairHome { get; }
+    public double NavalRepairAway { get; }
+    public double NavalBuildDaysFactor { get; }
+    public int NavalBattleRounds { get; }
+    public double NavalDamage { get; }
+    public double NavalDiceSpread { get; }
+    public double NavalSubEvasion { get; }
+    public double NavalAirWeight { get; }
+    public double NavalRetreatRatio { get; }
+    public double NavalSinkStrength { get; }
+    public double NavalSinkScore { get; }
+    public int NavalScoreMax { get; }
+    public double NavalBlockadeMinPower { get; }
+    public double NavalBlockadeTradeCut { get; }
+    public double NavalBlockadeWarscore { get; }
+    public int NavalBlockadeWarscoreMax { get; }
+    public double NavalBlockadeExhaustion { get; }
+    public double NavalCarrierLandBonus { get; }
+    public double NavalCarrierLandMax { get; }
+    public double NavalAmphibiousPenalty { get; }
+    public int NavalAmphibiousDays { get; }
+    public double NavalTransitLoss { get; }
+    public double NavalTransportSpeedKm { get; }
+    public int NavalLandingCandidates { get; }
+    public string[] NavalFleetNames { get; }
+    public double AiNavalRecruitFill { get; }
+    public double AiNavalDisbandOver { get; }
+    public int AiNavalOrderDays { get; }
+    public int AiNavalFleetSize { get; }
+    public double AiNavalAttackRatio { get; }
+    public double AiNavalProtectExposure { get; }
+    public double AiNavalOverseasReachKm { get; }
+    public double AiNavalOverseasFactor { get; }
+    public double AiNavalLandingUnits { get; }
 
     private MilitaryParams(Defines d)
     {
@@ -270,6 +307,7 @@ public sealed class MilitaryParams
         AiWarTargetDecade = d.GetDouble("ai_military.war_target_decade");
         AiWarTensionMin = d.GetDouble("ai_military.war_tension_min");
         AiWarTensionMax = d.GetDouble("ai_military.war_tension_max");
+        AiWarTensionPower = d.GetDouble("ai_military.war_tension_power");
         AiWarHawkFactor = d.GetDouble("ai_military.war_hawk_factor");
         AiWarMinUnits = d.GetInt("ai_military.war_min_units");
         AiWarExhaustionMax = d.GetInt("ai_military.war_exhaustion_max");
@@ -288,5 +326,41 @@ public sealed class MilitaryParams
         AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");
         AiPeaceMinWarscore = d.GetInt("ai_military.peace_min_warscore");
         AiSeparatePeaceExhaustion = d.GetInt("ai_military.separate_peace_exhaustion");
+        NavalBudgetShare = d.GetDouble("naval.budget_share");
+        NavalShipUpkeep = d.GetDouble("naval.ship_upkeep");
+        NavalRepairHome = d.GetDouble("naval.repair_home");
+        NavalRepairAway = d.GetDouble("naval.repair_away");
+        NavalBuildDaysFactor = d.GetDouble("naval.build_days_factor");
+        NavalBattleRounds = d.GetInt("naval.battle_rounds");
+        NavalDamage = d.GetDouble("naval.damage");
+        NavalDiceSpread = d.GetDouble("naval.dice_spread");
+        NavalSubEvasion = d.GetDouble("naval.sub_evasion");
+        NavalAirWeight = d.GetDouble("naval.air_weight");
+        NavalRetreatRatio = d.GetDouble("naval.retreat_ratio");
+        NavalSinkStrength = d.GetDouble("naval.sink_strength");
+        NavalSinkScore = d.GetDouble("naval.sink_score");
+        NavalScoreMax = d.GetInt("naval.score_max");
+        NavalBlockadeMinPower = d.GetDouble("naval.blockade_min_power");
+        NavalBlockadeTradeCut = d.GetDouble("naval.blockade_trade_cut");
+        NavalBlockadeWarscore = d.GetDouble("naval.blockade_warscore");
+        NavalBlockadeWarscoreMax = d.GetInt("naval.blockade_warscore_max");
+        NavalBlockadeExhaustion = d.GetDouble("naval.blockade_exhaustion");
+        NavalCarrierLandBonus = d.GetDouble("naval.carrier_land_bonus");
+        NavalCarrierLandMax = d.GetDouble("naval.carrier_land_max");
+        NavalAmphibiousPenalty = d.GetDouble("naval.amphibious_penalty");
+        NavalAmphibiousDays = d.GetInt("naval.amphibious_days");
+        NavalTransitLoss = d.GetDouble("naval.transit_loss");
+        NavalTransportSpeedKm = d.GetDouble("naval.transport_speed_km");
+        NavalLandingCandidates = d.GetInt("naval.landing_candidates");
+        NavalFleetNames = d.GetStringList("naval.fleet_names").ToArray();
+        AiNavalRecruitFill = d.GetDouble("ai_naval.recruit_fill");
+        AiNavalDisbandOver = d.GetDouble("ai_naval.disband_over");
+        AiNavalOrderDays = d.GetInt("ai_naval.order_days");
+        AiNavalFleetSize = d.GetInt("ai_naval.fleet_size");
+        AiNavalAttackRatio = d.GetDouble("ai_naval.attack_ratio");
+        AiNavalProtectExposure = d.GetDouble("ai_naval.protect_exposure");
+        AiNavalOverseasReachKm = d.GetDouble("ai_naval.overseas_reach_km");
+        AiNavalOverseasFactor = d.GetDouble("ai_naval.overseas_factor");
+        AiNavalLandingUnits = d.GetDouble("ai_naval.landing_units");
     }
 }

@@ -12,7 +12,7 @@ namespace Meridian.Client.Ui;
 
 /// <summary>
 /// The army and war panel (G): our armies (select one, then right-click the map to move it), recruitment, generals,
-/// our wars with the peace deal screen, war declarations and the world's wars and battles. Every figure comes from
+/// our wars with the peace deal screen, war declarations, the world's wars and battles, and our navy (fleets, shipbuilding). Every figure comes from
 /// the snapshot; buttons only send commands.
 /// </summary>
 public partial class MilitaryPanel : PanelContainer
@@ -22,9 +22,14 @@ public partial class MilitaryPanel : PanelContainer
     /// <summary>An army was chosen in the panel (0 clears the selection).</summary>
     public event Action<int>? ArmySelected;
     public event Action<int>? ProvinceClicked;
+    /// <summary>A fleet was chosen in the panel (0 clears the selection).</summary>
+    public event Action<int>? FleetSelected;
 
     public const int Width = 940;
-    private Label _title = null!, _summary = null!, _armyText = null!, _recruitText = null!, _worldText = null!;
+    private Label _title = null!, _summary = null!, _armyText = null!, _recruitText = null!, _worldText = null!, _navyText = null!, _fleetText = null!;
+    private GridContainer _fleets = null!, _fleetDetail = null!, _ships = null!, _shipyard = null!;
+    private int _fleet;
+    public const int NavyTab = 6;
     private TabContainer _tabs = null!;
     private GridContainer _armies = null!, _armyDetail = null!, _units = null!, _training = null!, _generals = null!, _offers = null!, _targets = null!,
         _worldWars = null!, _battles = null!, _log = null!, _history = null!;
@@ -110,6 +115,107 @@ public partial class MilitaryPanel : PanelContainer
         _log = Grid(wo, 5);
         wo.AddChild(new Label { Text = "Wars ended:" });
         _history = Grid(wo, 5);
+
+        var na = Box("Navy");
+        _navyText = Text(na);
+        _fleets = Grid(na, 7);
+        _fleetText = Text(na);
+        _fleetDetail = Grid(na, 4);
+        na.AddChild(new Label { Text = "Build ships:" });
+        _ships = Grid(na, 10);
+        na.AddChild(new Label { Text = "In the shipyard:" });
+        _shipyard = Grid(na, 2);
+    }
+
+    /// <summary>Selects a fleet (from the map or the list) and shows the Navy tab.</summary>
+    public void SelectFleet(int id)
+    {
+        _fleet = id;
+        _tabs.CurrentTab = NavyTab;
+        _p = null;
+        if (_snap is not null) Update(_snap);
+    }
+
+    private void UpdateNavy(PlayerMilitary p)
+    {
+        if (p.Navy is not { } nv) return;
+        if (_fleet != 0 && nv.Fleets.All(f => f.Id != _fleet)) { _fleet = 0; FleetSelected?.Invoke(0); }
+        _navyText.Text = nv.HomeZone == 0
+            ? "We have no coast, so no navy. Armies cannot cross the sea."
+            : $"Naval budget {EconomyPresentation.Money(nv.Budget)}/yr (30% of military spending), upkeep {EconomyPresentation.Money(nv.Upkeep)}/yr (funding {F(nv.Funding * 100, "0")}%). " +
+              $"Transports carry {nv.Capacity} army units at once ({nv.CapacityUsed} at sea now): order an army to a province overseas and it marches to a port and sails. " +
+              $"Enemy fleets on our coasts blockade {F(nv.Blockade * 100, "0")}% of our ports (by output).\n" +
+              "Select a fleet, then right-click a sea zone to sail there. A fleet on an enemy coast blockades its ports (their trade and output fall, our warscore rises) " +
+              "and in a strait it closes the chokepoint to their trade. Enemy fleets in the same zone fight; carriers also support land battles on nearby coasts.";
+        Header(_fleets, "Fleet", "Where", "Ships", "Strength", "Power", "Orders", "");
+        foreach (var f in nv.Fleets)
+        {
+            Cell(_fleets, f.Name, f.Id == _fleet ? Gold : null);
+            Cell(_fleets, f.ZoneName);
+            Cell(_fleets, f.Ships.ToString(CultureInfo.InvariantCulture), null, string.Join(", ", f.Groups.Select(g => $"{g.Count} {g.Type}")));
+            Cell(_fleets, F(f.Strength * 100, "0") + "%", f.Strength < 0.5 ? Bad : null);
+            Cell(_fleets, F(f.Power, "0.0"));
+            Cell(_fleets, f.Retreating ? "retreating" : f.Destination > 0 ? "to " + f.DestinationName : f.Blockading > 0 ? $"blockading {Plural(f.Blockading, "port")}" : "on station",
+                f.Retreating ? Bad : f.Blockading > 0 ? Good : null);
+            int id = f.Id;
+            Plain(_fleets, f.Id == _fleet ? "Selected" : "Select", "Select this fleet; right-click a sea zone to sail there.", () =>
+            {
+                _fleet = id;
+                FleetSelected?.Invoke(id);
+                _p = null;
+                if (_snap is not null) Update(_snap);
+            }, f.Id == _fleet);
+        }
+        if (nv.Fleets.Length == 0) Cell(_fleets, "No fleets.");
+        var sel = nv.Fleets.FirstOrDefault(f => f.Id == _fleet);
+        _fleetText.Text = sel is null ? "" : $"{sel.Name} in the {sel.ZoneName}: " + string.Join(", ", sel.Groups.Select(g => $"{g.Count} {g.Type} ({F(g.Strength * 100, "0")}%)")) +
+                                             (sel.Destination > 0 ? $". Sailing to the {sel.DestinationName} ({Plural(sel.Path.Length, "zone")})." : ".");
+        if (sel is not null)
+        {
+            int nation = p.Nation, fleet = sel.Id;
+            Header(_fleetDetail, "Action", "", "", "");
+            Cell(_fleetDetail, "Split"); Cell(_fleetDetail, "every other ship forms a new fleet"); Cell(_fleetDetail, "");
+            Action(_fleetDetail, "Split", sel.Ships < 2 ? "Too few ships to split." : sel.Retreating ? "The fleet is retreating." : null, "Split the fleet in two.",
+                () => new SplitFleetCommand { Nation = nation, Fleet = fleet });
+            bool others = nv.Fleets.Any(o => o.Id != sel.Id && o.Zone == sel.Zone && o.Destination == 0 && !o.Retreating);
+            Cell(_fleetDetail, "Merge"); Cell(_fleetDetail, "bring in our other fleets on station here"); Cell(_fleetDetail, "");
+            Action(_fleetDetail, "Merge", others ? null : "No other fleet of ours is on station here.", "Merge them into this fleet.",
+                () => new MergeFleetsCommand { Nation = nation, Fleet = fleet });
+            Cell(_fleetDetail, "Stop"); Cell(_fleetDetail, "hold the current zone"); Cell(_fleetDetail, "");
+            Action(_fleetDetail, "Halt", sel.Destination == 0 ? "Not moving." : sel.Retreating ? "The fleet is retreating." : null, "Stop sailing.",
+                () => new MoveFleetCommand { Nation = nation, Fleet = fleet, Zone = sel.Zone });
+            if (nv.HomeZone > 0)
+            {
+                Cell(_fleetDetail, "Home"); Cell(_fleetDetail, "sail back to home waters (repairs faster)"); Cell(_fleetDetail, "");
+                Action(_fleetDetail, "Go home", sel.Zone == nv.HomeZone ? "Already home." : sel.Retreating ? "The fleet is retreating." : null, "Sail home.",
+                    () => new MoveFleetCommand { Nation = nation, Fleet = fleet, Zone = nv.HomeZone });
+            }
+        }
+        Header(_ships, "Type", "Generation", "Attack", "Defence", "Air", "Carries", "Speed", "Upkeep/yr", "Cost", "");
+        foreach (var t in nv.ShipTypes)
+        {
+            Cell(_ships, t.Name, null, t.Description);
+            Cell(_ships, t.Generation);
+            Cell(_ships, F(t.Attack, "0.0"));
+            Cell(_ships, F(t.Defense, "0.0"));
+            Cell(_ships, t.Air > 0 ? F(t.Air, "0.0") : "—");
+            Cell(_ships, t.Capacity > 0 ? Plural(t.Capacity, "unit") : "—");
+            Cell(_ships, F(t.SpeedKm, "0") + " km/d");
+            Cell(_ships, EconomyPresentation.Money(t.Upkeep));
+            Cell(_ships, EconomyPresentation.Money(t.BuildCost), null, $"Takes {t.BuildDays} days to build; crew {t.Manpower}.");
+            int nation = p.Nation;
+            string type = t.Id;
+            var row = new HBoxContainer();
+            Action(row, "+1", t.Problem, $"Build one {t.Name}.", () => new BuildShipCommand { Nation = nation, Type = type, Count = 1 });
+            Action(row, "+3", t.Problem, $"Build three {t.Name}s.", () => new BuildShipCommand { Nation = nation, Type = type, Count = 3 });
+            _ships.AddChild(row);
+        }
+        if (nv.Shipyard.Length == 0) Cell(_shipyard, "Nothing being built.");
+        foreach (var g in nv.Shipyard.GroupBy(t => (t.Type, t.Ready)))
+        {
+            Cell(_shipyard, $"{g.Count()} × {g.Key.Type}");
+            Cell(_shipyard, $"ready {g.Key.Ready}");
+        }
     }
 
     private VBoxContainer Box(string name)
@@ -199,13 +305,13 @@ public partial class MilitaryPanel : PanelContainer
         _snap = snap;
         _p = snap.PlayerMilitary;
         _w = snap.MilitaryWorld;
-        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history }) Clear(g);
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)
         {
             _title.Text = "ARMIES AND WARS";
             _summary.Text = "You are observing. Choose a nation to command its army. The World tab follows every war.";
-            _armyText.Text = _recruitText.Text = "";
+            _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = "";
             ResetSize();
             return;
         }
@@ -219,6 +325,7 @@ public partial class MilitaryPanel : PanelContainer
         UpdateGenerals(p);
         UpdateWars(p);
         UpdateTargets(p);
+        UpdateNavy(p);
         ResetSize();
     }
 
@@ -438,7 +545,9 @@ public partial class MilitaryPanel : PanelContainer
 
     private void UpdateWorld(MilitaryWorldSnapshot w)
     {
-        _worldText.Text = $"{Plural(w.Wars.Length, "war")} under way, {w.WarsLastDecade} begun in the last ten years. {Plural(w.Armies.Length, "army", "armies")} in the field.";
+        _worldText.Text = $"{Plural(w.Wars.Length, "war")} under way, {w.WarsLastDecade} begun in the last ten years. {Plural(w.Armies.Length, "army", "armies")} in the field" +
+                          (w.Fleets.IsDefault ? "." : $", {Plural(w.Fleets.Length, "fleet")} at sea ({Plural(w.Fleets.Sum(f => f.Ships), "ship")}); {Plural(w.Blockaded.Length, "port")} blockaded." +
+                           (w.ChokepointsHeld.Length > 0 ? $" Chokepoints closed to enemies: {string.Join(", ", w.ChokepointsHeld)}." : ""));
         Header(_worldWars, "War", "Attackers", "Defenders", "Since", "Warscore", "Battles");
         foreach (var x in w.Wars)
         {
