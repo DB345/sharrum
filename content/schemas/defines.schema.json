@@ -3760,6 +3760,7 @@
         "exhaustion_approval",
         "war_max_years",
         "truce_years",
+        "war_merge_max",
         "core_years",
         "peace_province_cost",
         "peace_province_min",
@@ -3997,6 +3998,9 @@
         "truce_years": {
           "type": "integer"
         },
+        "war_merge_max": {
+          "type": "integer"
+        },
         "core_years": {
           "type": "integer"
         },
@@ -4146,7 +4150,10 @@
         "war_opinion",
         "war_chance",
         "war_target_decade",
-        "war_starts_max_year",
+        "war_justified",
+        "war_justified_min_tension",
+        "war_claim_justification",
+        "war_no_cause_justification",
         "war_tension_min",
         "war_tension_max",
         "war_tension_power",
@@ -4203,8 +4210,17 @@
         "war_target_decade": {
           "type": "number"
         },
-        "war_starts_max_year": {
-          "type": "integer"
+        "war_justified": {
+          "type": "number"
+        },
+        "war_justified_min_tension": {
+          "type": "number"
+        },
+        "war_claim_justification": {
+          "type": "number"
+        },
+        "war_no_cause_justification": {
+          "type": "number"
         },
         "war_tension_min": {
           "type": "number"

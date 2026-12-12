@@ -52,12 +52,9 @@ public sealed class MilitaryAiSystem : ISimSystem
         }
         Peace(sim);
         double tension = Tension(s, p);
-        int year = s.Clock.Date.Year;
         foreach (var n in s.Nations)
         {
             if (!Ai(s, n) || (n.Id + month) % p.AiIntervalMonths != 0) continue;
-            // a hard cap on new wars a year: the decade-long tension feedback reacts too slowly to stop a burst
-            if (s.Military.WarYears.Count(y => y == year) >= p.AiWarStartsMaxYear) break;
             ConsiderWar(sim, n, powers, tension);
         }
     }
@@ -384,18 +381,13 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (overseas && (!canLand || n.Capital <= 0 || o.Capital <= 0
                 || Politics.PoliticsModel.DistanceKm(sim.Map, n.Capital, o.Capital) > p.AiNavalOverseasReachKm || Naval.HomeZone(sim, o) == 0)) continue;
             double op = DiplomacyModel.Opinion(sim, n.Id, o.Id);
+            // The most justified cause we have. Quiet times (tension above 1) lower the bar, down to weak causes.
             string? cb = null;
+            double just = 0;
             foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
             {
-                bool ok = c switch
-                {
-                    "claim" => op <= 0,
-                    "council" => op <= 0,
-                    // in quiet times (tension above 1) rivals need less hatred to fight
-                    "rival" => op <= p.AiWarOpinion / Math.Max(1, tension),
-                    _ => op <= p.AiWarNoCauseOpinion / Math.Sqrt(Math.Max(1, tension)),
-                };
-                if (ok) { cb = c; break; }
+                double j = MilitaryModel.Justification(p, c, op);
+                if (j > just && j >= p.AiWarJustified / Math.Max(1, tension)) { cb = c; just = j; }
             }
             if (cb is null || MilitaryModel.WarProblem(sim, n.Id, o.Id, cb) is not null) continue;
             double ours = Side(n.Id, true, o.Id), theirs = Side(o.Id, false, n.Id);
@@ -403,7 +395,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
             double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, _ => 1 };
-            chance *= tension;
+            // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
+            chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;

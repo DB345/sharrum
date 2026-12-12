@@ -219,7 +219,14 @@ public class PoliticsTests
         sim.Step();
         Assert.Equal(new[] { Cat.PlanTarget("science"), Cat.PlanTarget("power"), Cat.PlanTarget("finances") }.OrderBy(x => x), np.Plan.Select(x => x.Target).OrderBy(x => x));
         Assert.Equal(end, np.PlanEndDay);
-        StepMonths(sim, 12 * 5 + 1);
+        // keep the regime secure, so a chance coup does not cut the plan short (that is not what this test is about)
+        for (int m = 0; m < 12 * 5 + 1; m++)
+        {
+            np.Legitimacy = 100;
+            sim.State.Nation(chn).Economy.Stability = 3;
+            StepMonths(sim, 1);
+        }
+        Assert.Equal("one_party", Cat.Governments[np.Government].Id);
         Assert.Equal(P.AiPlanCount, np.PlansMet + np.PlansFailed);
     }
 

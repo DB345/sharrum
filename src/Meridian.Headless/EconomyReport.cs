@@ -201,7 +201,7 @@ internal static class Sanity
                           $"0-10 new nations by 2100 {politicsResult["newNations2100"]} ({politicsResult["newNations2100SeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  diplomacy: council decides resolutions every decade {diplomacyResult["councilActive"]}, most 1999 blocs alive in 2100 {diplomacyResult["blocsSurvive"]} " +
                           $"({diplomacyResult["blocsSurviveSeedsChecked"]} seeds reached the year), average opinion balanced {diplomacyResult["opinionBalanced"]}");
-        Console.WriteLine($"  war: 5-25 wars every decade {warResult["warsHappen"]}, wars end {warResult["warsEnd"]} ({warResult["seedsWithLongWar"]} seeds with a war over 15 years), " +
+        Console.WriteLine($"  war: 3-25 wars every decade {warResult["warsHappen"]}, wars end {warResult["warsEnd"]} ({warResult["seedsWithLongWar"]} seeds with a war over 15 years), " +
                           $"map holds in 2100 {warResult["mapHolds"]} ({warResult["mapHoldsSeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  navy: enough navies {warResult["naviesExist"]}, navies fought, landed and blockaded by 2100 {warResult["navalWar"]} ({warResult["navalWarSeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  air: enough air forces {warResult["airForcesExist"]}, air wars, losses, bombing and drones by 2100 {warResult["airWar"]} ({warResult["airWarSeedsChecked"]} seeds reached the year)");

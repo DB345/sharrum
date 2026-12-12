@@ -127,6 +127,22 @@ Add a benchmark: `dotnet run --project src/Meridian.Headless -- --bench --years 
 
 ---
 
+## Phase 10b — Conflicts below war (owner request, 2026-12-12)
+**Deliverables**
+- An undeclared **conflict** tier, separate from formal war:
+  - border clashes, raids, and air and drone strikes, limited to named border provinces or one region's airspace;
+  - no call to arms, no warscore and no land taken;
+  - a small legitimacy and world-opinion cost;
+  - ends by winding down or by a ceasefire.
+- **Escalation to formal war:** when a side declares (a justified cause allows it at once, a weak one keeps it at the conflict stage), when losses pass a threshold, or when a strike hits a capital or a large share of output.
+- UI: conflicts listed beside wars, with an escalate button and a ceasefire offer; conflict markers on the map.
+
+**AI:** answers provocations with conflicts before wars, escalates when it is justified and winning, and seeks ceasefires when losing.
+**Sanity checks:** observe counts conflicts and formal wars separately. Conflicts are more common than wars, and only some escalate.
+**Tests:** a border conflict stays limited (no annexation, no allies called) until it escalates, and escalation turns it into a formal war with the same participants.
+
+---
+
 ## Phase 11 — Modern brakes
 **Deliverables (§12)**
 - Recognition of annexations, sanctions (embargo, asset freeze, banking cutoff), reserve currency effects, coalitions, insurgency spawning.

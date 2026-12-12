@@ -76,6 +76,7 @@ public sealed class MilitaryParams
     public double ExhaustionApproval { get; }
     public int WarMaxYears { get; }
     public int TruceYears { get; }
+    public int WarMergeMax { get; }
     public int CoreYears { get; }
     public double PeaceProvinceCost { get; }
     public double PeaceProvinceMin { get; }
@@ -129,7 +130,10 @@ public sealed class MilitaryParams
     public int AiWarOpinion { get; }
     public double AiWarChance { get; }
     public double AiWarTargetDecade { get; }
-    public int AiWarStartsMaxYear { get; }
+    public double AiWarJustified { get; }
+    public double AiWarJustifiedMinTension { get; }
+    public double AiWarClaimJustification { get; }
+    public double AiWarNoCauseJustification { get; }
     public double AiWarTensionMin { get; }
     public double AiWarTensionMax { get; }
     public double AiWarTensionPower { get; }
@@ -290,6 +294,7 @@ public sealed class MilitaryParams
         ExhaustionApproval = d.GetDouble("military.exhaustion_approval");
         WarMaxYears = d.GetInt("military.war_max_years");
         TruceYears = d.GetInt("military.truce_years");
+        WarMergeMax = d.GetInt("military.war_merge_max");
         CoreYears = d.GetInt("military.core_years");
         PeaceProvinceCost = d.GetDouble("military.peace_province_cost");
         PeaceProvinceMin = d.GetDouble("military.peace_province_min");
@@ -343,7 +348,10 @@ public sealed class MilitaryParams
         AiWarOpinion = d.GetInt("ai_military.war_opinion");
         AiWarChance = d.GetDouble("ai_military.war_chance");
         AiWarTargetDecade = d.GetDouble("ai_military.war_target_decade");
-        AiWarStartsMaxYear = d.GetInt("ai_military.war_starts_max_year");
+        AiWarJustified = d.GetDouble("ai_military.war_justified");
+        AiWarJustifiedMinTension = d.GetDouble("ai_military.war_justified_min_tension");
+        AiWarClaimJustification = d.GetDouble("ai_military.war_claim_justification");
+        AiWarNoCauseJustification = d.GetDouble("ai_military.war_no_cause_justification");
         AiWarTensionMin = d.GetDouble("ai_military.war_tension_min");
         AiWarTensionMax = d.GetDouble("ai_military.war_tension_max");
         AiWarTensionPower = d.GetDouble("ai_military.war_tension_power");

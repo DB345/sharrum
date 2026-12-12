@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 11 — Modern brakes (next)
+**Current phase:** Phase 10b — Conflicts below war (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -387,7 +387,7 @@
   - wing triangles on the map (shown only); right-click a province with a wing selected (from the Air tab) to aim it;
   - alerts for bombing and an underfunded air force.
 - **Headless:** air series (wings, squadrons, drones, air war days, losses, bombing, drone days), top air forces, and sanity checks: at least 40 air forces, and by 2100 every seed has had air war, losses, bombing and drones with armies.
-- **Tuning:** world tension is now cubed (floor 0.03), and the AI declares no new war once 2 have started worldwide that year.
+- **Tuning:** see "Justified and merging wars" below, which replaced a short-lived yearly cap on wars.
 
 **Definition of done, verified:**
 - **`dotnet test`:** 221/221 pass. 12 new air tests cover:
@@ -414,6 +414,32 @@
 **Notes:**
 - No airbase capacity, missiles, paratroopers or reconnaissance reveal yet. Air combat is daily, not hourly.
 - Late-game drone forces are large: drones become about half of all squadrons once swarm tech arrives.
+
+### Justified and merging wars (2026-12-12, owner request)
+- **No yearly cap:** the AI declares with its most justified casus belli. Justified wars (claims, Council sanctions, deep rivalries) can always be declared; a world already at war slows them down to 0.3×, never to zero. Wars without cause need quiet times.
+- **Joining:** declaring war on a nation that is already at war joins that war on the other side.
+- **Merging:** wars whose factions overlap (a shared participant, allies or bloc partners on matching sides) merge into one, up to 12 participants, if nobody would end up on both sides. A merged war counts as one war.
+- **Tests:** a politics test now holds China's regime steady, so a chance coup no longer cuts its 5-year plan short.
+- **Sanity changes:**
+  - the war floor drops to 3 a decade, because wars are now distinct conflicts;
+  - the oil peak window opens at 2025 instead of 2030.
+  
+  Details are in DECISIONS.
+- **Conflicts below war** are planned as their own Phase 10b (ROADMAP).
+
+**Definition of done, verified:**
+- **`dotnet test`:** 227/227 pass, including 6 new war tests:
+  - justification scores;
+  - joining a war;
+  - merging over a shared enemy;
+  - no merge that would put a nation on both sides;
+  - the size limit;
+  - justified wars still possible at peak tension.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - 4–16 wars per decade (139–164 per seed);
+  - 117–143 merges per seed;
+  - 12–38 government changes per decade.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.72 ms, monthly pulse 68 ms, projected full run 3.6 min, monthly snapshot 11.2 ms.
 
 ### Real country names (2026-12-12, owner request)
 - Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
@@ -520,4 +546,9 @@ _(none)_
 3. **Win the sky at war:** send fighters and CAS over a front. Do battles there swing your way? Is +25% superiority and up to +50% CAS too strong or too weak? Knobs: `superiority_bonus`, `cas_bonus`, `cas_max`, `damage`.
 4. **Drones:** attach a drone wing to an army (Air tab). Then try drones on a mission with no fighters overhead, or let their army be destroyed. Do unescorted drones die fast enough? Knobs: `drone_exposed`, `drone_alone_loss`, `drone_floor`.
 5. **Bombing:** bomb an enemy capital's region once you hold the air. Watch their output, supply and war exhaustion. Knobs: `bomb_damage`, `bomb_max`, `bomb_recovery`, `bomb_exhaustion`.
-6. **Watch the world** to about 2080. Do wars still feel frequent enough with the 2-a-year cap? Do drone forces grow too large? Knobs: `ai_military.war_starts_max_year`, `ai_air.drones_per_army`.
+6. **Watch the world** to about 2080. Do drone forces grow too large? Knob: `ai_air.drones_per_army`.
+
+### Justified and merging wars
+1. **Declare on a nation already at war** (for example one being invaded by a neighbour). Do you join that war on the other side, rather than start a new one? Check the Wars tab and the war log.
+2. **Watch merges:** run to about 2030 and look at the war history (Wars tab). Do the "merged into the …" wars make sense: shared enemies, allies or bloc partners? Are merged coalitions too big? Knob: `military.war_merge_max`.
+3. **Justification:** do AI wars feel motivated (claims, sanctions, deep rivalries)? Wars without cause should be rare. Knobs: `ai_military.war_justified_min_tension`, `war_claim_justification`, `war_no_cause_justification`.

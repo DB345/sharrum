@@ -254,6 +254,17 @@ public static class MilitaryActions
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
         var def = MilitaryCatalog.For(sim.Content).Cb(cb)!;
+        // A target already at war: we join the war against it rather than start a second one.
+        var joined = JoinableWar(sim, attacker, defender);
+        if (joined is not null)
+        {
+            var mine = joined.Side(defender) == 1 ? joined.Defenders : joined.Attackers;
+            mine.Add(attacker);
+            MilitaryModel.Touch(s);
+            WarCosts(sim, def, attacker, defender, cb);
+            Log(sim, "joined", attacker, defender, $"{s.Nation(attacker).Name} joins the {joined.Name} against {s.Nation(defender).Name} ({def.Name}).");
+            return joined;
+        }
         var w = new WarState
         {
             Id = s.Military.NextWar++, Name = WarName(s, attacker, defender), Attackers = { attacker }, Defenders = { defender }, Cb = cb, StartDay = Today(s),
@@ -263,6 +274,20 @@ public static class MilitaryActions
         s.Military.WarYears.Add(s.Clock.Date.Year);
         MilitaryModel.Touch(s);
 
+        WarCosts(sim, def, attacker, defender, cb);
+        Log(sim, "war", attacker, defender, $"{s.Nation(attacker).Name} declares war on {s.Nation(defender).Name} ({def.Name}).");
+
+        CallToArms(sim, w, defensive: true);
+        CallToArms(sim, w, defensive: false);
+        MergeWars(sim);
+        return s.Military.Wars.Contains(w) ? w : s.Military.Wars.First(x => x.Involves(attacker) && x.Involves(defender));
+    }
+
+    /// <summary>What declaring war costs the attacker: legitimacy and world opinion for a weak cause, the target's hatred, and any access treaty.</summary>
+    private static void WarCosts(Simulation sim, CasusBelliDef def, int attacker, int defender, string cb)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
         var an = s.Nation(attacker);
         if (def.Legitimacy != 0) an.Politics.Legitimacy = PoliticsModel.Clamp100(an.Politics.Legitimacy + def.Legitimacy);
         if (def.WorldOpinion != 0)
@@ -272,11 +297,95 @@ public static class MilitaryActions
         foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "access" && (t.A == attacker && t.B == defender || t.A == defender && t.B == attacker)).ToList())
             s.Diplomacy.Treaties.Remove(t);
         DiplomacyModel.Touch(s);
-        Log(sim, "war", attacker, defender, $"{an.Name} declares war on {s.Nation(defender).Name} ({def.Name}).");
+    }
 
-        CallToArms(sim, w, defensive: true);
-        CallToArms(sim, w, defensive: false);
-        return w;
+    /// <summary>
+    /// The oldest war the target fights that we could join on the side against it: not too big, and with nobody on the target's side
+    /// we are allied to, at peace with by treaty or under a truce with.
+    /// </summary>
+    public static WarState? JoinableWar(Simulation sim, int nation, int target)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        foreach (var w in s.Military.Wars)
+        {
+            int side = w.Side(target);
+            if (side == 0 || w.Involves(nation) || w.Attackers.Count + w.Defenders.Count >= p.WarMergeMax) continue;
+            var foes = side == 1 ? w.Attackers : w.Defenders;
+            var friends = side == 1 ? w.Defenders : w.Attackers;
+            if (foes.Any(f => f != target && (DiplomacyModel.Allied(s, nation, f) || DiplomacyModel.HasTreaty(s, "non_aggression", nation, f) || MilitaryModel.HasTruce(s, nation, f)))) continue;
+            if (friends.Any(f => MilitaryModel.AtWar(s, nation, f))) continue;
+            return w;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Wars whose factions overlap merge into one: they share a participant, or a nation on one side is allied with or shares a bloc with
+    /// a nation on a side of the other war. They merge only if nobody would end up on both sides and no one would fight an ally,
+    /// and up to the size limit. The older war absorbs the newer one; warscore is averaged, weighted by participants.
+    /// </summary>
+    public static void MergeWars(Simulation sim)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        bool merged = true;
+        while (merged)
+        {
+            merged = false;
+            var wars = s.Military.Wars;
+            for (int i = 0; i < wars.Count && !merged; i++)
+                for (int j = i + 1; j < wars.Count && !merged; j++)
+                    foreach (bool flip in new[] { false, true })
+                    {
+                        var a = wars[i];
+                        var b = wars[j];
+                        var bAtt = flip ? b.Defenders : b.Attackers;
+                        var bDef = flip ? b.Attackers : b.Defenders;
+                        if (!Overlap(s, a.Attackers, bAtt) && !Overlap(s, a.Defenders, bDef)) continue;
+                        var att = new SortedSet<int>(a.Attackers.Concat(bAtt));
+                        var def = new SortedSet<int>(a.Defenders.Concat(bDef));
+                        if (att.Overlaps(def) || att.Count + def.Count > p.WarMergeMax) continue;
+                        if (att.Any(x => def.Any(y => DiplomacyModel.Allied(s, x, y)))) continue;
+                        Merge(sim, a, b, flip);
+                        merged = true;
+                        break;
+                    }
+        }
+    }
+
+    private static bool Overlap(GameState s, List<int> x, List<int> y)
+        => x.Any(a => y.Any(b => a == b || DiplomacyModel.Allied(s, a, b) || DiplomacyModel.SharedBlocs(s, a, b).Any()));
+
+    private static void Merge(Simulation sim, WarState a, WarState b, bool flip)
+    {
+        var s = sim.State;
+        double sign = flip ? -1 : 1;
+        int wa = a.Attackers.Count + a.Defenders.Count, wb = b.Attackers.Count + b.Defenders.Count;
+        double Avg(double x, double y) => (x * wa + sign * y * wb) / (wa + wb);
+        a.BattleScore = Avg(a.BattleScore, b.BattleScore);
+        a.TickScore = Avg(a.TickScore, b.TickScore);
+        a.BlockadeScore = Avg(a.BlockadeScore, b.BlockadeScore);
+        a.Warscore = Avg(a.Warscore, b.Warscore);
+        a.Battles += b.Battles;
+        a.AttackerLosses += flip ? b.DefenderLosses : b.AttackerLosses;
+        a.DefenderLosses += flip ? b.AttackerLosses : b.DefenderLosses;
+        foreach (var x in flip ? b.Defenders : b.Attackers) if (!a.Attackers.Contains(x)) a.Attackers.Add(x);
+        foreach (var x in flip ? b.Attackers : b.Defenders) if (!a.Defenders.Contains(x)) a.Defenders.Add(x);
+        // the newer war's goal stays only if its attacker now attacks
+        if (!flip) foreach (var g in b.Goal) if (!a.Goal.Contains(g)) a.Goal.Add(g);
+        foreach (var bt in s.Military.Battles) if (bt.War == b.Id) bt.War = a.Id;
+        s.Military.Offers.RemoveAll(o => o.War == b.Id);
+        s.Military.History.Add(new WarRecord
+        {
+            Name = b.Name, Attacker = b.AttackerLeader, Defender = b.DefenderLeader, Cb = b.Cb, StartDay = b.StartDay, EndDay = Today(s),
+            Outcome = "merged", Terms = $"merged into the {a.Name}",
+        });
+        s.Military.Wars.Remove(b);
+        // one conflict now, not two: world tension and the war counts see a single war
+        s.Military.WarYears.Remove(GameDate.FromDayNumber(b.StartDay).Year);
+        MilitaryModel.Touch(s);
+        Log(sim, "merged", a.AttackerLeader, a.DefenderLeader, $"The {b.Name} merges into the {a.Name}.");
     }
 
     /// <summary>Allies of the war leader are called in. Defenders' allies and guarantors usually come; attackers' allies only if they share the grudge.</summary>

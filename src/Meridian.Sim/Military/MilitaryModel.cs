@@ -386,6 +386,18 @@ public static class MilitaryModel
         return list;
     }
 
+    /// <summary>
+    /// How justified a war with this casus belli is, given our opinion of the target (1 = justified).
+    /// Claims and Council sanctions are justified against anyone we do not like; a rivalry grows more justified the more we hate them
+    /// (1 at the AI's war opinion, up to 2); a war without cause is at most half justified, at the no-cause opinion and beyond.
+    /// </summary>
+    public static double Justification(MilitaryParams p, string cb, double opinion) => cb switch
+    {
+        "claim" or "council" => opinion <= 0 ? p.AiWarClaimJustification : 0,
+        "rival" => Math.Clamp(opinion / p.AiWarOpinion, 0, 2),
+        _ => p.AiWarNoCauseJustification * Math.Clamp(opinion / p.AiWarNoCauseOpinion, 0, 1),
+    };
+
     /// <summary>Why this nation cannot declare war on the target with this casus belli (null = it can).</summary>
     public static string? WarProblem(Simulation sim, int nation, int target, string cb)
     {

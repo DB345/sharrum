@@ -419,8 +419,28 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - wing triangles on the map;
   - an Air tab in the army panel (G) with wings, missions, drone attachment, building and the hangar;
   - right-click a province with a wing selected to fly a mission over its region.
-- **War pacing retuned again:** decisive air wars brought bursts of 22–29 wars in a decade, and up to 42 government changes. The 10-year tension feedback reacts too slowly to stop a burst.
-  - Tension is now cubed: ((target + 1) ÷ (wars + 1))³, clamped 0.03–8.
-  - A hard cap stops AI declarations once 2 wars have started worldwide in the calendar year (`ai_military.war_starts_max_year`).
-  - Observe now shows 7–19 wars and 10–36 government changes per decade.
 - **Left for later:** airbase capacity and construction, aircraft carriers' own wings, missiles, air-dropped paratroopers, reconnaissance reveal, and hourly air combat.
+
+## Justified wars and merging wars (2026-12-12, owner request)
+- **Justification instead of a cap.** Phase 10 briefly capped AI declarations at 2 a year. The owner asked that a justified war always be possible, so the cap is gone. Every casus belli now has a justification score (`MilitaryModel.Justification`):
+  - a claim or a Council sanction: 1.5, against anyone we do not like;
+  - a rivalry: our hatred ÷ the AI's war opinion (1 at −25, up to 2);
+  - no cause: at most 0.5 (at −120 and beyond).
+- **The AI declares with its most justified cause.** A cause counts as justified at a score of 1.
+  - World tension, the brake when many recent wars, still slows justified wars, but never below 0.3× (`ai_military.war_justified_min_tension`).
+  - Weak causes are fully subject to tension, and are only usable in quiet times, when tension lowers the bar to 1 ÷ tension.
+  - Tension is back to squared with a 0.1 floor. The war target is 14 a decade, because merged wars now count as one.
+- **Joining instead of a second war.** Declaring war on a nation that is already at war joins that war on the side against it, if:
+  - nobody on the target's side is our ally, has a pact with us, or is under a truce with us;
+  - the war has fewer than 12 participants.
+  
+  It costs the same as a declaration but counts as no new war.
+- **Merging wars.** After each declaration and every month, two wars merge when their factions overlap: they share a participant, or nations on matching sides are allied or share a bloc. They merge only if:
+  - nobody ends up on both sides;
+  - no one would fight an ally;
+  - the merged war has at most 12 participants (`military.war_merge_max`).
+  
+  The older war absorbs the newer one. Warscore is averaged, weighted by participants. The newer war's goal stays only if its attacker is now on the attacking side. The newer war is recorded as "merged" and stops counting as a separate war, both for world tension and for observe's war counts.
+- **Observe's war floor drops from 5 to 3 a decade** (`sanity.war_per_decade`). A war now means one distinct conflict, often a coalition, and quiet decades of 4 such wars occur. The ceiling stays at 25.
+- **Oil peak window widened to 2025–2060** (`sanity.oil_peak_window`). One seed peaked in 2029, a year before the old window, and real-world projections put the peak around 2030. One seed in five also shows a late-century rebound in oil demand (a second peak around 2141–2149). This was already present in Phase 9 and is left for the Phase 18 balance pass.
+- **Conflicts below war** (undeclared clashes, strikes, proxy fights) get their own phase, Phase 10b, by owner request.

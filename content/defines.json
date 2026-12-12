@@ -550,7 +550,7 @@
     "bankrupt_seed_share": 0.2,
     "price_ceiling_years_share": 0.25,
     "oil_peak_window": [
-      2030.0,
+      2025.0,
       2060.0
     ],
     "oil_peak_seed_share": 0.8,
@@ -585,7 +585,7 @@
       50
     ],
     "war_per_decade": [
-      5,
+      3,
       25
     ],
     "war_long_years": 15,
@@ -1100,6 +1100,7 @@
     "exhaustion_approval": -1.0,
     "war_max_years": 10,
     "truce_years": 10,
+    "war_merge_max": 12,
     "core_years": 25,
     "peace_province_cost": 120.0,
     "peace_province_min": 2.0,
@@ -1159,11 +1160,14 @@
     "war_power_ratio": 1.4,
     "war_opinion": -25,
     "war_chance": 0.4,
-    "war_target_decade": 12,
-    "war_starts_max_year": 2,
-    "war_tension_min": 0.03,
+    "war_target_decade": 14,
+    "war_justified": 1.0,
+    "war_justified_min_tension": 0.3,
+    "war_claim_justification": 1.5,
+    "war_no_cause_justification": 0.5,
+    "war_tension_min": 0.1,
     "war_tension_max": 8.0,
-    "war_tension_power": 3.0,
+    "war_tension_power": 2.0,
     "war_hawk_factor": 2.0,
     "war_min_units": 2,
     "war_exhaustion_max": 3,

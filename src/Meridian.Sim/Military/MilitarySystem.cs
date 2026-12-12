@@ -205,6 +205,7 @@ public sealed class MilitarySystem : IHourlySystem
         foreach (var n in s.Nations) if (n.Exists) { world += Math.Max(0, n.Economy.Gdp); pop += Math.Max(0, n.Economy.Population); }
         double worldPc = pop > 0 ? world / pop : 0;
 
+        MilitaryActions.MergeWars(sim);
         Naval.Monthly(sim);
         Air.Monthly(sim);
 
