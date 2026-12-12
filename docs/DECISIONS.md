@@ -444,3 +444,39 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
 - **Observe's war floor drops from 5 to 3 a decade** (`sanity.war_per_decade`). A war now means one distinct conflict, often a coalition, and quiet decades of 4 such wars occur. The ceiling stays at 25.
 - **Oil peak window widened to 2025–2060** (`sanity.oil_peak_window`). One seed peaked in 2029, a year before the old window, and real-world projections put the peak around 2030. One seed in five also shows a late-century rebound in oil demand (a second peak around 2141–2149). This was already present in Phase 9 and is left for the Phase 18 balance pass.
 - **Conflicts below war** (undeclared clashes, strikes, proxy fights) get their own phase, Phase 10b, by owner request.
+
+## Phase 10b — Conflicts below war (2026-12-12, Claude; owner request)
+- **What a conflict is:** an undeclared fight between two neighbours over a zone of the target's provinces next to the instigator, up to 4 (`conflict.zone_max`), the richest first.
+  - No allies are called, no warscore is kept, nothing is occupied and no land changes hands.
+  - Starting one costs the instigator 2 legitimacy, and the target's opinion of it drops by 40.
+  - The same rules as war block it: allies, non-aggression pacts, truces, co-belligerents, and a ceasefire still in force.
+- **Monthly and abstract, like the air war:**
+  - each side commits 15% of its army power plus its air power, with drones counting double (strikes), rolled ±30%;
+  - each side loses 100 manpower per point of the other's committed power;
+  - both sides gain 0.05 war exhaustion a month (0.1 brought a 45-change decade of coups in one seed);
+  - the score moves up to 10 points a month toward the stronger side;
+  - contested provinces produce 90% (`gdp.contested_output`).
+  
+  No armies move. That keeps conflicts cheap to run and easy for the AI.
+- **How it ends:**
+  - **escalation:** either side declares formal war with its most justified cause, and half the conflict's score carries into the war's battle score. Losses beyond 10% of a side's manpower pool force a decision. The side with the more justified cause declares war, if that cause is justified (score of at least 1); otherwise exhaustion forces a ceasefire. A first version always had the instigator declare, and about 40% of conflicts escalated, many into wars with no cause. A formal war declared between them some other way also ends the conflict as escalated.
+  - **ceasefire:** at a score of ±60, after 36 months, or when a losing side's offer is accepted. A 3-year ceasefire then blocks new conflicts between the pair.
+- **AI:**
+  - a nation that does not declare war in its quarterly check may start a conflict instead:
+    - only one conflict at a time;
+    - against a land neighbour it dislikes (opinion ≤ −20);
+    - only if it has at least 0.8× the neighbour's army power;
+    - with a 35% chance (hawks double it, doves halve it).
+  - each month, a side escalates (10% chance) when its cause is justified, it leads by 30 or more and it has the usual 1.4× strength edge. A side behind by 25 offers a ceasefire. The AI accepts unless it leads by more than 10 in a conflict younger than 12 months. AI offers to the player are not made; the player decides through the panel.
+- **Client:**
+  - a "Border conflict" button per target in Declare war;
+  - a conflicts list with Escalate and Offer ceasefire buttons in the Wars tab;
+  - conflicts in the World tab;
+  - an alert per conflict;
+  - an orange cross on each contested province in every map mode.
+- **Observe:** conflicts are counted apart from wars. Sanity requires more conflicts than wars, and an escalated share of finished conflicts of 5–60% (`sanity.conflict_escalated_share`).
+- **Left for later:**
+  - proxy conflicts and covert support, in Phase 13;
+  - conflicts between non-neighbours, such as pure strike campaigns;
+  - capitals or a large share of output as escalation triggers;
+  - AI ceasefire offers to the player.

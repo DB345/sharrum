@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 10b — Conflicts below war (next)
+**Current phase:** Phase 11 — Modern brakes (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -415,6 +415,45 @@
 - No airbase capacity, missiles, paratroopers or reconnaissance reveal yet. Air combat is daily, not hourly.
 - Late-game drone forces are large: drones become about half of all squadrons once swarm tech arrives.
 
+### Phase 10b — Conflicts below war (2026-12-12, owner request)
+- **Sim (`src/Meridian.Sim/Military/Conflicts.cs`):**
+  - undeclared border conflicts over up to 4 of the target's border provinces;
+  - fought monthly by committed land and air power (drones count double);
+  - casualties come out of manpower, with a little war exhaustion, and contested provinces produce 90%;
+  - no allies, no warscore, no land taken.
+- **Ends:**
+  - a ceasefire at ±60 score, after 36 months, or by agreement; it blocks new conflicts for 3 years;
+  - or escalation to formal war, which carries half the score into the war. Heavy losses force a decision: the side with a justified cause declares, otherwise a ceasefire.
+- **AI:** grievances short of war start conflicts with weaker-or-equal neighbours. A side escalates when justified, winning and strong; a losing side offers a ceasefire.
+- **Client:**
+  - a "Border conflict" button in Declare war;
+  - conflicts in the Wars tab (Escalate to war, Offer ceasefire) and in the World tab;
+  - alerts;
+  - orange crosses on contested provinces;
+  - client arg `--start-conflict NATION`.
+- **Headless:** conflict series and a sanity check that conflicts outnumber wars and only 5–60% escalate.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 237/237 pass, including 10 new conflict tests:
+  - a conflict stays limited (no war, no allies, no land change);
+  - escalation keeps the sides and carries the score;
+  - heavy losses escalate only with a justified cause;
+  - ceasefires by score and by stalemate, and the ceasefire holding;
+  - contested output;
+  - player commands and AI acceptance;
+  - the presentation;
+  - the AI fighting conflicts;
+  - save/load mid-conflict.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - 290–460 conflicts per seed against 173–254 wars, with 33–39% of conflicts escalating;
+  - 5–23 wars and 11–40 government changes per decade.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.78 ms, monthly pulse 78 ms, projected full run 4.1 min, monthly snapshot 14.3 ms.
+- **Client:** screenshots `docs/screenshots/phase10b_conflict_tab.png` (India's Wars tab with the Indian–Pakistani Border Conflict) and `phase10b_conflict_map.png` (contested Pakistani border provinces marked).
+
+**Notes:**
+- No proxy conflicts, non-neighbour strike campaigns or AI ceasefire offers to the player yet (see DECISIONS).
+- 33–39% escalation is on the high side of "only some". Most escalations are justified wars the AI would have fought anyway, now preceded by a conflict.
+
 ### Justified and merging wars (2026-12-12, owner request)
 - **No yearly cap:** the AI declares with its most justified casus belli. Justified wars (claims, Council sanctions, deep rivalries) can always be declared; a world already at war slows them down to 0.3×, never to zero. Wars without cause need quiet times.
 - **Joining:** declaring war on a nation that is already at war joins that war on the other side.
@@ -552,3 +591,9 @@ _(none)_
 1. **Declare on a nation already at war** (for example one being invaded by a neighbour). Do you join that war on the other side, rather than start a new one? Check the Wars tab and the war log.
 2. **Watch merges:** run to about 2030 and look at the war history (Wars tab). Do the "merged into the …" wars make sense: shared enemies, allies or bloc partners? Are merged coalitions too big? Knob: `military.war_merge_max`.
 3. **Justification:** do AI wars feel motivated (claims, sanctions, deep rivalries)? Wars without cause should be rare. Knobs: `ai_military.war_justified_min_tension`, `war_claim_justification`, `war_no_cause_justification`.
+
+### Phase 10b
+1. **Start a border conflict** as India against Pakistan (G, Declare war, "Border conflict"), or launch with `--nation 78 --start-conflict 134`. Watch the score and losses in the Wars tab and the orange crosses on the map. Does it feel like a limited fight? Knobs: `conflict.commitment`, `casualties`, `score_step`.
+2. **Escalate** a conflict you are winning. Does the war start with a head start, and do allies join only now? Knob: `conflict.escalate_score_carry`.
+3. **Offer a ceasefire** while losing and while winning. Are the AI's answers sensible? Knobs: `ai_conflict.accept_score`, `accept_months`.
+4. **Watch the world** to about 2040 (World tab). Are border conflicts common but mostly ending in ceasefires? Knobs: `ai_conflict.chance`, `opinion`, `escalate_chance`.

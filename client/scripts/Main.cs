@@ -21,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -83,7 +83,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0;
+        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -134,6 +134,7 @@ public partial class Main : Node2D
                 case "--select-fleet": selectFleet = NextInt(); break;
                 case "--select-wing": selectWing = NextInt(); break;
                 case "--air-target": airTarget = NextInt(); break;
+                case "--start-conflict": startConflict = NextInt(); break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
@@ -149,6 +150,7 @@ public partial class Main : Node2D
         _mapData = sim.Map;
         _runner = new SimRunner(sim, speed);
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
+        if (nation > 0 && startConflict > 0) _runner.Enqueue(new StartConflictCommand { Nation = nation, Target = startConflict });
         if (advance > 0) _runner.AdvanceAsync(advance).Wait();
         if (nation > 0) WaitForSnapshot(s => s.PlayerNation == nation);
         _snap = _runner.Snapshot;

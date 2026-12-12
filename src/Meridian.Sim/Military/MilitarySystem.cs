@@ -206,6 +206,7 @@ public sealed class MilitarySystem : IHourlySystem
         double worldPc = pop > 0 ? world / pop : 0;
 
         MilitaryActions.MergeWars(sim);
+        Conflicts.Monthly(sim);
         Naval.Monthly(sim);
         Air.Monthly(sim);
 

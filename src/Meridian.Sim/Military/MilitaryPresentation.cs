@@ -34,7 +34,15 @@ namespace Meridian.Sim.Presentation
         ImmutableArray<BattleLogRow> RecentBattles, ImmutableArray<WarHistoryRow> History, ImmutableArray<string> Events,
         ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade,
         ImmutableArray<FleetMarker> Fleets = default, ImmutableArray<int> Blockaded = default, ImmutableArray<string> ChokepointsHeld = default,
-        ImmutableArray<AirWingMarker> AirWings = default, ImmutableArray<BombRow> Bombed = default);
+        ImmutableArray<AirWingMarker> AirWings = default, ImmutableArray<BombRow> Bombed = default, ImmutableArray<ConflictRow> Conflicts = default,
+        ImmutableArray<ConflictHistoryRow> ConflictHistory = default, int ConflictsLastDecade = 0);
+
+    /// <summary>An undeclared border conflict: A is the instigator; score from A's side; the zone is B's contested provinces.</summary>
+    public sealed record ConflictRow(int Id, string Name, int A, int B, ImmutableArray<int> Zone, GameDate Start, int Months, double Score, double LossesA, double LossesB);
+    public sealed record ConflictHistoryRow(string Name, int A, int B, GameDate Start, GameDate End, string Outcome, double Score);
+    /// <summary>One of our conflicts, from our side; what escalating would cost us and whether the other side would take a ceasefire now.</summary>
+    public sealed record PlayerConflictRow(int Id, string Name, int Other, bool Instigator, double Score, double OurLosses, double TheirLosses, int Months,
+        ImmutableArray<int> Zone, string EscalateCb, string? EscalateProblem, bool CeasefireAccepted);
 
     public sealed record ShipTypeRow(string Id, string Name, string Role, string Generation, double Attack, double Defense, double Air, int Capacity,
         double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, string Description, string? Problem);
@@ -77,7 +85,7 @@ namespace Meridian.Sim.Presentation
 
     /// <summary>A nation we could declare war on, with the casus belli we hold (ids and names) or why we cannot.</summary>
     public sealed record WarTargetRow(int Nation, string Name, double Power, double Opinion, ImmutableArray<string> Cbs, ImmutableArray<string> CbNames,
-        string? Problem, double AlliesPower);
+        string? Problem, double AlliesPower, string? ConflictProblem = null);
 
     public sealed record PeaceTermOption(string Kind, int Province, string Label, double Cost);
 
@@ -91,7 +99,7 @@ namespace Meridian.Sim.Presentation
     public sealed record PlayerMilitary(int Nation, double Manpower, double ManpowerMax, double Budget, double Upkeep, double Funding,
         double WarExhaustion, GameDate? DisarmedUntil, double GeneralCost, ImmutableArray<UnitTypeRow> UnitTypes, ImmutableArray<ArmyRow> Armies,
         ImmutableArray<GeneralRow> Generals, ImmutableArray<TrainingRow> Training, ImmutableArray<PlayerWarRow> Wars, ImmutableArray<PeaceOfferRow> Offers,
-        ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null, PlayerAir? Air = null);
+        ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null, PlayerAir? Air = null, ImmutableArray<PlayerConflictRow> Conflicts = default);
 }
 
 namespace Meridian.Sim.Military
@@ -137,6 +145,13 @@ namespace Meridian.Sim.Military
                 yield return new Alert($"war_{w.Id}", ws < -25 ? AlertSeverity.Danger : AlertSeverity.Warning, "At war",
                     $"The {w.Name}: warscore {F(ws, "+0;-0;0")}. Manage armies and make peace in the war panel (G).",
                     TargetNation: w.Side(me) == 1 ? w.DefenderLeader : w.AttackerLeader);
+            }
+            foreach (var c in s.Military.Conflicts.Where(c => c.Involves(me)))
+            {
+                double sc = c.A == me ? c.Score : -c.Score;
+                yield return new Alert($"conflict_{c.Id}", sc < -25 ? AlertSeverity.Danger : AlertSeverity.Warning, "Border conflict",
+                    $"The {c.Name}: score {F(sc, "+0;-0;0")}. Escalate to war or offer a ceasefire in the war panel (G, Wars).",
+                    TargetNation: c.A == me ? c.B : c.A);
             }
             foreach (var a in s.Military.Armies.Where(a => a.Owner == me && a.Units.Count > 0))
             {
@@ -274,8 +289,13 @@ namespace Meridian.Sim.Military
             var wings = s.Military.AirWings.Select(w => new AirWingMarker(w.Id, w.Owner, w.Name, mcat.Air[w.Type].Role, w.Location, w.Size, w.Strength, w.Mission,
                 Air.OperatingRegion(sim, w))).ToImmutableArray();
             var bombed = s.Provinces.Where(pr => pr.BombDamage > 0).Select(pr => new BombRow(pr.Id, pr.BombDamage)).ToImmutableArray();
+            var conflicts = s.Military.Conflicts.Select(c => new ConflictRow(c.Id, c.Name, c.A, c.B, c.Zone.ToImmutableArray(), Date(c.StartDay), c.Months,
+                c.Score, c.LossesA, c.LossesB)).ToImmutableArray();
+            var conflictHistory = s.Military.ConflictHistory.AsEnumerable().Reverse().Take(50).Select(h => new ConflictHistoryRow(h.Name, h.A, h.B,
+                Date(h.StartDay), Date(h.EndDay), h.Outcome, h.Score)).ToImmutableArray();
             return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
-                s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held, wings, bombed);
+                s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held, wings, bombed, conflicts, conflictHistory,
+                s.Military.ConflictYears.Count(y => y > year - 10));
         }
 
         public static ImmutableArray<WarTargetRow> Targets(Simulation sim, int player)
@@ -296,7 +316,8 @@ namespace Meridian.Sim.Military
                 var cbs = MilitaryModel.CasusBelli(sim, player, o.Id);
                 double allies = DiplomacyModel.Allies(s, o.Id).Where(x => !DiplomacyModel.Allied(s, x, player)).Sum(x => powers[x]);
                 rows.Add(new WarTargetRow(o.Id, o.Name, powers[o.Id], DiplomacyModel.Opinion(sim, player, o.Id), cbs.ToImmutableArray(),
-                    cbs.Select(c => cat.Cb(c)?.Name ?? c).ToImmutableArray(), MilitaryModel.WarProblem(sim, player, o.Id, cbs[0]), allies));
+                    cbs.Select(c => cat.Cb(c)?.Name ?? c).ToImmutableArray(), MilitaryModel.WarProblem(sim, player, o.Id, cbs[0]), allies,
+                    Conflicts.StartProblem(sim, player, o.Id)));
             }
             return rows.OrderBy(r => r.Problem is null ? 0 : 1).ThenBy(r => r.Name, StringComparer.Ordinal).ToImmutableArray();
         }
@@ -336,7 +357,21 @@ namespace Meridian.Sim.Military
             }).ToImmutableArray();
             return new PlayerMilitary(player, m.Manpower, m.ManpowerMax, m.Budget, m.Upkeep, m.Funding, m.WarExhaustion,
                 m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets,
-                Navy(sim, n, ci), AirForce(sim, n, ci));
+                Navy(sim, n, ci), AirForce(sim, n, ci), PlayerConflicts(sim, player));
+        }
+
+        private static ImmutableArray<PlayerConflictRow> PlayerConflicts(Simulation sim, int player)
+        {
+            var s = sim.State;
+            var cat = MilitaryCatalog.For(sim.Content);
+            return s.Military.Conflicts.Where(c => c.Involves(player)).Select(c =>
+            {
+                bool inst = c.A == player;
+                int other = inst ? c.B : c.A;
+                string cb = Conflicts.BestCb(sim, player, other);
+                return new PlayerConflictRow(c.Id, c.Name, other, inst, inst ? c.Score : -c.Score, inst ? c.LossesA : c.LossesB, inst ? c.LossesB : c.LossesA,
+                    c.Months, c.Zone.ToImmutableArray(), cat.Cb(cb)?.Name ?? cb, Conflicts.EscalateProblem(sim, player, c), Conflicts.CeasefireAccepted(sim, c, other));
+            }).ToImmutableArray();
         }
 
         private static PlayerAir AirForce(Simulation sim, World.NationState n, double ci)

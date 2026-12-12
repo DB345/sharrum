@@ -253,6 +253,40 @@ public sealed class WarState
     public int Side(int n) => Attackers.Contains(n) ? 1 : Defenders.Contains(n) ? -1 : 0;
 }
 
+/// <summary>An undeclared conflict below war: border clashes and strikes over a zone of the target's provinces next to the instigator.</summary>
+public sealed class ConflictState
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>The instigator and the target.</summary>
+    public int A { get; set; }
+    public int B { get; set; }
+    /// <summary>The cause the instigator would use for a war (claim, council, rival or none).</summary>
+    public string Cb { get; set; } = "";
+    /// <summary>Contested provinces of the target, next to the instigator.</summary>
+    public List<int> Zone { get; set; } = new();
+    public int StartDay { get; set; }
+    public int Months { get; set; }
+    /// <summary>-100..100, from the instigator's side.</summary>
+    public double Score { get; set; }
+    /// <summary>Manpower each side lost.</summary>
+    public double LossesA { get; set; }
+    public double LossesB { get; set; }
+    public bool Involves(int n) => A == n || B == n;
+}
+
+/// <summary>A conflict that ended: ceasefire, escalated (into a formal war) or ended (a side vanished).</summary>
+public sealed class ConflictRecord
+{
+    public string Name { get; set; } = "";
+    public int A { get; set; }
+    public int B { get; set; }
+    public int StartDay { get; set; }
+    public int EndDay { get; set; }
+    public string Outcome { get; set; } = "";
+    public double Score { get; set; }
+}
+
 /// <summary>A war that ended.</summary>
 public sealed class WarRecord
 {
@@ -338,6 +372,13 @@ public sealed class MilitaryWorld
     public List<ArmyState> Armies { get; set; } = new();
     public List<GeneralState> Generals { get; set; } = new();
     public List<WarState> Wars { get; set; } = new();
+    public List<ConflictState> Conflicts { get; set; } = new();
+    public List<ConflictRecord> ConflictHistory { get; set; } = new();
+    /// <summary>Pairs that may not start a new conflict with each other until the day given.</summary>
+    public List<TruceState> Ceasefires { get; set; } = new();
+    public int NextConflict { get; set; } = 1;
+    /// <summary>The year of every conflict started, for the observer.</summary>
+    public List<int> ConflictYears { get; set; } = new();
     public List<BattleState> Battles { get; set; } = new();
     public List<BattleResult> BattleLog { get; set; } = new();
     public List<WarRecord> History { get; set; } = new();

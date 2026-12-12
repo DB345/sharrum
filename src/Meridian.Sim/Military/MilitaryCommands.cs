@@ -326,3 +326,54 @@ public sealed class LeaveWarCommand : ICommand
 
     public void Apply(Simulation sim) => MilitaryActions.SeparatePeace(sim, MilitaryModel.War(sim.State, War)!, Nation);
 }
+
+/// <summary>Starts an undeclared border conflict with a neighbour.</summary>
+[CommandType("military.start_conflict")]
+public sealed class StartConflictCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Target { get; set; }
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Conflicts.StartProblem(sim, Nation, Target);
+
+    public void Apply(Simulation sim) => Conflicts.Start(sim, Nation, Target);
+}
+
+/// <summary>Escalates one of our conflicts into a formal war, with our most justified casus belli.</summary>
+[CommandType("military.escalate_conflict")]
+public sealed class EscalateConflictCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Conflict { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        var c = sim.State.Military.Conflicts.FirstOrDefault(x => x.Id == Conflict);
+        return PoliticsCommands.Nation(sim, Nation) ?? (c is null ? "No such conflict." : Conflicts.EscalateProblem(sim, Nation, c));
+    }
+
+    public void Apply(Simulation sim) => Conflicts.Escalate(sim, sim.State.Military.Conflicts.First(x => x.Id == Conflict), Nation);
+}
+
+/// <summary>Offers a ceasefire in one of our conflicts; an AI answers at once.</summary>
+[CommandType("military.offer_ceasefire")]
+public sealed class OfferCeasefireCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Conflict { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        var c = sim.State.Military.Conflicts.FirstOrDefault(x => x.Id == Conflict);
+        return PoliticsCommands.Nation(sim, Nation) ?? (c is null ? "No such conflict." : !c.Involves(Nation) ? "Not our conflict." : null);
+    }
+
+    public void Apply(Simulation sim)
+    {
+        var s = sim.State;
+        var c = s.Military.Conflicts.First(x => x.Id == Conflict);
+        int other = c.A == Nation ? c.B : c.A;
+        if (Conflicts.CeasefireAccepted(sim, c, other)) Conflicts.Ceasefire(sim, c);
+        else MilitaryActions.Log(sim, "ceasefire_refused", other, Nation, $"{s.Nation(other).Name} refuses a ceasefire in the {c.Name}.");
+    }
+}

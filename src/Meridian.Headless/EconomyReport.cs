@@ -205,6 +205,7 @@ internal static class Sanity
                           $"map holds in 2100 {warResult["mapHolds"]} ({warResult["mapHoldsSeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  navy: enough navies {warResult["naviesExist"]}, navies fought, landed and blockaded by 2100 {warResult["navalWar"]} ({warResult["navalWarSeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  air: enough air forces {warResult["airForcesExist"]}, air wars, losses, bombing and drones by 2100 {warResult["airWar"]} ({warResult["airWarSeedsChecked"]} seeds reached the year)");
+        Console.WriteLine($"  conflicts: more common than wars, and only some escalate {warResult["conflicts"]}");
         return ok ? 0 : 4;
     }
 }

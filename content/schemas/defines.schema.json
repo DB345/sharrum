@@ -35,7 +35,9 @@
     "naval",
     "ai_naval",
     "air",
-    "ai_air"
+    "ai_air",
+    "conflict",
+    "ai_conflict"
   ],
   "properties": {
     "$comment": {
@@ -351,7 +353,8 @@
         "shock_min",
         "shock_max",
         "occupied_output",
-        "blockaded_output"
+        "blockaded_output",
+        "contested_output"
       ],
       "properties": {
         "$comment": {
@@ -443,6 +446,11 @@
           "maximum": 1
         },
         "blockaded_output": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "contested_output": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -915,7 +923,8 @@
         "air_colors",
         "air_none_color",
         "air_presence_color",
-        "bomb_color"
+        "bomb_color",
+        "conflict_color"
       ],
       "properties": {
         "$comment": {
@@ -1412,6 +1421,11 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
           "description": "Bombed provinces are tinted toward this colour by damage."
+        },
+        "conflict_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Ring around blockaded ports."
         }
       }
     },
@@ -1444,7 +1458,8 @@
         "war_long_seed_share",
         "war_top3_province_share",
         "naval_min_navies",
-        "air_min_forces"
+        "air_min_forces",
+        "conflict_escalated_share"
       ],
       "properties": {
         "$comment": {
@@ -1585,6 +1600,14 @@
         "air_min_forces": {
           "type": "integer",
           "minimum": 0
+        },
+        "conflict_escalated_share": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
         }
       }
     },
@@ -4628,6 +4651,124 @@
         },
         "bomb_superiority": {
           "type": "number"
+        }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitment",
+        "air_weight",
+        "drone_weight",
+        "casualties",
+        "dice_spread",
+        "score_step",
+        "exhaustion",
+        "zone_max",
+        "legitimacy",
+        "opinion",
+        "opinion_decay",
+        "max_months",
+        "ceasefire_years",
+        "ceasefire_score",
+        "escalate_loss_share",
+        "escalate_score_carry"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "commitment": {
+          "type": "number"
+        },
+        "air_weight": {
+          "type": "number"
+        },
+        "drone_weight": {
+          "type": "number"
+        },
+        "casualties": {
+          "type": "number"
+        },
+        "dice_spread": {
+          "type": "number"
+        },
+        "score_step": {
+          "type": "number"
+        },
+        "exhaustion": {
+          "type": "number"
+        },
+        "zone_max": {
+          "type": "integer"
+        },
+        "legitimacy": {
+          "type": "number"
+        },
+        "opinion": {
+          "type": "number"
+        },
+        "opinion_decay": {
+          "type": "number"
+        },
+        "max_months": {
+          "type": "integer"
+        },
+        "ceasefire_years": {
+          "type": "integer"
+        },
+        "ceasefire_score": {
+          "type": "number"
+        },
+        "escalate_loss_share": {
+          "type": "number"
+        },
+        "escalate_score_carry": {
+          "type": "number"
+        }
+      }
+    },
+    "ai_conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opinion",
+        "chance",
+        "power_ratio",
+        "escalate_score",
+        "escalate_chance",
+        "ceasefire_score",
+        "accept_score",
+        "accept_months"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "opinion": {
+          "type": "number"
+        },
+        "chance": {
+          "type": "number"
+        },
+        "power_ratio": {
+          "type": "number"
+        },
+        "escalate_score": {
+          "type": "number"
+        },
+        "escalate_chance": {
+          "type": "number"
+        },
+        "ceasefire_score": {
+          "type": "number"
+        },
+        "accept_score": {
+          "type": "number"
+        },
+        "accept_months": {
+          "type": "integer"
         }
       }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using Meridian.Sim.Commands;
@@ -40,7 +41,7 @@ public partial class MilitaryPanel : PanelContainer
     public int SelectedWing => _wing;
     private TabContainer _tabs = null!;
     private GridContainer _armies = null!, _armyDetail = null!, _units = null!, _training = null!, _generals = null!, _offers = null!, _targets = null!,
-        _worldWars = null!, _battles = null!, _log = null!, _history = null!;
+        _worldWars = null!, _battles = null!, _log = null!, _history = null!, _conflicts = null!, _worldConflicts = null!;
     private VBoxContainer _wars = null!;
     private PlayerMilitary? _p;
     private MilitaryWorldSnapshot? _w;
@@ -104,19 +105,25 @@ public partial class MilitaryPanel : PanelContainer
                         "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Capitals cannot be taken.";
         wa.AddChild(new Label { Text = "Peace offers to answer:" });
         _offers = Grid(wa, 5);
+        wa.AddChild(new Label { Text = "Border conflicts (undeclared: no allies called, no land taken):" });
+        _conflicts = Grid(wa, 6);
         _wars = new VBoxContainer();
         _wars.AddThemeConstantOverride("separation", 10);
         wa.AddChild(_wars);
 
         var de = Box("Declare war");
         Text(de).Text = "Neighbours, rivals and nations holding our cores. A claim (our cores), a military rival or a Council sanction is a casus belli; " +
-                        "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion).";
+                        "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion).\n" +
+                        "A border conflict is the step below war: clashes and strikes over their provinces next to ours, with no allies called and no land taken. " +
+                        "It costs a little legitimacy, and ends in a ceasefire or escalates into war (heavy losses escalate it on their own).";
         _targets = Grid(de, 7);
 
         var wo = Box("World");
         _worldText = Text(wo);
         wo.AddChild(new Label { Text = "Wars under way:" });
         _worldWars = Grid(wo, 6);
+        wo.AddChild(new Label { Text = "Border conflicts:" });
+        _worldConflicts = Grid(wo, 5);
         wo.AddChild(new Label { Text = "Battles being fought:" });
         _battles = Grid(wo, 6);
         wo.AddChild(new Label { Text = "Recent battles:" });
@@ -459,7 +466,7 @@ public partial class MilitaryPanel : PanelContainer
         _snap = snap;
         _p = snap.PlayerMilitary;
         _w = snap.MilitaryWorld;
-        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)
         {
@@ -616,6 +623,24 @@ public partial class MilitaryPanel : PanelContainer
             Action(row, "Refuse", null, "Refuse: the war goes on.", () => new AnswerPeaceCommand { Nation = nation, Offer = id, Accept = false });
             _offers.AddChild(row);
         }
+        Header(_conflicts, "Conflict", "Against", "Months", "Score", "Losses (ours / theirs)", "");
+        var conflicts = p.Conflicts.IsDefault ? ImmutableArray<PlayerConflictRow>.Empty : p.Conflicts;
+        if (conflicts.Length == 0) Cell(_conflicts, "None.");
+        foreach (var c in conflicts)
+        {
+            Cell(_conflicts, c.Name, null, $"Contested: {string.Join(", ", c.Zone.Select(z => _map?.Province(z).Name ?? z.ToString()))}");
+            Cell(_conflicts, NationName(c.Other));
+            Cell(_conflicts, c.Months.ToString());
+            Cell(_conflicts, F(c.Score, "+0;-0;0"), c.Score >= 0 ? Good : Bad);
+            Cell(_conflicts, $"{F(c.OurLosses / 1000, "0.0")}k / {F(c.TheirLosses / 1000, "0.0")}k");
+            var row = new HBoxContainer();
+            int id = c.Id;
+            Action(row, "Escalate to war", c.EscalateProblem, $"Declare formal war ({c.EscalateCb}). Half the conflict's score carries into the war; allies are called.",
+                () => new EscalateConflictCommand { Nation = nation, Conflict = id });
+            Action(row, "Offer ceasefire", null, c.CeasefireAccepted ? "They would accept a ceasefire now." : "They would probably refuse: they are winning.",
+                () => new OfferCeasefireCommand { Nation = nation, Conflict = id });
+            _conflicts.AddChild(row);
+        }
         if (p.Wars.Length == 0)
         {
             _wars.AddChild(new Label { Text = "We are at peace." });
@@ -693,6 +718,8 @@ public partial class MilitaryPanel : PanelContainer
                 Action(row, "Declare: " + t.CbNames[i], t.Problem, $"Declare war on {t.Name} ({t.CbNames[i]}).",
                     () => new DeclareWarCommand { Nation = nation, Target = target, Cb = cb });
             }
+            Action(row, "Border conflict", t.ConflictProblem, $"Start an undeclared border conflict with {t.Name}: clashes and strikes, no allies called, no land taken.",
+                () => new StartConflictCommand { Nation = nation, Target = target });
             _targets.AddChild(row);
             Cell(_targets, t.Problem ?? "", Dim);
         }
@@ -700,7 +727,7 @@ public partial class MilitaryPanel : PanelContainer
 
     private void UpdateWorld(MilitaryWorldSnapshot w)
     {
-        _worldText.Text = $"{Plural(w.Wars.Length, "war")} under way, {w.WarsLastDecade} begun in the last ten years. {Plural(w.Armies.Length, "army", "armies")} in the field" +
+        _worldText.Text = $"{Plural(w.Wars.Length, "war")} under way, {w.WarsLastDecade} begun in the last ten years; {Plural(w.Conflicts.IsDefault ? 0 : w.Conflicts.Length, "border conflict")} ({w.ConflictsLastDecade} in ten years). {Plural(w.Armies.Length, "army", "armies")} in the field" +
                           (w.Fleets.IsDefault ? "." : $", {Plural(w.Fleets.Length, "fleet")} at sea ({Plural(w.Fleets.Sum(f => f.Ships), "ship")}); {Plural(w.Blockaded.Length, "port")} blockaded." +
                            (w.ChokepointsHeld.Length > 0 ? $" Chokepoints closed to enemies: {string.Join(", ", w.ChokepointsHeld)}." : ""));
         Header(_worldWars, "War", "Attackers", "Defenders", "Since", "Warscore", "Battles");
@@ -713,6 +740,17 @@ public partial class MilitaryPanel : PanelContainer
             Cell(_worldWars, x.Start.ToString());
             Cell(_worldWars, F(x.Warscore, "+0;-0;0"), null, null, () => new TooltipContent(null, xx.WarscoreBreakdown));
             Cell(_worldWars, x.Battles.ToString(CultureInfo.InvariantCulture));
+        }
+        Header(_worldConflicts, "Conflict", "Instigator", "Target", "Since", "Score");
+        var cs = w.Conflicts.IsDefault ? ImmutableArray<ConflictRow>.Empty : w.Conflicts;
+        if (cs.Length == 0) Cell(_worldConflicts, "None.");
+        foreach (var c in cs)
+        {
+            Cell(_worldConflicts, c.Name);
+            Cell(_worldConflicts, NationName(c.A));
+            Cell(_worldConflicts, NationName(c.B));
+            Cell(_worldConflicts, c.Start.ToString());
+            Cell(_worldConflicts, F(c.Score, "+0;-0;0"), null, "From the instigator's side.");
         }
         Header(_battles, "Where", "War", "Attacker", "Defender", "Morale", "Hours");
         foreach (var b in w.Battles)

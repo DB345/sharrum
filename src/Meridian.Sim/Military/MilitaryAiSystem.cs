@@ -51,6 +51,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             AirAi.Build(sim, n);
         }
         Peace(sim);
+        ConflictAi(sim, powers);
         double tension = Tension(s, p);
         foreach (var n in s.Nations)
         {
@@ -403,6 +404,61 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (!s.Rng.Chance(chance)) continue;
             MilitaryActions.DeclareWar(sim, n.Id, o.Id, cb);
             return;
+        }
+        ConsiderConflict(sim, n, powers, land, hawk, dove);
+    }
+
+    /// <summary>A grievance short of war: a border conflict with a disliked neighbour we can hold our own against.</summary>
+    private static void ConsiderConflict(Simulation sim, NationState n, double[] powers, HashSet<(int, int)> land, bool hawk, bool dove)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        if (Conflicts.InConflict(s, n.Id)) return;
+        foreach (var o in s.Nations)
+        {
+            if (!o.Exists || o.Id == n.Id || !DiplomacyActions.Touching(land, n.Id, o.Id)) continue;
+            if (DiplomacyModel.Opinion(sim, n.Id, o.Id) > p.AiConflictOpinion) continue;
+            if (powers[n.Id] < p.AiConflictPowerRatio * Math.Max(powers[o.Id], 0.01)) continue;
+            if (Conflicts.StartProblem(sim, n.Id, o.Id) is not null) continue;
+            double chance = p.AiConflictChance;
+            if (hawk) chance *= p.AiWarHawkFactor;
+            if (dove) chance /= p.AiWarHawkFactor;
+            if (!s.Rng.Chance(chance)) continue;
+            Conflicts.Start(sim, n.Id, o.Id);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Conflict AI, monthly: a side escalates to formal war when its cause is justified, it is winning and it is strong enough;
+    /// a side that is losing offers a ceasefire, which the other accepts unless it is clearly winning a young conflict.
+    /// </summary>
+    private static void ConflictAi(Simulation sim, double[] powers)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        foreach (var c in s.Military.Conflicts.ToList())
+        {
+            foreach (int n in new[] { c.A, c.B })
+            {
+                if (!s.Military.Conflicts.Contains(c)) break;
+                if (!Ai(s, s.Nation(n))) continue;
+                int other = c.A == n ? c.B : c.A;
+                double mine = c.A == n ? c.Score : -c.Score;
+                string cb = Conflicts.BestCb(sim, n, other);
+                bool justified = MilitaryModel.Justification(p, cb, DiplomacyModel.Opinion(sim, n, other)) >= p.AiWarJustified;
+                if (justified && mine >= p.AiConflictEscalateScore && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
+                    && Conflicts.EscalateProblem(sim, n, c) is null && s.Rng.Chance(p.AiConflictEscalateChance))
+                {
+                    Conflicts.Escalate(sim, c, n);
+                    break;
+                }
+                if (mine <= p.AiConflictCeasefireScore && Conflicts.CeasefireAccepted(sim, c, other))
+                {
+                    Conflicts.Ceasefire(sim, c);
+                    break;
+                }
+            }
         }
     }
 

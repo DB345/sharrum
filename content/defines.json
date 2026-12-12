@@ -117,7 +117,8 @@
     "shock_min": 0.7,
     "shock_max": 1.3,
     "occupied_output": 0.5,
-    "blockaded_output": 0.85
+    "blockaded_output": 0.85,
+    "contested_output": 0.9
   },
   "tiers": {
     "$comment": "National development tiers: average development and GDP per capita (1999 US$) both needed. Automated also needs a technology with unlock.automation (AI workforce).",
@@ -437,7 +438,8 @@
     ],
     "air_none_color": "#77776a",
     "air_presence_color": "#6f9fc8",
-    "bomb_color": "#ff3a1a"
+    "bomb_color": "#ff3a1a",
+    "conflict_color": "#ffb020"
   },
   "trade": {
     "$comment": "Resources and trade (GDD 7.4-7.5). Prices are multiples of each good's base price (resources.json); rates are per year; distances are km-equivalent route costs.",
@@ -592,7 +594,11 @@
     "war_long_seed_share": 0.1,
     "war_top3_province_share": 0.5,
     "naval_min_navies": 30,
-    "air_min_forces": 40
+    "air_min_forces": 40,
+    "conflict_escalated_share": [
+      0.05,
+      0.6
+    ]
   },
   "energy": {
     "$comment": "Electricity (Phase 5b). Money in billions of 1999 US$, energy in TWh/yr, capacity in GW.",
@@ -1279,5 +1285,35 @@
     "front_regions": 2,
     "drones_per_army": 1,
     "bomb_superiority": 0.4
+  },
+  "conflict": {
+    "$comment": "Conflicts below war (Phase 10b): undeclared border clashes and strikes over a zone of the target's border provinces. Rates per month.",
+    "commitment": 0.15,
+    "air_weight": 1.0,
+    "drone_weight": 2.0,
+    "casualties": 100.0,
+    "dice_spread": 0.3,
+    "score_step": 10.0,
+    "exhaustion": 0.05,
+    "zone_max": 4,
+    "legitimacy": -2.0,
+    "opinion": -40.0,
+    "opinion_decay": 1.0,
+    "max_months": 36,
+    "ceasefire_years": 3,
+    "ceasefire_score": 60.0,
+    "escalate_loss_share": 0.1,
+    "escalate_score_carry": 0.5
+  },
+  "ai_conflict": {
+    "$comment": "Conflict AI: grievances short of war start border conflicts; a side escalates when justified and winning, and seeks a ceasefire when losing.",
+    "opinion": -20,
+    "chance": 0.35,
+    "power_ratio": 0.8,
+    "escalate_score": 30.0,
+    "escalate_chance": 0.1,
+    "ceasefire_score": -25.0,
+    "accept_score": 10.0,
+    "accept_months": 12
   }
 }

@@ -706,6 +706,19 @@ void fragment() {
                 var c = map.ProvinceCentre(b.Province);
                 DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
             }
+            if (!mw.Conflicts.IsDefault)
+            {
+                // border conflicts: a cross on each contested province
+                var cc = map.DefColor("client.conflict_color");
+                float r = px * 0.9f;
+                foreach (var cf in mw.Conflicts)
+                    foreach (var prov in cf.Zone)
+                    {
+                        var c = map.ProvinceCentre(prov);
+                        DrawLine(c + new Vector2(-r, -r), c + new Vector2(r, r), cc, 2f / z);
+                        DrawLine(c + new Vector2(-r, r), c + new Vector2(r, -r), cc, 2f / z);
+                    }
+            }
             if (!mw.Blockaded.IsDefault && showAll)
             {
                 var bc = map.DefColor("client.blockade_color");

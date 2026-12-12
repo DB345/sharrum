@@ -228,6 +228,30 @@ public sealed class MilitaryParams
     public int AiAirFrontRegions { get; }
     public int AiAirDronesPerArmy { get; }
     public double AiAirBombSuperiority { get; }
+    public double ConflictCommitment { get; }
+    public double ConflictAirWeight { get; }
+    public double ConflictDroneWeight { get; }
+    public double ConflictCasualties { get; }
+    public double ConflictDiceSpread { get; }
+    public double ConflictScoreStep { get; }
+    public double ConflictExhaustion { get; }
+    public int ConflictZoneMax { get; }
+    public double ConflictLegitimacy { get; }
+    public double ConflictOpinion { get; }
+    public double ConflictOpinionDecay { get; }
+    public int ConflictMaxMonths { get; }
+    public int ConflictCeasefireYears { get; }
+    public double ConflictCeasefireScore { get; }
+    public double ConflictEscalateLossShare { get; }
+    public double ConflictEscalateScoreCarry { get; }
+    public double AiConflictOpinion { get; }
+    public double AiConflictChance { get; }
+    public double AiConflictPowerRatio { get; }
+    public double AiConflictEscalateScore { get; }
+    public double AiConflictEscalateChance { get; }
+    public double AiConflictCeasefireScore { get; }
+    public double AiConflictAcceptScore { get; }
+    public int AiConflictAcceptMonths { get; }
 
     private MilitaryParams(Defines d)
     {
@@ -446,5 +470,29 @@ public sealed class MilitaryParams
         AiAirFrontRegions = d.GetInt("ai_air.front_regions");
         AiAirDronesPerArmy = d.GetInt("ai_air.drones_per_army");
         AiAirBombSuperiority = d.GetDouble("ai_air.bomb_superiority");
+        ConflictCommitment = d.GetDouble("conflict.commitment");
+        ConflictAirWeight = d.GetDouble("conflict.air_weight");
+        ConflictDroneWeight = d.GetDouble("conflict.drone_weight");
+        ConflictCasualties = d.GetDouble("conflict.casualties");
+        ConflictDiceSpread = d.GetDouble("conflict.dice_spread");
+        ConflictScoreStep = d.GetDouble("conflict.score_step");
+        ConflictExhaustion = d.GetDouble("conflict.exhaustion");
+        ConflictZoneMax = d.GetInt("conflict.zone_max");
+        ConflictLegitimacy = d.GetDouble("conflict.legitimacy");
+        ConflictOpinion = d.GetDouble("conflict.opinion");
+        ConflictOpinionDecay = d.GetDouble("conflict.opinion_decay");
+        ConflictMaxMonths = d.GetInt("conflict.max_months");
+        ConflictCeasefireYears = d.GetInt("conflict.ceasefire_years");
+        ConflictCeasefireScore = d.GetDouble("conflict.ceasefire_score");
+        ConflictEscalateLossShare = d.GetDouble("conflict.escalate_loss_share");
+        ConflictEscalateScoreCarry = d.GetDouble("conflict.escalate_score_carry");
+        AiConflictOpinion = d.GetDouble("ai_conflict.opinion");
+        AiConflictChance = d.GetDouble("ai_conflict.chance");
+        AiConflictPowerRatio = d.GetDouble("ai_conflict.power_ratio");
+        AiConflictEscalateScore = d.GetDouble("ai_conflict.escalate_score");
+        AiConflictEscalateChance = d.GetDouble("ai_conflict.escalate_chance");
+        AiConflictCeasefireScore = d.GetDouble("ai_conflict.ceasefire_score");
+        AiConflictAcceptScore = d.GetDouble("ai_conflict.accept_score");
+        AiConflictAcceptMonths = d.GetInt("ai_conflict.accept_months");
     }
 }

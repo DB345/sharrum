@@ -87,6 +87,10 @@ internal sealed class WarReport
             ["bombingMonths"] = w.BombingMonths,
             ["bombedProvinces"] = s.Provinces.Count(p => p.BombDamage > 0),
             ["droneDays"] = w.DroneDays,
+            ["conflicts"] = w.Conflicts.Count,
+            ["conflictsStarted"] = w.ConflictYears.Count,
+            ["conflictsEscalated"] = w.ConflictHistory.Count(h => h.Outcome == "escalated"),
+            ["ceasefires"] = w.ConflictHistory.Count(h => h.Outcome == "ceasefire"),
         });
     }
 
@@ -154,7 +158,22 @@ internal sealed class WarReport
                 ["airWar"] = new JsonObject { ["checked"] = _air2100 is not null,
                     ["pass"] = _air2100 is null || ((int)_air2100["airWarDays"]! > 0 && (double)_air2100["aircraftLost"]! > 0 && (int)_air2100["bombingMonths"]! > 0 && (int)_air2100["droneDays"]! > 0),
                     ["by2100"] = _air2100?.DeepClone() },
+                ["conflicts"] = ConflictSanity(d),
             },
+        };
+    }
+
+    /// <summary>Conflicts must be more common than formal wars, and only some may escalate.</summary>
+    private JsonObject ConflictSanity(Defines d)
+    {
+        var w = _sim.State.Military;
+        var range = d.GetDoubleList("sanity.conflict_escalated_share");
+        int ended = w.ConflictHistory.Count(h => h.Outcome != "ended");
+        double share = ended > 0 ? (double)w.ConflictHistory.Count(h => h.Outcome == "escalated") / ended : 0;
+        return new JsonObject
+        {
+            ["checked"] = true, ["pass"] = w.ConflictYears.Count > w.WarYears.Count && ended > 0 && share >= range[0] && share <= range[1],
+            ["conflicts"] = w.ConflictYears.Count, ["wars"] = w.WarYears.Count, ["escalatedShare"] = Math.Round(share, 3),
         };
     }
 
@@ -168,14 +187,15 @@ internal sealed class WarReport
                $"Navy: {last["ships"]} ships in {last["fleets"]} fleets ({last["navies"]} navies); sea battle days {w.NavalBattleDays}, ships sunk {w.ShipsSunk}; " +
                $"landings {w.Landings}, caught at sea {w.Intercepted}; months with a blockade {w.BlockadeMonths}, blockaded ports now {w.Blockaded.Count}, chokepoints held {last["chokepointsHeld"]}\n" +
                $"Air: {last["squadrons"]} squadrons ({last["droneSquadrons"]} drone) in {last["airWings"]} wings ({last["airForces"]} air forces); air war region-days {w.AirWarDays}, " +
-               $"aircraft lost {w.AircraftLost:0.#}, drones lost {w.DronesLost:0.#}; months with bombing {w.BombingMonths}, bombed provinces now {last["bombedProvinces"]}; drone-days with armies {w.DroneDays}";
+               $"aircraft lost {w.AircraftLost:0.#}, drones lost {w.DronesLost:0.#}; months with bombing {w.BombingMonths}, bombed provinces now {last["bombedProvinces"]}; drone-days with armies {w.DroneDays}\n" +
+               $"Conflicts: {w.ConflictYears.Count} started ({string.Join(", ", w.ConflictHistory.GroupBy(h => h.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}), {w.Conflicts.Count} active now";
     }
 
     public static (bool Pass, JsonObject Result) CrossSeed(IReadOnlyList<JsonObject> reports, Defines d)
     {
         var r = new JsonObject();
         bool pass = true;
-        foreach (var key in new[] { "warsHappen", "mapHolds", "naviesExist", "navalWar", "airForcesExist", "airWar" })
+        foreach (var key in new[] { "warsHappen", "mapHolds", "naviesExist", "navalWar", "airForcesExist", "airWar", "conflicts" })
         {
             int checkedSeeds = 0;
             bool ok = true;
