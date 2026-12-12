@@ -36,7 +36,9 @@ public static class TechModel
             new("× Human capital", hc),
             new("× Technology and projects", mods),
         };
-        return (basePts * hc * mods, lines);
+        double pol = e.PoliticsResearch;
+        if (pol != 1) lines.Add(new("× Government and leader", pol));
+        return (basePts * hc * mods * pol, lines);
     }
 
     /// <summary>Cost at the anchor year, before penalties and discounts.</summary>

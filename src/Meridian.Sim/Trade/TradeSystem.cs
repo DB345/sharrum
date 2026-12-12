@@ -70,7 +70,9 @@ public sealed class TradeAiSystem : ISimSystem
             if (g.Strategic && t.RivalShare[i] > p.AiMaxRivalShare) v += 2 * t.RivalShare[i] * d * price[i];
             if (v > needValue) { needValue = v; need = i; }
         }
-        if (need >= 0) TrySign(sim, p, nation, need);
+        // Isolationist leaders keep fewer agreements; globalists and doves sign whenever there is a need.
+        bool room = TradeActions.AgreementCount(s.Market, nation) < Math.Round(TradeActions.MaxAgreements(p, me.Economy) * Math.Min(1, me.Politics.Bias.Agreements));
+        if (need >= 0 && room) TrySign(sim, p, nation, need);
 
         // Open mines when short of something the nation can dig.
         var e = me.Economy;

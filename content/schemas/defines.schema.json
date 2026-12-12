@@ -23,7 +23,11 @@
     "ai_tech",
     "sanity",
     "energy",
-    "ai_energy"
+    "ai_energy",
+    "politics",
+    "ai_politics",
+    "separatism",
+    "migration"
   ],
   "properties": {
     "$comment": {
@@ -1246,7 +1250,9 @@
         "energy_world_twh_2023",
         "energy_vre_share_2050",
         "energy_max_blackout_share",
-        "energy_price_index_range"
+        "energy_price_index_range",
+        "politics_changes_per_decade",
+        "politics_new_nations_2100"
       ],
       "properties": {
         "$comment": {
@@ -1319,6 +1325,22 @@
           "type": "number"
         },
         "energy_price_index_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "politics_changes_per_decade": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "politics_new_nations_2100": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
@@ -2112,6 +2134,497 @@
         "links_max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "politics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approval_base",
+        "approval_growth_weight",
+        "approval_stability_weight",
+        "approval_unemployment_weight",
+        "approval_media",
+        "approval_tax_weight",
+        "approval_adjust",
+        "legitimacy_media",
+        "legitimacy_adjust",
+        "legitimacy_approval_weight",
+        "legitimacy_stability_weight",
+        "stability_legitimacy_weight",
+        "stability_approval_weight",
+        "faction_count",
+        "faction_adjust",
+        "faction_unhappy_stability",
+        "faction_protest_satisfaction",
+        "faction_protest_influence",
+        "faction_influence_adjust",
+        "immigrant_nationalist_weight",
+        "demand_gap_months",
+        "demand_met",
+        "demand_failed",
+        "demand_effect_months",
+        "agenda_reward_legitimacy",
+        "agenda_reward_approval",
+        "agenda_reward_stability",
+        "agenda_fail_legitimacy",
+        "agenda_fail_approval",
+        "agenda_years",
+        "election_incumbent_exponent",
+        "election_noise_sd",
+        "election_coalition_share",
+        "election_alert_days",
+        "leader_age",
+        "leader_death_a",
+        "leader_death_b",
+        "autocrat_succession_stability",
+        "coup_elite_weight",
+        "coup_stability_weight",
+        "coup_legitimacy_weight",
+        "coup_cooldown_months",
+        "coup_stability_hit",
+        "coup_legitimacy",
+        "revolution_approval",
+        "revolution_stability",
+        "revolution_legitimacy",
+        "revolution_months",
+        "revolution_monthly_risk",
+        "revolution_stability_hit",
+        "reform_stability_cost",
+        "reform_legitimacy",
+        "reform_min_stability",
+        "reform_min_months",
+        "transitional_settle_years",
+        "collapse_stability",
+        "collapse_months",
+        "plan_years",
+        "plan_success_legitimacy",
+        "plan_success_stability",
+        "plan_failure_legitimacy",
+        "plan_failure_stability",
+        "plan_drift_bonus",
+        "council_satisfaction",
+        "event_log",
+        "event_alert_days"
+      ],
+      "properties": {
+        "approval_base": {
+          "type": "number"
+        },
+        "approval_growth_weight": {
+          "type": "number"
+        },
+        "approval_stability_weight": {
+          "type": "number"
+        },
+        "approval_unemployment_weight": {
+          "type": "number"
+        },
+        "approval_media": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "approval_tax_weight": {
+          "type": "number"
+        },
+        "approval_adjust": {
+          "type": "number"
+        },
+        "legitimacy_media": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "legitimacy_adjust": {
+          "type": "number"
+        },
+        "legitimacy_approval_weight": {
+          "type": "number"
+        },
+        "legitimacy_stability_weight": {
+          "type": "number"
+        },
+        "stability_legitimacy_weight": {
+          "type": "number"
+        },
+        "stability_approval_weight": {
+          "type": "number"
+        },
+        "faction_count": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "faction_adjust": {
+          "type": "number"
+        },
+        "faction_unhappy_stability": {
+          "type": "number"
+        },
+        "faction_protest_satisfaction": {
+          "type": "number"
+        },
+        "faction_protest_influence": {
+          "type": "number"
+        },
+        "faction_influence_adjust": {
+          "type": "number"
+        },
+        "immigrant_nationalist_weight": {
+          "type": "number"
+        },
+        "demand_gap_months": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "demand_met": {
+          "type": "number"
+        },
+        "demand_failed": {
+          "type": "number"
+        },
+        "demand_effect_months": {
+          "type": "number"
+        },
+        "agenda_reward_legitimacy": {
+          "type": "number"
+        },
+        "agenda_reward_approval": {
+          "type": "number"
+        },
+        "agenda_reward_stability": {
+          "type": "number"
+        },
+        "agenda_fail_legitimacy": {
+          "type": "number"
+        },
+        "agenda_fail_approval": {
+          "type": "number"
+        },
+        "agenda_years": {
+          "type": "number"
+        },
+        "election_incumbent_exponent": {
+          "type": "number"
+        },
+        "election_noise_sd": {
+          "type": "number"
+        },
+        "election_coalition_share": {
+          "type": "number"
+        },
+        "election_alert_days": {
+          "type": "number"
+        },
+        "leader_age": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "leader_death_a": {
+          "type": "number"
+        },
+        "leader_death_b": {
+          "type": "number"
+        },
+        "autocrat_succession_stability": {
+          "type": "number"
+        },
+        "coup_elite_weight": {
+          "type": "number"
+        },
+        "coup_stability_weight": {
+          "type": "number"
+        },
+        "coup_legitimacy_weight": {
+          "type": "number"
+        },
+        "coup_cooldown_months": {
+          "type": "number"
+        },
+        "coup_stability_hit": {
+          "type": "number"
+        },
+        "coup_legitimacy": {
+          "type": "number"
+        },
+        "revolution_approval": {
+          "type": "number"
+        },
+        "revolution_stability": {
+          "type": "number"
+        },
+        "revolution_legitimacy": {
+          "type": "number"
+        },
+        "revolution_months": {
+          "type": "number"
+        },
+        "revolution_monthly_risk": {
+          "type": "number"
+        },
+        "revolution_stability_hit": {
+          "type": "number"
+        },
+        "reform_stability_cost": {
+          "type": "number"
+        },
+        "reform_legitimacy": {
+          "type": "number"
+        },
+        "reform_min_stability": {
+          "type": "number"
+        },
+        "reform_min_months": {
+          "type": "number"
+        },
+        "transitional_settle_years": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "collapse_stability": {
+          "type": "number"
+        },
+        "collapse_months": {
+          "type": "number"
+        },
+        "plan_years": {
+          "type": "number"
+        },
+        "plan_success_legitimacy": {
+          "type": "number"
+        },
+        "plan_success_stability": {
+          "type": "number"
+        },
+        "plan_failure_legitimacy": {
+          "type": "number"
+        },
+        "plan_failure_stability": {
+          "type": "number"
+        },
+        "plan_drift_bonus": {
+          "type": "number"
+        },
+        "council_satisfaction": {
+          "type": "number"
+        },
+        "event_log": {
+          "type": "number"
+        },
+        "event_alert_days": {
+          "type": "number"
+        }
+      }
+    },
+    "ai_politics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "accept_influence",
+        "accept_cost_cap",
+        "media_free_modernization",
+        "reform_democracy_modernization",
+        "reform_democracy_chance",
+        "immigration_nationalist",
+        "plan_count",
+        "reform_cooldown_years"
+      ],
+      "properties": {
+        "interval_months": {
+          "type": "number"
+        },
+        "accept_influence": {
+          "type": "number"
+        },
+        "accept_cost_cap": {
+          "type": "number"
+        },
+        "media_free_modernization": {
+          "type": "number"
+        },
+        "reform_democracy_modernization": {
+          "type": "number"
+        },
+        "reform_democracy_chance": {
+          "type": "number"
+        },
+        "immigration_nationalist": {
+          "type": "number"
+        },
+        "plan_count": {
+          "type": "number"
+        },
+        "reform_cooldown_years": {
+          "type": "number"
+        }
+      }
+    },
+    "separatism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_capital_km",
+        "identity_far",
+        "identity_other_region",
+        "identity_noise",
+        "identity_min",
+        "growth",
+        "decay",
+        "stability_weight",
+        "legitimacy_weight",
+        "development_weight",
+        "core_bonus",
+        "transitional_extra",
+        "unrest_threshold",
+        "rebellion_threshold",
+        "rebellion_months",
+        "rebellion_min_provinces",
+        "rebellion_max_share",
+        "rebellion_monthly_chance",
+        "independence_stability",
+        "independence_cooldown_years",
+        "new_nation_separatism"
+      ],
+      "properties": {
+        "identity_capital_km": {
+          "type": "number"
+        },
+        "identity_far": {
+          "type": "number"
+        },
+        "identity_other_region": {
+          "type": "number"
+        },
+        "identity_noise": {
+          "type": "number"
+        },
+        "identity_min": {
+          "type": "number"
+        },
+        "growth": {
+          "type": "number"
+        },
+        "decay": {
+          "type": "number"
+        },
+        "stability_weight": {
+          "type": "number"
+        },
+        "legitimacy_weight": {
+          "type": "number"
+        },
+        "development_weight": {
+          "type": "number"
+        },
+        "core_bonus": {
+          "type": "number"
+        },
+        "transitional_extra": {
+          "type": "number"
+        },
+        "unrest_threshold": {
+          "type": "number"
+        },
+        "rebellion_threshold": {
+          "type": "number"
+        },
+        "rebellion_months": {
+          "type": "number"
+        },
+        "rebellion_min_provinces": {
+          "type": "number"
+        },
+        "rebellion_max_share": {
+          "type": "number"
+        },
+        "rebellion_monthly_chance": {
+          "type": "number"
+        },
+        "independence_stability": {
+          "type": "number"
+        },
+        "independence_cooldown_years": {
+          "type": "number"
+        },
+        "new_nation_separatism": {
+          "type": "number"
+        }
+      }
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate",
+        "push_poverty",
+        "push_instability",
+        "pull_income_exponent",
+        "pull_stability",
+        "distance_km",
+        "policy_multiplier",
+        "max_share_per_year",
+        "min_income_gap",
+        "destinations"
+      ],
+      "properties": {
+        "rate": {
+          "type": "number"
+        },
+        "push_poverty": {
+          "type": "number"
+        },
+        "push_instability": {
+          "type": "number"
+        },
+        "pull_income_exponent": {
+          "type": "number"
+        },
+        "pull_stability": {
+          "type": "number"
+        },
+        "distance_km": {
+          "type": "number"
+        },
+        "policy_multiplier": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "max_share_per_year": {
+          "type": "number"
+        },
+        "min_income_gap": {
+          "type": "number"
+        },
+        "destinations": {
+          "type": "number"
         }
       }
     }

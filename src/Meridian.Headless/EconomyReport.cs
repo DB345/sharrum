@@ -15,31 +15,30 @@ internal sealed class EconomyReport
     private readonly Simulation _sim;
     private readonly EconomyParams _p;
     private readonly JsonArray _series = new();
-    private readonly double[] _startPop, _startGdp;
-    private readonly int[] _startTier;
-    private readonly List<int>[] _defaultYears;
+    private readonly List<double> _startPop = new(), _startGdp = new();
+    private readonly List<int> _startTier = new();
+    private readonly List<List<int>> _defaultYears = new();
 
     public EconomyReport(Simulation sim)
     {
         _sim = sim;
         _p = EconomyParams.For(sim.Content);
-        int n = sim.State.Nations.Count;
-        _startPop = new double[n + 1];
-        _startGdp = new double[n + 1];
-        _startTier = new int[n + 1];
-        _defaultYears = Enumerable.Range(0, n + 1).Select(_ => new List<int>()).ToArray();
-        foreach (var x in sim.State.Nations)
-        {
-            _startPop[x.Id] = x.Economy.Population;
-            _startGdp[x.Id] = x.Economy.Gdp;
-            _startTier[x.Id] = x.Economy.Tier;
-        }
         RecordYear();
     }
 
     /// <summary>Call on each yearly pulse.</summary>
     public void RecordYear()
     {
+        // Nations born during the run count from the first year they are seen.
+        while (_startPop.Count <= _sim.State.Nations.Count)
+        {
+            int id = _startPop.Count;
+            var e = id == 0 ? null : _sim.State.Nation(id).Economy;
+            _startPop.Add(e?.Population ?? 0);
+            _startGdp.Add(e?.Gdp ?? 0);
+            _startTier.Add(e?.Tier ?? 0);
+            _defaultYears.Add(new List<int>());
+        }
         var nations = _sim.State.Nations.Where(x => x.Exists).ToList();
         var tiers = new int[_p.TierNames.Length];
         foreach (var x in nations)
@@ -134,6 +133,7 @@ internal static class Sanity
         var trades = new List<JsonObject>();
         var techs = new List<JsonObject>();
         var energies = new List<JsonObject>();
+        var politics = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -142,6 +142,7 @@ internal static class Sanity
             if (root["trade"] is JsonObject tr) trades.Add(tr);
             if (root["tech"] is JsonObject te) techs.Add(te);
             if (root["energy"] is JsonObject en) energies.Add(en);
+            if (root["politics"] is JsonObject po) politics.Add(po);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -161,6 +162,8 @@ internal static class Sanity
         ok &= techOk;
         var (energyOk, energyResult) = EnergyReport.CrossSeed(energies);
         ok &= energyOk;
+        var (politicsOk, politicsResult) = PoliticsReport.CrossSeed(politics);
+        ok &= politicsOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -171,6 +174,7 @@ internal static class Sanity
             ["trade"] = tradeResult,
             ["tech"] = techResult,
             ["energy"] = energyResult,
+            ["politics"] = politicsResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -183,6 +187,8 @@ internal static class Sanity
                           $"all eras reached {techResult["allErasReached"]} ({techResult["allErasReachedSeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  energy: world use 2023 {energyResult["worldTwh2023"]}, wind+solar 2050 {energyResult["variableShare2050"]}, " +
                           $"blackouts rare {energyResult["blackouts"]}, price index in bounds {energyResult["priceIndex"]}");
+        Console.WriteLine($"  politics: elections on schedule {politicsResult["electionsOnSchedule"]}, 10-40 government changes per decade {politicsResult["changesPerDecade"]}, " +
+                          $"0-10 new nations by 2100 {politicsResult["newNations2100"]} ({politicsResult["newNations2100SeedsChecked"]} seeds reached the year)");
         return ok ? 0 : 4;
     }
 }

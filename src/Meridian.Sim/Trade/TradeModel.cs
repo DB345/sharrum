@@ -25,7 +25,20 @@ public sealed class TradeModel
 
     public static TradeModel For(Simulation sim)
     {
-        lock (Cache) return Cache.GetValue(sim, s => new TradeModel(s));
+        lock (Cache)
+        {
+            var m = Cache.GetValue(sim, s => new TradeModel(s));
+            if (m._n == sim.State.Nations.Count) return m;
+            m = new TradeModel(sim);
+            Cache.AddOrUpdate(sim, m);
+            return m;
+        }
+    }
+
+    /// <summary>Drops the cached buffers (a nation was added).</summary>
+    public static void Invalidate(Simulation sim)
+    {
+        lock (Cache) Cache.Remove(sim);
     }
 
     private readonly int _n, _g, _u;

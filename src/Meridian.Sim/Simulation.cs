@@ -50,6 +50,7 @@ public sealed class Simulation
     /// <summary>The standard systems, in run order.</summary>
     public static IEnumerable<ISimSystem> DefaultSystems()
     {
+        yield return new Politics.PoliticsAiSystem();
         yield return new Economy.EconomyAiSystem();
         yield return new Trade.TradeAiSystem();
         yield return new Technology.TechAiSystem();
@@ -58,6 +59,7 @@ public sealed class Simulation
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
         yield return new Technology.TechSystem();
+        yield return new Politics.PoliticsSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -77,6 +79,7 @@ public sealed class Simulation
         Energy.EnergySetup.Initialize(sim);
         Trade.TradeSetup.Initialize(sim);
         Energy.EnergySetup.Finish(sim);
+        Politics.PoliticsSetup.Initialize(sim);
         return sim;
     }
 

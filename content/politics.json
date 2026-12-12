@@ -1,0 +1,1215 @@
+{
+  "$comment": "Phase 6 politics content. Government types change the rules (elections, councils, plans, coups); economic models, leader traits, agenda goals, factions, faction demands and five-year plan targets. 'start' gives 1999 governments by internal realRef (never displayed); unlisted nations start as mixed-economy democracies. Multipliers are relative (1 = no effect); research/drift/output effects count relative to each nation's 1999 government so the start calibration is unchanged.",
+  "governments": [
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "color": "#4f8fd0",
+      "elections": true,
+      "termYears": [
+        4,
+        5
+      ],
+      "termLimit": 2,
+      "legitimacyTarget": 80,
+      "stability": 0.1,
+      "research": 1.05,
+      "drift": 1.05,
+      "output": 1.0,
+      "coupRisk": 0.002,
+      "revolutionRisk": 0.5,
+      "separatism": 0.8,
+      "media": 0,
+      "plans": false,
+      "description": "Elections every 4–5 years; leaders who miss their agenda lose support. Highest legitimacy, foreign investment and research."
+    },
+    {
+      "id": "autocracy",
+      "name": "Autocracy",
+      "color": "#b04a3a",
+      "elections": false,
+      "termYears": [
+        0,
+        0
+      ],
+      "termLimit": 0,
+      "legitimacyTarget": 45,
+      "stability": 0.0,
+      "research": 1.0,
+      "drift": 1.0,
+      "output": 1.0,
+      "coupRisk": 0.02,
+      "revolutionRisk": 1.0,
+      "separatism": 1.0,
+      "media": 2,
+      "plans": false,
+      "description": "No elections. The military, security services and oligarchs must stay loyal or a coup follows. Strong media control."
+    },
+    {
+      "id": "one_party",
+      "name": "One-party state",
+      "color": "#c8902a",
+      "elections": false,
+      "termYears": [
+        0,
+        0
+      ],
+      "termLimit": 0,
+      "legitimacyTarget": 55,
+      "stability": 0.2,
+      "research": 0.95,
+      "drift": 0.95,
+      "output": 1.0,
+      "coupRisk": 0.006,
+      "revolutionRisk": 0.8,
+      "separatism": 0.9,
+      "media": 2,
+      "plans": true,
+      "description": "Runs five-year plans: three targets, rewarded on success and punished on failure. Strong state control; slower at the research frontier."
+    },
+    {
+      "id": "theocracy",
+      "name": "Theocracy",
+      "color": "#5a9a5a",
+      "elections": false,
+      "termYears": [
+        0,
+        0
+      ],
+      "termLimit": 0,
+      "legitimacyTarget": 60,
+      "stability": 0.3,
+      "research": 0.9,
+      "drift": 0.95,
+      "output": 1.0,
+      "coupRisk": 0.008,
+      "revolutionRisk": 0.8,
+      "separatism": 1.0,
+      "media": 1,
+      "council": "religious",
+      "plans": false,
+      "description": "A clerical council must approve major decisions. Very stable while the religious faction is content; research suffers."
+    },
+    {
+      "id": "transitional",
+      "name": "Transitional / failed state",
+      "color": "#8a8a8a",
+      "elections": false,
+      "termYears": [
+        0,
+        0
+      ],
+      "termLimit": 0,
+      "legitimacyTarget": 25,
+      "stability": -0.4,
+      "research": 0.85,
+      "drift": 0.85,
+      "output": 0.92,
+      "coupRisk": 0.05,
+      "revolutionRisk": 1.5,
+      "separatism": 2.0,
+      "media": 0,
+      "plans": false,
+      "description": "Weak central control: coups and separatism are frequent and output is low. Settles into another type after a few years."
+    }
+  ],
+  "economicModels": [
+    {
+      "id": "free_market",
+      "name": "Free market",
+      "drift": 1.06,
+      "research": 1.03,
+      "taxEfficiency": 0.0,
+      "royalty": 0.8,
+      "description": "More foreign investment and growth; business is stronger."
+    },
+    {
+      "id": "mixed",
+      "name": "Mixed",
+      "drift": 1.0,
+      "research": 1.0,
+      "taxEfficiency": 0.0,
+      "royalty": 1.0,
+      "description": "Balanced."
+    },
+    {
+      "id": "state_directed",
+      "name": "State-directed",
+      "drift": 0.93,
+      "research": 0.97,
+      "taxEfficiency": 0.03,
+      "royalty": 1.3,
+      "description": "The state controls key industries and resources: more royalties and tax, less foreign investment."
+    }
+  ],
+  "traits": [
+    {
+      "id": "hawk",
+      "name": "Hawk",
+      "military": 1.5,
+      "goals": [
+        "build_army"
+      ],
+      "description": "Wants a strong military (and later, territory).",
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "dove",
+      "name": "Dove",
+      "military": 0.7,
+      "agreements": 1.3,
+      "goals": [
+        "trade_deals"
+      ],
+      "description": "Prefers trade and treaties to arms.",
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "reformer",
+      "name": "Reformer",
+      "drift": 1.03,
+      "legitimacy": 5,
+      "goals": [
+        "develop",
+        "legitimacy"
+      ],
+      "description": "Modernises the state and the economy.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "populist",
+      "name": "Populist",
+      "social": 1.2,
+      "subsidy": 1.5,
+      "approval": 6,
+      "goals": [
+        "popularity"
+      ],
+      "description": "Spends to stay popular.",
+      "military": 1.0,
+      "research": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "technocrat",
+      "name": "Technocrat",
+      "research": 1.3,
+      "researchPoints": 1.05,
+      "goals": [
+        "techs"
+      ],
+      "description": "Puts science and expertise first.",
+      "military": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "kleptocrat",
+      "name": "Kleptocrat",
+      "leak": 0.02,
+      "legitimacy": -10,
+      "goals": [
+        "war_chest"
+      ],
+      "description": "Skims the treasury.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0
+    },
+    {
+      "id": "isolationist",
+      "name": "Isolationist",
+      "agreements": 0.6,
+      "goals": [
+        "self_reliance"
+      ],
+      "description": "Wants to depend less on foreigners.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "globalist",
+      "name": "Globalist",
+      "agreements": 1.5,
+      "goals": [
+        "trade_deals"
+      ],
+      "description": "Seeks trade and openness.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "industrialist",
+      "name": "Industrialist",
+      "drift": 1.02,
+      "goals": [
+        "industry"
+      ],
+      "description": "Builds factories.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "environmentalist",
+      "name": "Environmentalist",
+      "green": 1.8,
+      "subsidy": 0.7,
+      "goals": [
+        "clean_power"
+      ],
+      "description": "Pushes clean energy.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "agreements": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "spymaster",
+      "name": "Spymaster",
+      "coup": 0.5,
+      "goals": [
+        "loyal_security"
+      ],
+      "description": "Keeps the security services close; coups are harder.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "approval": 0.0,
+      "legitimacy": 0.0,
+      "leak": 0.0
+    },
+    {
+      "id": "charismatic",
+      "name": "Charismatic",
+      "approval": 10,
+      "legitimacy": 3,
+      "goals": [],
+      "description": "Popular whatever happens.",
+      "military": 1.0,
+      "research": 1.0,
+      "social": 1.0,
+      "subsidy": 1.0,
+      "agreements": 1.0,
+      "green": 1.0,
+      "drift": 1.0,
+      "researchPoints": 1.0,
+      "coup": 1.0,
+      "leak": 0.0
+    }
+  ],
+  "goals": [
+    {
+      "id": "build_army",
+      "name": "Build up the armed forces",
+      "kind": "military_share",
+      "amount": 0.03,
+      "description": "Military spending at least 3% of GDP."
+    },
+    {
+      "id": "trade_deals",
+      "name": "Sign new trade agreements",
+      "kind": "agreements",
+      "amount": 2,
+      "description": "Two more trade agreements."
+    },
+    {
+      "id": "develop",
+      "name": "Modernise the country",
+      "kind": "development_growth",
+      "amount": 0.08,
+      "description": "Average development up 8%."
+    },
+    {
+      "id": "legitimacy",
+      "name": "Restore faith in government",
+      "kind": "legitimacy",
+      "amount": 70,
+      "description": "Legitimacy at least 70."
+    },
+    {
+      "id": "popularity",
+      "name": "Stay popular",
+      "kind": "approval",
+      "amount": 60,
+      "description": "Approval at least 60."
+    },
+    {
+      "id": "techs",
+      "name": "Lead in science",
+      "kind": "techs_learned",
+      "amount": 6,
+      "description": "Learn six technologies."
+    },
+    {
+      "id": "war_chest",
+      "name": "Fill the coffers",
+      "kind": "treasury",
+      "amount": 3,
+      "description": "A treasury worth three months of spending."
+    },
+    {
+      "id": "self_reliance",
+      "name": "Self-reliance",
+      "kind": "import_share_cut",
+      "amount": 0.1,
+      "description": "Cut imports as a share of GDP by 10%."
+    },
+    {
+      "id": "industry",
+      "name": "Industrialise",
+      "kind": "manufacturing_growth",
+      "amount": 0.15,
+      "description": "Manufacturing output up 15%."
+    },
+    {
+      "id": "clean_power",
+      "name": "Clean up the grid",
+      "kind": "vre_share",
+      "amount": 0.08,
+      "description": "Wind and solar up 8 points of the power mix."
+    },
+    {
+      "id": "loyal_security",
+      "name": "A loyal security apparatus",
+      "kind": "faction_satisfaction",
+      "faction": "security",
+      "amount": 60,
+      "description": "Security services satisfaction at least 60 (or Military if there is none)."
+    },
+    {
+      "id": "balance_books",
+      "name": "Balance the books",
+      "kind": "debt_cut",
+      "amount": 0.05,
+      "description": "Debt down 5 points of GDP."
+    }
+  ],
+  "factions": [
+    {
+      "id": "military",
+      "name": "Military",
+      "color": "#7a6a4a",
+      "always": true,
+      "minModernization": 0,
+      "cultures": [],
+      "governments": [],
+      "elite": true,
+      "driver": "military",
+      "weight": {
+        "democracy": 10,
+        "autocracy": 25,
+        "one_party": 15,
+        "theocracy": 15,
+        "transitional": 25
+      },
+      "demands": [
+        "military_up"
+      ],
+      "traits": [
+        "hawk",
+        "spymaster"
+      ],
+      "parties": [
+        "Patriotic Front",
+        "Defence League"
+      ],
+      "revolution": "autocracy"
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "color": "#3a7ab0",
+      "always": true,
+      "minModernization": 0,
+      "cultures": [],
+      "governments": [],
+      "elite": true,
+      "driver": "business",
+      "weight": {
+        "democracy": 22,
+        "autocracy": 18,
+        "one_party": 10,
+        "theocracy": 10,
+        "transitional": 15
+      },
+      "demands": [
+        "tax_down",
+        "immigration_up",
+        "media_down"
+      ],
+      "traits": [
+        "globalist",
+        "industrialist",
+        "kleptocrat"
+      ],
+      "parties": [
+        "Liberal Party",
+        "Enterprise Union",
+        "Free Market Alliance"
+      ],
+      "revolution": "democracy"
+    },
+    {
+      "id": "labor",
+      "name": "Labor and unions",
+      "color": "#c04a4a",
+      "always": false,
+      "minModernization": 0.2,
+      "cultures": [],
+      "governments": [],
+      "elite": false,
+      "driver": "labor",
+      "weight": {
+        "democracy": 20,
+        "autocracy": 8,
+        "one_party": 20,
+        "theocracy": 8,
+        "transitional": 10
+      },
+      "demands": [
+        "social_up",
+        "subsidy_up"
+      ],
+      "traits": [
+        "populist",
+        "industrialist"
+      ],
+      "parties": [
+        "Workers' Party",
+        "Labour Movement",
+        "Social Democrats"
+      ],
+      "revolution": "one_party"
+    },
+    {
+      "id": "religious",
+      "name": "Religious",
+      "color": "#8a6ac0",
+      "always": false,
+      "minModernization": 0,
+      "cultures": [
+        "arabic",
+        "levantine",
+        "indic",
+        "sahel",
+        "turkic",
+        "hispanic",
+        "latin"
+      ],
+      "governments": [
+        "theocracy"
+      ],
+      "elite": false,
+      "driver": "religious",
+      "weight": {
+        "democracy": 10,
+        "autocracy": 12,
+        "one_party": 5,
+        "theocracy": 35,
+        "transitional": 15
+      },
+      "demands": [
+        "media_up",
+        "research_down"
+      ],
+      "traits": [
+        "populist",
+        "isolationist"
+      ],
+      "parties": [
+        "Faith Party",
+        "Covenant Movement"
+      ],
+      "revolution": "theocracy"
+    },
+    {
+      "id": "nationalists",
+      "name": "Nationalists",
+      "color": "#a05a2a",
+      "always": true,
+      "minModernization": 0,
+      "cultures": [],
+      "governments": [],
+      "elite": false,
+      "driver": "nationalist",
+      "weight": {
+        "democracy": 12,
+        "autocracy": 12,
+        "one_party": 10,
+        "theocracy": 10,
+        "transitional": 15
+      },
+      "demands": [
+        "immigration_down",
+        "military_up"
+      ],
+      "traits": [
+        "hawk",
+        "isolationist",
+        "populist"
+      ],
+      "parties": [
+        "National Front",
+        "Homeland Party",
+        "People's Rally"
+      ],
+      "revolution": "autocracy"
+    },
+    {
+      "id": "environmentalists",
+      "name": "Environmentalists",
+      "color": "#4aa05a",
+      "always": false,
+      "minModernization": 0.55,
+      "cultures": [],
+      "governments": [],
+      "elite": false,
+      "driver": "environment",
+      "weight": {
+        "democracy": 10,
+        "autocracy": 3,
+        "one_party": 4,
+        "theocracy": 3,
+        "transitional": 3
+      },
+      "demands": [
+        "ban_coal",
+        "research_up"
+      ],
+      "traits": [
+        "environmentalist",
+        "dove"
+      ],
+      "parties": [
+        "Green Party",
+        "Ecology Alliance"
+      ],
+      "revolution": "democracy"
+    },
+    {
+      "id": "regional",
+      "name": "Regional groups",
+      "color": "#c0a040",
+      "always": false,
+      "minModernization": 0,
+      "cultures": [],
+      "governments": [],
+      "elite": false,
+      "driver": "regional",
+      "weight": {
+        "democracy": 8,
+        "autocracy": 8,
+        "one_party": 6,
+        "theocracy": 8,
+        "transitional": 15
+      },
+      "demands": [
+        "development_up"
+      ],
+      "traits": [
+        "reformer",
+        "dove"
+      ],
+      "parties": [
+        "Regional League",
+        "Federalist Union"
+      ],
+      "revolution": "transitional"
+    },
+    {
+      "id": "security",
+      "name": "Security services",
+      "color": "#505060",
+      "always": false,
+      "minModernization": 0,
+      "cultures": [],
+      "governments": [
+        "autocracy",
+        "one_party",
+        "theocracy"
+      ],
+      "elite": true,
+      "driver": "security",
+      "weight": {
+        "democracy": 4,
+        "autocracy": 20,
+        "one_party": 18,
+        "theocracy": 14,
+        "transitional": 10
+      },
+      "demands": [
+        "media_up",
+        "military_up"
+      ],
+      "traits": [
+        "spymaster",
+        "hawk"
+      ],
+      "parties": [
+        "Order Party"
+      ],
+      "revolution": "autocracy"
+    },
+    {
+      "id": "technologists",
+      "name": "Technologists",
+      "color": "#40b0c0",
+      "always": false,
+      "minModernization": 0.7,
+      "cultures": [],
+      "governments": [],
+      "elite": false,
+      "driver": "tech",
+      "weight": {
+        "democracy": 10,
+        "autocracy": 5,
+        "one_party": 8,
+        "theocracy": 3,
+        "transitional": 3
+      },
+      "demands": [
+        "research_up",
+        "media_down"
+      ],
+      "traits": [
+        "technocrat",
+        "reformer"
+      ],
+      "parties": [
+        "Future Party",
+        "Progress Network"
+      ],
+      "revolution": "democracy"
+    }
+  ],
+  "demands": [
+    {
+      "id": "military_up",
+      "text": "Raise military spending",
+      "kind": "military",
+      "amount": 0.005,
+      "months": 18
+    },
+    {
+      "id": "tax_down",
+      "text": "Cut taxes",
+      "kind": "tax",
+      "amount": -0.01,
+      "months": 18
+    },
+    {
+      "id": "social_up",
+      "text": "Raise social spending",
+      "kind": "social",
+      "amount": 0.01,
+      "months": 18
+    },
+    {
+      "id": "research_up",
+      "text": "Fund research",
+      "kind": "research",
+      "amount": 0.003,
+      "months": 18
+    },
+    {
+      "id": "research_down",
+      "text": "Cut research funding",
+      "kind": "research",
+      "amount": -0.002,
+      "months": 18
+    },
+    {
+      "id": "development_up",
+      "text": "Invest in the regions",
+      "kind": "development",
+      "amount": 0.005,
+      "months": 18
+    },
+    {
+      "id": "subsidy_up",
+      "text": "Subsidise electricity",
+      "kind": "subsidy",
+      "amount": 0.05,
+      "months": 18
+    },
+    {
+      "id": "ban_coal",
+      "text": "Ban new coal plants",
+      "kind": "ban_coal",
+      "amount": 0,
+      "months": 24
+    },
+    {
+      "id": "immigration_down",
+      "text": "Restrict immigration",
+      "kind": "immigration",
+      "amount": -1,
+      "months": 18
+    },
+    {
+      "id": "immigration_up",
+      "text": "Open the borders to workers",
+      "kind": "immigration",
+      "amount": 1,
+      "months": 18
+    },
+    {
+      "id": "media_up",
+      "text": "Tighten control of the media",
+      "kind": "media",
+      "amount": 1,
+      "months": 18
+    },
+    {
+      "id": "media_down",
+      "text": "Free the press",
+      "kind": "media",
+      "amount": -1,
+      "months": 18
+    }
+  ],
+  "planTargets": [
+    {
+      "id": "growth",
+      "name": "Rapid growth",
+      "kind": "gdp_growth",
+      "amount": 0.3
+    },
+    {
+      "id": "development",
+      "name": "Develop the provinces",
+      "kind": "development_growth",
+      "amount": 0.12
+    },
+    {
+      "id": "industry",
+      "name": "Heavy industry",
+      "kind": "manufacturing_growth",
+      "amount": 0.3
+    },
+    {
+      "id": "science",
+      "name": "Scientific progress",
+      "kind": "techs_learned",
+      "amount": 6
+    },
+    {
+      "id": "power",
+      "name": "Electrification",
+      "kind": "generation_growth",
+      "amount": 0.25
+    },
+    {
+      "id": "finances",
+      "name": "Sound finances",
+      "kind": "debt_cut",
+      "amount": 0.03
+    }
+  ],
+  "defaultGovernment": "democracy",
+  "defaultEconomy": "mixed",
+  "start": {
+    "CHN": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "VNM": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "LAO": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "CUB": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "PRK": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "ERI": {
+      "government": "one_party",
+      "economy": "state_directed"
+    },
+    "IRN": {
+      "government": "theocracy",
+      "economy": "state_directed"
+    },
+    "AFG": {
+      "government": "theocracy",
+      "economy": "state_directed"
+    },
+    "VAT": {
+      "government": "theocracy",
+      "economy": "state_directed"
+    },
+    "SOM": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "COD": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "SLE": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "BDI": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "GNB": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "COG": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "TLS": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "PSX": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "NER": {
+      "government": "transitional",
+      "economy": "mixed"
+    },
+    "SAU": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "ARE": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "KWT": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "QAT": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "OMN": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "BHR": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "LBY": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "DZA": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "IRQ": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "SYR": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "BLR": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "UZB": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "TKM": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "AZE": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "KAZ": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "MMR": {
+      "government": "autocracy",
+      "economy": "state_directed"
+    },
+    "BRN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "CMR": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "TCD": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "GAB": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "GNQ": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "GIN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "GMB": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "JOR": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "KHM": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "MAR": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "MRT": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "RWA": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "SDN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "SWZ": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "TGO": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "TJK": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "TUN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "UGA": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "YEM": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "ZWE": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "LBR": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "AGO": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "BTN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "DJI": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "COM": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "ETH": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "KEN": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "SRB": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "PER": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "EGY": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "KGZ": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "BFA": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "CAF": {
+      "government": "autocracy",
+      "economy": "mixed"
+    },
+    "USA": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "GBR": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "AUS": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "NZL": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "CAN": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "IRL": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "SGP": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "CHE": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "CHL": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "EST": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "NLD": {
+      "government": "democracy",
+      "economy": "free_market"
+    },
+    "LUX": {
+      "government": "democracy",
+      "economy": "free_market"
+    }
+  }
+}

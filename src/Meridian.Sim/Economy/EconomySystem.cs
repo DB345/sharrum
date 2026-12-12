@@ -26,7 +26,7 @@ public sealed class EconomySystem : ISimSystem
             Demography(p, state, n.Economy, ids);
             Drift(p, state, n.Economy, ids);
             Aggregate(p, sim.Map, state, n, ids);
-            Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12);
+            Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12 * n.Economy.PoliticsRoyalty);
             AutoInvest(p, sim.Map, state, n.Economy, ids);
             var e = n.Economy;
             e.Stability = Math.Clamp(e.Stability + (EconomyModel.StabilityTargetValue(p, n) - e.Stability) * p.StabAdjust, p.StabMin, p.StabMax);
@@ -147,6 +147,7 @@ public sealed class EconomySystem : ISimSystem
         e.Royalties = Math.Max(0, royalties);
         e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties;
         e.SpendAdministration = month * p.Administration;
+        e.SpendCorruption = Math.Max(0, e.Revenue * e.Corruption);
         e.SpendMilitary = month * e.Military;
         e.SpendDevelopment = month * e.Development;
         e.SpendResearch = month * e.Research;

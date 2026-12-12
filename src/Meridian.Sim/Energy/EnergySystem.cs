@@ -200,6 +200,7 @@ public sealed class EnergyAiSystem : ISimSystem
         double t = p.AiSubsidyPoor + (p.AiSubsidyRich - p.AiSubsidyPoor) * m;
         if (e.Gdp > 0 && e.Resources / e.Gdp > p.AiOilStateShare) t = Math.Max(t, p.AiSubsidyOilState);
         t += p.AiSubsidySpread * (0.5 - n.Energy.Green);
+        t = t * n.Politics.Bias.Subsidy + n.Politics.Bias.SubsidyOffset;
         return Math.Clamp(t, 0, p.SubsidyMax);
     }
 
@@ -216,7 +217,7 @@ public sealed class EnergyAiSystem : ISimSystem
         ne.Subsidy += Math.Clamp(target - ne.Subsidy, -0.03, 0.03);
 
         // Policy: greener nations turn against coal and oil as the transition advances.
-        double green = Math.Clamp(ne.Green * p.AiGreenPerTransition * Technology.TechModel.Transition(n.Tech) * (0.5 + e.Modernization), 0, 1);
+        double green = Math.Clamp(ne.Green * n.Politics.Bias.Green * p.AiGreenPerTransition * Technology.TechModel.Transition(n.Tech) * (0.5 + e.Modernization), 0, 1);
         foreach (var d in cat.Plants)
         {
             double w = d.Id switch
@@ -229,6 +230,7 @@ public sealed class EnergyAiSystem : ISimSystem
                 _ => 1,
             };
             if (w < 0.15 && e.Tier >= 2 && d.Fuel >= 0) w = 0; // phase out
+            if (d.Id == "coal" && n.Politics.CoalBan) w = 0; // a faction demand the government accepted
             ne.Policy[d.Index] = Math.Round(Math.Max(w, 0) * 20) / 20;
         }
 

@@ -87,6 +87,7 @@ public static class Program
         var trade = new TradeReport(sim);
         var tech = new TechReport(sim);
         var energy = new EnergyReport(sim);
+        var politics = new PoliticsReport(sim);
         var wall = Stopwatch.StartNew();
         while (sim.State.Clock.Date < until)
         {
@@ -102,7 +103,7 @@ public static class Program
                 snapshots.Add(path);
                 nextSnapshot = opt.SnapshotEvery!.Value.Next(date);
             }
-            if ((pulses & PulseKind.Yearly) != 0) { econ.RecordYear(); trade.RecordYear(); tech.RecordYear(); energy.RecordYear(); }
+            if ((pulses & PulseKind.Yearly) != 0) { econ.RecordYear(); trade.RecordYear(); tech.RecordYear(); energy.RecordYear(); politics.RecordYear(); }
             if ((pulses & PulseKind.Yearly) != 0 && date.Year % 10 == 0)
                 Console.WriteLine($"  {date}  hash {sim.StateHash()}  {wall.Elapsed.TotalSeconds:F1}s");
         }
@@ -114,6 +115,7 @@ public static class Program
         Console.WriteLine(trade.Summary());
         Console.WriteLine(tech.Summary());
         Console.WriteLine(energy.Summary());
+        Console.WriteLine(politics.Summary());
         Console.WriteLine("Monthly systems: " + string.Join(", ", sim.MonthlyTimings().Select(t => $"{t.System} {t.Ms / 1000:F2}s")));
 
         if (opt.ReportPath is not null)
@@ -148,6 +150,7 @@ public static class Program
                 ["trade"] = trade.ToJson(content.Defines),
                 ["tech"] = tech.ToJson(content.Defines),
                 ["energy"] = energy.ToJson(content.Defines),
+                ["politics"] = politics.ToJson(content.Defines),
             };
             WriteJson(opt.ReportPath, report);
             Console.WriteLine($"Report: {opt.ReportPath}");

@@ -57,4 +57,6 @@ public sealed class GameState
     public Technology.TechWorld Tech { get; set; } = new();
     /// <summary>Power links, learning curves and fuel use per TWh.</summary>
     public Energy.EnergyWorld Energy { get; set; } = new();
+    /// <summary>Political news and counters.</summary>
+    public Politics.PoliticsWorld Politics { get; set; } = new();
 }

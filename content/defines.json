@@ -506,6 +506,14 @@
     "energy_price_index_range": [
       0.5,
       2.5
+    ],
+    "politics_changes_per_decade": [
+      10,
+      40
+    ],
+    "politics_new_nations_2100": [
+      0,
+      10
     ]
   },
   "energy": {
@@ -595,5 +603,143 @@
     "link_min_price_gap": 0.15,
     "link_size_share": 0.05,
     "links_max": 6
+  },
+  "politics": {
+    "approval_base": 45,
+    "approval_growth_weight": 300,
+    "approval_stability_weight": 8,
+    "approval_unemployment_weight": 0,
+    "approval_media": [
+      0,
+      5,
+      10
+    ],
+    "approval_tax_weight": 150,
+    "approval_adjust": 0.12,
+    "legitimacy_media": [
+      0,
+      -8,
+      -18
+    ],
+    "legitimacy_adjust": 0.04,
+    "legitimacy_approval_weight": 0.2,
+    "legitimacy_stability_weight": 4,
+    "stability_legitimacy_weight": 0.6,
+    "stability_approval_weight": 0.4,
+    "faction_count": [
+      4,
+      7
+    ],
+    "faction_adjust": 0.06,
+    "faction_unhappy_stability": 0.8,
+    "faction_protest_satisfaction": 25,
+    "faction_protest_influence": 15,
+    "faction_influence_adjust": 0.02,
+    "immigrant_nationalist_weight": 150,
+    "demand_gap_months": [
+      8,
+      24
+    ],
+    "demand_met": 12,
+    "demand_failed": -12,
+    "demand_effect_months": 12,
+    "agenda_reward_legitimacy": 6,
+    "agenda_reward_approval": 5,
+    "agenda_reward_stability": 0.3,
+    "agenda_fail_legitimacy": -6,
+    "agenda_fail_approval": -4,
+    "agenda_years": 5,
+    "election_incumbent_exponent": 1.5,
+    "election_noise_sd": 0.18,
+    "election_coalition_share": 0.5,
+    "election_alert_days": 120,
+    "leader_age": [
+      42,
+      68
+    ],
+    "leader_death_a": 0.0004,
+    "leader_death_b": 0.085,
+    "autocrat_succession_stability": -0.5,
+    "coup_elite_weight": 3.0,
+    "coup_stability_weight": 0.5,
+    "coup_legitimacy_weight": 2.0,
+    "coup_cooldown_months": 36,
+    "coup_stability_hit": -1.0,
+    "coup_legitimacy": 30,
+    "revolution_approval": 20,
+    "revolution_stability": -1.5,
+    "revolution_legitimacy": 30,
+    "revolution_months": 6,
+    "revolution_monthly_risk": 0.06,
+    "revolution_stability_hit": -1.5,
+    "reform_stability_cost": -1.0,
+    "reform_legitimacy": -10,
+    "reform_min_stability": -0.5,
+    "reform_min_months": 60,
+    "transitional_settle_years": [
+      3,
+      8
+    ],
+    "collapse_stability": -2.5,
+    "collapse_months": 18,
+    "plan_years": 5,
+    "plan_success_legitimacy": 4,
+    "plan_success_stability": 0.25,
+    "plan_failure_legitimacy": -5,
+    "plan_failure_stability": -0.4,
+    "plan_drift_bonus": 0.03,
+    "council_satisfaction": 40,
+    "event_log": 30,
+    "event_alert_days": 90
+  },
+  "ai_politics": {
+    "interval_months": 3,
+    "accept_influence": 12,
+    "accept_cost_cap": 0.02,
+    "media_free_modernization": 0.7,
+    "reform_democracy_modernization": 0.55,
+    "reform_democracy_chance": 0.04,
+    "immigration_nationalist": 25,
+    "plan_count": 3,
+    "reform_cooldown_years": 10
+  },
+  "separatism": {
+    "identity_capital_km": 1500,
+    "identity_far": 0.4,
+    "identity_other_region": 0.25,
+    "identity_noise": 0.35,
+    "identity_min": 0.15,
+    "growth": 2.0,
+    "decay": 1.5,
+    "stability_weight": 1.0,
+    "legitimacy_weight": 0.02,
+    "development_weight": 0.15,
+    "core_bonus": 3.0,
+    "transitional_extra": 2.0,
+    "unrest_threshold": 40,
+    "rebellion_threshold": 70,
+    "rebellion_months": 24,
+    "rebellion_min_provinces": 2,
+    "rebellion_max_share": 0.35,
+    "rebellion_monthly_chance": 0.04,
+    "independence_stability": -0.6,
+    "independence_cooldown_years": 5,
+    "new_nation_separatism": 20
+  },
+  "migration": {
+    "rate": 0.004,
+    "push_poverty": 1.0,
+    "push_instability": 1.0,
+    "pull_income_exponent": 1.0,
+    "pull_stability": 0.3,
+    "distance_km": 3000,
+    "policy_multiplier": [
+      1.0,
+      0.5,
+      0.1
+    ],
+    "max_share_per_year": 0.01,
+    "min_income_gap": 1.5,
+    "destinations": 8
   }
 }

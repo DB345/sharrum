@@ -41,6 +41,24 @@ public sealed class NationEconomy
 
     public double Stability { get; set; }
 
+    // Politics effects, set by the politics system (relative to the nation's 1999 government, so 1999 is unchanged).
+    /// <summary>Development drift multiplier (government, economic model, leader, plans).</summary>
+    public double PoliticsDrift { get; set; } = 1;
+    /// <summary>Output multiplier (transitional administrations).</summary>
+    public double PoliticsOutput { get; set; } = 1;
+    /// <summary>Research points multiplier (government, economic model, leader).</summary>
+    public double PoliticsResearch { get; set; } = 1;
+    public double PoliticsTaxEfficiency { get; set; }
+    /// <summary>Royalty multiplier (economic model).</summary>
+    public double PoliticsRoyalty { get; set; } = 1;
+    /// <summary>Share of revenue skimmed by the leadership.</summary>
+    public double Corruption { get; set; }
+    /// <summary>Stability lines from politics: the government, legitimacy and approval, unhappy factions, separatist unrest.</summary>
+    public double GovernmentStability { get; set; }
+    public double LegitimacyStability { get; set; }
+    public double FactionStability { get; set; }
+    public double UnrestStability { get; set; }
+
     /// <summary>Converts model output to 1999 US$ so the nation's 1999 GDP matches the start data.</summary>
     public double Calibration { get; set; } = 1;
     /// <summary>Random productivity shock (yearly, mean-reverting around 1).</summary>
@@ -80,6 +98,8 @@ public sealed class NationEconomy
     /// <summary>Public power plant construction paid last month.</summary>
     public double SpendPower { get; set; }
     public double SpendAdministration { get; set; }
+    /// <summary>Revenue lost to corruption last month.</summary>
+    public double SpendCorruption { get; set; }
     public double Interest { get; set; }
     /// <summary>State share of resource sales (part of <see cref="Revenue"/>).</summary>
     public double Royalties { get; set; }
@@ -105,7 +125,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendAdministration + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 
@@ -168,7 +188,7 @@ public static class EconomyModel
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity);
+        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput);
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
     public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
@@ -182,7 +202,7 @@ public static class EconomyModel
         }
         double before = RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Total;
         double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
-        return Math.Max(0, after - before) * e.Calibration * e.Productivity;
+        return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput;
     }
 
     /// <summary>
@@ -228,7 +248,7 @@ public static class EconomyModel
     public static double MarketRate(EconomyParams p, int rating) => p.RatingRates[rating];
 
     public static double TaxEfficiency(EconomyParams p, NationEconomy e)
-        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability) + e.TechTaxEfficiency, 0.1, 1.0);
+        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability) + e.TechTaxEfficiency + e.PoliticsTaxEfficiency, 0.1, 1.0);
 
     /// <summary>The reasons behind a nation's stability target, as (label, value) lines that add up to the target.</summary>
     public static List<(string Label, double Value)> StabilityTarget(EconomyParams p, NationState n)
@@ -246,6 +266,10 @@ public static class EconomyModel
         if (n.Trade.ShortageStability != 0) lines.Add(("Shortages", n.Trade.ShortageStability));
         if (e.TechStability != 0) lines.Add(("Technology and projects", e.TechStability));
         if (e.EnergyStability != 0) lines.Add(("Electricity", e.EnergyStability));
+        if (e.GovernmentStability != 0) lines.Add(("Government", e.GovernmentStability));
+        if (e.LegitimacyStability != 0) lines.Add(("Legitimacy and approval", e.LegitimacyStability));
+        if (e.FactionStability != 0) lines.Add(("Unhappy factions", e.FactionStability));
+        if (e.UnrestStability != 0) lines.Add(("Separatist unrest", e.UnrestStability));
         return lines;
     }
 
@@ -258,5 +282,5 @@ public static class EconomyModel
 
     /// <summary>Yearly development drift (private investment): faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
-        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability);
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift;
 }

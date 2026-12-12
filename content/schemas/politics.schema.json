@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "politics.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "governments",
+    "economicModels",
+    "traits",
+    "goals",
+    "factions",
+    "demands",
+    "planTargets",
+    "defaultGovernment",
+    "defaultEconomy",
+    "start"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "governments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "color",
+          "elections",
+          "termYears",
+          "termLimit",
+          "legitimacyTarget",
+          "stability",
+          "research",
+          "drift",
+          "output",
+          "coupRisk",
+          "revolutionRisk",
+          "separatism",
+          "media",
+          "plans",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "elections": {
+            "type": "boolean"
+          },
+          "termYears": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "maxItems": 2
+          },
+          "termLimit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legitimacyTarget": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "stability": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 3
+          },
+          "research": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "drift": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "output": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "coupRisk": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "revolutionRisk": {
+            "type": "number",
+            "minimum": 0
+          },
+          "separatism": {
+            "type": "number",
+            "minimum": 0
+          },
+          "media": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "council": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "plans": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "economicModels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "drift",
+          "research",
+          "taxEfficiency",
+          "royalty",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "drift": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "research": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "taxEfficiency": {
+            "type": "number"
+          },
+          "royalty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "traits": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "goals",
+          "military",
+          "research",
+          "social",
+          "subsidy",
+          "agreements",
+          "green",
+          "drift",
+          "researchPoints",
+          "coup",
+          "leak",
+          "approval",
+          "legitimacy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goals": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "military": {
+            "type": "number",
+            "minimum": 0
+          },
+          "research": {
+            "type": "number",
+            "minimum": 0
+          },
+          "social": {
+            "type": "number",
+            "minimum": 0
+          },
+          "subsidy": {
+            "type": "number",
+            "minimum": 0
+          },
+          "agreements": {
+            "type": "number",
+            "minimum": 0
+          },
+          "green": {
+            "type": "number",
+            "minimum": 0
+          },
+          "drift": {
+            "type": "number",
+            "minimum": 0
+          },
+          "researchPoints": {
+            "type": "number",
+            "minimum": 0
+          },
+          "coup": {
+            "type": "number",
+            "minimum": 0
+          },
+          "leak": {
+            "type": "number",
+            "minimum": 0
+          },
+          "approval": {
+            "type": "number"
+          },
+          "legitimacy": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "goals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "amount",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "military_share",
+              "agreements",
+              "development_growth",
+              "legitimacy",
+              "approval",
+              "techs_learned",
+              "treasury",
+              "import_share_cut",
+              "manufacturing_growth",
+              "vre_share",
+              "faction_satisfaction",
+              "debt_cut",
+              "gdp_growth",
+              "generation_growth",
+              "stability"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "faction": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "factions": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "color",
+          "always",
+          "minModernization",
+          "cultures",
+          "governments",
+          "elite",
+          "driver",
+          "weight",
+          "demands",
+          "traits",
+          "parties",
+          "revolution"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "always": {
+            "type": "boolean"
+          },
+          "minModernization": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "cultures": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "governments": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "elite": {
+            "type": "boolean"
+          },
+          "driver": {
+            "enum": [
+              "military",
+              "business",
+              "labor",
+              "religious",
+              "nationalist",
+              "environment",
+              "regional",
+              "security",
+              "tech"
+            ]
+          },
+          "weight": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "democracy",
+              "autocracy",
+              "one_party",
+              "theocracy",
+              "transitional"
+            ],
+            "properties": {
+              "democracy": {
+                "type": "number",
+                "minimum": 0
+              },
+              "autocracy": {
+                "type": "number",
+                "minimum": 0
+              },
+              "one_party": {
+                "type": "number",
+                "minimum": 0
+              },
+              "theocracy": {
+                "type": "number",
+                "minimum": 0
+              },
+              "transitional": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "demands": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "traits": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "parties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "revolution": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        }
+      }
+    },
+    "demands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "amount",
+          "months"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "military",
+              "tax",
+              "social",
+              "research",
+              "development",
+              "subsidy",
+              "ban_coal",
+              "immigration",
+              "media"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "planTargets": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "amount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "military_share",
+              "agreements",
+              "development_growth",
+              "legitimacy",
+              "approval",
+              "techs_learned",
+              "treasury",
+              "import_share_cut",
+              "manufacturing_growth",
+              "vre_share",
+              "faction_satisfaction",
+              "debt_cut",
+              "gdp_growth",
+              "generation_growth",
+              "stability"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "defaultGovernment": {
+      "type": "string",
+      "pattern": "^[a-z_]+$"
+    },
+    "defaultEconomy": {
+      "type": "string",
+      "pattern": "^[a-z_]+$"
+    },
+    "start": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Z]{3}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "government",
+          "economy"
+        ],
+        "properties": {
+          "government": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "economy": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        }
+      }
+    }
+  }
+}

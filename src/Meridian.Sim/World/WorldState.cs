@@ -31,6 +31,13 @@ public sealed class ProvinceState
 
     /// <summary>Deposits worked here, sorted by good.</summary>
     public List<Trade.DepositState> Deposits { get; set; } = new();
+
+    /// <summary>How distinct the people here feel from the capital (0..1), rolled at game start.</summary>
+    public double Identity { get; set; }
+    /// <summary>Support for independence, 0..100.</summary>
+    public double Separatism { get; set; }
+    /// <summary>Consecutive months at or above the rebellion threshold.</summary>
+    public int RebellionMonths { get; set; }
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>
@@ -52,6 +59,7 @@ public sealed class NationState
     public Trade.NationTrade Trade { get; set; } = new();
     public Technology.NationTech Tech { get; set; } = new();
     public Energy.NationEnergy Energy { get; set; } = new();
+    public Politics.NationPolitics Politics { get; set; } = new();
     /// <summary>Up to three rival nations, sorted by id (set at game start; diplomacy can change them later).</summary>
     public List<int> Rivals { get; set; } = new();
 }
