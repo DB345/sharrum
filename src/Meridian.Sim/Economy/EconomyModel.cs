@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Meridian.Sim.Map;
 using Meridian.Sim.World;
 
@@ -25,6 +26,8 @@ public sealed class NationEconomy
     public int DefaultNotchMonthsLeft { get; set; }
     public int Defaults { get; set; }
     public int MonthsInDefault { get; set; }
+    /// <summary>World project contributions (share of GDP per year), set by the tech system from the projects the nation is paying into.</summary>
+    public double ProjectShare { get; set; }
     /// <summary>Money set aside by the development slider, spent by auto-invest.</summary>
     public double DevelopmentFund { get; set; }
 
@@ -62,6 +65,8 @@ public sealed class NationEconomy
     public double SpendDevelopment { get; set; }
     public double SpendResearch { get; set; }
     public double SpendSocial { get; set; }
+    /// <summary>World project contributions last month.</summary>
+    public double SpendProjects { get; set; }
     public double SpendAdministration { get; set; }
     public double Interest { get; set; }
     /// <summary>State share of resource sales (part of <see cref="Revenue"/>).</summary>
@@ -76,9 +81,19 @@ public sealed class NationEconomy
     public double AiThrift { get; set; }
     public double AiSocial { get; set; }
     public double AiMilitary { get; set; }
+    /// <summary>Research spending relative to the norm the AI aims for.</summary>
+    public double AiResearch { get; set; } = 1;
+
+    // Technology factors relative to the nation's 1999 techs, set by the tech system (derived, rebuilt on load).
+    [JsonIgnore] public SectorOutput TechFactor { get; set; } = new(1, 1, 1, 1, 1);
+    [JsonIgnore] public double MortalityFactor { get; set; } = 1;
+    [JsonIgnore] public double TechTaxEfficiency { get; set; }
+    [JsonIgnore] public double TechStability { get; set; }
+    /// <summary>The nation knows a technology that unlocks the Automated tier.</summary>
+    [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendAdministration + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendAdministration + Interest;
 }
 
 public enum DevTrack { Infrastructure, Industry, HumanCapital }
@@ -88,6 +103,7 @@ public readonly record struct SectorOutput(double Agriculture, double Resources,
 {
     public double Total => Agriculture + Resources + Manufacturing + Services + Tech;
     public SectorOutput Scale(double k) => new(Agriculture * k, Resources * k, Manufacturing * k, Services * k, Tech * k);
+    public SectorOutput Times(SectorOutput f) => new(Agriculture * f.Agriculture, Resources * f.Resources, Manufacturing * f.Manufacturing, Services * f.Services, Tech * f.Tech);
 }
 
 /// <summary>
@@ -139,7 +155,7 @@ public static class EconomyModel
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Scale(e.Calibration * e.Productivity);
+        => RawOutput(p, def, s).Times(e.TechFactor).Scale(e.Calibration * e.Productivity);
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
     public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
@@ -151,8 +167,8 @@ public static class EconomyModel
             case DevTrack.Industry: n += 1; break;
             default: h += 1; break;
         }
-        double before = RawOutput(p, def, s).Total;
-        double after = RawOutput(p, def, s.Working, i, n, h).Total;
+        double before = RawOutput(p, def, s).Times(e.TechFactor).Total;
+        double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Total;
         return Math.Max(0, after - before) * e.Calibration * e.Productivity;
     }
 
@@ -170,11 +186,13 @@ public static class EconomyModel
         return Math.Max(p.MinCost, p.PaybackYears * gain * p.TerrainCost[(int)def.Terrain] * (1 + level / p.LevelEscalation));
     }
 
-    public static int Tier(EconomyParams p, double averageDevelopment, double gdpPerCapita)
+    /// <summary>The development tier; the last (Automated) also needs a technology that unlocks it.</summary>
+    public static int Tier(EconomyParams p, double averageDevelopment, double gdpPerCapita, bool automation = false)
     {
         int tier = 0;
         for (int i = 1; i < p.TierNames.Length; i++)
             if (averageDevelopment >= p.TierMinDevelopment[i] && gdpPerCapita >= p.TierMinGdpPerCapita[i]) tier = i;
+        if (tier == p.TierNames.Length - 1 && !automation) tier--;
         return tier;
     }
 
@@ -197,7 +215,7 @@ public static class EconomyModel
     public static double MarketRate(EconomyParams p, int rating) => p.RatingRates[rating];
 
     public static double TaxEfficiency(EconomyParams p, NationEconomy e)
-        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability), 0.1, 1.0);
+        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability) + e.TechTaxEfficiency, 0.1, 1.0);
 
     /// <summary>The reasons behind a nation's stability target, as (label, value) lines that add up to the target.</summary>
     public static List<(string Label, double Value)> StabilityTarget(EconomyParams p, NationState n)
@@ -213,6 +231,7 @@ public static class EconomyModel
         if (e.Austerity > 0) lines.Add(("Forced spending cuts", p.ArrearsPenalty * e.Austerity));
         if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
         if (n.Trade.ShortageStability != 0) lines.Add(("Shortages", n.Trade.ShortageStability));
+        if (e.TechStability != 0) lines.Add(("Technology and projects", e.TechStability));
         return lines;
     }
 

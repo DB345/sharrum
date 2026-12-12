@@ -119,7 +119,8 @@ public sealed class TradePresentation : IPresentationSource
         var deposits = new List<ProvinceDeposit>();
         foreach (var ps in s.Provinces)
             foreach (var d in ps.Deposits)
-                deposits.Add(new ProvinceDeposit(ps.Id, d.Good, d.Capacity, (cat.Deposit(ps.Id, d.Good)?.Potential ?? d.Capacity) * m.PotentialFactor));
+                deposits.Add(new ProvinceDeposit(ps.Id, d.Good, d.Capacity, (cat.Deposit(ps.Id, d.Good)?.Potential ?? d.Capacity) * m.PotentialFactor
+                    * (ps.Owner > 0 ? Technology.TechModel.Extraction(s.Nation(ps.Owner).Tech) : 1)));
         return new MarketSnapshot(goods, chokes, deposits.ToImmutableArray(), m.Agreements.Count);
     }
 

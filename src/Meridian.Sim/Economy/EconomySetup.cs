@@ -94,6 +94,7 @@ public static class EconomySetup
             e.AiThrift = 1 + p.AiThriftSpread * (2 * rng.NextDouble() - 1);
             e.AiSocial = 1 + p.AiSocialSpread * (2 * rng.NextDouble() - 1);
             e.AiMilitary = p.AiMilitary.At(rng.NextDouble());
+            e.AiResearch = 1 + Technology.TechParams.For(content).AiResearchSpread * (2 * rng.NextDouble() - 1);
 
             EconomySystem.Aggregate(p, map, state, n, ids);
             e.GdpLastYear = e.Gdp;

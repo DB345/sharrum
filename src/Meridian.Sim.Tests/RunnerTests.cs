@@ -197,6 +197,34 @@ public class RunnerTests
     }
 
     [Fact]
+    public void SnapshotCarriesTheTechTreeAndPlayerResearch()
+    {
+        var sim = NewSim();
+        var observer = new SnapshotBuilder(sim).Build(true, 1);
+        var cat = Technology.TechCatalog.For(sim.Content);
+        Assert.Equal(cat.Count, observer.TechTree!.Techs.Length);
+        Assert.Equal(6, observer.TechTree.Branches.Length);
+        Assert.Equal(cat.Projects.Count, observer.TechWorld!.Projects.Length);
+        Assert.Null(observer.PlayerTech);
+        var era = observer.TopBar.Single(i => i.Key == "era");
+        Assert.Equal(era.Breakdown!.Total, era.Breakdown.Lines.Sum(l => l.Value), 1e-9);
+
+        sim.Enqueue(new SetPlayerNationCommand { Nation = 10 });
+        sim.ApplyPendingCommands();
+        var snap = new SnapshotBuilder(sim).Build(true, 1);
+        var pt = snap.PlayerTech!;
+        Assert.Equal(10, pt.Nation);
+        Assert.Equal(sim.State.Nation(10).Tech.KnownCount, pt.Known.Count(k => k));
+        Assert.Equal(6, pt.Branches.Length);
+        Assert.Equal(1, pt.Branches.Sum(b => b.Focus), 1e-9);
+        Assert.All(pt.Options, o => Assert.False(pt.Known[o.Tech]));
+        Assert.All(pt.Options, o => Assert.True(o.Cost > 0));
+        Assert.Contains(snap.TopBar, i => i.Key == "research");
+        Assert.Equal(sim.State.Nation(10).Tech.KnownCount, snap.TechWorld!.NationTechs[10]);
+        Assert.Contains(snap.Outliner, o => o.Key == "research");
+    }
+
+    [Fact]
     public void ObserverGetsAPromptAndRejectionsRaiseAlerts()
     {
         using var runner = new SimRunner(NewSim());

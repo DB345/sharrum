@@ -263,10 +263,10 @@ public class TradeTests
         var p = P;
         var oil = Cat.Good("oil");
         var lithium = Cat.Good("lithium");
-        Assert.Equal(1, TradeModel.TransitionFactor(p, oil, 1999, 0.5), 9);
-        Assert.True(TradeModel.TransitionFactor(p, oil, 2080, 0.9) < 0.3);
-        Assert.True(TradeModel.TransitionFactor(p, lithium, 2080, 0.9) > 10);
-        Assert.True(TechHooks.EnergyTransition(p, 2040, 1) > TechHooks.EnergyTransition(p, 2040, 0)); // the rich go first
+        Assert.Equal(1, TradeModel.TransitionFactor(oil, 0), 9);
+        Assert.True(TradeModel.TransitionFactor(oil, 1.0) < 0.3);
+        Assert.True(TradeModel.TransitionFactor(lithium, 1.0) > 10);
+        Assert.Equal(0, TradeModel.TransitionFactor(oil, 100), 9); // never negative
     }
 
     [Fact]

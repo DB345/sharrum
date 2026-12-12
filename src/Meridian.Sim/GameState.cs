@@ -52,4 +52,7 @@ public sealed class GameState
 
     /// <summary>World market: prices, agreements, closed chokepoints.</summary>
     public Trade.MarketState Market { get; set; } = new();
+
+    /// <summary>Technology adoption, world projects and world flags.</summary>
+    public Technology.TechWorld Tech { get; set; } = new();
 }

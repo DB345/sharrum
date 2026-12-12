@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "technologies.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["branches", "eras", "technologies"],
+  "$defs": {
+    "effects": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(output\\.(agriculture|manufacturing|services|tech)|research|extraction|transition|efficiency\\.[a-z_]+|mortality|stability|tax_efficiency|military\\.[a-z_]+|unlock\\.automation|unlock\\.project\\.[a-z_]+)$" },
+      "additionalProperties": { "type": "number" }
+    }
+  },
+  "properties": {
+    "$comment": { "type": "string" },
+    "branches": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["id", "name", "color"],
+        "properties": { "id": { "type": "string", "pattern": "^[a-z_]+$" }, "name": { "type": "string", "minLength": 1 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } }
+    },
+    "eras": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["id", "name", "start"],
+        "properties": { "id": { "type": "string", "pattern": "^[a-z_]+$" }, "name": { "type": "string", "minLength": 1 }, "start": { "type": "integer" } } }
+    },
+    "technologies": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["id", "name", "branch", "year", "requires", "effects", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "branch": { "type": "string" },
+          "year": { "type": "integer", "minimum": 1900, "maximum": 2300 },
+          "cost": { "type": "number", "exclusiveMinimum": 0 },
+          "military": { "type": "boolean" },
+          "requires": { "type": "array", "items": { "type": "string" } },
+          "effects": { "$ref": "#/$defs/effects" },
+          "description": { "type": "string" }
+        } }
+    }
+  }
+}

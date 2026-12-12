@@ -33,7 +33,8 @@ public sealed record OutlinerEntry(string Label, string Detail, int TargetProvin
 
 /// <summary>A row of the nations ledger.</summary>
 public sealed record LedgerNationRow(int Nation, string Name, int Provinces, long AreaKm2, int CoastalProvinces, string Capital, string Continent,
-    double Population, double Gdp, double GdpPerCapita, int Tier, string TierName, double Stability, string Rating, int RatingRank);
+    double Population, double Gdp, double GdpPerCapita, int Tier, string TierName, double Stability, string Rating, int RatingRank,
+    int Era = 0, string EraName = "", int Techs = 0);
 
 /// <summary>Economic figures per province (index = province id - 1), for map modes and the province panel.</summary>
 public sealed record ProvinceEconomy(ImmutableArray<double> Population, ImmutableArray<double> Gdp,
@@ -92,6 +93,44 @@ public sealed record PlayerTrade(int Nation, ImmutableArray<PlayerGood> Goods, I
     ImmutableArray<AgreementCandidate> Candidates, int Agreements, int MaxAgreements, ImmutableArray<string> Rivals,
     double ExportValue, double ImportValue, double Openness, Breakdown TradeEffect);
 
+/// <summary>A technology (static content). Effects are plain-language lines.</summary>
+public sealed record TechInfo(int Index, string Id, string Name, int Branch, int Year, int Era, bool Military, ImmutableArray<int> Requires,
+    ImmutableArray<string> Effects, string Description);
+
+public sealed record BranchInfo(string Id, string Name, string Color, ImmutableArray<int> Techs);
+public sealed record EraInfo(string Id, string Name, int Start);
+public sealed record ProjectInfo(int Index, string Id, string Name, int Unlock, double Cost, double MinYears, double Contribution,
+    ImmutableArray<string> Effects, ImmutableArray<int> Grants, string Description);
+
+/// <summary>The technology tree and world projects (static; built once and shared by every snapshot).</summary>
+public sealed record TechTree(ImmutableArray<BranchInfo> Branches, ImmutableArray<EraInfo> Eras, ImmutableArray<TechInfo> Techs, ImmutableArray<ProjectInfo> Projects);
+
+/// <summary>
+/// A world project as seen by the viewing nation. Status: "unstarted", "building", "funded" (waiting for its minimum
+/// time) or "complete". The problems say why the viewer cannot start or join it (null = it can).
+/// </summary>
+public sealed record WorldProjectRow(int Project, string Status, string Founder, ImmutableArray<string> Members, double Invested, double Cost,
+    int StartYear, int CompletedYear, bool Member, string? StartProblem, string? JoinProblem, double OurContribution);
+
+/// <summary>World technology: era and tech count per nation (indexed by nation id; entry 0 unused), first year each era was reached, and world projects.</summary>
+public sealed record TechWorldSnapshot(ImmutableArray<int> NationEra, ImmutableArray<int> NationTechs, ImmutableArray<int> EraReached,
+    ImmutableArray<WorldProjectRow> Projects, ImmutableArray<string> Flags);
+
+/// <summary>One branch of the player's research: its target (-1 when the branch is finished), progress and the target's cost.</summary>
+public sealed record BranchResearch(int Branch, int Target, bool Chosen, double Progress, double Cost, Breakdown? CostBreakdown, double Focus, double MonthsLeft);
+
+/// <summary>A tech the player can research now, its cost, and a licence offer (seller 0 = none).</summary>
+public sealed record TechOption(int Tech, double Cost, Breakdown CostBreakdown, int LicenseSeller, string LicenseSellerName, double LicensePrice);
+
+/// <summary>A nation the player could give technology to, and which known techs it could receive.</summary>
+public sealed record GiftOption(int Nation, string Name, ImmutableArray<int> Techs);
+
+public sealed record TechEventRow(int Tech, string Name, GameDate Date, string How);
+
+/// <summary>The player's technology, for the tech panel.</summary>
+public sealed record PlayerTech(int Nation, int Era, double ResearchPoints, Breakdown Points, double YearsBehind, ImmutableArray<bool> Known,
+    ImmutableArray<BranchResearch> Branches, ImmutableArray<TechOption> Options, ImmutableArray<GiftOption> Gifts, ImmutableArray<TechEventRow> Recent);
+
 /// <summary>A nation as seen by the client.</summary>
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
 
@@ -117,6 +156,12 @@ public sealed class WorldSnapshot
     public MarketSnapshot? Market { get; init; }
     /// <summary>The player's trade (null while observing).</summary>
     public PlayerTrade? PlayerTrade { get; init; }
+    /// <summary>The technology tree (static).</summary>
+    public TechTree? TechTree { get; init; }
+    /// <summary>World technology and projects (rebuilt with the economy).</summary>
+    public TechWorldSnapshot? TechWorld { get; init; }
+    /// <summary>The player's technology (null while observing).</summary>
+    public PlayerTech? PlayerTech { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

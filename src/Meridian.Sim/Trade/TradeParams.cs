@@ -23,7 +23,7 @@ public sealed class TradeParams
     public Span MaxAgreements;
     public double RoyaltyRate, ShortagePenaltyMax, ShortageAlert;
     public double ExpandStep, ExpandMinShare, ExpandCostYears;
-    public double TransitionMidpoint, TransitionWidth, TransitionLagPoor, CalibrationFloor, StartSpareCapacity;
+    public double CalibrationFloor, StartSpareCapacity;
 
     public int AiInterval, AiRivalsMax;
     public double AiImportShareTrigger, AiShortageTrigger, AiMaxRivalShare, AiMaxPartnerShare;
@@ -67,9 +67,6 @@ public sealed class TradeParams
         ExpandStep = D("expand_step");
         ExpandMinShare = D("expand_min_share");
         ExpandCostYears = D("expand_cost_years");
-        TransitionMidpoint = D("transition_midpoint");
-        TransitionWidth = D("transition_width");
-        TransitionLagPoor = D("transition_lag_poor");
         CalibrationFloor = D("calibration_floor");
         StartSpareCapacity = D("start_spare_capacity");
 

@@ -39,7 +39,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -69,6 +69,9 @@ public sealed class SnapshotBuilder
         var playerEconomy = econChanged || mapChanged ? Economy.EconomyPresentation.Player(_sim, player) : _last!.PlayerEconomy;
         var market = econChanged || mapChanged ? Trade.TradePresentation.Market(_sim, player) : _last!.Market;
         var playerTrade = econChanged || mapChanged ? Trade.TradePresentation.Player(_sim, player) : _last!.PlayerTrade;
+        var techTree = _last?.TechTree ?? Technology.TechPresentation.Tree(_sim);
+        var techWorld = econChanged || mapChanged ? Technology.TechPresentation.World(_sim, player) : _last!.TechWorld;
+        var playerTech = econChanged || mapChanged ? Technology.TechPresentation.Player(_sim, player) : _last!.PlayerTech;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -92,6 +95,9 @@ public sealed class SnapshotBuilder
             PlayerEconomy = playerEconomy,
             Market = market,
             PlayerTrade = playerTrade,
+            TechTree = techTree,
+            TechWorld = techWorld,
+            PlayerTech = playerTech,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
@@ -142,8 +148,11 @@ public sealed class SnapshotBuilder
             var continent = cap is null ? "" : map.Continent(map.Region(map.Area(cap.Area).Region).Continent).Name;
             var e = _sim.State.Nation(x.Id).Economy;
             var p = Economy.EconomyParams.For(_sim.Content);
+            var nt = _sim.State.Nation(x.Id).Tech;
+            var eras = Technology.TechCatalog.For(_sim.Content).Eras;
             return new LedgerNationRow(x.Id, x.Name, x.Provinces, x.AreaKm2, coastal[x.Id], cap?.Name ?? "", continent,
-                e.Population, e.Gdp, e.GdpPerCapita, e.Tier, p.TierNames[e.Tier], e.Stability, p.RatingNames[e.Rating], e.Rating);
+                e.Population, e.Gdp, e.GdpPerCapita, e.Tier, p.TierNames[e.Tier], e.Stability, p.RatingNames[e.Rating], e.Rating,
+                nt.Era, eras[Math.Min(nt.Era, eras.Count - 1)].Name, nt.KnownCount);
         }).ToImmutableArray();
     }
 

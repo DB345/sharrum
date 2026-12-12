@@ -1,0 +1,17 @@
+{
+  "$comment": "World projects (GDD §8): mega-projects any nation can start (it needs the unlocking tech) and others can join. Members pay contribution (share of their GDP per year) until the cost is met; the project completes once it is funded and min_years have passed. effects apply to members from completion (same keys as technologies.json); grants gives members those techs; flag is set on the world for later systems (climate, pandemics).",
+  "projects": [
+    { "id": "fusion_power", "name": "Fusion Power", "unlock": "e_fusion_research", "cost": 1500, "minYears": 12, "contribution": 0.002,
+      "effects": { "transition": 0.05 }, "grants": ["e_commercial_fusion"], "flag": "fusion_power",
+      "description": "A joint demonstration power plant that takes fusion from experiment to the grid. Members get Commercial Fusion at once." },
+    { "id": "climate_geoengineering", "name": "Climate Geoengineering", "unlock": "e_carbon_capture", "cost": 800, "minYears": 8, "contribution": 0.0015,
+      "effects": { "stability": 0.03 }, "grants": [], "flag": "geoengineering",
+      "description": "Coordinated carbon removal and solar shading to hold back warming (its climate effects arrive with the climate system)." },
+    { "id": "space_elevator", "name": "Space Elevator", "unlock": "s_nanotube_cables", "cost": 3000, "minYears": 15, "contribution": 0.002,
+      "effects": { "extraction": 0.15, "output.manufacturing": 0.03, "research": 0.05 }, "grants": [], "flag": "space_elevator",
+      "description": "A cable from the equator to orbit: launch costs fall to almost nothing for its members." },
+    { "id": "global_vaccine_platform", "name": "Global Vaccine Platform", "unlock": "b_mrna", "cost": 60, "minYears": 4, "contribution": 0.0005,
+      "effects": { "mortality": 0.02 }, "grants": [], "flag": "vaccine_platform",
+      "description": "Shared factories and trials that can vaccinate the world within months of a new disease (pandemic response arrives with crises)." }
+  ]
+}

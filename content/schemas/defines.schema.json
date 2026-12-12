@@ -19,6 +19,8 @@
     "ai_economy",
     "trade",
     "ai_trade",
+    "tech",
+    "ai_tech",
     "sanity"
   ],
   "properties": {
@@ -859,7 +861,9 @@
         "resource_unworked_color",
         "route_color",
         "route_rival_color",
-        "route_px"
+        "route_px",
+        "technology_colors",
+        "tech_panel_column_px"
       ],
       "properties": {
         "$comment": {
@@ -1180,6 +1184,20 @@
         "route_px": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "technology_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "tech_panel_column_px": {
+          "type": "integer",
+          "minimum": 80,
+          "maximum": 400
         }
       }
     },
@@ -1194,7 +1212,10 @@
         "bankrupt_seed_share",
         "price_ceiling_years_share",
         "oil_peak_window",
-        "oil_peak_seed_share"
+        "oil_peak_seed_share",
+        "tech_max_era_gap",
+        "tech_era_gap_year",
+        "tech_all_eras_year"
       ],
       "properties": {
         "$comment": {
@@ -1239,6 +1260,18 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "tech_max_era_gap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tech_era_gap_year": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tech_all_eras_year": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -1278,9 +1311,6 @@
         "expand_min_share",
         "expand_cost_years",
         "partners_kept",
-        "transition_midpoint",
-        "transition_width",
-        "transition_lag_poor",
         "calibration_floor",
         "start_spare_capacity"
       ],
@@ -1395,15 +1425,6 @@
           "type": "integer",
           "minimum": 0
         },
-        "transition_midpoint": {
-          "type": "number"
-        },
-        "transition_width": {
-          "type": "number"
-        },
-        "transition_lag_poor": {
-          "type": "number"
-        },
         "calibration_floor": {
           "type": "number"
         },
@@ -1484,6 +1505,210 @@
         },
         "rival_max_km": {
           "type": "number"
+        }
+      }
+    },
+    "tech": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rp_scale",
+        "rp_size_exponent",
+        "hc_reference",
+        "hc_exponent",
+        "hc_factor_range",
+        "base_cost",
+        "cost_growth",
+        "ahead_rate",
+        "behind_max",
+        "behind_years",
+        "catchup_max",
+        "start_lag_years",
+        "era_share",
+        "license_markup",
+        "license_min_price",
+        "tech_alert_days",
+        "era_alert_days",
+        "project_alert_days"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "rp_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rp_size_exponent": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "hc_reference": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "hc_exponent": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hc_factor_range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "base_cost": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cost_growth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ahead_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "behind_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "behind_years": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "catchup_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "start_lag_years": {
+          "type": "number",
+          "minimum": 0
+        },
+        "era_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "license_markup": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "license_min_price": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tech_alert_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "era_alert_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_alert_days": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ai_tech": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "bias_spread",
+        "military_bias",
+        "need_weight",
+        "focus_min",
+        "research_spread",
+        "license_min_behind_years",
+        "license_treasury_months",
+        "license_max_price_share",
+        "gift_generosity_min",
+        "gift_wealth_ratio",
+        "project_start_min_tier",
+        "project_join_min_tier",
+        "project_treasury_months",
+        "project_max",
+        "project_start_min_gdp_share"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bias_spread": {
+          "type": "number",
+          "minimum": 0
+        },
+        "military_bias": {
+          "type": "number",
+          "minimum": 0
+        },
+        "need_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "focus_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "research_spread": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "license_min_behind_years": {
+          "type": "number",
+          "minimum": 0
+        },
+        "license_treasury_months": {
+          "type": "number",
+          "minimum": 0
+        },
+        "license_max_price_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gift_generosity_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gift_wealth_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "project_start_min_tier": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_join_min_tier": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_treasury_months": {
+          "type": "number",
+          "minimum": 0
+        },
+        "project_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_start_min_gdp_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

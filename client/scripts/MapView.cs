@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -130,7 +130,7 @@ public partial class MapView : Node2D
 
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
-    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology;
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
     private Color Gradient(string key, double t)
@@ -196,6 +196,14 @@ public partial class MapView : Node2D
                 return Gradient("client.population_colors", LogPosition("client.population_range", _snap.ProvinceEconomy.Population[provinceId - 1] / System.Math.Max(1, p.AreaKm2)));
             case MapMode.Resources:
                 return ResourceColor(provinceId);
+            case MapMode.Technology:
+            {
+                int holder = OwnerOf(provinceId);
+                var tw = _snap.TechWorld;
+                if (holder == 0 || tw is null || _snap.TechTree is null) return Colors.Gray;
+                // Relative to the world leader, so the spread stays visible in every era.
+                return Gradient("client.technology_colors", (double)tw.NationTechs[holder] / System.Math.Max(1, tw.NationTechs.Max()));
+            }
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);

@@ -21,9 +21,9 @@ public partial class Ledger : PanelContainer
     private int _sortColumn = 1;
     private bool _descending = true;
     private int _player;
-    private static readonly string[] Columns = { "Nation", "Population", "GDP", "Per person", "Tier", "Stability", "Rating", "Provinces", "Capital" };
-    private static readonly int[] ColumnWidths = { 150, 95, 95, 90, 125, 75, 60, 80, 140 };
-    public const int Width = 960;
+    private static readonly string[] Columns = { "Nation", "Population", "GDP", "Per person", "Tier", "Stability", "Rating", "Era", "Techs", "Provinces", "Capital" };
+    private static readonly int[] ColumnWidths = { 150, 95, 95, 90, 125, 75, 60, 120, 55, 80, 120 };
+    public const int Width = 1080;
 
     public override void _Ready()
     {
@@ -54,14 +54,14 @@ public partial class Ledger : PanelContainer
         };
         for (int i = 0; i < Columns.Length; i++)
         {
-            _tree.SetColumnExpand(i, i == 0 || i == 8);
+            _tree.SetColumnExpand(i, i == 0 || i == 10);
             _tree.SetColumnClipContent(i, true);
             _tree.SetColumnCustomMinimumWidth(i, ColumnWidths[i]);
         }
         _tree.ColumnTitleClicked += (column, _) =>
         {
             if (column == _sortColumn) _descending = !_descending;
-            else { _sortColumn = (int)column; _descending = column is >= 1 and <= 7; }
+            else { _sortColumn = (int)column; _descending = column is >= 1 and <= 9; }
             Rebuild();
         };
         _tree.ItemActivated += () =>
@@ -96,8 +96,10 @@ public partial class Ledger : PanelContainer
             4 => r.Tier,
             5 => r.Stability,
             6 => -r.RatingRank,
-            7 => r.Provinces,
-            8 => r.Capital,
+            7 => r.Era,
+            8 => r.Techs,
+            9 => r.Provinces,
+            10 => r.Capital,
             _ => r.Name,
         };
         var sorted = _descending
@@ -116,9 +118,11 @@ public partial class Ledger : PanelContainer
             item.SetText(4, r.TierName);
             item.SetText(5, r.Stability.ToString("+0.00;-0.00;0.00"));
             item.SetText(6, r.Rating);
-            item.SetText(7, r.Provinces.ToString("N0"));
-            item.SetText(8, r.Capital);
-            foreach (int c in new[] { 1, 2, 3, 5, 7 }) item.SetTextAlignment(c, HorizontalAlignment.Right);
+            item.SetText(7, r.EraName);
+            item.SetText(8, r.Techs.ToString("N0"));
+            item.SetText(9, r.Provinces.ToString("N0"));
+            item.SetText(10, r.Capital);
+            foreach (int c in new[] { 1, 2, 3, 5, 8, 9 }) item.SetTextAlignment(c, HorizontalAlignment.Right);
             item.SetTextAlignment(6, HorizontalAlignment.Center);
             item.SetMetadata(0, _capitals.GetValueOrDefault(r.Nation));
             if (r.Nation == _player)

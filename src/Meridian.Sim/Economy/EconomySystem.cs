@@ -61,7 +61,8 @@ public sealed class EconomySystem : ISimSystem
     {
         double m = e.Modernization;
         double birth = p.BirthRate.Poor + (p.BirthRate.Rich - p.BirthRate.Poor) * Math.Pow(m, p.BirthCurve);
-        double my = p.MortalityYoung.At(m), mw = p.MortalityWorking.At(m), mo = p.MortalityOld.At(m);
+        // Medical technology extends old age (child and working-age mortality already fall with modernization).
+        double my = p.MortalityYoung.At(m), mw = p.MortalityWorking.At(m), mo = p.MortalityOld.At(m) * e.MortalityFactor;
         foreach (var id in ids)
         {
             var s = state.Province(id);
@@ -131,7 +132,7 @@ public sealed class EconomySystem : ISimSystem
         e.GdpPerCapita = e.Population > 0 ? e.Gdp * 1e9 / e.Population : 0;
         e.AverageDevelopment = e.Population > 0 ? devWeighted / e.Population : 1;
         e.Modernization = EconomyModel.Modernization(p, e.GdpPerCapita);
-        e.Tier = EconomyModel.Tier(p, e.AverageDevelopment, e.GdpPerCapita);
+        e.Tier = EconomyModel.Tier(p, e.AverageDevelopment, e.GdpPerCapita, e.Automation);
         e.SocialRequired = EconomyModel.SocialRequired(p, e.Population > 0 ? old / e.Population : 0, e.Modernization);
     }
 
@@ -150,6 +151,7 @@ public sealed class EconomySystem : ISimSystem
         e.SpendDevelopment = month * e.Development;
         e.SpendResearch = month * e.Research;
         e.SpendSocial = month * e.Social;
+        e.SpendProjects = month * e.ProjectShare;
         e.Interest = inDefault ? 0 : e.Debt * e.InterestRate / 12;
         e.Austerity = 0;
 
@@ -157,12 +159,12 @@ public sealed class EconomySystem : ISimSystem
         {
             // No one lends to a defaulter: spending beyond income and savings is cut.
             double available = e.Revenue + Math.Max(0, e.Treasury) - e.SpendAdministration;
-            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial;
+            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial + e.SpendProjects;
             if (cuttable > 0 && cuttable > available)
             {
                 double k = Math.Max(0, available) / cuttable;
                 e.Austerity = 1 - k;
-                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k;
+                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k; e.SpendProjects *= k;
             }
         }
 

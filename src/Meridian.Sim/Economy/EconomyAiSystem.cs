@@ -33,7 +33,7 @@ public sealed class EconomyAiSystem : ISimSystem
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
         e.Social = Toward(e.Social, Math.Min(p.SliderMax, e.SocialRequired * e.AiSocial * (crisis ? 0.9 : 1)), step);
         e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : e.AiMilitary, step);
-        e.Research = Toward(e.Research, p.ResearchInitial.At(m) * (crisis ? 0.5 : 1), step);
+        e.Research = Toward(e.Research, Math.Min(p.SliderMax, p.ResearchInitial.At(m) * e.AiResearch * (crisis ? 0.5 : 1)), step);
 
         double normalTax = p.TaxNormal.At(m);
         double taxCap = Math.Min(p.TaxMax, normalTax + 0.06 * e.AiThrift);

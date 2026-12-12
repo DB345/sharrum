@@ -118,7 +118,7 @@
     "shock_max": 1.3
   },
   "tiers": {
-    "$comment": "National development tiers: average development and GDP per capita (1999 US$) both needed. Automated needs AI-workforce tech (Phase 5).",
+    "$comment": "National development tiers: average development and GDP per capita (1999 US$) both needed. Automated also needs a technology with unlock.automation (AI workforce).",
     "names": [
       "Developing",
       "Industrializing",
@@ -131,14 +131,14 @@
       6.0,
       12.0,
       18.0,
-      1000000.0
+      30.0
     ],
     "min_gdp_per_capita": [
       0.0,
       3000.0,
       12000.0,
       30000.0,
-      1000000.0
+      60000.0
     ]
   },
   "budget": {
@@ -352,12 +352,22 @@
       2000.0
     ],
     "economy_refresh_seconds": 0.5,
-    "resource_range": [2.0, 300.0],
+    "resource_range": [
+      2.0,
+      300.0
+    ],
     "resource_empty_color": "#26292e",
     "resource_unworked_color": "#5c6068",
     "route_color": "#ffd23fcc",
     "route_rival_color": "#ff6a5acc",
-    "route_px": 2.0
+    "route_px": 2.0,
+    "technology_colors": [
+      "#3a2f4a",
+      "#6a4f9a",
+      "#4f9ac0",
+      "#b8f0e0"
+    ],
+    "tech_panel_column_px": 150
   },
   "trade": {
     "$comment": "Resources and trade (GDD 7.4-7.5). Prices are multiples of each good's base price (resources.json); rates are per year; distances are km-equivalent route costs.",
@@ -396,9 +406,6 @@
     "expand_min_share": 0.05,
     "expand_cost_years": 4.0,
     "partners_kept": 8,
-    "transition_midpoint": 2046.0,
-    "transition_width": 8.0,
-    "transition_lag_poor": 12.0,
     "calibration_floor": 0.3,
     "start_spare_capacity": 0.015
   },
@@ -420,6 +427,49 @@
     "rival_gdp_ratio": 4.0,
     "rival_max_km": 3500.0
   },
+  "tech": {
+    "$comment": "Technology (GDD §8). Research points (RP) per year = rp_scale x (research spending, billions/yr)^rp_size_exponent x human-capital factor x (1 + research modifiers). A tech costs base_cost x its cost x e^(cost_growth x (anchor - 1999)), times penalties and discounts below.",
+    "rp_scale": 1.0,
+    "rp_size_exponent": 0.35,
+    "hc_reference": 10.0,
+    "hc_exponent": 0.5,
+    "hc_factor_range": [
+      0.3,
+      3.0
+    ],
+    "base_cost": 8.0,
+    "cost_growth": 0.035,
+    "ahead_rate": 0.12,
+    "behind_max": 0.6,
+    "behind_years": 20.0,
+    "catchup_max": 0.8,
+    "start_lag_years": 25.0,
+    "era_share": 0.9,
+    "license_markup": 1.0,
+    "license_min_price": 0.05,
+    "tech_alert_days": 30,
+    "era_alert_days": 120,
+    "project_alert_days": 60
+  },
+  "ai_tech": {
+    "$comment": "Technology AI (all nations but the player).",
+    "interval_months": 3,
+    "bias_spread": 0.6,
+    "military_bias": 30.0,
+    "need_weight": 1.5,
+    "focus_min": 0.04,
+    "research_spread": 0.3,
+    "license_min_behind_years": 5.0,
+    "license_treasury_months": 1.0,
+    "license_max_price_share": 0.01,
+    "gift_generosity_min": 0.6,
+    "gift_wealth_ratio": 3.0,
+    "project_start_min_tier": 2,
+    "project_join_min_tier": 1,
+    "project_treasury_months": 3.0,
+    "project_max": 2,
+    "project_start_min_gdp_share": 0.015
+  },
   "sanity": {
     "$comment": "Thresholds for the headless observer's sanity checks (ROADMAP).",
     "tiny_population": 1000000.0,
@@ -432,6 +482,9 @@
       2030.0,
       2060.0
     ],
-    "oil_peak_seed_share": 0.8
+    "oil_peak_seed_share": 0.8,
+    "tech_max_era_gap": 1,
+    "tech_era_gap_year": 2100,
+    "tech_all_eras_year": 2150
   }
 }

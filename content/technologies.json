@@ -1,0 +1,1371 @@
+{
+ "$comment": "Technology tree (GDD §8). year = anchor year: researching earlier costs more, later costs less. cost multiplies the anchor cost (default 1). effects keys: output.<agriculture|manufacturing|services|tech>, research, extraction, transition, efficiency.<good>, mortality, stability, tax_efficiency, military.<kind> (used by the military phases), unlock.automation, unlock.project.<id>. Effects count relative to a nation's 1999 techs (the start is calibrated to real data).",
+ "branches": [
+  {
+   "id": "energy",
+   "name": "Energy",
+   "color": "#f0a830"
+  },
+  {
+   "id": "military",
+   "name": "Military",
+   "color": "#d05050"
+  },
+  {
+   "id": "digital",
+   "name": "Digital",
+   "color": "#4fa3e0"
+  },
+  {
+   "id": "biotech",
+   "name": "Biotech",
+   "color": "#6dbb4a"
+  },
+  {
+   "id": "industry",
+   "name": "Industry",
+   "color": "#a0a0b0"
+  },
+  {
+   "id": "space",
+   "name": "Space",
+   "color": "#b07ae0"
+  }
+ ],
+ "eras": [
+  {
+   "id": "information",
+   "name": "Information Age",
+   "start": 1999
+  },
+  {
+   "id": "ai",
+   "name": "AI Age",
+   "start": 2030
+  },
+  {
+   "id": "automation",
+   "name": "Automation & Fusion Age",
+   "start": 2070
+  },
+  {
+   "id": "orbital",
+   "name": "Orbital Age",
+   "start": 2120
+  }
+ ],
+ "technologies": [
+  {
+   "id": "e_combined_cycle",
+   "name": "Combined-cycle gas turbines",
+   "branch": "energy",
+   "year": 1985,
+   "requires": [],
+   "effects": {
+    "efficiency.gas": 0.05
+   },
+   "description": "Gas plants that burn their exhaust twice."
+  },
+  {
+   "id": "e_deep_offshore",
+   "name": "Deep offshore drilling",
+   "branch": "energy",
+   "year": 1993,
+   "requires": [
+    "e_combined_cycle"
+   ],
+   "effects": {
+    "extraction": 0.05
+   },
+   "description": "Platforms that reach oil under deep water."
+  },
+  {
+   "id": "e_wind",
+   "name": "Utility-scale wind",
+   "branch": "energy",
+   "year": 2003,
+   "requires": [
+    "e_combined_cycle"
+   ],
+   "effects": {
+    "transition": 0.02
+   },
+   "description": "Wind farms large enough to matter to the grid."
+  },
+  {
+   "id": "e_horizontal_drilling",
+   "name": "Horizontal drilling and fracturing",
+   "branch": "energy",
+   "year": 2006,
+   "requires": [
+    "e_deep_offshore"
+   ],
+   "effects": {
+    "extraction": 0.12
+   },
+   "description": "Unlocks oil and gas trapped in tight rock."
+  },
+  {
+   "id": "e_solar",
+   "name": "Cheap solar photovoltaics",
+   "branch": "energy",
+   "year": 2012,
+   "requires": [
+    "e_wind"
+   ],
+   "effects": {
+    "transition": 0.04
+   },
+   "description": "Solar power cheaper than coal in sunny places."
+  },
+  {
+   "id": "e_ev_batteries",
+   "name": "Electric vehicle batteries",
+   "branch": "energy",
+   "year": 2018,
+   "requires": [
+    "e_solar"
+   ],
+   "effects": {
+    "transition": 0.06
+   },
+   "description": "Battery packs cheap enough for mass-market cars."
+  },
+  {
+   "id": "e_grid_storage",
+   "name": "Grid-scale storage",
+   "branch": "energy",
+   "year": 2026,
+   "requires": [
+    "e_ev_batteries"
+   ],
+   "effects": {
+    "transition": 0.08
+   },
+   "description": "Stores a day of renewable power for the night."
+  },
+  {
+   "id": "e_smart_grid",
+   "name": "Smart grids",
+   "branch": "energy",
+   "year": 2032,
+   "requires": [
+    "e_grid_storage",
+    "d_iot"
+   ],
+   "effects": {
+    "transition": 0.1,
+    "output.manufacturing": 0.02
+   },
+   "description": "Grids that balance millions of producers and users."
+  },
+  {
+   "id": "e_advanced_fission",
+   "name": "Small modular reactors",
+   "branch": "energy",
+   "year": 2036,
+   "requires": [
+    "e_combined_cycle"
+   ],
+   "effects": {
+    "transition": 0.08
+   },
+   "description": "Factory-built reactors that need no decade of construction."
+  },
+  {
+   "id": "e_green_hydrogen",
+   "name": "Green hydrogen",
+   "branch": "energy",
+   "year": 2040,
+   "requires": [
+    "e_grid_storage"
+   ],
+   "effects": {
+    "transition": 0.14
+   },
+   "description": "Fuel for steel, ships and planes made from clean power."
+  },
+  {
+   "id": "e_next_solar",
+   "name": "Next-generation solar",
+   "branch": "energy",
+   "year": 2050,
+   "requires": [
+    "e_solar"
+   ],
+   "effects": {
+    "transition": 0.14
+   },
+   "description": "Layered cells that turn half of sunlight into power."
+  },
+  {
+   "id": "e_fusion_research",
+   "name": "Fusion research",
+   "branch": "energy",
+   "year": 2055,
+   "requires": [
+    "e_advanced_fission",
+    "i_superconductors"
+   ],
+   "effects": {
+    "unlock.project.fusion_power": 1
+   },
+   "description": "Experimental reactors that produce more than they consume. Unlocks the Fusion Power world project."
+  },
+  {
+   "id": "e_carbon_capture",
+   "name": "Direct air capture",
+   "branch": "energy",
+   "year": 2062,
+   "requires": [
+    "e_green_hydrogen"
+   ],
+   "effects": {
+    "transition": 0.08,
+    "unlock.project.climate_geoengineering": 1
+   },
+   "description": "Pulling carbon back out of the sky. Unlocks the Climate Geoengineering world project."
+  },
+  {
+   "id": "e_commercial_fusion",
+   "name": "Commercial fusion",
+   "branch": "energy",
+   "year": 2085,
+   "requires": [
+    "e_fusion_research"
+   ],
+   "effects": {
+    "transition": 0.16,
+    "output.manufacturing": 0.05
+   },
+   "description": "Fusion plants on the grid: near-limitless clean power."
+  },
+  {
+   "id": "e_superconductors_rt",
+   "name": "Room-temperature superconductors",
+   "branch": "energy",
+   "year": 2110,
+   "requires": [
+    "e_commercial_fusion",
+    "i_metamaterials"
+   ],
+   "effects": {
+    "output.manufacturing": 0.05,
+    "output.tech": 0.04
+   },
+   "description": "Lossless power lines and cheap magnets everywhere."
+  },
+  {
+   "id": "e_space_solar",
+   "name": "Space-based solar power",
+   "branch": "energy",
+   "year": 2135,
+   "requires": [
+    "e_commercial_fusion",
+    "s_orbital_industry"
+   ],
+   "effects": {
+    "transition": 0.05,
+    "output.services": 0.03
+   },
+   "description": "Orbital collectors beam power to the ground around the clock."
+  },
+  {
+   "id": "e_planetary_grid",
+   "name": "Planetary energy grid",
+   "branch": "energy",
+   "year": 2165,
+   "requires": [
+    "e_space_solar"
+   ],
+   "effects": {
+    "transition": 0.05,
+    "output.manufacturing": 0.03,
+    "output.services": 0.03
+   },
+   "description": "One grid for the whole planet; energy stops being scarce."
+  },
+  {
+   "id": "m_stealth",
+   "name": "Stealth airframes",
+   "branch": "military",
+   "year": 1983,
+   "requires": [],
+   "effects": {
+    "military.air": 0.05
+   },
+   "description": "Aircraft that radar struggles to see.",
+   "military": true
+  },
+  {
+   "id": "m_precision_munitions",
+   "name": "Precision-guided munitions",
+   "branch": "military",
+   "year": 1991,
+   "requires": [],
+   "effects": {
+    "military.quality": 0.05
+   },
+   "description": "Bombs and shells that hit what they are aimed at.",
+   "military": true
+  },
+  {
+   "id": "m_network_warfare",
+   "name": "Network-centric warfare",
+   "branch": "military",
+   "year": 2005,
+   "requires": [
+    "m_precision_munitions",
+    "d_broadband"
+   ],
+   "effects": {
+    "military.quality": 0.05
+   },
+   "description": "Every unit sees what every sensor sees.",
+   "military": true
+  },
+  {
+   "id": "m_drones",
+   "name": "Armed drones",
+   "branch": "military",
+   "year": 2008,
+   "requires": [
+    "m_network_warfare"
+   ],
+   "effects": {
+    "military.drones": 0.1
+   },
+   "description": "Remotely piloted strike aircraft.",
+   "military": true
+  },
+  {
+   "id": "m_cyber",
+   "name": "Offensive cyber operations",
+   "branch": "military",
+   "year": 2012,
+   "requires": [
+    "m_network_warfare"
+   ],
+   "effects": {
+    "military.cyber": 0.1
+   },
+   "description": "Attacks on an enemy's networks and infrastructure.",
+   "military": true
+  },
+  {
+   "id": "m_missile_defense",
+   "name": "Layered missile defense",
+   "branch": "military",
+   "year": 2020,
+   "requires": [
+    "m_network_warfare"
+   ],
+   "effects": {
+    "military.missile_defense": 0.1
+   },
+   "description": "Interceptors at several ranges against ballistic missiles.",
+   "military": true
+  },
+  {
+   "id": "m_hypersonic",
+   "name": "Hypersonic missiles",
+   "branch": "military",
+   "year": 2028,
+   "requires": [
+    "m_missile_defense"
+   ],
+   "effects": {
+    "military.strike": 0.1
+   },
+   "description": "Manoeuvring missiles too fast for most defenses.",
+   "military": true
+  },
+  {
+   "id": "m_drone_swarms",
+   "name": "Drone swarms",
+   "branch": "military",
+   "year": 2035,
+   "requires": [
+    "m_drones",
+    "d_machine_learning"
+   ],
+   "effects": {
+    "military.drones": 0.15
+   },
+   "description": "Hundreds of cheap drones acting as one.",
+   "military": true
+  },
+  {
+   "id": "m_directed_energy",
+   "name": "Directed-energy weapons",
+   "branch": "military",
+   "year": 2045,
+   "requires": [
+    "m_missile_defense",
+    "e_grid_storage"
+   ],
+   "effects": {
+    "military.missile_defense": 0.15
+   },
+   "description": "Lasers that shoot down drones and rockets for pennies a shot.",
+   "military": true
+  },
+  {
+   "id": "m_autonomous",
+   "name": "Autonomous combat systems",
+   "branch": "military",
+   "year": 2058,
+   "requires": [
+    "m_drone_swarms",
+    "d_general_ai"
+   ],
+   "effects": {
+    "military.quality": 0.1
+   },
+   "description": "Machines that fight without a human at the controls.",
+   "military": true
+  },
+  {
+   "id": "m_exoskeleton",
+   "name": "Powered infantry armor",
+   "branch": "military",
+   "year": 2070,
+   "requires": [
+    "m_autonomous",
+    "i_advanced_robotics"
+   ],
+   "effects": {
+    "military.quality": 0.08
+   },
+   "description": "Soldiers carrying the strength and armor of a vehicle.",
+   "military": true
+  },
+  {
+   "id": "m_quantum_command",
+   "name": "Quantum-secure command",
+   "branch": "military",
+   "year": 2075,
+   "requires": [
+    "m_cyber",
+    "d_quantum"
+   ],
+   "effects": {
+    "military.cyber": 0.15
+   },
+   "description": "Command networks no one can eavesdrop on.",
+   "military": true
+  },
+  {
+   "id": "m_orbital_strike",
+   "name": "Orbital strike platforms",
+   "branch": "military",
+   "year": 2080,
+   "requires": [
+    "m_directed_energy",
+    "s_space_stations"
+   ],
+   "effects": {
+    "military.space": 0.15
+   },
+   "description": "Weapons stationed in orbit.",
+   "military": true
+  },
+  {
+   "id": "m_orbital_shield",
+   "name": "Orbital missile shield",
+   "branch": "military",
+   "year": 2125,
+   "requires": [
+    "m_orbital_strike"
+   ],
+   "effects": {
+    "military.missile_defense": 0.2
+   },
+   "description": "Interceptors in orbit that cover a whole continent.",
+   "military": true
+  },
+  {
+   "id": "m_nano_munitions",
+   "name": "Nanoscale munitions",
+   "branch": "military",
+   "year": 2150,
+   "requires": [
+    "m_exoskeleton",
+    "i_nanofabrication"
+   ],
+   "effects": {
+    "military.quality": 0.1
+   },
+   "description": "Weapons built atom by atom.",
+   "military": true
+  },
+  {
+   "id": "m_planetary_defense",
+   "name": "Planetary defense network",
+   "branch": "military",
+   "year": 2180,
+   "requires": [
+    "m_orbital_shield"
+   ],
+   "effects": {
+    "military.space": 0.2
+   },
+   "description": "Control of the space around the planet.",
+   "military": true
+  },
+  {
+   "id": "d_personal_computing",
+   "name": "Personal computing",
+   "branch": "digital",
+   "year": 1982,
+   "requires": [],
+   "effects": {
+    "output.services": 0.03,
+    "research": 0.05
+   },
+   "description": "A computer on every desk."
+  },
+  {
+   "id": "d_internet",
+   "name": "The internet",
+   "branch": "digital",
+   "year": 1994,
+   "requires": [
+    "d_personal_computing"
+   ],
+   "effects": {
+    "output.services": 0.03,
+    "output.tech": 0.03
+   },
+   "description": "A global network of networks."
+  },
+  {
+   "id": "d_mobile",
+   "name": "Mobile telephony",
+   "branch": "digital",
+   "year": 1996,
+   "requires": [
+    "d_personal_computing"
+   ],
+   "effects": {
+    "output.services": 0.02
+   },
+   "description": "Phones that go where people go."
+  },
+  {
+   "id": "d_broadband",
+   "name": "Broadband everywhere",
+   "branch": "digital",
+   "year": 2003,
+   "requires": [
+    "d_internet"
+   ],
+   "effects": {
+    "output.services": 0.03,
+    "tax_efficiency": 0.01
+   },
+   "description": "Always-on fast connections in homes and offices."
+  },
+  {
+   "id": "d_smartphones",
+   "name": "Smartphones",
+   "branch": "digital",
+   "year": 2008,
+   "requires": [
+    "d_mobile",
+    "d_broadband"
+   ],
+   "effects": {
+    "output.services": 0.03,
+    "output.tech": 0.02
+   },
+   "description": "The internet in every pocket."
+  },
+  {
+   "id": "d_cloud",
+   "name": "Cloud computing",
+   "branch": "digital",
+   "year": 2010,
+   "requires": [
+    "d_broadband"
+   ],
+   "effects": {
+    "output.tech": 0.04,
+    "research": 0.05
+   },
+   "description": "Computing rented by the hour from giant data centres."
+  },
+  {
+   "id": "d_machine_learning",
+   "name": "Machine learning",
+   "branch": "digital",
+   "year": 2016,
+   "requires": [
+    "d_cloud"
+   ],
+   "effects": {
+    "output.tech": 0.05,
+    "research": 0.05
+   },
+   "description": "Software that learns from data instead of rules."
+  },
+  {
+   "id": "d_iot",
+   "name": "Internet of things",
+   "branch": "digital",
+   "year": 2020,
+   "requires": [
+    "d_smartphones"
+   ],
+   "effects": {
+    "output.manufacturing": 0.03
+   },
+   "description": "Sensors and controls in every machine."
+  },
+  {
+   "id": "d_generative_ai",
+   "name": "Generative AI",
+   "branch": "digital",
+   "year": 2024,
+   "requires": [
+    "d_machine_learning"
+   ],
+   "effects": {
+    "output.services": 0.04,
+    "research": 0.1
+   },
+   "description": "Models that write, draw and code."
+  },
+  {
+   "id": "d_agents",
+   "name": "Autonomous software agents",
+   "branch": "digital",
+   "year": 2033,
+   "requires": [
+    "d_generative_ai"
+   ],
+   "effects": {
+    "output.services": 0.05,
+    "tax_efficiency": 0.02
+   },
+   "description": "AI that carries out whole tasks on its own."
+  },
+  {
+   "id": "d_quantum",
+   "name": "Quantum computing",
+   "branch": "digital",
+   "year": 2042,
+   "requires": [
+    "d_machine_learning"
+   ],
+   "effects": {
+    "research": 0.1,
+    "output.tech": 0.04
+   },
+   "description": "Machines that solve chemistry and optimisation problems classical computers cannot."
+  },
+  {
+   "id": "d_general_ai",
+   "name": "General-purpose AI",
+   "branch": "digital",
+   "year": 2055,
+   "requires": [
+    "d_agents",
+    "d_quantum"
+   ],
+   "effects": {
+    "research": 0.15,
+    "output.services": 0.06,
+    "output.tech": 0.06
+   },
+   "description": "AI as capable as a skilled professional in most fields."
+  },
+  {
+   "id": "d_ai_workforce",
+   "name": "AI workforce",
+   "branch": "digital",
+   "year": 2068,
+   "requires": [
+    "d_general_ai",
+    "i_advanced_robotics"
+   ],
+   "effects": {
+    "unlock.automation": 1,
+    "output.services": 0.08,
+    "output.manufacturing": 0.05
+   },
+   "description": "Machines do most work. Unlocks the Automated development tier."
+  },
+  {
+   "id": "d_neural_interfaces",
+   "name": "Neural interfaces",
+   "branch": "digital",
+   "year": 2090,
+   "requires": [
+    "d_general_ai",
+    "b_ai_drug_discovery"
+   ],
+   "effects": {
+    "research": 0.1,
+    "output.tech": 0.05
+   },
+   "description": "Direct links between brains and computers."
+  },
+  {
+   "id": "d_research_ai",
+   "name": "Superhuman research AI",
+   "branch": "digital",
+   "year": 2125,
+   "requires": [
+    "d_ai_workforce",
+    "d_neural_interfaces"
+   ],
+   "effects": {
+    "research": 0.25
+   },
+   "description": "AI that does science faster than all human scientists together."
+  },
+  {
+   "id": "d_planetary_computing",
+   "name": "Planetary computing fabric",
+   "branch": "digital",
+   "year": 2160,
+   "requires": [
+    "d_research_ai"
+   ],
+   "effects": {
+    "output.tech": 0.08,
+    "output.services": 0.05
+   },
+   "description": "Computation woven into every object and surface."
+  },
+  {
+   "id": "b_high_yield_crops",
+   "name": "High-yield crops",
+   "branch": "biotech",
+   "year": 1975,
+   "requires": [],
+   "effects": {
+    "output.agriculture": 0.05
+   },
+   "description": "Fertiliser-hungry crop varieties that feed billions."
+  },
+  {
+   "id": "b_gm_crops",
+   "name": "Genetically modified crops",
+   "branch": "biotech",
+   "year": 1996,
+   "requires": [
+    "b_high_yield_crops"
+   ],
+   "effects": {
+    "output.agriculture": 0.05
+   },
+   "description": "Crops engineered to resist pests and drought."
+  },
+  {
+   "id": "b_genomics",
+   "name": "Genome sequencing",
+   "branch": "biotech",
+   "year": 1998,
+   "requires": [
+    "b_high_yield_crops"
+   ],
+   "effects": {
+    "mortality": 0.02,
+    "research": 0.02
+   },
+   "description": "Reading the full genetic code of any organism."
+  },
+  {
+   "id": "b_antiretrovirals",
+   "name": "Mass antiretroviral therapy",
+   "branch": "biotech",
+   "year": 2004,
+   "requires": [
+    "b_genomics"
+   ],
+   "effects": {
+    "mortality": 0.03
+   },
+   "description": "Cheap drugs that turn deadly epidemics into chronic illness."
+  },
+  {
+   "id": "b_precision_agriculture",
+   "name": "Precision agriculture",
+   "branch": "biotech",
+   "year": 2012,
+   "requires": [
+    "b_gm_crops",
+    "d_smartphones"
+   ],
+   "effects": {
+    "output.agriculture": 0.06
+   },
+   "description": "Every field managed metre by metre from data."
+  },
+  {
+   "id": "b_mrna",
+   "name": "mRNA vaccines",
+   "branch": "biotech",
+   "year": 2020,
+   "requires": [
+    "b_genomics"
+   ],
+   "effects": {
+    "mortality": 0.02,
+    "unlock.project.global_vaccine_platform": 1
+   },
+   "description": "Vaccines designed in days. Unlocks the Global Vaccine Platform world project."
+  },
+  {
+   "id": "b_gene_editing",
+   "name": "Gene editing therapies",
+   "branch": "biotech",
+   "year": 2028,
+   "requires": [
+    "b_mrna"
+   ],
+   "effects": {
+    "mortality": 0.04
+   },
+   "description": "Cures for inherited disease by rewriting genes."
+  },
+  {
+   "id": "b_vertical_farming",
+   "name": "Vertical farming",
+   "branch": "biotech",
+   "year": 2035,
+   "requires": [
+    "b_precision_agriculture",
+    "e_grid_storage"
+   ],
+   "effects": {
+    "output.agriculture": 0.06
+   },
+   "description": "Food grown indoors, stacked, all year round."
+  },
+  {
+   "id": "b_ai_drug_discovery",
+   "name": "AI drug discovery",
+   "branch": "biotech",
+   "year": 2040,
+   "requires": [
+    "b_gene_editing",
+    "d_generative_ai"
+   ],
+   "effects": {
+    "mortality": 0.04,
+    "research": 0.03
+   },
+   "description": "Medicines designed by machine in months."
+  },
+  {
+   "id": "b_cultured_protein",
+   "name": "Cultured protein",
+   "branch": "biotech",
+   "year": 2045,
+   "requires": [
+    "b_vertical_farming"
+   ],
+   "effects": {
+    "output.agriculture": 0.05
+   },
+   "description": "Meat and milk grown from cells."
+  },
+  {
+   "id": "b_senescence",
+   "name": "Senescence therapies",
+   "branch": "biotech",
+   "year": 2065,
+   "requires": [
+    "b_ai_drug_discovery"
+   ],
+   "effects": {
+    "mortality": 0.08
+   },
+   "description": "Treatments that slow ageing itself."
+  },
+  {
+   "id": "b_synthetic_biology",
+   "name": "Synthetic biology",
+   "branch": "biotech",
+   "year": 2075,
+   "requires": [
+    "b_cultured_protein",
+    "b_gene_editing"
+   ],
+   "effects": {
+    "output.manufacturing": 0.04,
+    "output.agriculture": 0.05
+   },
+   "description": "Engineered organisms that manufacture materials and fuels."
+  },
+  {
+   "id": "b_regenerative",
+   "name": "Regenerative medicine",
+   "branch": "biotech",
+   "year": 2095,
+   "requires": [
+    "b_senescence"
+   ],
+   "effects": {
+    "mortality": 0.06,
+    "stability": 0.05
+   },
+   "description": "Replacement organs grown to order."
+  },
+  {
+   "id": "b_life_extension",
+   "name": "Radical life extension",
+   "branch": "biotech",
+   "year": 2130,
+   "requires": [
+    "b_regenerative"
+   ],
+   "effects": {
+    "mortality": 0.1
+   },
+   "description": "Healthy lifespans past a century and a half."
+  },
+  {
+   "id": "b_closed_ecology",
+   "name": "Closed-loop ecologies",
+   "branch": "biotech",
+   "year": 2150,
+   "requires": [
+    "b_synthetic_biology",
+    "s_orbital_habitats"
+   ],
+   "effects": {
+    "output.agriculture": 0.05
+   },
+   "description": "Self-sustaining habitats that recycle everything."
+  },
+  {
+   "id": "b_engineered_biosphere",
+   "name": "Engineered biospheres",
+   "branch": "biotech",
+   "year": 2185,
+   "requires": [
+    "b_closed_ecology"
+   ],
+   "effects": {
+    "output.agriculture": 0.05,
+    "stability": 0.05
+   },
+   "description": "Ecosystems designed and repaired at will."
+  },
+  {
+   "id": "i_container_logistics",
+   "name": "Container logistics",
+   "branch": "industry",
+   "year": 1970,
+   "requires": [],
+   "effects": {
+    "output.manufacturing": 0.04
+   },
+   "description": "Standard boxes that made global supply chains cheap."
+  },
+  {
+   "id": "i_cnc",
+   "name": "Computer-controlled machining",
+   "branch": "industry",
+   "year": 1985,
+   "requires": [
+    "i_container_logistics",
+    "d_personal_computing"
+   ],
+   "effects": {
+    "output.manufacturing": 0.04
+   },
+   "description": "Machine tools driven by software."
+  },
+  {
+   "id": "i_lean_supply",
+   "name": "Lean global supply chains",
+   "branch": "industry",
+   "year": 1995,
+   "requires": [
+    "i_cnc"
+   ],
+   "effects": {
+    "output.manufacturing": 0.03
+   },
+   "description": "Parts arriving just in time from across the world."
+  },
+  {
+   "id": "i_industrial_robots",
+   "name": "Industrial robotics",
+   "branch": "industry",
+   "year": 2006,
+   "requires": [
+    "i_cnc"
+   ],
+   "effects": {
+    "output.manufacturing": 0.04
+   },
+   "description": "Robot arms on every assembly line."
+  },
+  {
+   "id": "i_additive",
+   "name": "Additive manufacturing",
+   "branch": "industry",
+   "year": 2015,
+   "requires": [
+    "i_industrial_robots"
+   ],
+   "effects": {
+    "output.manufacturing": 0.03
+   },
+   "description": "Printing parts instead of machining them."
+  },
+  {
+   "id": "i_battery_chemistry",
+   "name": "Cobalt-free battery chemistry",
+   "branch": "industry",
+   "year": 2027,
+   "requires": [
+    "i_additive",
+    "e_ev_batteries"
+   ],
+   "effects": {
+    "efficiency.cobalt": 0.3,
+    "efficiency.lithium": 0.1
+   },
+   "description": "Batteries built from common metals."
+  },
+  {
+   "id": "i_urban_mining",
+   "name": "Urban mining",
+   "branch": "industry",
+   "year": 2034,
+   "requires": [
+    "i_industrial_robots"
+   ],
+   "effects": {
+    "efficiency.rare_earths": 0.2,
+    "efficiency.cobalt": 0.1,
+    "efficiency.lithium": 0.15,
+    "efficiency.iron_ore": 0.1,
+    "efficiency.bauxite": 0.1
+   },
+   "description": "Recovering metals from scrap and waste at scale."
+  },
+  {
+   "id": "i_automated_construction",
+   "name": "Automated construction",
+   "branch": "industry",
+   "year": 2042,
+   "requires": [
+    "i_industrial_robots"
+   ],
+   "effects": {
+    "output.manufacturing": 0.03,
+    "output.services": 0.02
+   },
+   "description": "Buildings printed and assembled by machines."
+  },
+  {
+   "id": "i_superconductors",
+   "name": "High-temperature superconductors",
+   "branch": "industry",
+   "year": 2045,
+   "requires": [
+    "i_additive"
+   ],
+   "effects": {
+    "output.manufacturing": 0.03
+   },
+   "description": "Cheaper cooling for magnets and power lines."
+  },
+  {
+   "id": "i_advanced_robotics",
+   "name": "General-purpose robots",
+   "branch": "industry",
+   "year": 2048,
+   "requires": [
+    "i_additive",
+    "d_agents"
+   ],
+   "effects": {
+    "output.manufacturing": 0.06
+   },
+   "description": "Robots that can do almost any manual job."
+  },
+  {
+   "id": "i_metamaterials",
+   "name": "Programmable materials",
+   "branch": "industry",
+   "year": 2078,
+   "requires": [
+    "i_superconductors"
+   ],
+   "effects": {
+    "output.manufacturing": 0.05
+   },
+   "description": "Materials whose properties are designed and switched."
+  },
+  {
+   "id": "i_dark_factories",
+   "name": "Lights-out industry",
+   "branch": "industry",
+   "year": 2085,
+   "requires": [
+    "i_advanced_robotics",
+    "d_ai_workforce"
+   ],
+   "effects": {
+    "output.manufacturing": 0.08
+   },
+   "description": "Factories with no workers at all."
+  },
+  {
+   "id": "i_nanofabrication",
+   "name": "Molecular nanofabrication",
+   "branch": "industry",
+   "year": 2100,
+   "requires": [
+    "i_metamaterials",
+    "i_advanced_robotics"
+   ],
+   "effects": {
+    "output.manufacturing": 0.08,
+    "efficiency.rare_earths": 0.2
+   },
+   "description": "Building products atom by atom."
+  },
+  {
+   "id": "i_matter_compilers",
+   "name": "Matter compilers",
+   "branch": "industry",
+   "year": 2140,
+   "requires": [
+    "i_nanofabrication"
+   ],
+   "effects": {
+    "output.manufacturing": 0.1
+   },
+   "description": "Desktop machines that make almost anything from feedstock."
+  },
+  {
+   "id": "i_arcologies",
+   "name": "Arcology construction",
+   "branch": "industry",
+   "year": 2170,
+   "requires": [
+    "i_matter_compilers",
+    "i_automated_construction"
+   ],
+   "effects": {
+    "output.services": 0.05,
+    "stability": 0.05
+   },
+   "description": "Self-contained cities in a single structure."
+  },
+  {
+   "id": "s_satellites",
+   "name": "Communication satellites",
+   "branch": "space",
+   "year": 1965,
+   "requires": [],
+   "effects": {
+    "output.services": 0.02
+   },
+   "description": "Relays in orbit for phone, TV and data."
+  },
+  {
+   "id": "s_navigation",
+   "name": "Satellite navigation",
+   "branch": "space",
+   "year": 1990,
+   "requires": [
+    "s_satellites"
+   ],
+   "effects": {
+    "output.services": 0.02,
+    "military.quality": 0.03
+   },
+   "description": "Position anywhere on Earth to a few metres."
+  },
+  {
+   "id": "s_earth_observation",
+   "name": "Earth observation",
+   "branch": "space",
+   "year": 1997,
+   "requires": [
+    "s_satellites"
+   ],
+   "effects": {
+    "output.agriculture": 0.02
+   },
+   "description": "Watching crops, weather and borders from orbit."
+  },
+  {
+   "id": "s_reusable_rockets",
+   "name": "Reusable rockets",
+   "branch": "space",
+   "year": 2016,
+   "requires": [
+    "s_navigation"
+   ],
+   "effects": {
+    "research": 0.03
+   },
+   "description": "Boosters that land and fly again, cutting launch costs tenfold."
+  },
+  {
+   "id": "s_constellations",
+   "name": "Satellite internet constellations",
+   "branch": "space",
+   "year": 2022,
+   "requires": [
+    "s_reusable_rockets",
+    "d_broadband"
+   ],
+   "effects": {
+    "output.services": 0.03
+   },
+   "description": "Thousands of satellites bringing broadband everywhere."
+  },
+  {
+   "id": "s_space_stations",
+   "name": "Commercial space stations",
+   "branch": "space",
+   "year": 2032,
+   "requires": [
+    "s_reusable_rockets"
+   ],
+   "effects": {
+    "research": 0.04
+   },
+   "description": "Private laboratories and factories in orbit."
+  },
+  {
+   "id": "s_lunar_base",
+   "name": "Permanent lunar base",
+   "branch": "space",
+   "year": 2045,
+   "requires": [
+    "s_space_stations"
+   ],
+   "effects": {
+    "research": 0.04
+   },
+   "description": "A crewed outpost on the Moon."
+  },
+  {
+   "id": "s_orbital_manufacturing",
+   "name": "Orbital manufacturing",
+   "branch": "space",
+   "year": 2060,
+   "requires": [
+    "s_lunar_base",
+    "i_advanced_robotics"
+   ],
+   "effects": {
+    "output.tech": 0.04,
+    "output.manufacturing": 0.03
+   },
+   "description": "Crystals, fibres and chips made in zero gravity."
+  },
+  {
+   "id": "s_nanotube_cables",
+   "name": "Carbon nanotube cables",
+   "branch": "space",
+   "year": 2080,
+   "requires": [
+    "s_orbital_manufacturing",
+    "i_metamaterials"
+   ],
+   "effects": {
+    "unlock.project.space_elevator": 1
+   },
+   "description": "Cables strong enough to reach orbit. Unlocks the Space Elevator world project."
+  },
+  {
+   "id": "s_asteroid_mining",
+   "name": "Asteroid mining",
+   "branch": "space",
+   "year": 2090,
+   "requires": [
+    "s_orbital_manufacturing"
+   ],
+   "effects": {
+    "extraction": 0.3
+   },
+   "description": "Metals hauled from near-Earth asteroids."
+  },
+  {
+   "id": "s_orbital_industry",
+   "name": "Orbital heavy industry",
+   "branch": "space",
+   "year": 2110,
+   "requires": [
+    "s_asteroid_mining"
+   ],
+   "effects": {
+    "output.manufacturing": 0.06,
+    "extraction": 0.2
+   },
+   "description": "Smelting and building in space from space materials."
+  },
+  {
+   "id": "s_mars_settlements",
+   "name": "Martian settlements",
+   "branch": "space",
+   "year": 2125,
+   "requires": [
+    "s_lunar_base",
+    "s_orbital_industry"
+   ],
+   "effects": {
+    "stability": 0.05,
+    "research": 0.05
+   },
+   "description": "Permanent cities on another planet."
+  },
+  {
+   "id": "s_orbital_habitats",
+   "name": "Orbital habitats",
+   "branch": "space",
+   "year": 2140,
+   "requires": [
+    "s_orbital_industry"
+   ],
+   "effects": {
+    "output.services": 0.04
+   },
+   "description": "Rotating stations where millions live."
+  },
+  {
+   "id": "s_fusion_drives",
+   "name": "Fusion drives",
+   "branch": "space",
+   "year": 2155,
+   "requires": [
+    "s_orbital_habitats",
+    "e_commercial_fusion"
+   ],
+   "effects": {
+    "extraction": 0.2,
+    "output.tech": 0.04
+   },
+   "description": "Ships that cross the solar system in weeks."
+  },
+  {
+   "id": "s_outer_system",
+   "name": "Outer-system industry",
+   "branch": "space",
+   "year": 2185,
+   "requires": [
+    "s_fusion_drives"
+   ],
+   "effects": {
+    "output.manufacturing": 0.06,
+    "extraction": 0.2
+   },
+   "description": "Mining and industry among the outer planets."
+  }
+ ]
+}

@@ -81,6 +81,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Development", -e.SpendDevelopment),
                 new BreakdownLine("Research", -e.SpendResearch),
                 new BreakdownLine("Social", -e.SpendSocial),
+                new BreakdownLine("World projects", -e.SpendProjects),
                 new BreakdownLine("Debt interest", -e.Interest))),
             Text: Money(e.Treasury), Hint: "Surplus above a few months of spending repays debt; deficits are borrowed. Open the budget (F).");
         yield return new TopBarItem("gdp", "GDP", e.Gdp, Sectors(e), Text: Money(e.Gdp),
@@ -185,7 +186,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 $"Collected at {Pct(eff)} efficiency (rises with wealth and stability). Above {Pct(p.TaxNormal.At(e.Modernization))} it hurts stability."),
             new BudgetSlider("military", "Military", e.Military, 0, p.SliderMax, month, "Upkeep for the armed forces (units arrive in Phase 6)."),
             new BudgetSlider("development", "Development", e.Development, 0, p.SliderMax, month, "Paid into the development fund, which raises province development."),
-            new BudgetSlider("research", "Research", e.Research, 0, p.SliderMax, month, "Funds technology (research arrives in Phase 5)."),
+            new BudgetSlider("research", "Research", e.Research, 0, p.SliderMax, month, "Funds research: more spending means more research points (with diminishing returns). See the technology panel (K)."),
             new BudgetSlider("social", "Social", e.Social, 0, p.SliderMax, month,
                 $"Pensions, health and education. We need {Pct(e.SocialRequired)} of GDP; less hurts stability, more helps a little."));
 
@@ -202,6 +203,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Development", e.SpendDevelopment),
                 new BreakdownLine("Research", e.SpendResearch),
                 new BreakdownLine("Social", e.SpendSocial),
+                new BreakdownLine("World projects", e.SpendProjects),
                 new BreakdownLine("Debt interest", e.Interest))),
             e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs));
     }

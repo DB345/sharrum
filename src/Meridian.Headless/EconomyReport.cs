@@ -78,8 +78,8 @@ internal sealed class EconomyReport
             double ratio = _startPop[x.Id] > 0 ? e.Population / _startPop[x.Id] : 0;
             int recentDefaults = _defaultYears[x.Id].Count(y => y > endYear - window);
             bool isBankrupt = recentDefaults >= Math.Ceiling(window * bankruptShare);
-            if (e.Population < 0 || (ratio > maxGrowth && _startPop[x.Id] >= tiny)) popFails.Add(x.Id);
-            if (isBankrupt) bankrupt.Add(x.Id);
+            if (e.Population < 0 || (ratio > maxGrowth && _startPop[x.Id] >= tiny)) popFails.Add(JsonValue.Create(x.Id));
+            if (isBankrupt) bankrupt.Add(JsonValue.Create(x.Id));
             nations.Add(new JsonObject
             {
                 ["id"] = x.Id,
@@ -132,12 +132,14 @@ internal static class Sanity
         var names = new Dictionary<int, string>();
         var perSeed = new JsonArray();
         var trades = new List<JsonObject>();
+        var techs = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
             var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
             var econ = root["economy"]!.AsObject();
             if (root["trade"] is JsonObject tr) trades.Add(tr);
+            if (root["tech"] is JsonObject te) techs.Add(te);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -153,6 +155,8 @@ internal static class Sanity
         ok &= overShare.Count == 0;
         var (tradeOk, tradeResult) = TradeReport.CrossSeed(trades, d);
         ok &= tradeOk;
+        var (techOk, techResult) = TechReport.CrossSeed(techs);
+        ok &= techOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -161,6 +165,7 @@ internal static class Sanity
             ["bankruptTooOften"] = new JsonArray(overShare.Select(kv => (JsonNode?)new JsonObject
                 { ["id"] = kv.Key, ["name"] = names.GetValueOrDefault(kv.Key), ["seeds"] = kv.Value }).ToArray()),
             ["trade"] = tradeResult,
+            ["tech"] = techResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -169,6 +174,8 @@ internal static class Sanity
         foreach (var kv in overShare) Console.WriteLine($"  bankrupt in {kv.Value} seeds: {names.GetValueOrDefault(kv.Key)} (#{kv.Key})");
         Console.WriteLine($"  trade: prices in bounds {tradeResult["pricesInBounds"]}, not stuck at ceiling {tradeResult["pricesNotStuckAtCeiling"]}, " +
                           $"oil demand peaked in window in {tradeResult["oilPeakSeeds"]}/{trades.Count} seeds (peak years {tradeResult["oilPeakYears"]!.ToJsonString()})");
+        Console.WriteLine($"  tech: leader at most one era ahead of the median {techResult["leaderEraGap"]} ({techResult["leaderEraGapSeedsChecked"]} seeds reached the year), " +
+                          $"all eras reached {techResult["allErasReached"]} ({techResult["allErasReachedSeedsChecked"]} seeds reached the year)");
         return ok ? 0 : 4;
     }
 }

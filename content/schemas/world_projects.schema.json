@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "world_projects.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projects"],
+  "properties": {
+    "$comment": { "type": "string" },
+    "projects": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "unlock", "cost", "minYears", "contribution", "effects", "grants", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z_]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "unlock": { "type": "string" },
+          "cost": { "type": "number", "exclusiveMinimum": 0 },
+          "minYears": { "type": "number", "minimum": 0 },
+          "contribution": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.05 },
+          "effects": { "type": "object", "additionalProperties": { "type": "number" } },
+          "grants": { "type": "array", "items": { "type": "string" } },
+          "flag": { "type": "string" },
+          "description": { "type": "string" }
+        } }
+    }
+  }
+}

@@ -72,7 +72,7 @@ public static class TradeActions
     public static IEnumerable<(int Province, DepositState Deposit, double Potential)> Deposits(Simulation sim, int nation, int good)
     {
         var cat = GoodsCatalog.For(sim.Content);
-        double pf = sim.State.Market.PotentialFactor;
+        double pf = sim.State.Market.PotentialFactor * Technology.TechModel.Extraction(sim.State.Nation(nation).Tech);
         foreach (var def in cat.Deposits)
         {
             if (def.Good != good) continue;

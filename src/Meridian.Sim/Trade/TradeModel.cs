@@ -84,16 +84,13 @@ public sealed class TradeModel
 
     public static double EfficiencyFactor(GoodDef g, double years) => Math.Pow(1 - g.Efficiency, years);
 
-    /// <summary>Demand change from the energy transition since 1999 (1 in 1999).</summary>
-    public static double TransitionFactor(TradeParams p, GoodDef g, double year, double modernization)
-    {
-        double progress = Math.Max(0, TechHooks.EnergyTransition(p, year, modernization) - TechHooks.EnergyTransition(p, 1999, modernization));
-        return Math.Max(0, 1 + g.Transition * progress);
-    }
+    /// <summary>Demand change from the energy transition (progress 0..1 since the nation's 1999 techs; 1 in 1999).</summary>
+    public static double TransitionFactor(GoodDef g, double progress) => Math.Max(0, 1 + g.Transition * progress);
 
     /// <summary>Base-price demand of a nation for a good, before input needs (units per year).</summary>
-    public static double FinalDemand(TradeParams p, MarketState m, GoodDef g, NationEconomy e, double years, double[] x)
+    public static double FinalDemand(TradeParams p, MarketState m, GoodDef g, NationState n, double years, double[] x)
     {
+        var e = n.Economy;
         double w = m.FinalDemand1999[g.Index];
         if (w <= 0) return 0;
         Users(e, g, x);
@@ -104,7 +101,7 @@ public sealed class TradeModel
             double b = m.UserTotals1999[g.Index * users + u];
             if (g.Demand[u] > 0 && b > 0) share += g.Demand[u] * x[u] / b;
         }
-        return w * share * EfficiencyFactor(g, years) * TransitionFactor(p, g, 1999 + years, e.Modernization);
+        return w * share * EfficiencyFactor(g, years) * TechModel.Efficiency(n.Tech, g.Index) * TransitionFactor(g, TechModel.Transition(n.Tech));
     }
 
     /// <summary>Capacity of a nation for a good (units per year), before input shortages.</summary>
@@ -180,9 +177,9 @@ public sealed class TradeModel
                 ns.Trade.Capacity[g.Index] = cap;
                 double offered = cap * InputSatisfaction(g, ns.Trade);
                 _supply[i * G + g.Index] = offered;
-                _base[i * G + g.Index] = FinalDemand(p, m, g, ns.Economy, years, _x);
+                _base[i * G + g.Index] = FinalDemand(p, m, g, ns, years, _x);
                 double used = offered * Math.Clamp(ns.Trade.Utilization[g.Index], 0, 1);
-                foreach (var (input, amount) in g.Inputs) _inputDemand[i * G + input] += amount * used;
+                foreach (var (input, amount) in g.Inputs) _inputDemand[i * G + input] += amount * used * TechModel.Efficiency(ns.Tech, input);
             }
         }
 
@@ -440,7 +437,7 @@ public sealed class TradeModel
             foreach (var d in ps.Deposits)
             {
                 var def = cat.Deposit(ps.Id, d.Good);
-                double potential = (def?.Potential ?? d.Capacity) * m.PotentialFactor;
+                double potential = (def?.Potential ?? d.Capacity) * m.PotentialFactor * TechModel.Extraction(state.Nation(ps.Owner).Tech);
                 double c = d.Capacity + d.Capacity * rate[d.Good] + (rate[d.Good] > 0 ? potential * open[d.Good] : 0);
                 d.Capacity = Math.Clamp(c, 0, Math.Max(potential, 0));
             }

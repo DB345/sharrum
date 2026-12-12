@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Headless observer runs. Usage: scripts/observe.sh [UNTIL=2050-01-01] [SEEDS="1 2 3 4 5"]
+# Headless observer runs. Usage: scripts/observe.sh [UNTIL=2150-01-01] [SEEDS="1 2 3 4 5"]
 # Writes reports/observe_seed<N>.json and copies seed 1 to reports/latest.json.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-UNTIL="${1:-2050-01-01}"
+UNTIL="${1:-2150-01-01}"
 SEEDS="${SEEDS:-1 2 3 4 5}"
 dotnet build src/Meridian.Headless -c Release --nologo -v q >/dev/null
 for s in $SEEDS; do

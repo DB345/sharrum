@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 4 — Resources & trade (next)
+**Current phase:** Phase 6 — Government, leaders & internal politics (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -163,6 +163,33 @@
 - Trade value is goods only (services trade is not modelled), so "trade is 3% of GDP" for a big importer reads low next to real figures.
 - Rivals are a distance-and-size stub until diplomacy.
 
+### Phase 5 — Technology (2026-12-12)
+- **Built:** 95 technologies in 6 branches (energy 17, military 16, digital 16, biotech 16, industry 15, space 15) anchored 1965–2195; 4 eras; research points from research spending and human capital; anchor-year cost (ahead dearer, behind cheaper, catch-up by world adoption); licences, gifts; 4 world projects; tech AI; the Automated tier gated on AI workforce; the energy transition now comes from research. Client: tech panel (K / top bar "Tech"), Technology map mode (J), Era and Techs ledger columns, research top bar item, tech/era/project alerts and outliner sections. Design notes are in DECISIONS.
+- **Tests:** 144 pass (14 tech tests and a runner snapshot test are new), covering:
+  - the catalog (branches, eras, projects, prerequisites anchored no later than the tech);
+  - rich nations start with more techs, and 1999 output is unchanged by tech effects;
+  - cost ahead / behind / catch-up;
+  - research follows spending, nations research and reach the AI Age;
+  - the player's chosen target is researched, then the branch returns to automatic;
+  - licences move money and refuse rivals and military techs; gifts need knowledge, prerequisites and no rivalry;
+  - projects: start, join, contributions, completion, grants, flags, leaving abandons an empty project;
+  - the Automated tier needs AI workforce;
+  - commands validate; the AI uses licences, gifts and projects;
+  - save/load round-trips with tech state (same hash, same future, derived effects rebuilt).
+- **Observer to 2150, seeds 1–5** (`scripts/observe.sh` now defaults to 2150 for the era checks): sanity passes on every seed.
+  - Eras first reached: AI Age 2024–2027, Automation & Fusion 2062–2065, Orbital 2107–2111. Leader and median are both in the Orbital Age by 2100–2150 (gap 0).
+  - By 2150 the leader knows 84–85 techs and the median 83 (the rest are anchored after 2150). The poorest nations know 23–56.
+  - Acquired per run: about 12,000 by research, 46–90 by licence, 2,200–2,900 by gift, 47–69 by project grant.
+  - World projects: vaccine platform 2011–2021, fusion 2054–2067, geoengineering 2059–2070, space elevator 2077–2099; 45–78 members each.
+  - Oil demand peaks 2032–2036 (5/5 seeds, now tech-driven) and falls to 740–800 units by 2150. Population 10.3–10.4 bn.
+- **Full 1999→2200 run (seed 2):** stable; leader 92 techs, median 90, min 68. Oil demand creeps back to about 1,000 units by 2200 (the transition saturates while GDP keeps growing).
+- **Bench (`--enforce`):** every budget is met. Monthly pulse 22.6 ms (budget 150); one game year 0.27 s (budget 5); projected full run 0.91 min (budget 20); monthly snapshot 2.8 ms (budget 20); speed 5 3.0 s per year (budget 60).
+- **Client:** screenshots in `docs/screenshots/phase5_*.png`: the tech panel (research tab), world projects, and the Technology map mode.
+
+**Notes:**
+- A player who never touches the research budget falls behind the AI, which raises research spending by personality: in 2023 the player-led largest economy was 8 years behind the calendar. The research alert and the panel say so; check the pacing in the playtest.
+- Military techs are stored with their effects (by unit kind) but nothing uses them until the war phases.
+
 ## In progress
 _(none)_
 
@@ -207,5 +234,13 @@ _(none)_
 1. **Play a big importer** (the East Asian island nation, or the big Western European one). Open trade (X). Do the import bills and the "main supplier" column feel right? Propose agreements to the best candidates and watch "via deals" rise over a few months.
 2. **Resources map (O, press again to cycle):** are oil, gas, iron ore and lithium where you expect? Tuning: `tools/MapBuilder/resources_config.json`, then `scripts/build_map.sh`.
 3. **Shortage pressure:** as an oil importer, cancel all your agreements and run a few years. Do the shortage alerts and GDP hit feel strong enough? Knobs: `trade.open_market_premium`, `shortage_penalty_max`, `resources.json` sensitivities.
-4. **Energy transition pacing:** run an observer to 2060 and watch the oil price index in the top bar tooltip. Oil demand should peak in the early 2030s. Knobs: `trade.transition_midpoint`, `transition_width`.
+4. **Energy transition pacing:** run an observer to 2060 and watch the oil price index in the top bar tooltip. Oil demand should peak in the early 2030s. Knobs (since Phase 5): the `transition` effects in `content/technologies.json`.
 5. **Chokepoints tab:** are the busiest straits plausible (Hormuz, Malacca/Sunda, Suez)? Is your own exposure a useful number?
+
+### Phase 5
+1. **Play the largest economy and open the tech panel (K).** Are research points and months-left believable? Drag a branch's focus slider and check the months-left change. Raise research in the budget (F) and see the points rise. Is falling behind without touching research too harsh or too mild? Knobs: `tech.rp_scale`, `base_cost`, `cost_growth`.
+2. **Pick a target:** click a tech far ahead in a branch (it says why if it is locked), press Research, and watch it get done ahead of schedule at a higher cost (hover the cost). Then press Automatic.
+3. **Licences and gifts:** as a poor nation, license an old civilian tech. Is the price sensible against your treasury? As a rich one, give a tech to a partner. (Gifts do nothing diplomatic yet.)
+4. **World projects:** run to about 2055 and join fusion power (World projects tab). Does the cost feel worth the benefit? Knobs: `content/world_projects.json`.
+5. **Technology map (J) and the ledger's Era/Techs columns:** does the spread between rich and poor nations look right in 2030, 2070 and 2120? Are the era dates (AI Age about 2025, Automation about 2063, Orbital about 2109) what you want? Knob: `tech.era_share`.
+
