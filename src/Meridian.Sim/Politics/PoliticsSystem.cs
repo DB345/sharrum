@@ -290,12 +290,13 @@ public sealed class PoliticsSystem : ISimSystem
             string old = np.Leader.Name;
             PoliticsActions.NewLeader(sim, n, winner.Faction, s.Rng);
             result = win == np.Ruling
-                ? $"{party} holds power with {winner.VoteShare:P0}; {np.Leader.Name} succeeds {old}"
-                : $"{party} wins with {winner.VoteShare:P0}; {np.Leader.Name} replaces {old}";
+                ? $"power stays with the {party} ({winner.VoteShare:P0}); {np.Leader.Name} succeeds {old}"
+                : $"the {party} win with {winner.VoteShare:P0}; {np.Leader.Name} replaces {old}";
         }
         np.Ruling = win;
         np.Partner = coalition ? second : -1;
         if (coalition) result += $", in coalition with the {np.Factions[second].Party}";
+        result = char.ToUpperInvariant(result[0]) + result[1..];
         np.LastElectionDay = today;
         np.Elections++;
         s.Politics.Elections++;
@@ -332,6 +333,17 @@ public sealed class PoliticsSystem : ISimSystem
             np.CoupCooldown = p.CoupCooldownMonths;
             e.Stability = Math.Clamp(e.Stability + p.CoupStabilityHit, -3, 3);
             s.Politics.Coups++;
+            return;
+        }
+
+        if (n.Id != s.PlayerNation && s.Rng.Chance(PoliticsModel.BackslideRisk(cat, p, n))) // the player is the leader: never forced
+        {
+            int lf = LeaderFactionFor(cat, np, "nationalist", "security", "military");
+            string old = np.Leader.Name;
+            PoliticsActions.ChangeGovernment(sim, n, autocracy, lf, "backslide", $"{n.Name}: {old} suspends the constitution and rules by decree.", s.Rng);
+            np.Leader.Name = old; // the same strongman stays
+            np.Legitimacy = p.CoupLegitimacy + 10;
+            s.Politics.Backslides++;
             return;
         }
 

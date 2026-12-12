@@ -15,7 +15,7 @@ public sealed class EnergyParams
 
     public static readonly string[] Sectors = { "agriculture", "resources", "manufacturing", "services", "tech" };
 
-    public double DispatchPriceResponse, TwhPerGwYear, DiscountRate, PeakFactor, TargetMargin, ScarcityPremium, PeakBlackout;
+    public double PriceCap, DispatchPriceResponse, TwhPerGwYear, DiscountRate, PeakFactor, TargetMargin, ScarcityPremium, PeakBlackout;
     public double DemandIncomeElasticity, DemandEfficiency, Electrification, PriceElasticity;
     public double[] SectorCostShare, BlackoutSensitivity;
     public double TechCostSharePerPowerDemand, FactorMin, FactorMax;
@@ -36,6 +36,7 @@ public sealed class EnergyParams
         double A(string k) => d.GetDouble("ai_energy." + k);
         double[] BySector(string k) => Sectors.Select(s => D(k + "." + s)).ToArray();
         TwhPerGwYear = D("twh_per_gw_year");
+        PriceCap = D("price_cap");
         DispatchPriceResponse = D("dispatch_price_response");
         DiscountRate = D("discount_rate");
         PeakFactor = D("peak_factor");

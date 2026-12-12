@@ -52,6 +52,13 @@ public sealed class PoliticsParams
     public double LeaderDeathB { get; }
     public double AutocratSuccessionStability { get; }
     public double CoupEliteWeight { get; }
+    public double CoupEliteFloor { get; }
+    public double BackslideYearly { get; }
+    public double BackslideWeaknessWeight { get; }
+    public double BackslideLegitimacy { get; }
+    public string[] BackslideLeaderTraits { get; }
+    public double BackslideLeaderFactor { get; }
+    public int BackslideMinMonths { get; }
     public double CoupStabilityWeight { get; }
     public double CoupLegitimacyWeight { get; }
     public int CoupCooldownMonths { get; }
@@ -161,6 +168,13 @@ public sealed class PoliticsParams
         LeaderDeathB = d.GetDouble("politics.leader_death_b");
         AutocratSuccessionStability = d.GetDouble("politics.autocrat_succession_stability");
         CoupEliteWeight = d.GetDouble("politics.coup_elite_weight");
+        CoupEliteFloor = d.GetDouble("politics.coup_elite_floor");
+        BackslideYearly = d.GetDouble("politics.backslide_yearly");
+        BackslideWeaknessWeight = d.GetDouble("politics.backslide_weakness_weight");
+        BackslideLegitimacy = d.GetDouble("politics.backslide_legitimacy");
+        BackslideLeaderTraits = d.GetStringList("politics.backslide_leader_traits").ToArray();
+        BackslideLeaderFactor = d.GetDouble("politics.backslide_leader_factor");
+        BackslideMinMonths = d.GetInt("politics.backslide_min_months");
         CoupStabilityWeight = d.GetDouble("politics.coup_stability_weight");
         CoupLegitimacyWeight = d.GetDouble("politics.coup_legitimacy_weight");
         CoupCooldownMonths = d.GetInt("politics.coup_cooldown_months");

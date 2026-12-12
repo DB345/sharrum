@@ -21,6 +21,7 @@ public partial class TopBar : PanelContainer
     public event Action? TradeToggled;
     public event Action? TechToggled;
     public event Action? EnergyToggled;
+    public event Action? PoliticsToggled;
 
     private FlagView _flag = null!;
     private Label _nation = null!, _date = null!, _speedPips = null!;
@@ -68,7 +69,10 @@ public partial class TopBar : PanelContainer
         row.AddChild(tech);
         var energy = SmallButton("Energy", "Energy (N): power plants, prices, links with neighbours and subsidies.");
         energy.Pressed += () => EnergyToggled?.Invoke();
+        var politics = SmallButton("Politics", "Politics (I): leader, factions, elections, government and world headlines.");
+        politics.Pressed += () => PoliticsToggled?.Invoke();
         row.AddChild(energy);
+        row.AddChild(politics);
         var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
         ledger.Pressed += () => LedgerToggled?.Invoke();
         row.AddChild(ledger);

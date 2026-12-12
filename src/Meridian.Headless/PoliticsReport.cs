@@ -44,6 +44,7 @@ internal sealed class PoliticsReport
             ["avgStability"] = Math.Round(nations.Average(n => n.Economy.Stability), 2),
             ["elections"] = w.Elections,
             ["coups"] = w.Coups,
+            ["backslides"] = w.Backslides,
             ["revolutions"] = w.Revolutions,
             ["collapses"] = w.Collapses,
             ["reforms"] = w.Reforms,
@@ -96,7 +97,7 @@ internal sealed class PoliticsReport
         var last = _series[^1]!.AsObject();
         var decades = Decades();
         return $"Politics: governments {last["governments"]!.ToJsonString()}; approval {last["avgApproval"]} legitimacy {last["avgLegitimacy"]}; " +
-               $"elections {w.Elections} (late {w.LateElections}); changes {w.ChangeYears.Count} (coups {w.Coups}, revolutions {w.Revolutions}, collapses {w.Collapses}, reforms {w.Reforms}); " +
+               $"elections {w.Elections} (late {w.LateElections}); changes {w.ChangeYears.Count} (coups {w.Coups}, backslides {w.Backslides}, revolutions {w.Revolutions}, collapses {w.Collapses}, reforms {w.Reforms}); " +
                $"by decade {string.Join(" ", decades.Select(x => $"{x.Decade}s:{x.Changes}"))}; new nations {w.NewNationYears.Count} (by 2100: {w.NewNationYears.Count(y => y < 2100)}) " +
                $"[{string.Join(",", w.NewNationYears)}]; rebelling provinces {last["provincesRebelling"]}, avg separatism {last["avgSeparatism"]}; migrants {last["migrantsMillions"]}M/yr";
     }

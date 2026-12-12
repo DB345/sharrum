@@ -39,7 +39,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -74,6 +74,8 @@ public sealed class SnapshotBuilder
         var playerTech = econChanged || mapChanged ? Technology.TechPresentation.Player(_sim, player) : _last!.PlayerTech;
         var energyWorld = econChanged || mapChanged ? Energy.EnergyPresentation.World(_sim) : _last!.EnergyWorld;
         var playerEnergy = econChanged || mapChanged ? Energy.EnergyPresentation.Player(_sim, player) : _last!.PlayerEnergy;
+        var politicsWorld = econChanged || mapChanged ? Politics.PoliticsPresentation.World(_sim) : _last!.PoliticsWorld;
+        var playerPolitics = econChanged || mapChanged ? Politics.PoliticsPresentation.Player(_sim, player) : _last!.PlayerPolitics;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -102,6 +104,8 @@ public sealed class SnapshotBuilder
             PlayerTech = playerTech,
             EnergyWorld = energyWorld,
             PlayerEnergy = playerEnergy,
+            PoliticsWorld = politicsWorld,
+            PlayerPolitics = playerPolitics,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

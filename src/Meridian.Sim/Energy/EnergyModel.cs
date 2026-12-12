@@ -363,6 +363,7 @@ public static class EnergyModel
         double cost = fixedCost + fuel + r.ImportCost - r.ExportRevenue;
         double scarcity = 1 + p.ScarcityPremium * Math.Max(0, 1 - ne.Margin);
         ne.Price = Math.Max(0, cost) / served * scarcity;
+        if (ne.Price1999 > 0) ne.Price = Math.Min(ne.Price, p.PriceCap * ne.Price1999); // the state caps tariffs in a near-total blackout
         ne.PriceParts = new[] { fixedCost / served, fuel / served, r.ImportCost / served, -r.ExportRevenue / served, ne.Price - Math.Max(0, cost) / served };
         ne.Marginal = r.Marginal;
         ne.ConsumerPrice = ne.Price * (1 - ne.Subsidy);

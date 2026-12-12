@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -130,7 +130,7 @@ public partial class MapView : Node2D
 
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
-    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power or MapMode.Government or MapMode.Separatism;
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
     private Color Gradient(string key, double t)
@@ -212,6 +212,20 @@ public partial class MapView : Node2D
                 if (ew.Shortfall[holder] > 0.01) return DefColor("client.power_blackout_color");
                 // Price relative to the nation's own 1999 price: green cheaper, red dearer.
                 return Gradient("client.power_colors", LogPosition("client.power_range", ew.PriceIndex[holder]));
+            }
+            case MapMode.Government:
+            {
+                int holder = OwnerOf(provinceId);
+                var pw = _snap.PoliticsWorld;
+                if (holder == 0 || pw is null || holder >= pw.Government.Length || pw.Government[holder] < 0) return Colors.Gray;
+                return new Color(pw.Governments[pw.Government[holder]].Color);
+            }
+            case MapMode.Separatism:
+            {
+                var pw = _snap.PoliticsWorld;
+                if (OwnerOf(provinceId) == 0 || pw is null) return Colors.Gray;
+                double sep = pw.Separatism[provinceId - 1];
+                return sep >= pw.RebellionThreshold ? DefColor("client.separatism_rebellion_color") : Gradient("client.separatism_colors", sep / pw.RebellionThreshold);
             }
             case MapMode.Regions:
             case MapMode.Continents:

@@ -20,7 +20,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -36,6 +36,7 @@ public partial class Main : Node2D
     private TradePanel _trade = null!;
     private TechPanel _tech = null!;
     private EnergyPanel _energy = null!;
+    private PoliticsPanel _politics = null!;
     private Label _legend = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
@@ -79,7 +80,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1;
+        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -113,6 +114,10 @@ public partial class Main : Node2D
                 case "--energy":
                     energyTab = 0;
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out var etab)) { energyTab = etab; i++; }
+                    break;
+                case "--politics":
+                    politicsTab = 0;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var ptab)) { politicsTab = ptab; i++; }
                     break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
@@ -152,6 +157,7 @@ public partial class Main : Node2D
         if (tradeTab >= 0) { ToggleTrade(); _trade.ShowTab(tradeTab); }
         if (techTab >= 0) { ToggleTech(); _tech.ShowTab(techTab); }
         if (energyTab >= 0) { ToggleEnergy(); _energy.ShowTab(energyTab); }
+        if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         _runner.Paused = !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
@@ -182,6 +188,7 @@ public partial class Main : Node2D
         _topBar.TradeToggled += ToggleTrade;
         _topBar.TechToggled += ToggleTech;
         _topBar.EnergyToggled += ToggleEnergy;
+        _topBar.PoliticsToggled += TogglePolitics;
         _topBar.AlertClicked += a =>
         {
             if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
@@ -250,13 +257,18 @@ public partial class Main : Node2D
         _energy.CommandIssued += c => _runner.Enqueue(c);
         _energy.CloseRequested += ToggleEnergy;
 
+        _politics = new PoliticsPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - PoliticsPanel.Width - 240), 56) };
+        layer.AddChild(_politics);
+        _politics.CommandIssued += c => _runner.Enqueue(c);
+        _politics.CloseRequested += TogglePolitics;
+
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
         var group = new ButtonGroup();
         foreach (var (mm, key) in ModeKeys)
         {
-            var b = new Button { Text = mm.ToString(), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
+            var b = new Button { Text = ShortName(mm), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
             var mode = mm;
             b.Pressed += () => SetMapMode(mode);
             Tooltips.Attach(b, $"{mm} map mode ({key})" + mm switch
@@ -267,6 +279,8 @@ public partial class Main : Node2D
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
                 MapMode.Technology => "\nTechnologies known, relative to the world leader.",
                 MapMode.Power => "\nElectricity price against each nation's 1999 price: green cheaper, red dearer; dark red: blackouts.",
+                MapMode.Government => "\nForm of government.",
+                MapMode.Separatism => "\nSupport for independence by province: dark red provinces are in open rebellion.",
                 _ => "",
             });
             modes.AddChild(b);
@@ -279,7 +293,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   I: politics",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -287,6 +301,13 @@ public partial class Main : Node2D
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
         layer.AddChild(_errorLabel);
     }
+
+    private static string ShortName(MapMode m) => m switch
+    {
+        MapMode.Continents => "Cont.", MapMode.Development => "Dev.", MapMode.Population => "Pop.", MapMode.Resources => "Res.",
+        MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.",
+        _ => m.ToString(),
+    };
 
     private void SetMapMode(MapMode mode)
     {
@@ -306,7 +327,7 @@ public partial class Main : Node2D
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"),
-        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"),
+        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
     };
 
     private void ToggleBudget()
@@ -334,6 +355,12 @@ public partial class Main : Node2D
         if (_energy.Visible && _snap is not null) _energy.Update(_snap);
     }
 
+    private void TogglePolitics()
+    {
+        _politics.Visible = !_politics.Visible;
+        if (_politics.Visible && _snap is not null) _politics.Update(_snap);
+    }
+
     private void ToggleLedger()
     {
         _ledger.Visible = !_ledger.Visible;
@@ -351,6 +378,7 @@ public partial class Main : Node2D
         if (_budget.Visible) _budget.Update(snap);
         if (_tech.Visible) _tech.Update(snap);
         if (_energy.Visible) _energy.Update(snap);
+        if (_politics.Visible) _politics.Update(snap);
         if (_trade.Visible)
         {
             _trade.Update(snap);
@@ -457,6 +485,7 @@ public partial class Main : Node2D
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +
             $"Controller: {controller.Name}\n" +
             (owner.Capital == id ? "Capital of " + owner.Name + "\n" : "") +
+            PoliticsText(snap, owner.Id, id) +
             $"Terrain: {p.Terrain}   Climate: {p.Climate}   Elevation: {p.Elevation}\n" +
             $"Coastal: {(p.Coastal ? "yes, on " + string.Join(", ", p.SeaNeighbors.Select(z => m.SeaZone(z).Name)) : "no")}\n" +
             $"Size: {p.AreaKm2:N0} km²\n" +
@@ -466,6 +495,15 @@ public partial class Main : Node2D
         BuildInvestButtons(snap, id);
         _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
+    }
+
+    private static string PoliticsText(WorldSnapshot snap, int nation, int province)
+    {
+        if (snap.PoliticsWorld is not { } w || nation <= 0 || nation >= w.Government.Length || w.Government[nation] < 0) return "";
+        var g = w.Governments[w.Government[nation]];
+        double sep = w.Separatism[province - 1];
+        return $"Government: {g.Name}, led by {w.Leader[nation]} (approval {w.Approval[nation]:0}%, legitimacy {w.Legitimacy[nation]:0})\n" +
+               (sep >= 1 ? $"Separatism: {sep:0}{(sep >= w.RebellionThreshold ? " — in rebellion" : "")}\n" : "");
     }
 
     private static string DepositText(WorldSnapshot snap, int id)
@@ -526,12 +564,16 @@ public partial class Main : Node2D
                     case Key.J: SetMapMode(MapMode.Technology); break;
                     case Key.V: SetMapMode(MapMode.Power); break;
                     case Key.N: ToggleEnergy(); break;
+                    case Key.I: TogglePolitics(); break;
+                    case Key.M: SetMapMode(MapMode.Government); break;
+                    case Key.B: SetMapMode(MapMode.Separatism); break;
                     case Key.X: ToggleTrade(); break;
                     case Key.K: ToggleTech(); break;
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
                     case Key.Escape:
-                        if (_energy.Visible) ToggleEnergy();
+                        if (_politics.Visible) TogglePolitics();
+                        else if (_energy.Visible) ToggleEnergy();
                         else if (_tech.Visible) ToggleTech();
                         else if (_trade.Visible) ToggleTrade();
                         else if (_budget.Visible) ToggleBudget();

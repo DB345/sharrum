@@ -118,7 +118,7 @@ public static class PoliticsActions
             Faction = i,
             Satisfaction = 50,
             Influence = cat.Factions[i].Weight[np.Government],
-            NextDemandDay = today + (int)(rng.NextDouble(p.DemandGapMonths[0], p.DemandGapMonths[1]) * PoliticsModel.DaysPerMonth),
+            NextDemandDay = today + (int)(rng.NextDouble(0, p.DemandGapMonths[1]) * PoliticsModel.DaysPerMonth),
             Party = rng.Pick(cat.Factions[i].Parties),
         }).ToList();
         double sum = np.Factions.Sum(f => f.Influence);

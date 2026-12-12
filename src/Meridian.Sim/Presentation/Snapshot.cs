@@ -160,6 +160,42 @@ public sealed record PlayerEnergy(int Nation, double Demand, Breakdown DemandBre
     double EmissionsMt, double Subsidy, double SubsidyMax, double SubsidyCostPerYear, double PublicBuildPerMonth,
     ImmutableArray<PlayerPlant> Plants, ImmutableArray<PlantBuildRow> Construction, ImmutableArray<PlayerLink> Links);
 
+/// <summary>A form of government (static).</summary>
+public sealed record GovernmentInfo(int Index, string Id, string Name, string Color, bool Elections, string Description);
+
+/// <summary>A political headline.</summary>
+public sealed record PoliticalEventRow(GameDate Date, int Nation, string Kind, string Text);
+
+/// <summary>World politics: governments, per-nation government index, leader, approval and legitimacy (index = nation id, entry 0 unused),
+/// separatism per province (index = province id - 1) and recent headlines (newest first).</summary>
+public sealed record PoliticsWorldSnapshot(ImmutableArray<GovernmentInfo> Governments, ImmutableArray<int> Government, ImmutableArray<string> Leader,
+    ImmutableArray<double> Approval, ImmutableArray<double> Legitimacy, ImmutableArray<double> Separatism, ImmutableArray<PoliticalEventRow> Events,
+    double RebellionThreshold);
+
+/// <summary>A leader trait.</summary>
+public sealed record TraitRow(string Name, string Description);
+
+/// <summary>A goal on the leader's agenda or a five-year plan target.</summary>
+public sealed record GoalRow(string Name, string Description, double Progress, GameDate Deadline);
+
+/// <summary>A faction in the player's nation.</summary>
+public sealed record FactionRow(string Id, string Name, string Color, double Influence, double Satisfaction, Breakdown SatisfactionBreakdown,
+    string? Demand, GameDate DemandDeadline, string Party, double VoteShare, bool Ruling, bool Partner, bool Elite);
+
+/// <summary>An option (government, economic model or plan target) with why it cannot be chosen now.</summary>
+public sealed record PoliticsOption(string Id, string Name, string Description, string? Problem, bool Current);
+
+/// <summary>The player's politics (null while observing).</summary>
+public sealed record PlayerPolitics(int Nation, string GovernmentId, string Government, string GovernmentDescription, string EconomicModel,
+    double Legitimacy, Breakdown LegitimacyBreakdown, double Approval, Breakdown ApprovalBreakdown,
+    int MediaControl, int ImmigrationPolicy, double ImmigrantShare, double Immigrants, double Emigrants,
+    string Leader, int LeaderAge, string LeaderFaction, int Terms, int TermLimit, ImmutableArray<TraitRow> Traits, ImmutableArray<GoalRow> Agenda,
+    ImmutableArray<FactionRow> Factions, bool Elections, GameDate NextElection, GameDate LastElection,
+    double CoupRiskYearly, Breakdown CoupBreakdown, int RevolutionMonths, int RevolutionMonthsNeeded,
+    ImmutableArray<GoalRow> Plan, GameDate PlanEnd, bool Plans,
+    ImmutableArray<PoliticsOption> Reforms, ImmutableArray<PoliticsOption> EconomicModels, ImmutableArray<PoliticsOption> PlanTargets,
+    string? Council, int RebellingProvinces, double AverageSeparatism);
+
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
 
 /// <summary>
@@ -194,6 +230,10 @@ public sealed class WorldSnapshot
     public EnergyWorldSnapshot? EnergyWorld { get; init; }
     /// <summary>The player's electricity (null while observing).</summary>
     public PlayerEnergy? PlayerEnergy { get; init; }
+    /// <summary>World politics (rebuilt with the economy).</summary>
+    public PoliticsWorldSnapshot? PoliticsWorld { get; init; }
+    /// <summary>The player's politics (null while observing).</summary>
+    public PlayerPolitics? PlayerPolitics { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

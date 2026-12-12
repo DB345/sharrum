@@ -171,7 +171,7 @@ public static class PoliticsModel
         var np = n.Politics;
         var g = cat.Governments[np.Government];
         double baseRisk = g.CoupRisk / 12;
-        double elite = 1 + p.CoupEliteWeight * EliteDiscontent(cat, np);
+        double elite = p.CoupEliteFloor + p.CoupEliteWeight * EliteDiscontent(cat, np); // content elites rarely move
         double stab = 1 + p.CoupStabilityWeight * Math.Max(0, -n.Economy.Stability);
         double legit = 1 + p.CoupLegitimacyWeight * Math.Max(0, (50 - np.Legitimacy) / 50);
         double lead = TraitProduct(cat, np, t => t.Coup);
@@ -181,6 +181,17 @@ public static class PoliticsModel
         double c = np.CoupCooldown > 0 ? 0 : baseRisk * elite * stab * legit * lead * wealth;
         if (np.CoupCooldown > 0) lines.Add(("Recent coup (months left)", np.CoupCooldown));
         return (c, lines);
+    }
+
+    /// <summary>Monthly chance that an elected leader suspends a democracy: weak legitimacy, instability and strongman leaders raise it; wealth lowers it.</summary>
+    public static double BackslideRisk(PoliticsCatalog cat, PoliticsParams p, NationState n)
+    {
+        var np = n.Politics;
+        if (cat.Governments[np.Government].Id != "democracy" || np.MonthsSinceChange < p.BackslideMinMonths) return 0;
+        double weakness = Math.Max(0, (p.BackslideLegitimacy - np.Legitimacy) / p.BackslideLegitimacy) + 0.5 * Math.Max(0, -n.Economy.Stability);
+        double lead = np.Leader.Traits.Any(t => p.BackslideLeaderTraits.Contains(cat.Traits[t].Id)) ? p.BackslideLeaderFactor : 1;
+        double wealth = 1.4 - 0.65 * n.Economy.Modernization;
+        return p.BackslideYearly / 12 * (1 + p.BackslideWeaknessWeight * weakness) * lead * wealth;
     }
 
     /// <summary>Whether conditions for revolution hold this month (low approval and stability).</summary>

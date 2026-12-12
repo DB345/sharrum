@@ -38,7 +38,7 @@
       "research": 1.0,
       "drift": 1.0,
       "output": 1.0,
-      "coupRisk": 0.015,
+      "coupRisk": 0.025,
       "revolutionRisk": 1.0,
       "separatism": 1.0,
       "media": 2,

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 6 — Government, leaders & internal politics (next)
+**Current phase:** Phase 7 — Diplomacy core (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -217,6 +217,39 @@
 - No carbon price yet, so gas stays the cheapest firm (backup) power and 2150 emissions are high (50–80 Gt/yr). The climate phase should add one; fusion only wins where it is already built.
 - At 1280×720 the top bar runs out of room: Stability, Research and Power are cut off (hover still works on what shows). It needs a compact layout pass.
 
+### Phase 6 — Government, leaders & internal politics (2026-12-12)
+- **Built:**
+  - Five government types and three economic models, with effects relative to 1999.
+  - Leaders with traits, agendas, ageing and death; 4–7 factions per nation, with influence, satisfaction and timed demands.
+  - Approval, legitimacy and media control; elections with parties and coalitions; coups, democratic backsliding, revolutions, collapse and transitional rule; reforms; five-year plans.
+  - Separatism by province, and independence that creates new nations; migration and immigration policy.
+  - Politics AI: grants demands, sets media and immigration, reforms, sets plans. Leader traits bias the economy, trade and energy AIs.
+  - Client: politics panel (I / top bar "Politics") with Overview, Factions, Elections, Government and World tabs; Government (M) and Separatism (B) map modes; an "approval" top bar item; demand, protest, election, coup, revolution, separatism and agenda alerts; an "Agenda and demands" outliner section; politics in the province panel.
+  - Energy fix: the electricity price is capped at 5× its 1999 level, after a blackout in a tiny nation sent the price index to 1e50.
+- **Tests:** 168 pass (10 politics tests are new), covering:
+  - start governments, factions and leaders;
+  - elections on schedule;
+  - coups and chaos;
+  - secession (runs and saves);
+  - closed borders;
+  - the AI granting demands;
+  - commands (reform, theocracy council);
+  - five-year plans;
+  - backslide risk;
+  - snapshots.
+- **Observer to 2150, seeds 1–5:** sanity passes on every seed.
+  - Elections are on schedule (about 4,100 per run, none late).
+  - Government changes per decade: 10–33.
+  - New nations by 2100: 2–6 (4–11 by 2150).
+  - 2150 mix: 134–159 democracies and 41–60 autocracies, with about 110 reforms, 80–115 coups and 70–80 backslides per run.
+  - Energy price index 0.94–1.16. Other figures are essentially unchanged from Phase 5b.
+- **Bench (`--enforce`):** every budget is met. Monthly pulse 25.5 ms, one game year 0.31 s, projected full run 1.0 min, monthly snapshot 3.2 ms.
+- **Client:** screenshots in `docs/screenshots/phase6_*.png`: the politics panel, the Government map (2039) and the Separatism map.
+
+**Notes:**
+- Revolutions are rare (2–3 per run): the approval/stability conditions seldom hold because the economy AI keeps stability up. Coups, backsliding and reforms carry most change.
+- Separatists cannot fight until wars exist (Phase 7+); independence is a chance roll after a long rebellion.
+
 ## In progress
 _(none)_
 
@@ -278,3 +311,10 @@ _(none)_
 3. **Break your grid:** ban gas and coal (Plants tab) and run a few years. Do the reserve alert, blackouts and GDP hit feel right? Can you recover by building public plants? Is the cost sensible against your budget?
 4. **Links:** as a small European nation, build a link to a cheaper neighbour (Links tab) and watch imports and your price after 3 years. Is $0.25 bn/GW (each side pays half) the right price?
 5. **Power map (V):** are cheap (green) and expensive (red) nations where you expect in 2040 and 2100?
+
+### Phase 6
+1. **Play a democracy and open politics (I).** Do approval, legitimacy and the factions (Factions tab, hover for reasons) make sense in 1999? Run to the first election. Does the result feel earned? Knobs: `politics.approval_*`, faction weights in `content/politics.json`.
+2. **Faction demands:** accept a few demands and ignore others (Overview tab alerts). Is the satisfaction swing worth the cost? Are demands too frequent or too rare? Knobs: `politics.demand_gap_months`, `politics.demand_met`, `politics.demand_failed`.
+3. **Topple yourself:** play a poor autocracy, cut military spending and let stability fall. Watch the coup risk alert. Do coups and revolutions arrive at a believable pace? Knobs: `coupRisk` per government, `politics.coup_elite_weight`, `politics.coup_elite_floor`.
+4. **Separatism map (B) and Government map (M):** run to about 2080. Are breakaway regions plausible, and do new nations look sensible (name, size, capital)? Knobs: `separatism.*`.
+5. **Reform and plans:** as a one-party state, set five-year plan targets (Government tab), then reform to a democracy once modern. Is the reform cost right?

@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Meridian.Sim.Commands;
+using Meridian.Sim.Politics;
+using Meridian.Sim.Presentation;
+
+namespace Meridian.Client.Ui;
+
+/// <summary>
+/// The politics panel (I): the leader and their agenda, approval and legitimacy, factions and their demands,
+/// elections, the form of government (reforms, economic model, media, immigration, five-year plans) and world
+/// headlines. Every figure comes from the snapshot; buttons only send commands.
+/// </summary>
+public partial class PoliticsPanel : PanelContainer
+{
+    public event Action<ICommand>? CommandIssued;
+    public event Action? CloseRequested;
+
+    public const int Width = 900;
+    private static readonly string[] MediaNames = { "Free press", "Guided", "State-controlled" };
+    private static readonly string[] ImmigrationNames = { "Open", "Restricted", "Closed" };
+    private Label _title = null!, _summary = null!, _overview = null!, _elections = null!, _world = null!;
+    private TabContainer _tabs = null!;
+    private GridContainer _agenda = null!, _factions = null!, _votes = null!, _govs = null!, _models = null!, _media = null!, _immigration = null!, _plan = null!, _worldGovs = null!;
+    private PlayerPolitics? _p;
+    private PoliticsWorldSnapshot? _w;
+    private readonly HashSet<string> _planPick = new();
+
+    private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
+    private static string Pct(double v) => F(v, "P0");
+
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(Width, 0);
+        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.55f, 0.5f, 0.35f) };
+        style.SetBorderWidthAll(1);
+        style.SetContentMarginAll(12);
+        AddThemeStyleboxOverride("panel", style);
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 6);
+        AddChild(body);
+
+        var head = new HBoxContainer();
+        body.AddChild(head);
+        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+        head.AddChild(_title);
+        var close = new Button { Text = "Close (I)", FocusMode = FocusModeEnum.None };
+        close.Pressed += () => CloseRequested?.Invoke();
+        head.AddChild(close);
+        _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
+        Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.ApprovalBreakdown));
+        body.AddChild(_summary);
+
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 440) };
+        body.AddChild(_tabs);
+
+        var ov = Box("Overview");
+        _overview = Text(ov);
+        ov.AddChild(new Label { Text = "Agenda (met goals raise legitimacy, approval and stability; missed ones cost them):" });
+        _agenda = Grid(ov, 4);
+
+        var fa = Box("Factions");
+        Text(fa).Text = "Factions weigh in by influence. Their satisfaction drifts toward a target (hover). They make demands now and then: meeting one pleases them, " +
+                        "ignoring it angers them. Unhappy factions cost stability; unhappy elites (military, business, security) make coups likelier.";
+        _factions = Grid(fa, 7);
+
+        var el = Box("Elections");
+        _elections = Text(el);
+        _votes = Grid(el, 4);
+
+        var gv = Box("Government");
+        Text(gv).Text = "Changing the form of government or the economic model costs stability and legitimacy. A theocracy's council must be content.";
+        gv.AddChild(new Label { Text = "Form of government:" });
+        _govs = Grid(gv, 3);
+        gv.AddChild(new Label { Text = "Economic model:" });
+        _models = Grid(gv, 3);
+        gv.AddChild(new Label { Text = "Media (control raises approval but lowers legitimacy):" });
+        _media = Grid(gv, 3);
+        gv.AddChild(new Label { Text = "Immigration (open borders bring workers; nationalists object):" });
+        _immigration = Grid(gv, 3);
+        gv.AddChild(new Label { Text = "Five-year plan:" });
+        _plan = Grid(gv, 4);
+
+        var wo = Box("World");
+        _world = Text(wo);
+        _worldGovs = Grid(wo, 2);
+    }
+
+    private VBoxContainer Box(string name)
+    {
+        var scroll = new ScrollContainer { Name = name, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _tabs.AddChild(scroll);
+        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        box.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(box);
+        return box;
+    }
+
+    private static Label Text(VBoxContainer box)
+    {
+        var l = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
+        box.AddChild(l);
+        return l;
+    }
+
+    private static GridContainer Grid(VBoxContainer box, int columns)
+    {
+        var g = new GridContainer { Columns = columns };
+        g.AddThemeConstantOverride("h_separation", 16);
+        g.AddThemeConstantOverride("v_separation", 3);
+        box.AddChild(g);
+        return g;
+    }
+
+    private static void Clear(Node n)
+    {
+        foreach (var c in n.GetChildren()) { n.RemoveChild(c); c.QueueFree(); }
+    }
+
+    private static Label Cell(Node grid, string text, Color? color = null, string? tip = null, Func<TooltipContent?>? tipFn = null)
+    {
+        var l = new Label { Text = text };
+        if (color is { } c) l.AddThemeColorOverride("font_color", c);
+        if (tip is not null || tipFn is not null)
+        {
+            l.MouseFilter = MouseFilterEnum.Stop;
+            if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
+        }
+        grid.AddChild(l);
+        return l;
+    }
+
+    private static void Header(Node grid, params string[] names)
+    {
+        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+    }
+
+    private Button Choice(Node parent, string text, bool current, string? problem, string tip, Func<ICommand> command)
+    {
+        var b = new Button { Text = current ? $"[{text}]" : text, Disabled = current || problem is not null, FocusMode = FocusModeEnum.None };
+        b.Pressed += () => CommandIssued?.Invoke(command());
+        Tooltips.Attach(b, problem ?? tip);
+        parent.AddChild(b);
+        return b;
+    }
+
+    private static Color Mood(double sat) => sat < 25 ? new Color(1f, 0.45f, 0.4f) : sat < 40 ? new Color(1f, 0.75f, 0.4f) : sat > 65 ? new Color(0.6f, 0.95f, 0.55f) : new Color(0.9f, 0.9f, 0.9f);
+
+    public void Update(WorldSnapshot snap)
+    {
+        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && _w is not null) return;
+        _p = snap.PlayerPolitics;
+        _w = snap.PoliticsWorld;
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs }) Clear(g);
+        if (_w is null) return;
+        UpdateWorld(snap, _w);
+        if (_p is not { } p)
+        {
+            _title.Text = "POLITICS";
+            _summary.Text = "You are observing. Choose a nation to run its politics. The Government (M) and Separatism (B) map modes show the world.";
+            _overview.Text = _elections.Text = "";
+            ResetSize();
+            return;
+        }
+        var me = snap.Nation(p.Nation);
+        _title.Text = $"POLITICS — {me.Name}";
+        _summary.Text = $"{p.Government}, {p.EconomicModel.ToLowerInvariant()} economy   Approval {F(p.Approval, "0")}% (hover)   Legitimacy {F(p.Legitimacy, "0")}   " +
+                        $"Coup risk {F(p.CoupRiskYearly * 100, "0.0")}%/yr" + (p.RevolutionMonths > 0 ? $"   REVOLUTIONARY MOOD {p.RevolutionMonths}/{p.RevolutionMonthsNeeded}" : "");
+
+        string traits = string.Join(", ", p.Traits.Select(t => t.Name));
+        _overview.Text = $"Leader: {p.Leader}, {p.LeaderAge}, backed by the {p.LeaderFaction.ToLowerInvariant()}" + (traits.Length > 0 ? $" — {traits}" : "") + ".\n" +
+                         string.Join("\n", p.Traits.Select(t => $"  {t.Name}: {t.Description}")) + "\n" +
+                         $"{p.GovernmentDescription}\n" +
+                         $"Legitimacy target {F(p.LegitimacyBreakdown.Total, "0")}: " + string.Join(", ", p.LegitimacyBreakdown.Lines.Select(l => $"{l.Label} {F(Math.Round(l.Value), "+0;-0;0")}")) + ".\n" +
+                         $"Immigrants {F(p.ImmigrantShare * 100, "0.0")}% of the people; last year {F(p.Immigrants / 1e3, "N0")}k arrived and {F(p.Emigrants / 1e3, "N0")}k left.\n" +
+                         $"Separatism: average {F(p.AverageSeparatism, "0")}, {p.RebellingProvinces} provinces in open rebellion (map mode B)." +
+                         (p.Council is not null ? $"\n{p.Council}" : "");
+        Header(_agenda, "Goal", "Progress", "Due", "");
+        if (p.Agenda.Length == 0) Cell(_agenda, "No goals right now.");
+        foreach (var a in p.Agenda)
+        {
+            Cell(_agenda, a.Name, null, a.Description);
+            Cell(_agenda, Pct(a.Progress), a.Progress >= 1 ? new Color(0.6f, 0.95f, 0.55f) : null);
+            Cell(_agenda, a.Deadline.ToString());
+            Cell(_agenda, "");
+        }
+
+        Header(_factions, "Faction", "Influence", "Satisfaction", "Demand", "Due", "Party", "Role");
+        foreach (var f in p.Factions.OrderByDescending(f => f.Influence))
+        {
+            var fr = f;
+            Cell(_factions, f.Name + (f.Elite ? " (elite)" : ""), new Color(f.Color).Lightened(0.3f));
+            Cell(_factions, F(f.Influence, "0"));
+            Cell(_factions, F(f.Satisfaction, "0"), Mood(f.Satisfaction), null, () => new TooltipContent(null, fr.SatisfactionBreakdown));
+            Cell(_factions, f.Demand ?? "-", f.Demand is null ? null : new Color(1f, 0.8f, 0.45f));
+            Cell(_factions, f.Demand is null ? "" : f.DemandDeadline.ToString());
+            Cell(_factions, f.Party);
+            Cell(_factions, f.Ruling ? "governing" : f.Partner ? "coalition" : "");
+        }
+
+        if (p.Elections)
+        {
+            _elections.Text = $"Next election: {p.NextElection}. Last: {(p.LastElection.DayNumber > 1 ? p.LastElection.ToString() : "before 1999")}. " +
+                              $"{p.Leader} has won {p.Terms} of at most {p.TermLimit} terms. Each faction runs a party: votes follow influence and satisfaction, " +
+                              "and the governing party is judged on approval. Under half the vote means a coalition. Losing hands power to the winner's leader.";
+            Header(_votes, "Party", "Faction", "Last vote", "");
+            foreach (var f in p.Factions.OrderByDescending(f => f.VoteShare))
+            {
+                Cell(_votes, f.Party, new Color(f.Color).Lightened(0.3f));
+                Cell(_votes, f.Name);
+                Cell(_votes, Pct(f.VoteShare));
+                Cell(_votes, f.Ruling ? "governing" : f.Partner ? "coalition" : "");
+            }
+        }
+        else _elections.Text = $"No elections under a {p.Government.ToLowerInvariant()}. Power changes hands when the leader dies, by coup, by revolution or by reform.";
+
+        foreach (var g in p.Reforms)
+        {
+            string id = g.Id;
+            int nation = p.Nation;
+            Choice(_govs, g.Name, g.Current, g.Id == "transitional" && !g.Current ? "Not a choice." : g.Problem, g.Description, () => new ReformCommand { Nation = nation, Government = id });
+        }
+        foreach (var m in p.EconomicModels)
+        {
+            string id = m.Id;
+            int nation = p.Nation;
+            Choice(_models, m.Name, m.Current, m.Problem, m.Description, () => new SetEconomicModelCommand { Nation = nation, Model = id });
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            int level = i, nation = p.Nation;
+            Choice(_media, MediaNames[i], p.MediaControl == i, null, i == 0 ? "No approval bonus, full legitimacy." : "More approval, less legitimacy; religious and security factions like it, technologists do not.",
+                () => new SetMediaCommand { Nation = nation, Level = level });
+            Choice(_immigration, ImmigrationNames[i], p.ImmigrationPolicy == i, null, i == 0 ? "All migrants welcome." : i == 1 ? "Half as many arrive." : "Almost none arrive.",
+                () => new SetImmigrationCommand { Nation = nation, Level = level });
+        }
+        if (!p.Plans)
+            Cell(_plan, "Only one-party states run five-year plans.");
+        else
+        {
+            Header(_plan, "Target", "Progress", "Ends", "");
+            foreach (var g in p.Plan)
+            {
+                Cell(_plan, g.Name, null, g.Description);
+                Cell(_plan, Pct(g.Progress));
+                Cell(_plan, g.Deadline.ToString());
+                Cell(_plan, "");
+            }
+            var problem = p.PlanTargets.FirstOrDefault()?.Problem;
+            if (problem is null)
+            {
+                foreach (var t in p.PlanTargets)
+                {
+                    var b = new CheckBox { Text = t.Name, ButtonPressed = _planPick.Contains(t.Id), FocusMode = FocusModeEnum.None };
+                    string id = t.Id;
+                    b.Toggled += on => { if (on) _planPick.Add(id); else _planPick.Remove(id); };
+                    Tooltips.Attach(b, t.Description);
+                    _plan.AddChild(b);
+                }
+                int nation = p.Nation;
+                Choice(_plan, "Set plan", false, null, "Replace the plan's targets (pick three).", () => new SetPlanCommand { Nation = nation, Targets = _planPick.OrderBy(x => x).ToList() });
+            }
+        }
+        ResetSize();
+    }
+
+    private void UpdateWorld(WorldSnapshot snap, PoliticsWorldSnapshot w)
+    {
+        int alive = snap.Nations.Count(n => n.Exists);
+        _world.Text = "Recent headlines:\n" + string.Join("\n", w.Events.Take(18).Select(e => $"{e.Date}  {e.Text}"));
+        Header(_worldGovs, "Government", "Nations");
+        foreach (var g in w.Governments)
+        {
+            int count = 0;
+            for (int i = 1; i < w.Government.Length; i++) if (w.Government[i] == g.Index && snap.Nation(i).Exists) count++;
+            Cell(_worldGovs, g.Name, new Color(g.Color).Lightened(0.3f), g.Description);
+            Cell(_worldGovs, $"{count} of {alive}");
+        }
+    }
+
+    public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);
+}

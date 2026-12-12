@@ -152,6 +152,7 @@ public sealed class PoliticsWorld
     /// <summary>Elections that were held late (should stay 0).</summary>
     public int LateElections { get; set; }
     public int Coups { get; set; }
+    public int Backslides { get; set; }
     public int Revolutions { get; set; }
     public int Collapses { get; set; }
     public int Reforms { get; set; }

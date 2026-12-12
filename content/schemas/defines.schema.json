@@ -872,7 +872,9 @@
         "tech_panel_column_px",
         "power_colors",
         "power_range",
-        "power_blackout_color"
+        "power_blackout_color",
+        "separatism_colors",
+        "separatism_rebellion_color"
       ],
       "properties": {
         "$comment": {
@@ -1227,6 +1229,19 @@
           }
         },
         "power_blackout_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "separatism_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "separatism_rebellion_color": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
         }
@@ -1831,7 +1846,8 @@
         "power_alert_days",
         "dispatch_price_response",
         "build_spread",
-        "firm_run_cf"
+        "firm_run_cf",
+        "price_cap"
       ],
       "properties": {
         "$comment": {
@@ -2071,6 +2087,11 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 1
+        },
+        "price_cap": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "description": "Electricity price ceiling as a multiple of the nation's 1999 price (stops near-total blackouts dividing costs by almost nothing)."
         }
       }
     },
@@ -2206,7 +2227,14 @@
         "plan_drift_bonus",
         "council_satisfaction",
         "event_log",
-        "event_alert_days"
+        "event_alert_days",
+        "coup_elite_floor",
+        "backslide_yearly",
+        "backslide_weakness_weight",
+        "backslide_legitimacy",
+        "backslide_leader_traits",
+        "backslide_leader_factor",
+        "backslide_min_months"
       ],
       "properties": {
         "approval_base": {
@@ -2350,6 +2378,32 @@
         },
         "coup_elite_weight": {
           "type": "number"
+        },
+        "coup_elite_floor": {
+          "type": "number"
+        },
+        "backslide_yearly": {
+          "type": "number"
+        },
+        "backslide_weakness_weight": {
+          "type": "number"
+        },
+        "backslide_legitimacy": {
+          "type": "number"
+        },
+        "backslide_leader_traits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "backslide_leader_factor": {
+          "type": "number"
+        },
+        "backslide_min_months": {
+          "type": "integer",
+          "minimum": 0
         },
         "coup_stability_weight": {
           "type": "number"
