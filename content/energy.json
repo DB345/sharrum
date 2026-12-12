@@ -1,0 +1,387 @@
+{
+  "$comment": "Electricity (Phase 5b). Units: TWh per year, GW of capacity, billions of 1999 US$. capex = cost per GW to build in 1999 (before technology and learning); om = fixed cost per GW per year; cf = typical capacity factor (for dispatchable plants, maxCf caps output); firm = share of capacity counted at peak; co2 = Mt CO2 per TWh; learning = cost falls by (world GW built / startWorldGw)^-learning; costTrend = yearly cost decline from 1999 regardless of builds (manufacturing scale elsewhere); learning and trend together never take cost below costFloor × capex; unlock = tech needed to build (plants a nation already had in 1999 are always allowed). start: 1999 electricity use and generation mix for the largest producers (approximate, rounded; keyed by internal data-import code, never shown); other nations get worldTwh's remainder by GDP and a mix from their deposits and terrain.",
+  "plants": [
+    {
+      "id": "coal",
+      "name": "Coal",
+      "color": "#5b5148",
+      "fuel": "coal",
+      "capex": 1.5,
+      "om": 0.04,
+      "cf": 0.6,
+      "maxCf": 0.85,
+      "dispatchable": true,
+      "firm": 0.85,
+      "buildYears": 4,
+      "lifeYears": 45,
+      "co2": 1.0,
+      "description": "Cheap, steady and dirty. Burns coal from the world market."
+    },
+    {
+      "id": "gas",
+      "name": "Gas",
+      "color": "#d9a441",
+      "fuel": "gas",
+      "capex": 0.7,
+      "om": 0.02,
+      "cf": 0.45,
+      "maxCf": 0.85,
+      "dispatchable": true,
+      "firm": 0.85,
+      "buildYears": 2,
+      "lifeYears": 35,
+      "co2": 0.45,
+      "description": "Quick to build and flexible; exposed to the gas price."
+    },
+    {
+      "id": "oil",
+      "name": "Oil",
+      "color": "#8a5a2b",
+      "fuel": "oil",
+      "capex": 0.8,
+      "om": 0.03,
+      "cf": 0.3,
+      "maxCf": 0.8,
+      "dispatchable": true,
+      "firm": 0.8,
+      "buildYears": 2,
+      "lifeYears": 35,
+      "co2": 0.75,
+      "description": "Expensive to run; used where there is nothing else."
+    },
+    {
+      "id": "nuclear",
+      "name": "Nuclear",
+      "color": "#7fc97f",
+      "fuel": "uranium",
+      "capex": 4.0,
+      "om": 0.1,
+      "cf": 0.82,
+      "maxCf": 0.9,
+      "dispatchable": false,
+      "firm": 0.9,
+      "buildYears": 8,
+      "lifeYears": 50,
+      "co2": 0,
+      "description": "Costly and slow to build, then cheap, clean and steady for decades."
+    },
+    {
+      "id": "hydro",
+      "name": "Hydro",
+      "color": "#4a90c2",
+      "capex": 2.0,
+      "om": 0.02,
+      "cf": 0.42,
+      "maxCf": 0.42,
+      "dispatchable": false,
+      "firm": 0.6,
+      "buildYears": 6,
+      "lifeYears": 80,
+      "co2": 0,
+      "sited": true,
+      "description": "Dams: cheap power for generations, but only where rivers and mountains allow."
+    },
+    {
+      "id": "wind",
+      "name": "Wind",
+      "color": "#a8d8ea",
+      "capex": 1.5,
+      "om": 0.03,
+      "cf": 0.33,
+      "maxCf": 0.33,
+      "dispatchable": false,
+      "firm": 0.1,
+      "buildYears": 2,
+      "lifeYears": 25,
+      "co2": 0,
+      "variable": true,
+      "unlock": "e_wind",
+      "learning": 0.1,
+      "startWorldGw": 10,
+      "description": "Gets cheaper as the world builds more. Variable: needs storage and smart grids to supply a large share.",
+      "costTrend": 0.0,
+      "costFloor": 0.5
+    },
+    {
+      "id": "solar",
+      "name": "Solar",
+      "color": "#f5d76e",
+      "capex": 6.0,
+      "om": 0.02,
+      "cf": 0.2,
+      "maxCf": 0.2,
+      "dispatchable": false,
+      "firm": 0.05,
+      "buildYears": 1,
+      "lifeYears": 25,
+      "co2": 0,
+      "variable": true,
+      "unlock": "e_solar",
+      "learning": 0.2,
+      "startWorldGw": 1.2,
+      "description": "Very expensive in 1999; falls fast as the world builds it. Variable: daytime only.",
+      "costTrend": 0.06,
+      "costFloor": 0.07
+    },
+    {
+      "id": "fusion",
+      "name": "Fusion",
+      "color": "#c77dff",
+      "capex": 4.0,
+      "om": 0.08,
+      "cf": 0.88,
+      "maxCf": 0.92,
+      "dispatchable": false,
+      "firm": 0.92,
+      "buildYears": 6,
+      "lifeYears": 50,
+      "co2": 0,
+      "unlock": "e_commercial_fusion",
+      "learning": 0.1,
+      "startWorldGw": 10,
+      "description": "Abundant clean firm power once commercial fusion is known.",
+      "costFloor": 0.4
+    },
+    {
+      "id": "space_solar",
+      "name": "Space solar",
+      "color": "#ff9f68",
+      "capex": 5.0,
+      "om": 0.1,
+      "cf": 0.92,
+      "maxCf": 0.95,
+      "dispatchable": false,
+      "firm": 0.9,
+      "buildYears": 5,
+      "lifeYears": 40,
+      "co2": 0,
+      "unlock": "e_space_solar",
+      "learning": 0.15,
+      "startWorldGw": 10,
+      "description": "Orbital collectors beaming power down day and night.",
+      "costFloor": 0.4
+    }
+  ],
+  "start": {
+    "worldTwh": 14600,
+    "overrides": {
+      "USA": {
+        "twh": 3900,
+        "mix": {
+          "coal": 0.51,
+          "gas": 0.16,
+          "oil": 0.03,
+          "nuclear": 0.2,
+          "hydro": 0.09,
+          "wind": 0.01
+        }
+      },
+      "CHN": {
+        "twh": 1240,
+        "mix": {
+          "coal": 0.78,
+          "oil": 0.03,
+          "nuclear": 0.01,
+          "hydro": 0.18
+        }
+      },
+      "JPN": {
+        "twh": 1050,
+        "mix": {
+          "coal": 0.2,
+          "gas": 0.24,
+          "oil": 0.14,
+          "nuclear": 0.33,
+          "hydro": 0.09
+        }
+      },
+      "RUS": {
+        "twh": 850,
+        "mix": {
+          "coal": 0.19,
+          "gas": 0.42,
+          "oil": 0.06,
+          "nuclear": 0.14,
+          "hydro": 0.19
+        }
+      },
+      "CAN": {
+        "twh": 580,
+        "mix": {
+          "coal": 0.19,
+          "gas": 0.06,
+          "oil": 0.03,
+          "nuclear": 0.12,
+          "hydro": 0.6
+        }
+      },
+      "DEU": {
+        "twh": 550,
+        "mix": {
+          "coal": 0.52,
+          "gas": 0.1,
+          "oil": 0.01,
+          "nuclear": 0.31,
+          "hydro": 0.04,
+          "wind": 0.02
+        }
+      },
+      "FRA": {
+        "twh": 520,
+        "mix": {
+          "coal": 0.06,
+          "gas": 0.02,
+          "oil": 0.01,
+          "nuclear": 0.76,
+          "hydro": 0.15
+        }
+      },
+      "IND": {
+        "twh": 520,
+        "mix": {
+          "coal": 0.74,
+          "gas": 0.07,
+          "oil": 0.01,
+          "nuclear": 0.03,
+          "hydro": 0.15
+        }
+      },
+      "GBR": {
+        "twh": 370,
+        "mix": {
+          "coal": 0.3,
+          "gas": 0.37,
+          "oil": 0.02,
+          "nuclear": 0.28,
+          "hydro": 0.02,
+          "wind": 0.01
+        }
+      },
+      "BRA": {
+        "twh": 330,
+        "mix": {
+          "coal": 0.02,
+          "oil": 0.05,
+          "gas": 0.01,
+          "nuclear": 0.01,
+          "hydro": 0.91
+        }
+      },
+      "KOR": {
+        "twh": 260,
+        "mix": {
+          "coal": 0.38,
+          "gas": 0.1,
+          "oil": 0.1,
+          "nuclear": 0.4,
+          "hydro": 0.02
+        }
+      },
+      "ITA": {
+        "twh": 265,
+        "mix": {
+          "coal": 0.1,
+          "gas": 0.33,
+          "oil": 0.35,
+          "hydro": 0.21,
+          "wind": 0.01
+        }
+      },
+      "ESP": {
+        "twh": 205,
+        "mix": {
+          "coal": 0.35,
+          "gas": 0.1,
+          "oil": 0.1,
+          "nuclear": 0.28,
+          "hydro": 0.15,
+          "wind": 0.02
+        }
+      },
+      "AUS": {
+        "twh": 200,
+        "mix": {
+          "coal": 0.82,
+          "gas": 0.09,
+          "oil": 0.01,
+          "hydro": 0.08
+        }
+      },
+      "ZAF": {
+        "twh": 195,
+        "mix": {
+          "coal": 0.92,
+          "nuclear": 0.07,
+          "hydro": 0.01
+        }
+      },
+      "MEX": {
+        "twh": 190,
+        "mix": {
+          "coal": 0.11,
+          "gas": 0.2,
+          "oil": 0.47,
+          "nuclear": 0.05,
+          "hydro": 0.17
+        }
+      },
+      "UKR": {
+        "twh": 170,
+        "mix": {
+          "coal": 0.3,
+          "gas": 0.15,
+          "nuclear": 0.45,
+          "hydro": 0.1
+        }
+      },
+      "SWE": {
+        "twh": 155,
+        "mix": {
+          "oil": 0.02,
+          "nuclear": 0.46,
+          "hydro": 0.5,
+          "wind": 0.02
+        }
+      },
+      "POL": {
+        "twh": 140,
+        "mix": {
+          "coal": 0.96,
+          "gas": 0.02,
+          "hydro": 0.02
+        }
+      },
+      "SAU": {
+        "twh": 125,
+        "mix": {
+          "gas": 0.45,
+          "oil": 0.55
+        }
+      },
+      "NOR": {
+        "twh": 122,
+        "mix": {
+          "hydro": 0.99,
+          "gas": 0.01
+        }
+      },
+      "IRN": {
+        "twh": 115,
+        "mix": {
+          "gas": 0.65,
+          "oil": 0.25,
+          "hydro": 0.1
+        }
+      },
+      "DNK": {
+        "twh": 39,
+        "mix": {
+          "coal": 0.6,
+          "gas": 0.25,
+          "oil": 0.06,
+          "wind": 0.09
+        }
+      }
+    }
+  }
+}

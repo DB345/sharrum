@@ -67,6 +67,7 @@ public sealed class TradeModel
         x[(int)GoodUser.Tech] = e.TechSector;
         x[(int)GoodUser.Military] = e.Gdp * e.Military;
         x[(int)GoodUser.Households] = e.Population / 1e6 * Math.Pow(Math.Max(e.GdpPerCapita, 1) / 1000, good.HouseholdIncomeElasticity);
+        x[(int)GoodUser.Power] = 0; // from dispatch (NationEnergy.FuelBurn)
     }
 
     /// <summary>The development basis that goods made at home (not mined) are produced from.</summary>
@@ -101,7 +102,8 @@ public sealed class TradeModel
             double b = m.UserTotals1999[g.Index * users + u];
             if (g.Demand[u] > 0 && b > 0) share += g.Demand[u] * x[u] / b;
         }
-        return w * share * EfficiencyFactor(g, years) * TechModel.Efficiency(n.Tech, g.Index) * TransitionFactor(g, TechModel.Transition(n.Tech));
+        double power = n.Energy.FuelBurn.Length > g.Index ? n.Energy.FuelBurn[g.Index] : 0;
+        return w * share * EfficiencyFactor(g, years) * TechModel.Efficiency(n.Tech, g.Index) * TransitionFactor(g, TechModel.Transition(n.Tech)) + power;
     }
 
     /// <summary>Capacity of a nation for a good (units per year), before input shortages.</summary>

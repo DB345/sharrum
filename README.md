@@ -19,7 +19,7 @@ Modern-day grand strategy, 1999–2200. EU4-style conquest meets HOI4-style reso
 - `scripts/test.sh` — all sim tests
 - `scripts/observe.sh [UNTIL=2150-01-01]` — headless observer runs on seeds 1–5 → `reports/`
 - `scripts/bench.sh [YEARS] [--enforce]` — performance benchmark
-- `GODOT=/path/to/godot-mono scripts/client.sh [PNG] [client args]` — build the client and take a headless screenshot (client args: `--nation N --speed 1-5 --advance DAYS --mapmode MODE --resource GOOD --select ID --ledger --budget --trade [TAB] --tech [TAB] --tooltip KEY`)
+- `GODOT=/path/to/godot-mono scripts/client.sh [PNG] [client args]` — build the client and take a headless screenshot (client args: `--nation N --speed 1-5 --advance DAYS --mapmode MODE --resource GOOD --select ID --ledger --budget --trade [TAB] --tech [TAB] --energy [TAB] --tooltip KEY`)
 - `scripts/build_map.sh` — rebuild the world map from Natural Earth and the 1999 start data, then resource deposits (`tools/MapBuilder/build_resources.py` from `resources_config.json`) (needs Python 3 + `pip install -r tools/MapBuilder/requirements.txt`)
 - `scripts/observe.sh` also runs the cross-seed sanity checks (`--sanity`, writes `reports/sanity.json`; exit 4 on failure)
 

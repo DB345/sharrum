@@ -152,6 +152,8 @@ public sealed class EconomySystem : ISimSystem
         e.SpendResearch = month * e.Research;
         e.SpendSocial = month * e.Social;
         e.SpendProjects = month * e.ProjectShare;
+        e.SpendSubsidy = Math.Max(0, e.EnergySubsidyCost) / 12;
+        e.SpendPower = Math.Max(0, e.PowerBuildMonthly);
         e.Interest = inDefault ? 0 : e.Debt * e.InterestRate / 12;
         e.Austerity = 0;
 
@@ -159,12 +161,12 @@ public sealed class EconomySystem : ISimSystem
         {
             // No one lends to a defaulter: spending beyond income and savings is cut.
             double available = e.Revenue + Math.Max(0, e.Treasury) - e.SpendAdministration;
-            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial + e.SpendProjects;
+            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial + e.SpendProjects + e.SpendSubsidy + e.SpendPower;
             if (cuttable > 0 && cuttable > available)
             {
                 double k = Math.Max(0, available) / cuttable;
                 e.Austerity = 1 - k;
-                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k; e.SpendProjects *= k;
+                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k; e.SpendProjects *= k; e.SpendSubsidy *= k; e.SpendPower *= k;
             }
         }
 

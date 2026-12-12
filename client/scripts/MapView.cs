@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -130,7 +130,7 @@ public partial class MapView : Node2D
 
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
-    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology;
+    private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power;
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
     private Color Gradient(string key, double t)
@@ -203,6 +203,15 @@ public partial class MapView : Node2D
                 if (holder == 0 || tw is null || _snap.TechTree is null) return Colors.Gray;
                 // Relative to the world leader, so the spread stays visible in every era.
                 return Gradient("client.technology_colors", (double)tw.NationTechs[holder] / System.Math.Max(1, tw.NationTechs.Max()));
+            }
+            case MapMode.Power:
+            {
+                int holder = OwnerOf(provinceId);
+                var ew = _snap.EnergyWorld;
+                if (holder == 0 || ew is null || ew.PriceIndex[holder] <= 0) return Colors.Gray;
+                if (ew.Shortfall[holder] > 0.01) return DefColor("client.power_blackout_color");
+                // Price relative to the nation's own 1999 price: green cheaper, red dearer.
+                return Gradient("client.power_colors", LogPosition("client.power_range", ew.PriceIndex[holder]));
             }
             case MapMode.Regions:
             case MapMode.Continents:

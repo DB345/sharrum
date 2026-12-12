@@ -132,6 +132,34 @@ public sealed record PlayerTech(int Nation, int Era, double ResearchPoints, Brea
     ImmutableArray<BranchResearch> Branches, ImmutableArray<TechOption> Options, ImmutableArray<GiftOption> Gifts, ImmutableArray<TechEventRow> Recent);
 
 /// <summary>A nation as seen by the client.</summary>
+/// <summary>A power plant type (static).</summary>
+public sealed record PlantInfo(int Index, string Id, string Name, string Color, bool Variable, bool Dispatchable, double Cf, double Firm,
+    double BuildYears, double LifeYears, double Co2, string Unlock, string Description);
+
+/// <summary>A power link between two nations (A &lt; B). Flow is TWh a year, positive from A to B.</summary>
+public sealed record PowerLinkRow(int A, int B, double Gw, double BuildingGw, bool Sea, double Flow);
+
+/// <summary>World electricity: plant types, per-nation price index, price and shortfall (index = nation id, entry 0 unused), links.</summary>
+public sealed record EnergyWorldSnapshot(ImmutableArray<PlantInfo> Plants, ImmutableArray<double> PriceIndex, ImmutableArray<double> PricePerMwh,
+    ImmutableArray<double> Shortfall, ImmutableArray<PowerLinkRow> Links);
+
+/// <summary>One plant type in the player's grid: fleet, output, today's build cost, levelised cost, policy and why it cannot be built.</summary>
+public sealed record PlayerPlant(int Plant, double Capacity, double Building, double Generation, double CapexPerGw, double LcoePerMwh,
+    double Policy, string? BuildProblem);
+
+/// <summary>A plant under construction.</summary>
+public sealed record PlantBuildRow(int Plant, string Name, double Gw, double Progress, bool Public, double MonthlyCost, int MonthsLeft);
+
+/// <summary>A neighbour the player could trade power with.</summary>
+public sealed record PlayerLink(int Nation, string Name, double Gw, double BuildingGw, bool Sea, double FlowIn, double PricePerMwh,
+    double PriceIndex, double CostPerGw, string? Problem);
+
+/// <summary>The player's electricity (null while observing).</summary>
+public sealed record PlayerEnergy(int Nation, double Demand, Breakdown DemandBreakdown, double PricePerMwh, double ConsumerPerMwh, Breakdown Price,
+    double PriceIndex, double Shortfall, double Margin, double TargetMargin, double VariableShare, double FlexCap, double Imports, double Exports,
+    double EmissionsMt, double Subsidy, double SubsidyMax, double SubsidyCostPerYear, double PublicBuildPerMonth,
+    ImmutableArray<PlayerPlant> Plants, ImmutableArray<PlantBuildRow> Construction, ImmutableArray<PlayerLink> Links);
+
 public sealed record NationSnapshot(int Id, string Name, string Adjective, string Color, FlagDef Flag, int Capital, string Status, bool Exists, int Provinces, long AreaKm2);
 
 /// <summary>
@@ -162,6 +190,10 @@ public sealed class WorldSnapshot
     public TechWorldSnapshot? TechWorld { get; init; }
     /// <summary>The player's technology (null while observing).</summary>
     public PlayerTech? PlayerTech { get; init; }
+    /// <summary>World electricity (rebuilt with the economy).</summary>
+    public EnergyWorldSnapshot? EnergyWorld { get; init; }
+    /// <summary>The player's electricity (null while observing).</summary>
+    public PlayerEnergy? PlayerEnergy { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

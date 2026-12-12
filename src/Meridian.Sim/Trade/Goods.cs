@@ -9,7 +9,8 @@ namespace Meridian.Sim.Trade;
 public enum GoodSource { Deposits, Agriculture, Industry, Tech }
 
 /// <summary>Who uses goods. Sectors by output, military by spending, households by population and income.</summary>
-public enum GoodUser { Agriculture, Resources, Manufacturing, Services, Tech, Military, Households }
+/// <summary>Who uses a good. Power is fuel burned by power plants: its demand comes from the energy system's dispatch, not from a user index.</summary>
+public enum GoodUser { Agriculture, Resources, Manufacturing, Services, Tech, Military, Households, Power }
 
 /// <summary>A tradeable good from content/resources.json.</summary>
 public sealed class GoodDef

@@ -19,8 +19,8 @@ namespace Meridian.Client;
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
-/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power, --select PROVINCE_ID, --center LON LAT,
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -35,6 +35,7 @@ public partial class Main : Node2D
     private BudgetPanel _budget = null!;
     private TradePanel _trade = null!;
     private TechPanel _tech = null!;
+    private EnergyPanel _energy = null!;
     private Label _legend = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
@@ -78,7 +79,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1;
+        int tradeTab = -1, techTab = -1, energyTab = -1;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -108,6 +109,10 @@ public partial class Main : Node2D
                 case "--tech":
                     techTab = 0;
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out var ttab)) { techTab = ttab; i++; }
+                    break;
+                case "--energy":
+                    energyTab = 0;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var etab)) { energyTab = etab; i++; }
                     break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
@@ -146,6 +151,7 @@ public partial class Main : Node2D
         if (resource is not null && _snap.Market?.Goods.FirstOrDefault(g => g.Id == resource) is { } rg) _map.SetResourceGood(rg.Index);
         if (tradeTab >= 0) { ToggleTrade(); _trade.ShowTab(tradeTab); }
         if (techTab >= 0) { ToggleTech(); _tech.ShowTab(techTab); }
+        if (energyTab >= 0) { ToggleEnergy(); _energy.ShowTab(energyTab); }
         _runner.Paused = !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
@@ -175,6 +181,7 @@ public partial class Main : Node2D
         _topBar.BudgetToggled += ToggleBudget;
         _topBar.TradeToggled += ToggleTrade;
         _topBar.TechToggled += ToggleTech;
+        _topBar.EnergyToggled += ToggleEnergy;
         _topBar.AlertClicked += a =>
         {
             if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
@@ -238,6 +245,11 @@ public partial class Main : Node2D
         _tech.CommandIssued += c => _runner.Enqueue(c);
         _tech.CloseRequested += ToggleTech;
 
+        _energy = new EnergyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - EnergyPanel.Width - 240), 56) };
+        layer.AddChild(_energy);
+        _energy.CommandIssued += c => _runner.Enqueue(c);
+        _energy.CloseRequested += ToggleEnergy;
+
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
@@ -254,6 +266,7 @@ public partial class Main : Node2D
                 MapMode.Population => "\nPeople per km², log scale.",
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
                 MapMode.Technology => "\nTechnologies known, relative to the world leader.",
+                MapMode.Power => "\nElectricity price against each nation's 1999 price: green cheaper, red dearer; dark red: blackouts.",
                 _ => "",
             });
             modes.AddChild(b);
@@ -266,7 +279,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -293,7 +306,7 @@ public partial class Main : Node2D
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"),
-        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"),
+        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"),
     };
 
     private void ToggleBudget()
@@ -315,6 +328,12 @@ public partial class Main : Node2D
         if (_tech.Visible && _snap is not null) _tech.Update(_snap);
     }
 
+    private void ToggleEnergy()
+    {
+        _energy.Visible = !_energy.Visible;
+        if (_energy.Visible && _snap is not null) _energy.Update(_snap);
+    }
+
     private void ToggleLedger()
     {
         _ledger.Visible = !_ledger.Visible;
@@ -331,6 +350,7 @@ public partial class Main : Node2D
         _ledger.Update(snap);
         if (_budget.Visible) _budget.Update(snap);
         if (_tech.Visible) _tech.Update(snap);
+        if (_energy.Visible) _energy.Update(snap);
         if (_trade.Visible)
         {
             _trade.Update(snap);
@@ -504,12 +524,15 @@ public partial class Main : Node2D
                     case Key.P: SetMapMode(MapMode.Population); break;
                     case Key.O: SetMapMode(MapMode.Resources); break;
                     case Key.J: SetMapMode(MapMode.Technology); break;
+                    case Key.V: SetMapMode(MapMode.Power); break;
+                    case Key.N: ToggleEnergy(); break;
                     case Key.X: ToggleTrade(); break;
                     case Key.K: ToggleTech(); break;
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
                     case Key.Escape:
-                        if (_tech.Visible) ToggleTech();
+                        if (_energy.Visible) ToggleEnergy();
+                        else if (_tech.Visible) ToggleTech();
                         else if (_trade.Visible) ToggleTrade();
                         else if (_budget.Visible) ToggleBudget();
                         else if (_ledger.Visible) ToggleLedger();

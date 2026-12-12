@@ -133,6 +133,7 @@ internal static class Sanity
         var perSeed = new JsonArray();
         var trades = new List<JsonObject>();
         var techs = new List<JsonObject>();
+        var energies = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -140,6 +141,7 @@ internal static class Sanity
             var econ = root["economy"]!.AsObject();
             if (root["trade"] is JsonObject tr) trades.Add(tr);
             if (root["tech"] is JsonObject te) techs.Add(te);
+            if (root["energy"] is JsonObject en) energies.Add(en);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -157,6 +159,8 @@ internal static class Sanity
         ok &= tradeOk;
         var (techOk, techResult) = TechReport.CrossSeed(techs);
         ok &= techOk;
+        var (energyOk, energyResult) = EnergyReport.CrossSeed(energies);
+        ok &= energyOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -166,6 +170,7 @@ internal static class Sanity
                 { ["id"] = kv.Key, ["name"] = names.GetValueOrDefault(kv.Key), ["seeds"] = kv.Value }).ToArray()),
             ["trade"] = tradeResult,
             ["tech"] = techResult,
+            ["energy"] = energyResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -176,6 +181,8 @@ internal static class Sanity
                           $"oil demand peaked in window in {tradeResult["oilPeakSeeds"]}/{trades.Count} seeds (peak years {tradeResult["oilPeakYears"]!.ToJsonString()})");
         Console.WriteLine($"  tech: leader at most one era ahead of the median {techResult["leaderEraGap"]} ({techResult["leaderEraGapSeedsChecked"]} seeds reached the year), " +
                           $"all eras reached {techResult["allErasReached"]} ({techResult["allErasReachedSeedsChecked"]} seeds reached the year)");
+        Console.WriteLine($"  energy: world use 2023 {energyResult["worldTwh2023"]}, wind+solar 2050 {energyResult["variableShare2050"]}, " +
+                          $"blackouts rare {energyResult["blackouts"]}, price index in bounds {energyResult["priceIndex"]}");
         return ok ? 0 : 4;
     }
 }

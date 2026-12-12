@@ -21,7 +21,9 @@
     "ai_trade",
     "tech",
     "ai_tech",
-    "sanity"
+    "sanity",
+    "energy",
+    "ai_energy"
   ],
   "properties": {
     "$comment": {
@@ -863,7 +865,10 @@
         "route_rival_color",
         "route_px",
         "technology_colors",
-        "tech_panel_column_px"
+        "tech_panel_column_px",
+        "power_colors",
+        "power_range",
+        "power_blackout_color"
       ],
       "properties": {
         "$comment": {
@@ -1198,6 +1203,28 @@
           "type": "integer",
           "minimum": 80,
           "maximum": 400
+        },
+        "power_colors": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "power_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "power_blackout_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
         }
       }
     },
@@ -1215,7 +1242,11 @@
         "oil_peak_seed_share",
         "tech_max_era_gap",
         "tech_era_gap_year",
-        "tech_all_eras_year"
+        "tech_all_eras_year",
+        "energy_world_twh_2023",
+        "energy_vre_share_2050",
+        "energy_max_blackout_share",
+        "energy_price_index_range"
       ],
       "properties": {
         "$comment": {
@@ -1272,6 +1303,28 @@
         "tech_all_eras_year": {
           "type": "integer",
           "minimum": 0
+        },
+        "energy_world_twh_2023": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "energy_vre_share_2050": {
+          "type": "number"
+        },
+        "energy_max_blackout_share": {
+          "type": "number"
+        },
+        "energy_price_index_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
         }
       }
     },
@@ -1709,6 +1762,356 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        }
+      }
+    },
+    "energy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "twh_per_gw_year",
+        "discount_rate",
+        "peak_factor",
+        "target_margin",
+        "scarcity_premium",
+        "peak_blackout",
+        "demand_income_elasticity",
+        "demand_efficiency",
+        "electrification",
+        "price_elasticity",
+        "sector_cost_share",
+        "tech_cost_share_per_power_demand",
+        "blackout_sensitivity",
+        "factor_range",
+        "blackout_stability",
+        "price_stability",
+        "price_stability_threshold",
+        "subsidy_stability",
+        "subsidy_max",
+        "private_invest_share",
+        "planning_years",
+        "growth_range",
+        "vre_base_cap",
+        "vre_penalty",
+        "vre_curtailment",
+        "banned_retire_years",
+        "hydro_potential_multiple",
+        "hydro_gw_per_km2",
+        "mix_weights",
+        "link_cost_land",
+        "link_cost_sea",
+        "link_build_years",
+        "link_utilization",
+        "export_margin",
+        "start_link_share",
+        "start_link_min_modernization",
+        "sea_link_transmission",
+        "power_alert_days",
+        "dispatch_price_response",
+        "build_spread",
+        "firm_run_cf"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "twh_per_gw_year": {
+          "type": "number"
+        },
+        "discount_rate": {
+          "type": "number"
+        },
+        "peak_factor": {
+          "type": "number"
+        },
+        "target_margin": {
+          "type": "number"
+        },
+        "scarcity_premium": {
+          "type": "number"
+        },
+        "peak_blackout": {
+          "type": "number"
+        },
+        "demand_income_elasticity": {
+          "type": "number"
+        },
+        "demand_efficiency": {
+          "type": "number"
+        },
+        "electrification": {
+          "type": "number"
+        },
+        "price_elasticity": {
+          "type": "number"
+        },
+        "sector_cost_share": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agriculture",
+            "resources",
+            "manufacturing",
+            "services",
+            "tech"
+          ],
+          "properties": {
+            "agriculture": {
+              "type": "number"
+            },
+            "resources": {
+              "type": "number"
+            },
+            "manufacturing": {
+              "type": "number"
+            },
+            "services": {
+              "type": "number"
+            },
+            "tech": {
+              "type": "number"
+            }
+          }
+        },
+        "tech_cost_share_per_power_demand": {
+          "type": "number"
+        },
+        "blackout_sensitivity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agriculture",
+            "resources",
+            "manufacturing",
+            "services",
+            "tech"
+          ],
+          "properties": {
+            "agriculture": {
+              "type": "number"
+            },
+            "resources": {
+              "type": "number"
+            },
+            "manufacturing": {
+              "type": "number"
+            },
+            "services": {
+              "type": "number"
+            },
+            "tech": {
+              "type": "number"
+            }
+          }
+        },
+        "factor_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "blackout_stability": {
+          "type": "number"
+        },
+        "price_stability": {
+          "type": "number"
+        },
+        "price_stability_threshold": {
+          "type": "number"
+        },
+        "subsidy_stability": {
+          "type": "number"
+        },
+        "subsidy_max": {
+          "type": "number"
+        },
+        "private_invest_share": {
+          "type": "number"
+        },
+        "planning_years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "growth_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "vre_base_cap": {
+          "type": "number"
+        },
+        "vre_penalty": {
+          "type": "number"
+        },
+        "vre_curtailment": {
+          "type": "number"
+        },
+        "banned_retire_years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hydro_potential_multiple": {
+          "type": "number"
+        },
+        "hydro_gw_per_km2": {
+          "type": "number"
+        },
+        "mix_weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "coal_deposits",
+            "gas_deposits",
+            "oil_deposits",
+            "coal",
+            "gas",
+            "oil",
+            "hydro_terrain",
+            "hydro",
+            "nuclear_rich",
+            "nuclear_min_modernization"
+          ],
+          "properties": {
+            "coal_deposits": {
+              "type": "number"
+            },
+            "gas_deposits": {
+              "type": "number"
+            },
+            "oil_deposits": {
+              "type": "number"
+            },
+            "coal": {
+              "type": "number"
+            },
+            "gas": {
+              "type": "number"
+            },
+            "oil": {
+              "type": "number"
+            },
+            "hydro_terrain": {
+              "type": "number"
+            },
+            "hydro": {
+              "type": "number"
+            },
+            "nuclear_rich": {
+              "type": "number"
+            },
+            "nuclear_min_modernization": {
+              "type": "number"
+            }
+          }
+        },
+        "link_cost_land": {
+          "type": "number"
+        },
+        "link_cost_sea": {
+          "type": "number"
+        },
+        "link_build_years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "link_utilization": {
+          "type": "number"
+        },
+        "export_margin": {
+          "type": "number"
+        },
+        "start_link_share": {
+          "type": "number"
+        },
+        "start_link_min_modernization": {
+          "type": "number"
+        },
+        "sea_link_transmission": {
+          "type": "number"
+        },
+        "power_alert_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dispatch_price_response": {
+          "type": "number"
+        },
+        "build_spread": {
+          "type": "number",
+          "minimum": 0
+        },
+        "firm_run_cf": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "ai_energy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "subsidy_poor",
+        "subsidy_oil_state",
+        "subsidy_rich",
+        "subsidy_spread",
+        "oil_state_share",
+        "public_build_min_margin",
+        "public_build_treasury_months",
+        "green_spread",
+        "green_per_transition",
+        "link_min_price_gap",
+        "link_size_share",
+        "links_max"
+      ],
+      "properties": {
+        "interval_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "subsidy_poor": {
+          "type": "number"
+        },
+        "subsidy_oil_state": {
+          "type": "number"
+        },
+        "subsidy_rich": {
+          "type": "number"
+        },
+        "subsidy_spread": {
+          "type": "number"
+        },
+        "oil_state_share": {
+          "type": "number"
+        },
+        "public_build_min_margin": {
+          "type": "number"
+        },
+        "public_build_treasury_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "green_spread": {
+          "type": "number"
+        },
+        "green_per_transition": {
+          "type": "number"
+        },
+        "link_min_price_gap": {
+          "type": "number"
+        },
+        "link_size_share": {
+          "type": "number"
+        },
+        "links_max": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     }

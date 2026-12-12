@@ -1,5 +1,5 @@
 {
- "$comment": "Technology tree (GDD §8). year = anchor year: researching earlier costs more, later costs less. cost multiplies the anchor cost (default 1). effects keys: output.<agriculture|manufacturing|services|tech>, research, extraction, transition, efficiency.<good>, mortality, stability, tax_efficiency, military.<kind> (used by the military phases), unlock.automation, unlock.project.<id>. Effects count relative to a nation's 1999 techs (the start is calibrated to real data).",
+ "$comment": "Technology tree (GDD §8). year = anchor year: researching earlier costs more, later costs less. cost multiplies the anchor cost (default 1). effects keys: output.<agriculture|manufacturing|services|tech>, research, extraction, transition, efficiency.<good>, mortality, stability, tax_efficiency, military.<kind> (used by the military phases), unlock.automation, unlock.project.<id>, unlock.plant.<plant> (energy.json), plant_cost.<plant> (cheaper to build), grid_flex (more variable wind and solar before integration costs bite), transmission (cheaper links; 0.25+ allows undersea links), power_demand (more electricity use: data centres, AI, automation). Effects count relative to a nation's 1999 techs (the start is calibrated to real data).",
  "branches": [
   {
    "id": "energy",
@@ -88,7 +88,8 @@
     "e_combined_cycle"
    ],
    "effects": {
-    "transition": 0.02
+    "transition": 0.02,
+    "unlock.plant.wind": 1
    },
    "description": "Wind farms large enough to matter to the grid."
   },
@@ -114,7 +115,9 @@
     "e_wind"
    ],
    "effects": {
-    "transition": 0.04
+    "transition": 0.04,
+    "unlock.plant.solar": 1,
+    "plant_cost.solar": 0.25
    },
    "description": "Solar power cheaper than coal in sunny places."
   },
@@ -127,7 +130,8 @@
     "e_solar"
    ],
    "effects": {
-    "transition": 0.06
+    "transition": 0.06,
+    "grid_flex": 0.025
    },
    "description": "Battery packs cheap enough for mass-market cars."
   },
@@ -140,7 +144,8 @@
     "e_ev_batteries"
    ],
    "effects": {
-    "transition": 0.08
+    "transition": 0.08,
+    "grid_flex": 0.075
    },
    "description": "Stores a day of renewable power for the night."
   },
@@ -155,7 +160,9 @@
    ],
    "effects": {
     "transition": 0.1,
-    "output.manufacturing": 0.02
+    "output.manufacturing": 0.02,
+    "grid_flex": 0.05,
+    "transmission": 0.25
    },
    "description": "Grids that balance millions of producers and users."
   },
@@ -168,7 +175,8 @@
     "e_combined_cycle"
    ],
    "effects": {
-    "transition": 0.08
+    "transition": 0.08,
+    "plant_cost.nuclear": 0.3
    },
    "description": "Factory-built reactors that need no decade of construction."
   },
@@ -181,7 +189,8 @@
     "e_grid_storage"
    ],
    "effects": {
-    "transition": 0.14
+    "transition": 0.14,
+    "grid_flex": 0.05
    },
    "description": "Fuel for steel, ships and planes made from clean power."
   },
@@ -194,7 +203,9 @@
     "e_solar"
    ],
    "effects": {
-    "transition": 0.14
+    "transition": 0.14,
+    "plant_cost.solar": 0.3,
+    "plant_cost.wind": 0.2
    },
    "description": "Layered cells that turn half of sunlight into power."
   },
@@ -236,7 +247,8 @@
    ],
    "effects": {
     "transition": 0.16,
-    "output.manufacturing": 0.05
+    "output.manufacturing": 0.05,
+    "unlock.plant.fusion": 1
    },
    "description": "Fusion plants on the grid: near-limitless clean power."
   },
@@ -251,7 +263,9 @@
    ],
    "effects": {
     "output.manufacturing": 0.05,
-    "output.tech": 0.04
+    "output.tech": 0.04,
+    "transmission": 0.5,
+    "grid_flex": 0.05
    },
    "description": "Lossless power lines and cheap magnets everywhere."
   },
@@ -266,7 +280,8 @@
    ],
    "effects": {
     "transition": 0.05,
-    "output.services": 0.03
+    "output.services": 0.03,
+    "unlock.plant.space_solar": 1
    },
    "description": "Orbital collectors beam power to the ground around the clock."
   },
@@ -281,7 +296,9 @@
    "effects": {
     "transition": 0.05,
     "output.manufacturing": 0.03,
-    "output.services": 0.03
+    "output.services": 0.03,
+    "transmission": 0.5,
+    "grid_flex": 0.1
    },
    "description": "One grid for the whole planet; energy stops being scarce."
   },
@@ -591,7 +608,8 @@
    ],
    "effects": {
     "output.tech": 0.04,
-    "research": 0.05
+    "research": 0.05,
+    "power_demand": 0.02
    },
    "description": "Computing rented by the hour from giant data centres."
   },
@@ -605,7 +623,8 @@
    ],
    "effects": {
     "output.tech": 0.05,
-    "research": 0.05
+    "research": 0.05,
+    "power_demand": 0.03
    },
    "description": "Software that learns from data instead of rules."
   },
@@ -632,7 +651,8 @@
    ],
    "effects": {
     "output.services": 0.04,
-    "research": 0.1
+    "research": 0.1,
+    "power_demand": 0.06
    },
    "description": "Models that write, draw and code."
   },
@@ -646,7 +666,8 @@
    ],
    "effects": {
     "output.services": 0.05,
-    "tax_efficiency": 0.02
+    "tax_efficiency": 0.02,
+    "power_demand": 0.05
    },
    "description": "AI that carries out whole tasks on its own."
   },
@@ -660,7 +681,8 @@
    ],
    "effects": {
     "research": 0.1,
-    "output.tech": 0.04
+    "output.tech": 0.04,
+    "power_demand": 0.02
    },
    "description": "Machines that solve chemistry and optimisation problems classical computers cannot."
   },
@@ -676,7 +698,8 @@
    "effects": {
     "research": 0.15,
     "output.services": 0.06,
-    "output.tech": 0.06
+    "output.tech": 0.06,
+    "power_demand": 0.1
    },
    "description": "AI as capable as a skilled professional in most fields."
   },
@@ -692,7 +715,8 @@
    "effects": {
     "unlock.automation": 1,
     "output.services": 0.08,
-    "output.manufacturing": 0.05
+    "output.manufacturing": 0.05,
+    "power_demand": 0.08
    },
    "description": "Machines do most work. Unlocks the Automated development tier."
   },
@@ -721,7 +745,8 @@
     "d_neural_interfaces"
    ],
    "effects": {
-    "research": 0.25
+    "research": 0.25,
+    "power_demand": 0.1
    },
    "description": "AI that does science faster than all human scientists together."
   },
@@ -735,7 +760,8 @@
    ],
    "effects": {
     "output.tech": 0.08,
-    "output.services": 0.05
+    "output.services": 0.05,
+    "power_demand": 0.15
    },
    "description": "Computation woven into every object and surface."
   },
@@ -1116,7 +1142,8 @@
     "d_ai_workforce"
    ],
    "effects": {
-    "output.manufacturing": 0.08
+    "output.manufacturing": 0.08,
+    "power_demand": 0.05
    },
    "description": "Factories with no workers at all."
   },
@@ -1144,7 +1171,8 @@
     "i_nanofabrication"
    ],
    "effects": {
-    "output.manufacturing": 0.1
+    "output.manufacturing": 0.1,
+    "power_demand": 0.1
    },
    "description": "Desktop machines that make almost anything from feedstock."
   },

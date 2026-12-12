@@ -4,28 +4,28 @@
     {
       "id": "oil", "name": "Oil", "source": "deposits", "basePrice": 0.476, "elasticity": 0.3, "bulk": 1.0,
       "potentialMultiplier": 2.4, "strategic": true, "color": "#f0a830",
-      "demand": { "agriculture": 0.05, "resources": 0.05, "manufacturing": 0.25, "services": 0.12, "military": 0.05, "households": 0.48 },
+      "demand": { "agriculture": 0.046, "resources": 0.046, "manufacturing": 0.23, "services": 0.1104, "military": 0.046, "households": 0.4416, "power": 0.08 },
       "householdIncomeElasticity": 0.6, "transition": -0.92, "efficiency": 0.008,
       "shortage": { "agriculture": 0.25, "manufacturing": 0.3, "services": 0.2, "tech": 0.1, "military": 0.6 }
     },
     {
       "id": "gas", "name": "Natural gas", "source": "deposits", "basePrice": 0.2, "elasticity": 0.3, "bulk": 1.6,
       "potentialMultiplier": 3.5, "strategic": true, "color": "#7fb3d5",
-      "demand": { "agriculture": 0.08, "manufacturing": 0.35, "services": 0.17, "households": 0.4 },
+      "demand": { "agriculture": 0.052, "manufacturing": 0.2275, "services": 0.1105, "households": 0.26, "power": 0.35 },
       "householdIncomeElasticity": 0.5, "transition": -0.7, "efficiency": 0.008,
       "shortage": { "agriculture": 0.15, "manufacturing": 0.15, "services": 0.08, "tech": 0.05 }
     },
     {
       "id": "coal", "name": "Coal", "source": "deposits", "basePrice": 0.135, "elasticity": 0.35, "bulk": 2.5,
       "potentialMultiplier": 3.0, "strategic": false, "color": "#6e4b2a",
-      "demand": { "manufacturing": 0.45, "services": 0.4, "households": 0.15 },
+      "demand": { "manufacturing": 0.1575, "services": 0.14, "households": 0.0525, "power": 0.65 },
       "householdIncomeElasticity": 0.3, "transition": -0.95, "efficiency": 0.01,
       "shortage": { "manufacturing": 0.1, "services": 0.05 }
     },
     {
       "id": "uranium", "name": "Uranium", "source": "deposits", "basePrice": 0.003, "elasticity": 0.25, "bulk": 0.2,
       "potentialMultiplier": 4.0, "strategic": true, "color": "#9be15d",
-      "demand": { "services": 0.7, "tech": 0.25, "military": 0.05 },
+      "demand": { "military": 0.05, "power": 0.95 },
       "householdIncomeElasticity": 0.5, "transition": 0.8, "efficiency": 0.005,
       "shortage": { "services": 0.03, "tech": 0.03, "military": 0.05 }
     },

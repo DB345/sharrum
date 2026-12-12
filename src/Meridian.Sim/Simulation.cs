@@ -53,7 +53,9 @@ public sealed class Simulation
         yield return new Economy.EconomyAiSystem();
         yield return new Trade.TradeAiSystem();
         yield return new Technology.TechAiSystem();
+        yield return new Energy.EnergyAiSystem();
         yield return new Economy.EconomySystem();
+        yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
         yield return new Technology.TechSystem();
     }
@@ -72,7 +74,9 @@ public sealed class Simulation
         Economy.EconomySetup.Initialize(state, MapFor(content), content);
         var sim = new Simulation(state, content, extraSystems);
         Technology.TechSetup.Initialize(sim);
+        Energy.EnergySetup.Initialize(sim);
         Trade.TradeSetup.Initialize(sim);
+        Energy.EnergySetup.Finish(sim);
         return sim;
     }
 

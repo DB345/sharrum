@@ -190,6 +190,33 @@
 - A player who never touches the research budget falls behind the AI, which raises research spending by personality: in 2023 the player-led largest economy was 8 years behind the calendar. The research alert and the panel say so; check the pacing in the playtest.
 - Military techs are stored with their effects (by unit kind) but nothing uses them until the war phases.
 
+### Phase 5b — Energy (2026-12-12)
+- **Built:** electricity for every nation, at the owner's request. Demand follows GDP, efficiency, electrification and AI/data-centre techs. Nine plant types are dispatched monthly, with fuel burn feeding the trade market. Price = capital + fuel + imports − exports, with a scarcity premium and an optional subsidy. Price and blackouts feed sector output and stability. Subsidies and public plants are budget lines. Wind and solar get cheaper with learning. Private investors build on cost; an energy AI sets subsidies, plant policy, public builds and power links. Power links trade spare power between neighbours. Client: energy panel (N / top bar "Energy") with Overview, Plants (build, ban/favour), Links and Subsidy tabs; Power map mode (V); "Power" top bar item with a price breakdown; blackout/reserve/price/subsidy alerts; a "Power plants" outliner section. Design notes are in DECISIONS.
+- **Tests:** 158 pass (14 energy tests are new), covering:
+  - the catalog and the 1999 world total;
+  - a neutral start (factors 1, no blackouts, price index 1) that stays close to 1999 for six months;
+  - learning and the cost floor;
+  - AI techs raising demand;
+  - public plants charged monthly and then running;
+  - subsidies costing money and lifting stability;
+  - lost plants causing blackouts;
+  - bans retiring the fleet;
+  - link rules (neighbour, rivals, undersea transmission), and links opening and carrying power;
+  - the AI over 30 years, commands, and save/load.
+- **Observer to 2150, seeds 1–5:** sanity passes on every seed.
+  - World electricity: 26,700–27,700 TWh in 2023, about 90,000 in 2060, about 600,000 in 2150.
+  - Wind and solar: 38–43% in 2050.
+  - Blackouts: at most 1% of nations in any year.
+  - Average price index 1.0–1.2 (≈ $40–49/MWh).
+  - 2150 mix: solar 33–48%, gas 20–29%, nuclear 3–27%, fusion 0–40%.
+  - Oil demand still peaks in 2032–2035. GDP and population are essentially unchanged from Phase 5 (2.26–2.40 quadrillion $, 10.4–10.5 bn).
+- **Bench (`--enforce`):** every budget is met. Monthly pulse 27.3 ms (budget 150), one game year 0.33 s, projected full run 1.1 min, monthly snapshot 3.2 ms.
+- **Client:** screenshots in `docs/screenshots/phase5b_*.png`: the energy panel (overview, plants, links) and the Power map with the price tooltip.
+
+**Notes:**
+- No carbon price yet, so gas stays the cheapest firm (backup) power and 2150 emissions are high (50–80 Gt/yr). The climate phase should add one; fusion only wins where it is already built.
+- At 1280×720 the top bar runs out of room: Stability, Research and Power are cut off (hover still works on what shows). It needs a compact layout pass.
+
 ## In progress
 _(none)_
 
@@ -244,3 +271,10 @@ _(none)_
 4. **World projects:** run to about 2055 and join fusion power (World projects tab). Does the cost feel worth the benefit? Knobs: `content/world_projects.json`.
 5. **Technology map (J) and the ledger's Era/Techs columns:** does the spread between rich and poor nations look right in 2030, 2070 and 2120? Are the era dates (AI Age about 2025, Automation about 2063, Orbital about 2109) what you want? Knob: `tech.era_share`.
 
+
+### Phase 5b
+1. **Play a big rich nation and open energy (N).** Do the price (hover for the breakdown), demand (hover the Demand row) and mix look right for 1999, 2030 and 2060? Knobs: `energy.demand_income_elasticity`, plant `capex`/`learning`/`costTrend` in `content/energy.json`.
+2. **AI power demand:** run to about 2070 as a tech leader and watch demand and price climb as the AI techs land. Is the squeeze on industry strong enough? Knobs: `power_demand` effects in `technologies.json`, `energy.sector_cost_share`.
+3. **Break your grid:** ban gas and coal (Plants tab) and run a few years. Do the reserve alert, blackouts and GDP hit feel right? Can you recover by building public plants? Is the cost sensible against your budget?
+4. **Links:** as a small European nation, build a link to a cheaper neighbour (Links tab) and watch imports and your price after 3 years. Is $0.25 bn/GW (each side pays half) the right price?
+5. **Power map (V):** are cheap (green) and expensive (red) nations where you expect in 2040 and 2100?

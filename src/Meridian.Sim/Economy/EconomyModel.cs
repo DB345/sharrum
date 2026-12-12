@@ -28,6 +28,14 @@ public sealed class NationEconomy
     public int MonthsInDefault { get; set; }
     /// <summary>World project contributions (share of GDP per year), set by the tech system from the projects the nation is paying into.</summary>
     public double ProjectShare { get; set; }
+    /// <summary>Electricity subsidy owed this year (billions/yr), set by the energy system from the subsidy and the bill.</summary>
+    public double EnergySubsidyCost { get; set; }
+    /// <summary>Monthly instalments of public power plants under construction, set by the energy system.</summary>
+    public double PowerBuildMonthly { get; set; }
+    /// <summary>Electricity's effect on output by sector (agriculture, resources, manufacturing, services, tech), set by the energy system.</summary>
+    public double[] EnergyFactor { get; set; } = { 1, 1, 1, 1, 1 };
+    /// <summary>Stability from electricity (blackouts, prices, subsidies), set by the energy system.</summary>
+    public double EnergyStability { get; set; }
     /// <summary>Money set aside by the development slider, spent by auto-invest.</summary>
     public double DevelopmentFund { get; set; }
 
@@ -67,6 +75,10 @@ public sealed class NationEconomy
     public double SpendSocial { get; set; }
     /// <summary>World project contributions last month.</summary>
     public double SpendProjects { get; set; }
+    /// <summary>Electricity subsidy paid last month.</summary>
+    public double SpendSubsidy { get; set; }
+    /// <summary>Public power plant construction paid last month.</summary>
+    public double SpendPower { get; set; }
     public double SpendAdministration { get; set; }
     public double Interest { get; set; }
     /// <summary>State share of resource sales (part of <see cref="Revenue"/>).</summary>
@@ -93,7 +105,8 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendAdministration + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendAdministration + Interest;
+    [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 
 public enum DevTrack { Infrastructure, Industry, HumanCapital }
@@ -155,7 +168,7 @@ public static class EconomyModel
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Times(e.TechFactor).Scale(e.Calibration * e.Productivity);
+        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity);
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
     public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)
@@ -167,8 +180,8 @@ public static class EconomyModel
             case DevTrack.Industry: n += 1; break;
             default: h += 1; break;
         }
-        double before = RawOutput(p, def, s).Times(e.TechFactor).Total;
-        double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Total;
+        double before = RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Total;
+        double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
         return Math.Max(0, after - before) * e.Calibration * e.Productivity;
     }
 
@@ -232,6 +245,7 @@ public static class EconomyModel
         if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
         if (n.Trade.ShortageStability != 0) lines.Add(("Shortages", n.Trade.ShortageStability));
         if (e.TechStability != 0) lines.Add(("Technology and projects", e.TechStability));
+        if (e.EnergyStability != 0) lines.Add(("Electricity", e.EnergyStability));
         return lines;
     }
 

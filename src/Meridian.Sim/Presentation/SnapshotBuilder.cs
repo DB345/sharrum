@@ -39,7 +39,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -72,6 +72,8 @@ public sealed class SnapshotBuilder
         var techTree = _last?.TechTree ?? Technology.TechPresentation.Tree(_sim);
         var techWorld = econChanged || mapChanged ? Technology.TechPresentation.World(_sim, player) : _last!.TechWorld;
         var playerTech = econChanged || mapChanged ? Technology.TechPresentation.Player(_sim, player) : _last!.PlayerTech;
+        var energyWorld = econChanged || mapChanged ? Energy.EnergyPresentation.World(_sim) : _last!.EnergyWorld;
+        var playerEnergy = econChanged || mapChanged ? Energy.EnergyPresentation.Player(_sim, player) : _last!.PlayerEnergy;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -98,6 +100,8 @@ public sealed class SnapshotBuilder
             TechTree = techTree,
             TechWorld = techWorld,
             PlayerTech = playerTech,
+            EnergyWorld = energyWorld,
+            PlayerEnergy = playerEnergy,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

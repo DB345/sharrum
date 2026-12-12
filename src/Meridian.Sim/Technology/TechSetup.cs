@@ -64,5 +64,10 @@ public static class TechSetup
         TaxEfficiency = m.TaxEfficiency,
         Military = (double[])m.Military.Clone(),
         Automation = m.Automation,
+        PowerDemand = m.PowerDemand,
+        GridFlex = m.GridFlex,
+        Transmission = m.Transmission,
+        PlantCost = (double[])m.PlantCost.Clone(),
+        PlantUnlocked = (bool[])m.PlantUnlocked.Clone(),
     };
 }

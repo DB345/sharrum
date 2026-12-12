@@ -30,6 +30,14 @@ public sealed class TechModifiers
     /// <summary>Military bonuses by kind (see <see cref="TechCatalog.MilitaryKinds"/>); read by the military phases.</summary>
     public double[] Military { get; set; } = Array.Empty<double>();
     public bool Automation { get; set; }
+    /// <summary>Extra electricity demand (share of the GDP-driven demand).</summary>
+    public double PowerDemand { get; set; }
+    public double GridFlex { get; set; }
+    public double Transmission { get; set; }
+    /// <summary>Build cost reduction by power plant type (energy.json order).</summary>
+    public double[] PlantCost { get; set; } = Array.Empty<double>();
+    /// <summary>Power plant types this nation's techs allow (energy.json order).</summary>
+    public bool[] PlantUnlocked { get; set; } = Array.Empty<bool>();
 
     public void Add(TechEffect e, double scale = 1)
     {
@@ -46,6 +54,11 @@ public sealed class TechModifiers
             case EffectKind.TaxEfficiency: TaxEfficiency += v; break;
             case EffectKind.Military: if (e.Index >= 0 && e.Index < Military.Length) Military[e.Index] += v; break;
             case EffectKind.UnlockAutomation: Automation = true; break;
+            case EffectKind.PowerDemand: PowerDemand += v; break;
+            case EffectKind.GridFlex: GridFlex += v; break;
+            case EffectKind.Transmission: Transmission += v; break;
+            case EffectKind.PlantCost: if (e.Index < PlantCost.Length) PlantCost[e.Index] += v; break;
+            case EffectKind.UnlockPlant: if (e.Index < PlantUnlocked.Length) PlantUnlocked[e.Index] = true; break;
         }
     }
 }

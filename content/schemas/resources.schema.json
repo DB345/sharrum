@@ -14,6 +14,7 @@
         "manufacturing": { "type": "number", "minimum": 0 },
         "services": { "type": "number", "minimum": 0 },
         "tech": { "type": "number", "minimum": 0 },
+        "power": { "type": "number", "minimum": 0 },
         "military": { "type": "number", "minimum": 0 },
         "households": { "type": "number", "minimum": 0 }
       }

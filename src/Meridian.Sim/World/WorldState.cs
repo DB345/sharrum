@@ -51,6 +51,7 @@ public sealed class NationState
     public Economy.NationEconomy Economy { get; set; } = new();
     public Trade.NationTrade Trade { get; set; } = new();
     public Technology.NationTech Tech { get; set; } = new();
+    public Energy.NationEnergy Energy { get; set; } = new();
     /// <summary>Up to three rival nations, sorted by id (set at game start; diplomacy can change them later).</summary>
     public List<int> Rivals { get; set; } = new();
 }

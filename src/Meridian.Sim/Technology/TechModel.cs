@@ -149,6 +149,8 @@ public static class TechModel
         Output = new double[TechCatalog.Sectors.Length],
         Efficiency = new double[goods],
         Military = new double[cat.MilitaryKinds.Count],
+        PlantCost = new double[cat.PlantIds.Count],
+        PlantUnlocked = new bool[cat.PlantIds.Count],
     };
 
     /// <summary>Copies the economy-facing factors (relative to the 1999 techs) onto the nation's economy.</summary>

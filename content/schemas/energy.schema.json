@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "energy.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plants",
+    "start"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "plants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "color",
+          "capex",
+          "om",
+          "cf",
+          "maxCf",
+          "dispatchable",
+          "firm",
+          "buildYears",
+          "lifeYears",
+          "co2",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "fuel": {
+            "type": "string"
+          },
+          "capex": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "om": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cf": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "maxCf": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "dispatchable": {
+            "type": "boolean"
+          },
+          "firm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "buildYears": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 20
+          },
+          "lifeYears": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 150
+          },
+          "co2": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sited": {
+            "type": "boolean"
+          },
+          "variable": {
+            "type": "boolean"
+          },
+          "unlock": {
+            "type": "string"
+          },
+          "learning": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.6
+          },
+          "startWorldGw": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "costTrend": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.3
+          },
+          "costFloor": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worldTwh",
+        "overrides"
+      ],
+      "properties": {
+        "worldTwh": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "twh",
+              "mix"
+            ],
+            "properties": {
+              "twh": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "mix": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

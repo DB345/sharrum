@@ -127,6 +127,7 @@ public static class TradeSetup
             double output = g.Source == GoodSource.Deposits ? world[g.Index] : 1000;
             m.FinalDemand1999[g.Index] = Math.Max(0, output * (1 - spare) - inputs[g.Index]);
         }
+        Energy.EnergySetup.FuelUse(sim);
     }
 
     /// <summary>

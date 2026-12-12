@@ -55,4 +55,6 @@ public sealed class GameState
 
     /// <summary>Technology adoption, world projects and world flags.</summary>
     public Technology.TechWorld Tech { get; set; } = new();
+    /// <summary>Power links, learning curves and fuel use per TWh.</summary>
+    public Energy.EnergyWorld Energy { get; set; } = new();
 }

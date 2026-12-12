@@ -7,7 +7,7 @@
   "$defs": {
     "effects": {
       "type": "object",
-      "propertyNames": { "pattern": "^(output\\.(agriculture|manufacturing|services|tech)|research|extraction|transition|efficiency\\.[a-z_]+|mortality|stability|tax_efficiency|military\\.[a-z_]+|unlock\\.automation|unlock\\.project\\.[a-z_]+)$" },
+      "propertyNames": { "pattern": "^(output\\.(agriculture|manufacturing|services|tech)|research|extraction|transition|efficiency\\.[a-z_]+|mortality|stability|tax_efficiency|military\\.[a-z_]+|unlock\\.automation|unlock\\.project\\.[a-z_]+|unlock\\.plant\\.[a-z_]+|plant_cost\\.[a-z_]+|power_demand|grid_flex|transmission)$" },
       "additionalProperties": { "type": "number" }
     }
   },

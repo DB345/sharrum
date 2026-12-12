@@ -6,7 +6,8 @@ using Meridian.Sim.Trade;
 namespace Meridian.Sim.Technology;
 
 /// <summary>What an effect changes. Sector, good and military kinds carry an index (see <see cref="TechEffect.Index"/>).</summary>
-public enum EffectKind { Output, Research, Extraction, Transition, Efficiency, Mortality, Stability, TaxEfficiency, Military, UnlockAutomation, UnlockProject }
+public enum EffectKind { Output, Research, Extraction, Transition, Efficiency, Mortality, Stability, TaxEfficiency, Military, UnlockAutomation, UnlockProject,
+    PowerDemand, PlantCost, GridFlex, Transmission, UnlockPlant }
 
 /// <summary>
 /// One effect of a technology or world project. Index is the sector (0 agriculture, 1 manufacturing, 2 services, 3 tech)
@@ -74,6 +75,8 @@ public sealed class TechCatalog
     public IReadOnlyList<ProjectDef> Projects { get; }
     /// <summary>Military effect kinds, sorted (index = <see cref="TechEffect.Index"/> for Military effects).</summary>
     public IReadOnlyList<string> MilitaryKinds { get; }
+    /// <summary>Power plant ids from energy.json, in content order (the index of plant_cost and unlock.plant effects).</summary>
+    public IReadOnlyList<string> PlantIds { get; }
     private readonly Dictionary<string, int> _tech, _project;
 
     public int Count => Techs.Count;
@@ -135,6 +138,10 @@ public sealed class TechCatalog
             foreach (var k in p.Effects.Keys)
                 if (k.StartsWith("military.", StringComparison.Ordinal)) military.Add(k["military.".Length..]);
         MilitaryKinds = military.ToList();
+        var plantIds = new List<string>();
+        if (content.Documents.TryGetValue("energy.json", out var edoc) && edoc.TryGetProperty("plants", out var plants))
+            foreach (var pl in plants.EnumerateArray()) plantIds.Add(pl.GetProperty("id").GetString() ?? "");
+        PlantIds = plantIds;
 
         TechEffect[] Effects(Dictionary<string, double> fx, string file, string where)
         {
@@ -157,6 +164,12 @@ public sealed class TechCatalog
                     "unlock" when rest == "automation" => new TechEffect(EffectKind.UnlockAutomation, 0, v, key),
                     "unlock" when rest.StartsWith("project.", StringComparison.Ordinal) && _project.ContainsKey(rest["project.".Length..])
                         => new TechEffect(EffectKind.UnlockProject, _project[rest["project.".Length..]], v, key),
+                    "power_demand" => new TechEffect(EffectKind.PowerDemand, 0, v, key),
+                    "grid_flex" => new TechEffect(EffectKind.GridFlex, 0, v, key),
+                    "transmission" => new TechEffect(EffectKind.Transmission, 0, v, key),
+                    "plant_cost" when plantIds.IndexOf(rest) >= 0 => new TechEffect(EffectKind.PlantCost, plantIds.IndexOf(rest), v, key),
+                    "unlock" when rest.StartsWith("plant.", StringComparison.Ordinal) && plantIds.IndexOf(rest["plant.".Length..]) >= 0
+                        => new TechEffect(EffectKind.UnlockPlant, plantIds.IndexOf(rest["plant.".Length..]), v, key),
                     _ => null,
                 };
                 if (e is null) errors.Add(new(file, where, $"Unknown effect '{key}'."));
@@ -237,8 +250,14 @@ public sealed class TechCatalog
         EffectKind.Military => $"Military: {MilitaryKinds[e.Index].Replace('_', ' ')} {Pct(e.Value)} (used once armies exist)",
         EffectKind.UnlockAutomation => "Unlocks the Automated development tier",
         EffectKind.UnlockProject => $"Unlocks the {Projects[e.Index].Name} world project",
+        EffectKind.PowerDemand => $"Electricity demand {Pct(e.Value)} (data centres, automation)",
+        EffectKind.GridFlex => $"Grid flexibility {Pct(e.Value)} (more wind and solar before integration costs)",
+        EffectKind.Transmission => $"Transmission {Pct(e.Value)} (cheaper power links{(e.Value >= 0.25 ? "; undersea links" : "")})",
+        EffectKind.PlantCost => $"{Cap(PlantIds[e.Index])} plants cost {Pct(-e.Value)} to build",
+        EffectKind.UnlockPlant => $"Can build {PlantIds[e.Index].Replace('_', ' ')} power plants",
         _ => e.Key,
     };
 
     private static string Pct(double v) => (v >= 0 ? "+" : "") + (v * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    private static string Cap(string id) => id.Length == 0 ? id : char.ToUpperInvariant(id[0]) + id[1..].Replace('_', ' ');
 }
