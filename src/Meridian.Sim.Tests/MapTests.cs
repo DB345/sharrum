@@ -62,13 +62,18 @@ public class MapTests
     }
 
     [Fact]
-    public void NoCountryNameIsRealOrATrivialMisspelling()
+    public void CountriesCarryTheirReal1999Names()
     {
-        var filter = new RealNameFilter(Naming.ForbiddenNames);
+        string NameOf(string realRef) => Map.Countries.Single(c => c.RealRef == realRef).Name;
+        Assert.Equal("Germany", NameOf("DEU"));
+        Assert.Equal("United States", NameOf("USA"));
+        Assert.Equal("Yugoslavia", NameOf("SRB"));
+        Assert.Equal("East Timor", NameOf("TLS"));
+        Assert.Equal("American", Map.Countries.Single(c => c.RealRef == "USA").Adjective);
         foreach (var c in Map.Countries)
         {
-            Assert.True(filter.TooCloseToReal(c.Name) is null, $"Country {c.Id} name '{c.Name}' is too close to '{filter.TooCloseToReal(c.Name)}'.");
-            Assert.False(filter.EqualsReal(c.Adjective), $"Adjective '{c.Adjective}' is a real name.");
+            Assert.False(string.IsNullOrWhiteSpace(c.Name));
+            Assert.False(string.IsNullOrWhiteSpace(c.Adjective));
             Assert.NotEqual(c.RealRef, c.Name);
         }
         Assert.Equal(Map.Countries.Count, Map.Countries.Select(c => RealNameFilter.Normalize(c.Name)).Distinct().Count());

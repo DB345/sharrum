@@ -26,7 +26,7 @@ The owner wants you to build and test every layer **without needing him**. Work 
 3. **Determinism:** all randomness goes through the sim's seeded `Rng`. The same seed and the same commands must produce the same state hash on the same machine. Iterate over collections in a stable order (sort by ID). Do not use `Dictionary` iteration order for game outcomes.
 4. **Every system ships with an AI behavior.** Computer-run nations and corporations must be able to use a feature in the same phase it is built. A feature the AI can't use is not done.
 5. **Save/load must round-trip** every new piece of state, verified by a test (save → load → hash equals).
-6. **No real names:** no real country names, real leaders, real company names or real flags. Use generated fictional names and procedural flags (see GDD §2).
+6. **Real country names only:** countries use their real 1999 names and adjectives (owner decision 2026-12-12). Every other name stays fictional: no real leaders, companies, blocs or organisations, and no real flags. Provinces, regions, sea zones, blocs, leaders and nations born after 1999 use generated names (see GDD §2), which must not equal a real country name.
 7. **Placeholder art is fine.** Use flat colors, simple shapes and system fonts. Function before polish.
 
 ## Definition of done (per milestone)

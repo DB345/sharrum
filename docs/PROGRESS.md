@@ -287,6 +287,10 @@
 - The diplomacy AI costs about 0.5 s per game year; if later phases need the budget, cache acceptance and opinion per quarter.
 - Vetoes are frequent (about half of the decisions): permanent members shield their friends.
 
+### Real country names (2026-12-12, owner request)
+- Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
+- Tests: 181 pass (the "no real country names" test now checks the real names instead). A seed 2 run to 2100 is unaffected. Screenshot: `docs/screenshots/real_names_europe.png`.
+
 ## In progress
 _(none)_
 

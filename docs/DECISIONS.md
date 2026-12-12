@@ -16,6 +16,8 @@ Record every design or technical choice here: date, decision, reason. Do not rel
 - **Engine:** Godot 4 (.NET), C#, with the simulation as a standalone library.
 - **Scope:** full-scale game, built layer by layer.
 
+- **Real country names (2026-12-12):** countries use their real 1999 names and adjectives (e.g. Germany, Yugoslavia, Swaziland, East Timor), set in `content/countries.json`. Every other name stays fictional: provinces, areas, regions, sea zones, chokepoints, blocs, the Council, leaders, parties and nations born after 1999 (generated names still may not equal or resemble a real country name; the new 1999 names were added to `forbiddenNames`). Flags stay procedural. `ContentForge --reroll` now keeps names and rerolls only colours and flags.
+
 ## Phase 0 — Foundations (2026-12-11, Claude)
 - **Godot 4.4.1 (.NET), .NET 8 SDK.** Godot 4.4.1 is the newest stable .NET build that targets net8.0 cleanly; the client csproj uses `Godot.NET.Sdk/4.4.1` and references `Meridian.Sim` directly.
 - **Client is not in `Meridian.sln`.** `dotnet test` stays fast and needs no Godot; the client is built by `scripts/client.sh`.

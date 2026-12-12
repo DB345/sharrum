@@ -27,7 +27,7 @@ public static class Program
         var countries = countriesDoc["countries"]!.AsArray().Select(n => n!.AsObject()).OrderBy(c => (int)c["id"]!).ToList();
 
         if (reroll)
-            foreach (var c in countries) { c["name"] = ""; c["adjective"] = ""; c["color"] = ""; c["flag"] = null; }
+            foreach (var c in countries) { c["color"] = ""; c["flag"] = null; } // names are the real 1999 names and are kept
 
         // --- names
         var existing = countries.Select(c => (string?)c["name"]).Where(n => !string.IsNullOrEmpty(n)).Cast<string>();
