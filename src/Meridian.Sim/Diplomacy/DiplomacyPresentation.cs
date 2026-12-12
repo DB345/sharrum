@@ -197,6 +197,7 @@ public sealed class DiplomacyPresentation : IPresentationSource
         var lines = income.Concat(upkeep).ToImmutableArray();
         var resolutions = cat.Resolutions.Select(r => new ResolutionOption(r.Id, r.Name, r.Description, r.Cost)).ToImmutableArray();
         var rows = new List<DiplomacyNationRow>();
+        var rivalCtx = DiplomacyActions.RivalContext.Of(sim);
         foreach (var o in s.Nations)
         {
             if (!o.Exists || o.Id == player) continue;
@@ -220,7 +221,7 @@ public sealed class DiplomacyPresentation : IPresentationSource
                 DiplomacyModel.RivalKind(s, player, o.Id), DiplomacyModel.RivalKind(s, o.Id, player), o.Diplomacy.Recognized,
                 s.Diplomacy.Envoys.Any(e => e.From == player && e.To == o.Id), DiplomacyActions.EnvoyProblem(sim, player, o.Id),
                 DiplomacyActions.InsultProblem(sim, player, o.Id),
-                DiplomacyModel.RivalKindIds.Select(k => DiplomacyActions.RivalProblem(sim, player, o.Id, k)).ToImmutableArray(),
+                DiplomacyModel.RivalKindIds.Select(k => DiplomacyActions.RivalProblem(sim, player, o.Id, k, rivalCtx)).ToImmutableArray(),
                 DiplomacyActions.RecognizeProblem(s, player, o.Id), DiplomacyModel.BlocsOf(s, o.Id).Select(b => b.Short).ToImmutableArray(), treaties,
                 cat.Resolutions.Select(r => Council.ProposeProblem(sim, player, r.Id, o.Id)).ToImmutableArray(),
                 new[] { "alliance", "economic", "regional" }.Select(k => DiplomacyActions.FoundProblem(sim, player, o.Id, k)).ToImmutableArray()));

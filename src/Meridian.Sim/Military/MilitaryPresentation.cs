@@ -1,0 +1,304 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using Meridian.Sim.Core;
+using Meridian.Sim.Diplomacy;
+using Meridian.Sim.Presentation;
+
+namespace Meridian.Sim.Presentation
+{
+    /// <summary>An army on the map: where it stands, where it is heading and how far along (0..1).</summary>
+    public sealed record ArmyMarker(int Id, int Owner, string Name, int Location, int Next, double Progress, int Units, double Strength, double Morale,
+        bool InBattle, bool Retreating);
+
+    public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
+        double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice);
+
+    public sealed record WarRow(int Id, string Name, ImmutableArray<int> Attackers, ImmutableArray<int> Defenders, string Cb, double Warscore,
+        Breakdown WarscoreBreakdown, GameDate Start, int Battles, double AttackerLosses, double DefenderLosses);
+
+    public sealed record WarHistoryRow(string Name, int Attacker, int Defender, GameDate Start, GameDate End, string Outcome, string Terms);
+    public sealed record BattleLogRow(GameDate Date, string Province, int Winner, int Loser, int WinnerUnits, int LoserUnits, double WinnerLosses, double LoserLosses);
+
+    /// <summary>Land war seen from above: every army, battle and war; the supply limit of each province for the viewer, and occupation progress (0..100).</summary>
+    public sealed record MilitaryWorldSnapshot(ImmutableArray<ArmyMarker> Armies, ImmutableArray<BattleRow> Battles, ImmutableArray<WarRow> Wars,
+        ImmutableArray<BattleLogRow> RecentBattles, ImmutableArray<WarHistoryRow> History, ImmutableArray<string> Events,
+        ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade);
+
+    public sealed record UnitTypeRow(string Id, string Name, string Generation, double Attack, double Defense, double Morale, double SpeedKm,
+        double Upkeep, double RecruitCost, int Manpower, string Description, string? Problem);
+
+    public sealed record UnitGroupRow(string Type, int Count, double Strength, double Morale);
+
+    public sealed record ArmyRow(int Id, string Name, int Location, string LocationName, int Destination, string DestinationName, int Units,
+        ImmutableArray<UnitGroupRow> Groups, double Strength, double Morale, double Power, int General, string GeneralName, Breakdown Attrition,
+        double SupplyLimit, int UnitsHere, bool InBattle, bool Retreating, ImmutableArray<int> Path);
+
+    public sealed record GeneralRow(int Id, string Name, int Attack, int Defense, string Trait, int Army);
+    public sealed record TrainingRow(string Type, GameDate Ready);
+
+    /// <summary>A nation we could declare war on, with the casus belli we hold (ids and names) or why we cannot.</summary>
+    public sealed record WarTargetRow(int Nation, string Name, double Power, double Opinion, ImmutableArray<string> Cbs, ImmutableArray<string> CbNames,
+        string? Problem, double AlliesPower);
+
+    public sealed record PeaceTermOption(string Kind, int Province, string Label, double Cost);
+
+    /// <summary>A war we fight: our side's view. <see cref="AcceptRoom"/>: an AI accepts our demands if they cost no more than this (and we are ahead).</summary>
+    public sealed record PlayerWarRow(int Id, string Name, int Side, bool Leader, double Warscore, Breakdown Breakdown, double AcceptRoom,
+        ImmutableArray<PeaceTermOption> Terms, ImmutableArray<int> Allies, ImmutableArray<int> Enemies, double OurExhaustion, double TheirExhaustion,
+        string Cb, string Goal, bool WhitePeaceAccepted);
+
+    public sealed record PeaceOfferRow(int Id, int War, int From, string Terms, double Cost, GameDate Expires);
+
+    public sealed record PlayerMilitary(int Nation, double Manpower, double ManpowerMax, double Budget, double Upkeep, double Funding,
+        double WarExhaustion, GameDate? DisarmedUntil, double GeneralCost, ImmutableArray<UnitTypeRow> UnitTypes, ImmutableArray<ArmyRow> Armies,
+        ImmutableArray<GeneralRow> Generals, ImmutableArray<TrainingRow> Training, ImmutableArray<PlayerWarRow> Wars, ImmutableArray<PeaceOfferRow> Offers,
+        ImmutableArray<WarTargetRow> Targets);
+}
+
+namespace Meridian.Sim.Military
+{
+    /// <summary>Land war for the UI: the army top bar item, alerts, the armies outliner and the world and player snapshots.</summary>
+    public sealed class MilitaryPresentation : IPresentationSource
+    {
+        private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
+        private static GameDate Date(int day) => GameDate.FromDayNumber(Math.Max(1, day));
+        private static bool Ready(Simulation sim, int nation) => nation > 0 && nation <= sim.State.Nations.Count && sim.State.Nation(nation).Exists;
+
+        public IEnumerable<TopBarItem> TopBar(PresentationContext ctx)
+        {
+            var sim = ctx.Sim;
+            if (!Ready(sim, ctx.Nation)) yield break;
+            var s = sim.State;
+            var n = s.Nation(ctx.Nation);
+            int units = MilitaryModel.UnitCount(s, n.Id);
+            var lines = ImmutableArray.Create(
+                new BreakdownLine("Units", units), new BreakdownLine("In training", n.Military.Training.Count),
+                new BreakdownLine("Manpower (thousands)", Math.Round(n.Military.Manpower / 1000)), new BreakdownLine("Funding %", Math.Round(n.Military.Funding * 100)),
+                new BreakdownLine("War exhaustion", Math.Round(n.Military.WarExhaustion, 1)));
+            yield return new TopBarItem("army", "Army", units, new Breakdown("Land forces", units, "N0", lines, Additive: false), "N0",
+                Hint: MilitaryModel.AtWar(s, n.Id) ? "At war. Open the army and war panel (G)." : "Open the army and war panel (G).");
+        }
+
+        public IEnumerable<Alert> Alerts(PresentationContext ctx)
+        {
+            var sim = ctx.Sim;
+            if (!Ready(sim, ctx.Nation)) yield break;
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            int me = ctx.Nation;
+            int today = s.Clock.Date.DayNumber;
+            var n = s.Nation(me);
+            foreach (var o in s.Military.Offers.Where(o => o.To == me))
+                yield return new Alert($"peace_offer_{o.Id}", AlertSeverity.Opportunity, "Peace offer",
+                    $"{s.Nation(o.From).Name} offers peace: {MilitaryActions.Describe(sim, o.Terms)}. Answer in the war panel (G) by {Date(o.ExpiresDay)}.", TargetNation: o.From);
+            foreach (var id in MilitaryModel.WarsOf(s, me))
+            {
+                var w = MilitaryModel.War(s, id)!;
+                double ws = w.Side(me) == 1 ? w.Warscore : -w.Warscore;
+                yield return new Alert($"war_{w.Id}", ws < -25 ? AlertSeverity.Danger : AlertSeverity.Warning, "At war",
+                    $"The {w.Name}: warscore {F(ws, "+0;-0;0")}. Manage armies and make peace in the war panel (G).",
+                    TargetNation: w.Side(me) == 1 ? w.DefenderLeader : w.AttackerLeader);
+            }
+            foreach (var a in s.Military.Armies.Where(a => a.Owner == me && a.Units.Count > 0))
+            {
+                if (MilitaryModel.OutOfSupply(sim, a))
+                    yield return new Alert($"supply_{a.Id}", AlertSeverity.Warning, "Over the supply limit",
+                        $"{a.Name} has {MilitaryModel.UnitsOf(s, me, a.Location)} units in {sim.Map.Province(a.Location).Name}, above its supply limit of {F(MilitaryModel.SupplyLimit(sim, me, a.Location), "0.#")}. It loses strength each day: split it or move on.", TargetProvince: a.Location);
+            }
+            if (n.Military.Funding < 0.95)
+                yield return new Alert("underfunded", AlertSeverity.Warning, "Army underfunded",
+                    $"Our land budget covers {F(n.Military.Funding * 100, "0")}% of the army's upkeep: morale and reinforcement suffer. Raise military spending (F) or disband units.");
+            if (n.Military.WarExhaustion >= p.WhitePeaceExhaustion)
+                yield return new Alert("war_exhaustion", AlertSeverity.Danger, "War exhaustion",
+                    $"War exhaustion is {F(n.Military.WarExhaustion, "0.0")}, costing {F(-n.Military.ApprovalEffect, "0")} approval. Make peace.");
+            foreach (var e in s.Military.Events.Where(e => today - e.Day <= 30 && (e.A == me || e.B == me) && e.Kind is "war" or "joined" or "declined" or "peace" or "occupied" or "revolt" or "refused" or "separate_peace" or "destroyed"))
+                yield return new Alert($"mil_{e.Kind}_{e.Day}_{e.A}_{e.B}", e.Kind is "war" or "destroyed" ? AlertSeverity.Danger : AlertSeverity.Info, "War", e.Text);
+        }
+
+        public IEnumerable<OutlinerSection> Outliner(PresentationContext ctx)
+        {
+            var sim = ctx.Sim;
+            if (!Ready(sim, ctx.Nation)) yield break;
+            var s = sim.State;
+            int me = ctx.Nation;
+            var items = new List<OutlinerEntry>();
+            foreach (var a in s.Military.Armies.Where(a => a.Owner == me).OrderBy(a => a.Id))
+            {
+                string where = sim.Map.Province(a.Location).Name;
+                string state = MilitaryActions.InBattle(s, a.Id) ? "in battle" : a.Retreating ? "retreating" : a.Path.Count > 0 ? $"to {sim.Map.Province(a.Path[^1]).Name}" : where;
+                items.Add(new OutlinerEntry($"{a.Name} ({a.Units.Count})", state, a.Location));
+            }
+            yield return new OutlinerSection("armies", "Armies", items.ToImmutableArray());
+            var wars = MilitaryModel.WarsOf(s, me).Select(id => MilitaryModel.War(s, id)!)
+                .Select(w => new OutlinerEntry(w.Name, $"warscore {F(w.Side(me) == 1 ? w.Warscore : -w.Warscore, "+0;-0;0")}")).ToImmutableArray();
+            if (wars.Length > 0) yield return new OutlinerSection("wars", "Wars", wars);
+        }
+
+        private static double MoraleRatio(Simulation sim, IEnumerable<ArmyState> armies)
+        {
+            var cat = MilitaryCatalog.For(sim.Content);
+            var p = MilitaryParams.For(sim.Content);
+            double m = 0, max = 0;
+            foreach (var a in armies)
+            {
+                var n = sim.State.Nation(a.Owner);
+                foreach (var u in a.Units) { m += u.Morale; max += MilitaryModel.MaxMorale(p, cat.Units[u.Type], n, null); }
+            }
+            return max > 0 ? m / max : 0;
+        }
+
+        public static string Names(GameState s, IEnumerable<int> ids) => string.Join(", ", ids.Select(i => s.Nation(i).Name));
+
+        /// <summary>Supply limits for the viewer (each owner's own view while observing). Costly: rebuild with the economy.</summary>
+        public static ImmutableArray<double> Supply(Simulation sim, int viewer)
+        {
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            var cat = MilitaryCatalog.For(sim.Content);
+            // Whether the viewer counts as on friendly soil under each controller, worked out once per nation.
+            var friendly = new bool[s.Nations.Count + 1];
+            if (viewer > 0)
+                foreach (var n in s.Nations)
+                    friendly[n.Id] = n.Id == viewer || (!MilitaryModel.AtWar(s, viewer, n.Id) && MilitaryModel.GrantsAccess(s, n.Id, viewer));
+            var arr = new double[s.Provinces.Count];
+            for (int i = 0; i < arr.Length; i++)
+            {
+                var pr = s.Provinces[i];
+                int who = viewer > 0 ? viewer : pr.Owner;
+                if (who == 0) continue;
+                // same formula as MilitaryModel.SupplyLimit
+                double limit = (p.SupplyBase + p.SupplyInfra * Math.Max(0, pr.Infrastructure - 1)) * cat.Terrain[(int)sim.Map.Province(pr.Id).Terrain].Supply;
+                bool ok = viewer > 0 ? pr.Controller != 0 && friendly[pr.Controller] : pr.Controller == pr.Owner;
+                arr[i] = ok ? limit * p.SupplyOwn : limit;
+            }
+            return ImmutableArray.Create(arr);
+        }
+
+        public static MilitaryWorldSnapshot World(Simulation sim, ImmutableArray<double> supply)
+        {
+            var s = sim.State;
+            var cat = MilitaryCatalog.For(sim.Content);
+            var cbName = (string id) => cat.Cb(id)?.Name ?? id;
+            var armies = s.Military.Armies.Select(a => new ArmyMarker(a.Id, a.Owner, a.Name, a.Location, a.Path.Count > 0 ? a.Path[0] : 0,
+                a.Path.Count > 0 ? Math.Clamp(a.Progress / MilitaryModel.StepKm(sim, a.Location, a.Path[0]), 0, 1) : 0,
+                a.Units.Count, a.Units.Count > 0 ? a.Units.Average(u => u.Strength) : 0, MoraleRatio(sim, new[] { a }),
+                MilitaryActions.InBattle(s, a.Id), a.Retreating)).ToImmutableArray();
+            var battles = s.Military.Battles.Select(b =>
+            {
+                var at = b.Attackers.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
+                var de = b.Defenders.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
+                return new BattleRow(b.Province, sim.Map.Province(b.Province).Name, MilitaryModel.War(s, b.War)?.Name ?? "",
+                    at.FirstOrDefault()?.Owner ?? 0, de.FirstOrDefault()?.Owner ?? 0, at.Sum(a => a.Units.Count), de.Sum(a => a.Units.Count),
+                    b.AttackerLosses, b.DefenderLosses, MoraleRatio(sim, at), MoraleRatio(sim, de), b.Hours, b.AttackerDice, b.DefenderDice);
+            }).ToImmutableArray();
+            var wars = s.Military.Wars.Select(w =>
+            {
+                var (total, lines) = MilitaryModel.Warscore(sim, w);
+                return new WarRow(w.Id, w.Name, w.Attackers.ToImmutableArray(), w.Defenders.ToImmutableArray(), cbName(w.Cb), total,
+                    new Breakdown("Warscore (attacker's view)", total, "+0;-0;0", lines.ToImmutableArray()), Date(w.StartDay), w.Battles, w.AttackerLosses, w.DefenderLosses);
+            }).ToImmutableArray();
+            var recent = s.Military.BattleLog.AsEnumerable().Reverse().Take(30).Select(r => new BattleLogRow(Date(r.Day), sim.Map.Province(r.Province).Name,
+                r.Winner, r.Loser, r.WinnerUnits, r.LoserUnits, r.WinnerLosses, r.LoserLosses)).ToImmutableArray();
+            var history = s.Military.History.AsEnumerable().Reverse().Take(50).Select(h => new WarHistoryRow(h.Name, h.Attacker, h.Defender, Date(h.StartDay), Date(h.EndDay),
+                h.Outcome, h.Terms)).ToImmutableArray();
+            var events = s.Military.Events.AsEnumerable().Reverse().Take(40).Select(e => $"{Date(e.Day)}: {e.Text}").ToImmutableArray();
+            var occ = new double[s.Provinces.Count];
+            foreach (var o in s.Military.Occupations) occ[o.Province - 1] = o.Progress;
+            int year = s.Clock.Date.Year;
+            return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
+                s.Military.WarYears.Count(y => y > year - 10));
+        }
+
+        public static ImmutableArray<WarTargetRow> Targets(Simulation sim, int player)
+        {
+            var s = sim.State;
+            var cat = MilitaryCatalog.For(sim.Content);
+            if (!Ready(sim, player)) return ImmutableArray<WarTargetRow>.Empty;
+            var land = DiplomacyActions.LandSet(sim);
+            var powers = new double[s.Nations.Count + 1];
+            foreach (var a in s.Military.Armies) powers[a.Owner] += MilitaryModel.ArmyPower(sim, a);
+            var claims = new HashSet<int>(s.Provinces.Where(p => p.Cores.Contains(player) && p.Owner != player).Select(p => p.Owner));
+            var rows = new List<WarTargetRow>();
+            foreach (var o in s.Nations)
+            {
+                if (!o.Exists || o.Id == player) continue;
+                bool near = DiplomacyActions.Touching(land, player, o.Id);
+                if (!near && !claims.Contains(o.Id) && !s.Nation(player).Rivals.Contains(o.Id) && !MilitaryModel.AtWar(s, player, o.Id)) continue;
+                var cbs = MilitaryModel.CasusBelli(sim, player, o.Id);
+                double allies = DiplomacyModel.Allies(s, o.Id).Where(x => !DiplomacyModel.Allied(s, x, player)).Sum(x => powers[x]);
+                rows.Add(new WarTargetRow(o.Id, o.Name, powers[o.Id], DiplomacyModel.Opinion(sim, player, o.Id), cbs.ToImmutableArray(),
+                    cbs.Select(c => cat.Cb(c)?.Name ?? c).ToImmutableArray(), MilitaryModel.WarProblem(sim, player, o.Id, cbs[0]), allies));
+            }
+            return rows.OrderBy(r => r.Problem is null ? 0 : 1).ThenBy(r => r.Name, StringComparer.Ordinal).ToImmutableArray();
+        }
+
+        public static PlayerMilitary? Player(Simulation sim, int player, ImmutableArray<WarTargetRow> targets)
+        {
+            if (!Ready(sim, player)) return null;
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            var cat = MilitaryCatalog.For(sim.Content);
+            var n = s.Nation(player);
+            var m = n.Military;
+            double ci = MilitaryModel.CostIndex(p, s, n);
+            var types = cat.Units.Select(t => new UnitTypeRow(t.Id, t.Name, t.Generations[MilitaryModel.Generation(t, n)].Name, t.Attack, t.Defense, t.Morale, t.SpeedKm,
+                MilitaryModel.UnitUpkeep(p, t, ci), MilitaryModel.RecruitCost(p, t, ci), t.Manpower, t.Description,
+                MilitaryActions.RecruitProblem(sim, player, t.Index, 1))).ToImmutableArray();
+            var armies = s.Military.Armies.Where(a => a.Owner == player).OrderBy(a => a.Id).Select(a =>
+            {
+                var groups = a.Units.GroupBy(u => u.Type).OrderBy(g => g.Key).Select(g => new UnitGroupRow(cat.Units[g.Key].Name, g.Count(),
+                    g.Average(u => u.Strength), MoraleRatio(sim, new[] { new ArmyState { Owner = a.Owner, Units = g.ToList() } }))).ToImmutableArray();
+                var (attr, lines) = MilitaryModel.Attrition(sim, a, a.Location);
+                var g = MilitaryModel.General(s, a.General);
+                int dest = a.Path.Count > 0 ? a.Path[^1] : 0;
+                return new ArmyRow(a.Id, a.Name, a.Location, sim.Map.Province(a.Location).Name, dest, dest > 0 ? sim.Map.Province(dest).Name : "",
+                    a.Units.Count, groups, a.Units.Count > 0 ? a.Units.Average(u => u.Strength) : 0, MoraleRatio(sim, new[] { a }), MilitaryModel.ArmyPower(sim, a),
+                    a.General, g?.Name ?? "", new Breakdown("Attrition (% strength per month)", attr, "0.0", lines.ToImmutableArray()),
+                    MilitaryModel.SupplyLimit(sim, player, a.Location), MilitaryModel.UnitsOf(s, player, a.Location), MilitaryActions.InBattle(s, a.Id), a.Retreating, a.Path.ToImmutableArray());
+            }).ToImmutableArray();
+            var generals = s.Military.Generals.Where(g => g.Owner == player).OrderBy(g => g.Id).Select(g => new GeneralRow(g.Id, g.Name, g.Attack, g.Defense,
+                cat.Traits[g.Trait].Name, s.Military.Armies.FirstOrDefault(a => a.General == g.Id)?.Id ?? 0)).ToImmutableArray();
+            var training = m.Training.Select(r => new TrainingRow(cat.Units[r.Type].Name, Date(r.ReadyDay))).ToImmutableArray();
+            var wars = MilitaryModel.WarsOf(s, player).Select(id => MilitaryModel.War(s, id)!).Select(w => PlayerWar(sim, w, player)).ToImmutableArray();
+            var offers = s.Military.Offers.Where(o => o.To == player).Select(o =>
+            {
+                var w = MilitaryModel.War(s, o.War);
+                return new PeaceOfferRow(o.Id, o.War, o.From, MilitaryActions.Describe(sim, o.Terms), w is null ? 0 : MilitaryModel.TermsCost(sim, w, o.From, o.Terms), Date(o.ExpiresDay));
+            }).ToImmutableArray();
+            return new PlayerMilitary(player, m.Manpower, m.ManpowerMax, m.Budget, m.Upkeep, m.Funding, m.WarExhaustion,
+                m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets);
+        }
+
+        private static PlayerWarRow PlayerWar(Simulation sim, WarState w, int player)
+        {
+            var s = sim.State;
+            var p = MilitaryParams.For(sim.Content);
+            var cat = MilitaryCatalog.For(sim.Content);
+            int side = w.Side(player);
+            bool leader = player == w.AttackerLeader || player == w.DefenderLeader;
+            int enemy = side == 1 ? w.DefenderLeader : w.AttackerLeader;
+            var (total, lines) = MilitaryModel.Warscore(sim, w);
+            double ws = side == 1 ? total : -total;
+            var view = lines.Select(l => side == 1 ? l : new BreakdownLine(l.Label, -l.Value)).ToImmutableArray();
+            var terms = new List<PeaceTermOption>();
+            if (leader)
+            {
+                var mine = side == 1 ? w.Attackers : w.Defenders;
+                foreach (var pr in s.Provinces.Where(x => x.Owner == enemy && mine.Contains(x.Controller) && s.Nation(enemy).Capital != x.Id))
+                {
+                    var t = new PeaceTerm { Kind = "province", Province = pr.Id };
+                    terms.Add(new PeaceTermOption("province", pr.Id, $"Take {sim.Map.Province(pr.Id).Name}", MilitaryModel.TermCost(sim, w, player, t)));
+                }
+                foreach (var t in cat.PeaceTerms.Where(t => t.Id != "province"))
+                    terms.Add(new PeaceTermOption(t.Id, 0, t.Name, MilitaryModel.TermCost(sim, w, player, new PeaceTerm { Kind = t.Id })));
+            }
+            var white = new List<PeaceTerm> { new() { Kind = "white" } };
+            bool whiteOk = leader && MilitaryModel.PeaceAcceptance(sim, w, player, white).Accept;
+            string goal = side == 1 ? (cat.Cb(w.Cb)?.Description ?? "") : "Defend ourselves.";
+            return new PlayerWarRow(w.Id, w.Name, side, leader, ws, new Breakdown("Warscore (our view)", ws, "+0;-0;0", view),
+                ws + p.PeaceExhaustionWeight * s.Nation(enemy).Military.WarExhaustion, terms.ToImmutableArray(),
+                (side == 1 ? w.Attackers : w.Defenders).Where(x => x != player).ToImmutableArray(), (side == 1 ? w.Defenders : w.Attackers).ToImmutableArray(),
+                s.Nation(player).Military.WarExhaustion, s.Nation(enemy).Military.WarExhaustion, cat.Cb(w.Cb)?.Name ?? w.Cb, goal, whiteOk);
+        }
+    }
+}

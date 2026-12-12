@@ -1,0 +1,118 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Meridian.Sim.Content;
+using Meridian.Sim.Map;
+using Meridian.Sim.Technology;
+
+namespace Meridian.Sim.Military;
+
+/// <summary>A generation of a unit type: unlocked by a technology ("" = from the start), it adds to attack and defence.</summary>
+public sealed record GenerationDef(string Name, int Tech, double Bonus);
+
+public sealed record UnitTypeDef(int Index, string Id, string Name, double Attack, double Defense, double Morale, double SpeedKm, double Upkeep,
+    double RecruitCost, int Manpower, double AiWeight, bool Backline, double RoughTerrain, string Description, IReadOnlyList<GenerationDef> Generations);
+
+public sealed record TerrainDef(double Defense, double Movement, double Attrition, double Width, double Supply);
+public sealed record CasusBelliDef(int Index, string Id, string Name, string Goal, double Aggression, double Legitimacy, double WorldOpinion, string Description);
+public sealed record PeaceTermDef(string Id, string Name, string Description);
+public sealed record GeneralTraitDef(int Index, string Id, string Name, double Attack, double Defense, double Morale, double Attrition, double Speed, double Control);
+public sealed record StartWarDef(string Attacker, string Defender, string Cb);
+
+/// <summary>Unit types, terrain, climate, casus belli, peace terms, general traits and 1999 wars (content/military.json).</summary>
+public sealed class MilitaryCatalog
+{
+    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryCatalog> Cache = new();
+
+    public static MilitaryCatalog For(ContentDatabase content)
+    {
+        lock (Cache) return Cache.GetValue(content, c => new MilitaryCatalog(c));
+    }
+
+    public IReadOnlyList<UnitTypeDef> Units { get; }
+    /// <summary>By <see cref="Map.Terrain"/> value.</summary>
+    public IReadOnlyList<TerrainDef> Terrain { get; }
+    /// <summary>Extra attrition (% per month) by <see cref="Map.Climate"/> value.</summary>
+    public IReadOnlyList<double> ClimateAttrition { get; }
+    public IReadOnlyList<CasusBelliDef> CasusBelli { get; }
+    public IReadOnlyList<PeaceTermDef> PeaceTerms { get; }
+    public IReadOnlyList<GeneralTraitDef> Traits { get; }
+    public IReadOnlyList<StartWarDef> StartWars { get; }
+
+    public int Unit(string id)
+    {
+        for (int i = 0; i < Units.Count; i++) if (Units[i].Id == id) return i;
+        return -1;
+    }
+
+    public CasusBelliDef? Cb(string id) => CasusBelli.FirstOrDefault(c => c.Id == id);
+
+    private sealed record GenJson(string Name, string Tech, double Bonus);
+    private sealed record UnitJson(string Id, string Name, double Attack, double Defense, double Morale, double SpeedKm, double Upkeep, double RecruitCost,
+        int Manpower, double AiWeight, bool Backline, double RoughTerrain, string Description, GenJson[] Generations);
+    private sealed record TerrainJson(string Id, double Defense, double Movement, double Attrition, double Width, double Supply);
+    private sealed record ClimateJson(string Id, double Attrition);
+    private sealed record CbJson(string Id, string Name, string Goal, double Aggression, double Legitimacy, double WorldOpinion, string Description);
+    private sealed record TermJson(string Id, string Name, string Description);
+    private sealed record TraitJson(string Id, string Name, double Attack, double Defense, double Morale, double Attrition, double Speed, double Control);
+    private sealed record WarJson(string Attacker, string Defender, string Cb);
+    private sealed record MilitaryFile(UnitJson[] UnitTypes, TerrainJson[] Terrain, ClimateJson[] Climate, CbJson[] CasusBelli, TermJson[] PeaceTerms,
+        TraitJson[] GeneralTraits, WarJson[] StartWars);
+
+    private MilitaryCatalog(ContentDatabase content)
+    {
+        const string F = "military.json";
+        var errors = new List<ContentError>();
+        if (!content.Documents.TryGetValue(F, out var doc))
+            throw new ContentValidationException(new[] { new ContentError(F, "", "Missing.") });
+        var f = doc.Deserialize<MilitaryFile>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var tech = TechCatalog.For(content);
+
+        var units = new List<UnitTypeDef>();
+        foreach (var u in f.UnitTypes)
+        {
+            if (units.Any(x => x.Id == u.Id)) errors.Add(new(F, "unitTypes", $"Duplicate id '{u.Id}'."));
+            var gens = new List<GenerationDef>();
+            foreach (var g in u.Generations)
+            {
+                int t = -1;
+                if (g.Tech != "")
+                {
+                    t = tech.IndexOf(g.Tech);
+                    if (t < 0) errors.Add(new(F, $"unitTypes.{u.Id}", $"Unknown technology '{g.Tech}'."));
+                }
+                gens.Add(new GenerationDef(g.Name, t, g.Bonus));
+            }
+            if (gens.Count == 0 || gens[0].Tech >= 0) errors.Add(new(F, $"unitTypes.{u.Id}", "The first generation must need no technology."));
+            if (u.Attack < 0 || u.Defense <= 0 || u.Morale <= 0 || u.SpeedKm <= 0 || u.Upkeep <= 0) errors.Add(new(F, $"unitTypes.{u.Id}", "Stats must be positive."));
+            units.Add(new UnitTypeDef(units.Count, u.Id, u.Name, u.Attack, u.Defense, u.Morale, u.SpeedKm, u.Upkeep, u.RecruitCost, u.Manpower, u.AiWeight,
+                u.Backline, u.RoughTerrain, u.Description, gens));
+        }
+        Units = units;
+
+        var terrain = new TerrainDef[Enum.GetValues<Terrain>().Length];
+        foreach (var t in f.Terrain)
+            if (Enum.TryParse<Terrain>(t.Id, true, out var k)) terrain[(int)k] = new TerrainDef(t.Defense, t.Movement, t.Attrition, t.Width, t.Supply);
+        for (int i = 0; i < terrain.Length; i++)
+            if (terrain[i] is null) errors.Add(new(F, "terrain", $"Missing terrain '{(Terrain)i}'."));
+        Terrain = terrain;
+
+        var climate = new double[Enum.GetValues<Climate>().Length];
+        var seen = new bool[climate.Length];
+        foreach (var c in f.Climate)
+            if (Enum.TryParse<Climate>(c.Id, true, out var k)) { climate[(int)k] = c.Attrition; seen[(int)k] = true; }
+        for (int i = 0; i < seen.Length; i++)
+            if (!seen[i]) errors.Add(new(F, "climate", $"Missing climate '{(Climate)i}'."));
+        ClimateAttrition = climate;
+
+        CasusBelli = f.CasusBelli.Select((c, i) => new CasusBelliDef(i, c.Id, c.Name, c.Goal, c.Aggression, c.Legitimacy, c.WorldOpinion, c.Description)).ToList();
+        foreach (var need in new[] { "claim", "rival", "council", "none" })
+            if (CasusBelli.All(c => c.Id != need)) errors.Add(new(F, "casusBelli", $"Missing '{need}'."));
+        PeaceTerms = f.PeaceTerms.Select(t => new PeaceTermDef(t.Id, t.Name, t.Description)).ToList();
+        Traits = f.GeneralTraits.Select((t, i) => new GeneralTraitDef(i, t.Id, t.Name, t.Attack, t.Defense, t.Morale, t.Attrition, t.Speed, t.Control)).ToList();
+        if (Traits.Count == 0) errors.Add(new(F, "generalTraits", "Need at least one trait."));
+        StartWars = f.StartWars.Select(w => new StartWarDef(w.Attacker, w.Defender, w.Cb)).ToList();
+        foreach (var w in StartWars)
+            if (Cb(w.Cb) is null) errors.Add(new(F, "startWars", $"Unknown casus belli '{w.Cb}'."));
+        if (errors.Count > 0) throw new ContentValidationException(errors);
+    }
+}

@@ -33,7 +33,8 @@ public sealed class SetBudgetCommand : ICommand
             ?? CommandChecks.Share("Military spending", Military, 0, p.SliderMax)
             ?? CommandChecks.Share("Development spending", Development, 0, p.SliderMax)
             ?? CommandChecks.Share("Research spending", Research, 0, p.SliderMax)
-            ?? CommandChecks.Share("Social spending", Social, 0, p.SliderMax);
+            ?? CommandChecks.Share("Social spending", Social, 0, p.SliderMax)
+            ?? Meridian.Sim.Military.MilitaryModel.DisarmProblem(sim, Nation, Military);
     }
 
     public void Apply(Simulation sim)

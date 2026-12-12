@@ -9,6 +9,7 @@ using Meridian.Sim.Commands;
 using Meridian.Sim.Content;
 using Meridian.Sim.Economy;
 using Meridian.Sim.Map;
+using Meridian.Sim.Military;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.Runtime;
 
@@ -20,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -38,6 +39,7 @@ public partial class Main : Node2D
     private EnergyPanel _energy = null!;
     private PoliticsPanel _politics = null!;
     private DiplomacyPanel _diplomacy = null!;
+    private MilitaryPanel _military = null!;
     private Label _legend = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
@@ -81,7 +83,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1;
+        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0;
         string? resource = null;
         Vector2? center = null;
         float? zoom = null;
@@ -124,6 +126,11 @@ public partial class Main : Node2D
                     diplomacyTab = 0;
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out var dtab)) { diplomacyTab = dtab; i++; }
                     break;
+                case "--army":
+                    armyTab = 0;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var atab)) { armyTab = atab; i++; }
+                    break;
+                case "--select-army": selectArmy = NextInt(); break;
                 case "--resource": resource = Next(); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
@@ -164,6 +171,9 @@ public partial class Main : Node2D
         if (energyTab >= 0) { ToggleEnergy(); _energy.ShowTab(energyTab); }
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
+        if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
+        if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy);
+        if (armyTab >= 0) _military.ShowTab(armyTab);
         _runner.Paused = !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
@@ -196,6 +206,7 @@ public partial class Main : Node2D
         _topBar.EnergyToggled += ToggleEnergy;
         _topBar.PoliticsToggled += TogglePolitics;
         _topBar.DiplomacyToggled += ToggleDiplomacy;
+        _topBar.MilitaryToggled += ToggleMilitary;
         _topBar.AlertClicked += a =>
         {
             if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
@@ -274,6 +285,13 @@ public partial class Main : Node2D
         _diplomacy.CommandIssued += c => _runner.Enqueue(c);
         _diplomacy.CloseRequested += ToggleDiplomacy;
 
+        _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 56) };
+        layer.AddChild(_military);
+        _military.CommandIssued += c => _runner.Enqueue(c);
+        _military.CloseRequested += ToggleMilitary;
+        _military.ArmySelected += id => SelectArmy(id, fromPanel: true);
+        _military.ProvinceClicked += id => { var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
+
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
@@ -296,6 +314,7 @@ public partial class Main : Node2D
                 MapMode.Opinion => "\nWhat each nation thinks of us: red hostile, blue friendly. Press Z again for relations.",
                 MapMode.Relations => "\nOur relations: blue allies, red our rivals, orange nations that rival us, cyan guarantees, green same bloc, khaki non-aggression; darker: unrecognized or sanctioned.",
                 MapMode.Blocs => "\nBlocs by kind. Press again to step through alliances, economic unions and regional organisations.",
+                MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
             });
             modes.AddChild(b);
@@ -308,7 +327,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   I: politics   H: diplomacy",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   I: politics   H: diplomacy   G: army",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -344,9 +363,9 @@ public partial class Main : Node2D
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
-        (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "G"),
+        (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."),
     };
 
     private void ToggleBudget()
@@ -378,6 +397,34 @@ public partial class Main : Node2D
     {
         _politics.Visible = !_politics.Visible;
         if (_politics.Visible && _snap is not null) _politics.Update(_snap);
+    }
+
+    private void ToggleMilitary()
+    {
+        _military.Visible = !_military.Visible;
+        if (_military.Visible && _snap is not null) _military.Update(_snap);
+    }
+
+    private int _army;
+
+    /// <summary>Selects one of our armies: its route is drawn, the army panel shows it and right-click moves it.</summary>
+    private void SelectArmy(int id, bool fromPanel = false)
+    {
+        _army = id;
+        _map.SelectedArmy = id;
+        UpdateArmyPath();
+        if (!fromPanel && id != 0)
+        {
+            if (!_military.Visible) ToggleMilitary();
+            _military.SelectArmy(id);
+        }
+    }
+
+    private void UpdateArmyPath()
+    {
+        var row = _army == 0 ? null : _snap?.PlayerMilitary?.Armies.FirstOrDefault(a => a.Id == _army);
+        var path = row?.Path.ToArray() ?? Array.Empty<int>();
+        if (!path.AsSpan().SequenceEqual(_map.SelectedPath)) _map.SelectedPath = path;
     }
 
     private void ToggleDiplomacy()
@@ -426,6 +473,8 @@ public partial class Main : Node2D
         if (_energy.Visible) _energy.Update(snap);
         if (_politics.Visible) _politics.Update(snap);
         if (_diplomacy.Visible) _diplomacy.Update(snap);
+        if (_military.Visible) _military.Update(snap);
+        if (_army != 0) UpdateArmyPath();
         if (_trade.Visible)
         {
             _trade.Update(snap);
@@ -592,6 +641,7 @@ public partial class Main : Node2D
     }
 
     private bool _mouseOverMap;
+    private float _dragDistance;
 
     // Mouse motion reaches _UnhandledInput only when no UI control took it, so this tracks "over the map".
     public override void _Input(InputEvent e)
@@ -615,8 +665,9 @@ public partial class Main : Node2D
                     case Key.E: SetMapMode(MapMode.Terrain); break;
                     case Key.R: SetMapMode(MapMode.Climate); break;
                     case Key.T: SetMapMode(MapMode.Elevation); break;
-                    case Key.G: SetMapMode(MapMode.Regions); break;
-                    case Key.C: SetMapMode(MapMode.Continents); break;
+                    case Key.G: ToggleMilitary(); break;
+                    case Key.C: SetMapMode(_map.Mode == MapMode.Regions ? MapMode.Continents : MapMode.Regions); break;
+                    case Key.Period: SetMapMode(MapMode.Supply); break;
                     case Key.Y: SetMapMode(MapMode.Economy); break;
                     case Key.U: SetMapMode(MapMode.Development); break;
                     case Key.P: SetMapMode(MapMode.Population); break;
@@ -634,7 +685,9 @@ public partial class Main : Node2D
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
                     case Key.Escape:
-                        if (_diplomacy.Visible) ToggleDiplomacy();
+                        if (_military.Visible) ToggleMilitary();
+                        else if (_army != 0) SelectArmy(0);
+                        else if (_diplomacy.Visible) ToggleDiplomacy();
                         else if (_politics.Visible) TogglePolitics();
                         else if (_energy.Visible) ToggleEnergy();
                         else if (_tech.Visible) ToggleTech();
@@ -656,13 +709,28 @@ public partial class Main : Node2D
             }
             case InputEventMouseButton mb when mb.ButtonIndex is MouseButton.Right or MouseButton.Middle:
                 _dragging = mb.Pressed;
+                if (mb.Pressed) _dragDistance = 0;
+                // a right click without a drag moves the selected army
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _army != 0 && _snap?.PlayerNation is > 0 and var me)
+                {
+                    int to = _map.ProvinceAt(GetGlobalMousePosition());
+                    if (to > 0) _runner.Enqueue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
+                }
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
-                SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
+            {
+                int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
+                if (army != 0) SelectArmy(army);
+                else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
+            }
             case InputEventMouseMotion motion:
                 _mouseOverMap = true;
-                if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
+                if (_dragging)
+                {
+                    _camera.Position -= motion.Relative / _camera.Zoom.X;
+                    _dragDistance += motion.Relative.Length();
+                }
                 break;
         }
     }

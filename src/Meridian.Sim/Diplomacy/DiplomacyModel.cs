@@ -366,6 +366,10 @@ public static class DiplomacyModel
         "expelled_us" => "Expelled us from a bloc",
         "left_bloc" => "Left our bloc",
         "broke_treaty" => "Broke a treaty with us",
+        "war" => "Declared war on us",
+        "unjust_war" => "War without a cause",
+        "aggression" => "Aggressive expansion",
+        "declined_call" => "Refused our call to arms",
         _ => kind,
     };
 

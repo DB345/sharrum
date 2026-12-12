@@ -293,6 +293,8 @@ Design rule: **EU4-simple on the ground and at sea, HOI-flavored in the air.** P
 - **Warscore** (EU4-style) from occupation, battles won, blockades and the war goal.
 - **Peace deals:** spend warscore on provinces, reparations, regime change, puppeting, forced bloc exit, resource concessions (to your corporations), disarmament or breaking a nuclear program.
 - **Aggressive Expansion** from conquest lowers opinion of you worldwide and feeds legitimacy loss (§12).
+- **Capitals cannot be ceded**, so a nation is never annexed in one war: borders move province by province.
+- *Built so far (land war):* casus belli from claims, military rivals and Council sanctions (or none, at a cost); peace terms for provinces, reparations, disarmament, leaving alliances, regime change and humiliation. Fabricated claims, humanitarian intervention, puppets, resource concessions, nuclear terms and blockades come with the systems they depend on (espionage, corporations, navy). See `DECISIONS.md`, Phase 8.
 
 ---
 

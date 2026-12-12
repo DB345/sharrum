@@ -1,0 +1,484 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Meridian.Sim.Commands;
+using Meridian.Sim.Economy;
+using Meridian.Sim.Military;
+using Meridian.Sim.Presentation;
+
+namespace Meridian.Client.Ui;
+
+/// <summary>
+/// The army and war panel (G): our armies (select one, then right-click the map to move it), recruitment, generals,
+/// our wars with the peace deal screen, war declarations and the world's wars and battles. Every figure comes from
+/// the snapshot; buttons only send commands.
+/// </summary>
+public partial class MilitaryPanel : PanelContainer
+{
+    public event Action<ICommand>? CommandIssued;
+    public event Action? CloseRequested;
+    /// <summary>An army was chosen in the panel (0 clears the selection).</summary>
+    public event Action<int>? ArmySelected;
+    public event Action<int>? ProvinceClicked;
+
+    public const int Width = 940;
+    private Label _title = null!, _summary = null!, _armyText = null!, _recruitText = null!, _worldText = null!;
+    private TabContainer _tabs = null!;
+    private GridContainer _armies = null!, _armyDetail = null!, _units = null!, _training = null!, _generals = null!, _offers = null!, _targets = null!,
+        _worldWars = null!, _battles = null!, _log = null!, _history = null!;
+    private VBoxContainer _wars = null!;
+    private PlayerMilitary? _p;
+    private MilitaryWorldSnapshot? _w;
+    private WorldSnapshot? _snap;
+    private int _army;
+    // peace deal being drafted: war id -> chosen terms
+    private readonly Dictionary<int, HashSet<(string Kind, int Province)>> _draft = new();
+
+    public int SelectedArmy => _army;
+
+    private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
+    private static readonly Color Gold = new(1f, 0.85f, 0.45f);
+    private static readonly Color Good = new(0.6f, 0.95f, 0.55f);
+    private static readonly Color Bad = new(1f, 0.55f, 0.45f);
+    private static readonly Color Dim = new(0.6f, 0.6f, 0.6f);
+
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(Width, 0);
+        var style = new StyleBoxFlat { BgColor = new Color(0.1f, 0.09f, 0.09f, 0.98f), BorderColor = new Color(0.7f, 0.45f, 0.35f) };
+        style.SetBorderWidthAll(1);
+        style.SetContentMarginAll(12);
+        AddThemeStyleboxOverride("panel", style);
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 6);
+        AddChild(body);
+
+        var head = new HBoxContainer();
+        body.AddChild(head);
+        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _title.AddThemeColorOverride("font_color", Gold);
+        head.AddChild(_title);
+        var close = new Button { Text = "Close (G)", FocusMode = FocusModeEnum.None };
+        close.Pressed += () => CloseRequested?.Invoke();
+        head.AddChild(close);
+        _summary = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 24, 0) };
+        body.AddChild(_summary);
+
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 470) };
+        body.AddChild(_tabs);
+
+        var ar = Box("Armies");
+        Text(ar).Text = "Select an army, then right-click a province on the map to march there (click our army markers on the map to select them too). " +
+                        "Armies above a province's supply limit lose strength; the Supply map mode (period key) shows the limits.";
+        _armies = Grid(ar, 8);
+        _armyText = Text(ar);
+        _armyDetail = Grid(ar, 4);
+
+        var re = Box("Recruit");
+        _recruitText = Text(re);
+        _units = Grid(re, 9);
+        re.AddChild(new Label { Text = "In training:" });
+        _training = Grid(re, 2);
+
+        var ge = Box("Generals");
+        Text(ge).Text = "Each pip of attack or defence adds 5% to the side's dice. Hire a general by assigning one to an army (Armies tab). Generals retire with age.";
+        _generals = Grid(ge, 5);
+
+        var wa = Box("Wars");
+        Text(wa).Text = "Warscore comes from occupied land (capital counts double), battles won and the war goal held over time. " +
+                        "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Capitals cannot be taken.";
+        wa.AddChild(new Label { Text = "Peace offers to answer:" });
+        _offers = Grid(wa, 5);
+        _wars = new VBoxContainer();
+        _wars.AddThemeConstantOverride("separation", 10);
+        wa.AddChild(_wars);
+
+        var de = Box("Declare war");
+        Text(de).Text = "Neighbours, rivals and nations holding our cores. A claim (our cores), a military rival or a Council sanction is a casus belli; " +
+                        "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion).";
+        _targets = Grid(de, 7);
+
+        var wo = Box("World");
+        _worldText = Text(wo);
+        wo.AddChild(new Label { Text = "Wars under way:" });
+        _worldWars = Grid(wo, 6);
+        wo.AddChild(new Label { Text = "Battles being fought:" });
+        _battles = Grid(wo, 6);
+        wo.AddChild(new Label { Text = "Recent battles:" });
+        _log = Grid(wo, 5);
+        wo.AddChild(new Label { Text = "Wars ended:" });
+        _history = Grid(wo, 5);
+    }
+
+    private VBoxContainer Box(string name)
+    {
+        var scroll = new ScrollContainer { Name = name, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _tabs.AddChild(scroll);
+        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        box.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(box);
+        return box;
+    }
+
+    private static Label Text(VBoxContainer box)
+    {
+        var l = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
+        box.AddChild(l);
+        return l;
+    }
+
+    private static GridContainer Grid(Node box, int columns)
+    {
+        var g = new GridContainer { Columns = columns };
+        g.AddThemeConstantOverride("h_separation", 14);
+        g.AddThemeConstantOverride("v_separation", 3);
+        box.AddChild(g);
+        return g;
+    }
+
+    private static void Clear(Node n)
+    {
+        foreach (var c in n.GetChildren()) { n.RemoveChild(c); c.QueueFree(); }
+    }
+
+    private static Label Cell(Node grid, string text, Color? color = null, string? tip = null, Func<TooltipContent?>? tipFn = null)
+    {
+        var l = new Label { Text = text };
+        if (color is { } c) l.AddThemeColorOverride("font_color", c);
+        if (tip is not null || tipFn is not null)
+        {
+            l.MouseFilter = MouseFilterEnum.Stop;
+            if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
+        }
+        grid.AddChild(l);
+        return l;
+    }
+
+    private static void Header(Node grid, params string[] names)
+    {
+        foreach (var n in names) Cell(grid, n, new Color(0.9f, 0.8f, 0.75f));
+    }
+
+    private Button Action(Node parent, string text, string? problem, string tip, Func<ICommand> command)
+    {
+        var b = new Button { Text = text, Disabled = problem is not null, FocusMode = FocusModeEnum.None };
+        b.Pressed += () => CommandIssued?.Invoke(command());
+        Tooltips.Attach(b, problem ?? tip);
+        parent.AddChild(b);
+        return b;
+    }
+
+    private Button Plain(Node parent, string text, string tip, System.Action onPress, bool disabled = false)
+    {
+        var b = new Button { Text = text, Disabled = disabled, FocusMode = FocusModeEnum.None };
+        b.Pressed += onPress;
+        Tooltips.Attach(b, tip);
+        parent.AddChild(b);
+        return b;
+    }
+
+    private static string Plural(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
+
+    private string NationName(int nation) => _snap is null || nation <= 0 ? "" : _snap.Nation(nation).Name;
+    private string Names(IEnumerable<int> ids) => string.Join(", ", ids.Select(NationName));
+
+    /// <summary>Selects an army (from the map or the list) and shows the Armies tab.</summary>
+    public void SelectArmy(int id)
+    {
+        _army = id;
+        _tabs.CurrentTab = 0;
+        _p = null;
+        if (_snap is not null) Update(_snap);
+    }
+
+    public void Update(WorldSnapshot snap)
+    {
+        if (ReferenceEquals(snap.PlayerMilitary, _p) && ReferenceEquals(snap.MilitaryWorld, _w) && _w is not null) return;
+        _snap = snap;
+        _p = snap.PlayerMilitary;
+        _w = snap.MilitaryWorld;
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _wars, _targets, _worldWars, _battles, _log, _history }) Clear(g);
+        if (_w is not null) UpdateWorld(_w);
+        if (_p is not { } p)
+        {
+            _title.Text = "ARMIES AND WARS";
+            _summary.Text = "You are observing. Choose a nation to command its army. The World tab follows every war.";
+            _armyText.Text = _recruitText.Text = "";
+            ResetSize();
+            return;
+        }
+        _title.Text = $"ARMIES AND WARS — {NationName(p.Nation)}";
+        _summary.Text = $"Manpower {F(p.Manpower / 1000, "N0")}k of {F(p.ManpowerMax / 1000, "N0")}k   Land budget {EconomyPresentation.Money(p.Budget)}/yr, upkeep {EconomyPresentation.Money(p.Upkeep)}/yr " +
+                        $"(funding {F(p.Funding * 100, "0")}%)   War exhaustion {F(p.WarExhaustion, "0.0")}" +
+                        (p.DisarmedUntil is { } d ? $"   DISARMED until {d}" : "") +
+                        (p.Wars.Length > 0 ? $"   At war: {string.Join(", ", p.Wars.Select(w => w.Name))}" : "   At peace");
+        UpdateArmies(p);
+        UpdateRecruit(p);
+        UpdateGenerals(p);
+        UpdateWars(p);
+        UpdateTargets(p);
+        ResetSize();
+    }
+
+    private void UpdateArmies(PlayerMilitary p)
+    {
+        if (_army != 0 && p.Armies.All(a => a.Id != _army)) { _army = 0; ArmySelected?.Invoke(0); }
+        Header(_armies, "Army", "Where", "Units", "Strength", "Morale", "General", "Orders", "");
+        foreach (var a in p.Armies)
+        {
+            var row = a;
+            Cell(_armies, a.Name, a.Id == _army ? Gold : null);
+            Cell(_armies, a.LocationName);
+            Cell(_armies, a.Units.ToString(CultureInfo.InvariantCulture), a.UnitsHere > a.SupplyLimit ? Bad : null,
+                $"{a.UnitsHere} of our units here; supply limit {F(a.SupplyLimit, "0.#")}.");
+            Cell(_armies, F(a.Strength * 100, "0") + "%", a.Strength < 0.5 ? Bad : null);
+            Cell(_armies, F(a.Morale * 100, "0") + "%", a.Morale < 0.5 ? Bad : null);
+            Cell(_armies, a.GeneralName.Length > 0 ? a.GeneralName : "—");
+            Cell(_armies, a.InBattle ? "in battle" : a.Retreating ? "retreating" : a.Destination > 0 ? "to " + a.DestinationName : "holding",
+                a.InBattle ? Bad : null);
+            int id = a.Id;
+            Plain(_armies, a.Id == _army ? "Selected" : "Select", "Select this army; right-click the map to move it.", () =>
+            {
+                _army = id;
+                ArmySelected?.Invoke(id);
+                ProvinceClicked?.Invoke(row.Location);
+                _p = null;
+                if (_snap is not null) Update(_snap);
+            }, a.Id == _army);
+        }
+        var sel = p.Armies.FirstOrDefault(a => a.Id == _army);
+        if (sel is null)
+        {
+            _armyText.Text = p.Armies.Length == 0 ? "We have no armies. Recruit units: they gather at the capital." : "No army selected.";
+            return;
+        }
+        _armyText.Text = $"{sel.Name} at {sel.LocationName}: {sel.Units} units, power {F(sel.Power, "0.0")}, " +
+                         $"attrition {F(sel.Attrition.Total, "0.0")}% a month (hover), supply limit {F(sel.SupplyLimit, "0.#")} for {sel.UnitsHere} units here." +
+                         (sel.Destination > 0 ? $" Marching to {sel.DestinationName} ({sel.Path.Length} provinces)." : "") +
+                         "\nComposition: " + string.Join(", ", sel.Groups.Select(g => $"{g.Count} {g.Type} ({F(g.Strength * 100, "0")}%)"));
+        _armyText.MouseFilter = MouseFilterEnum.Stop;
+        Tooltips.Attach(_armyText, () => _p?.Armies.FirstOrDefault(a => a.Id == _army) is { } x ? new TooltipContent(null, x.Attrition) : null);
+
+        int nation = p.Nation, army = sel.Id;
+        Header(_armyDetail, "Action", "", "", "");
+        Cell(_armyDetail, "Split"); Cell(_armyDetail, "every other unit forms a new army"); Cell(_armyDetail, "");
+        Action(_armyDetail, "Split", sel.Units < 2 ? "Too few units to split." : sel.InBattle ? "The army is in battle." : null, "Split the army in two.",
+            () => new SplitArmyCommand { Nation = nation, Army = army });
+        foreach (var other in p.Armies.Where(o => o.Id != sel.Id && o.Location == sel.Location))
+        {
+            int oid = other.Id;
+            Cell(_armyDetail, "Merge"); Cell(_armyDetail, $"{other.Name} ({other.Units} units) is here"); Cell(_armyDetail, "");
+            Action(_armyDetail, "Merge", sel.InBattle || other.InBattle ? "An army is in battle." : null, $"Bring {other.Name} into {sel.Name}.",
+                () => new MergeArmiesCommand { Nation = nation, Army = army, Other = oid });
+        }
+        Cell(_armyDetail, "Stop"); Cell(_armyDetail, "hold the current province"); Cell(_armyDetail, "");
+        Action(_armyDetail, "Halt", sel.Destination == 0 ? "Not moving." : null, "Stop marching.",
+            () => new MoveArmyCommand { Nation = nation, Army = army, Province = sel.Location });
+        Cell(_armyDetail, "General"); Cell(_armyDetail, sel.GeneralName.Length > 0 ? sel.GeneralName : "none"); Cell(_armyDetail, "");
+        var gen = new HBoxContainer();
+        _armyDetail.AddChild(gen);
+        Action(gen, $"Hire ({EconomyPresentation.Money(p.GeneralCost)})", null, "Hire a new general (random skill) and give them this army.",
+            () => new GeneralCommand { Nation = nation, Army = army, General = 0 });
+        foreach (var g in p.Generals.Where(g => g.Army == 0))
+        {
+            int gid = g.Id;
+            Action(gen, $"{g.Name} {g.Attack}/{g.Defense}", null, $"Assign {g.Name} (attack {g.Attack}, defence {g.Defense}, {g.Trait}).",
+                () => new GeneralCommand { Nation = nation, Army = army, General = gid });
+        }
+        Cell(_armyDetail, "Disband"); Cell(_armyDetail, "saves upkeep; manpower returns"); Cell(_armyDetail, "");
+        Action(_armyDetail, "Disband", sel.InBattle ? "The army is in battle." : null, "Disband the army.",
+            () => new DisbandArmyCommand { Nation = nation, Army = army });
+    }
+
+    private void UpdateRecruit(PlayerMilitary p)
+    {
+        _recruitText.Text = "Units cost money and manpower and train for three months at the capital. Upkeep is paid from the land budget " +
+                            "(half the military share of the budget, F): when it falls short, morale and reinforcement suffer. " +
+                            "Units upgrade to the best generation our technology allows, free of charge.";
+        Header(_units, "Type", "Generation", "Attack", "Defence", "Speed", "Upkeep/yr", "Cost", "Manpower", "");
+        int nation = p.Nation;
+        foreach (var u in p.UnitTypes)
+        {
+            Cell(_units, u.Name, null, u.Description);
+            Cell(_units, u.Generation);
+            Cell(_units, F(u.Attack, "0.0"));
+            Cell(_units, F(u.Defense, "0.0"));
+            Cell(_units, F(u.SpeedKm, "0") + " km/d");
+            Cell(_units, EconomyPresentation.Money(u.Upkeep));
+            Cell(_units, EconomyPresentation.Money(u.RecruitCost));
+            Cell(_units, F(u.Manpower / 1000.0, "0.#") + "k");
+            var row = new HBoxContainer();
+            string type = u.Id;
+            Action(row, "+1", u.Problem, $"Recruit one {u.Name} unit.", () => new RecruitCommand { Nation = nation, Type = type, Count = 1 });
+            Action(row, "+5", u.Problem, $"Recruit five {u.Name} units.", () => new RecruitCommand { Nation = nation, Type = type, Count = 5 });
+            _units.AddChild(row);
+        }
+        if (p.Training.Length == 0) Cell(_training, "Nothing in training.");
+        foreach (var g in p.Training.GroupBy(t => (t.Type, t.Ready)))
+        {
+            Cell(_training, $"{g.Count()} × {g.Key.Type}");
+            Cell(_training, $"ready {g.Key.Ready}");
+        }
+    }
+
+    private void UpdateGenerals(PlayerMilitary p)
+    {
+        Header(_generals, "General", "Attack", "Defence", "Trait", "Army");
+        if (p.Generals.Length == 0) Cell(_generals, "No generals.");
+        foreach (var g in p.Generals)
+        {
+            Cell(_generals, g.Name);
+            Cell(_generals, g.Attack.ToString(CultureInfo.InvariantCulture));
+            Cell(_generals, g.Defense.ToString(CultureInfo.InvariantCulture));
+            Cell(_generals, g.Trait);
+            Cell(_generals, p.Armies.FirstOrDefault(a => a.Id == g.Army)?.Name ?? "unassigned");
+        }
+    }
+
+    private void UpdateWars(PlayerMilitary p)
+    {
+        int nation = p.Nation;
+        Header(_offers, "From", "Terms", "Cost", "Lapses", "");
+        if (p.Offers.Length == 0) Cell(_offers, "None.");
+        foreach (var o in p.Offers)
+        {
+            Cell(_offers, NationName(o.From));
+            Cell(_offers, o.Terms);
+            Cell(_offers, F(o.Cost, "0"));
+            Cell(_offers, o.Expires.ToString());
+            var row = new HBoxContainer();
+            int id = o.Id;
+            Action(row, "Accept", null, "Accept and end the war on these terms.", () => new AnswerPeaceCommand { Nation = nation, Offer = id, Accept = true });
+            Action(row, "Refuse", null, "Refuse: the war goes on.", () => new AnswerPeaceCommand { Nation = nation, Offer = id, Accept = false });
+            _offers.AddChild(row);
+        }
+        if (p.Wars.Length == 0)
+        {
+            _wars.AddChild(new Label { Text = "We are at peace." });
+            return;
+        }
+        foreach (var w in p.Wars)
+        {
+            var ww = w;
+            var head = new Label
+            {
+                Text = $"{w.Name} — warscore {F(w.Warscore, "+0;-0;0")} (hover)   {(w.Side == 1 ? "attacking" : "defending")}, casus belli: {w.Cb}\n" +
+                       $"With us: {(w.Allies.Length == 0 ? "nobody" : Names(w.Allies))}   Against us: {Names(w.Enemies)}\n" +
+                       $"War exhaustion: ours {F(w.OurExhaustion, "0.0")}, theirs {F(w.TheirExhaustion, "0.0")}   Goal: {w.Goal}",
+                MouseFilter = MouseFilterEnum.Stop,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                CustomMinimumSize = new Vector2(Width - 60, 0),
+            };
+            head.AddThemeColorOverride("font_color", w.Warscore >= 0 ? Good : Bad);
+            Tooltips.Attach(head, () => new TooltipContent(null, ww.Breakdown));
+            _wars.AddChild(head);
+            int war = w.Id;
+            if (!w.Leader)
+            {
+                var b = new HBoxContainer();
+                _wars.AddChild(b);
+                Action(b, "Leave the war", null, "Make a separate white peace; our allies fight on.", () => new LeaveWarCommand { Nation = nation, War = war });
+                continue;
+            }
+            if (!_draft.TryGetValue(war, out var chosen)) _draft[war] = chosen = new();
+            chosen.RemoveWhere(c => w.Terms.All(t => (t.Kind, t.Province) != c));
+            double cost = w.Terms.Where(t => chosen.Contains((t.Kind, t.Province))).Sum(t => t.Cost);
+            var grid = Grid(_wars, 6);
+            foreach (var t in w.Terms)
+            {
+                var key = (t.Kind, t.Province);
+                var cb = new CheckBox { Text = $"{t.Label} ({F(t.Cost, "0")})", ButtonPressed = chosen.Contains(key), FocusMode = FocusModeEnum.None };
+                cb.Toggled += on =>
+                {
+                    if (on) chosen.Add(key); else chosen.Remove(key);
+                    _p = null;
+                    if (_snap is not null) Update(_snap);
+                };
+                grid.AddChild(cb);
+            }
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 8);
+            _wars.AddChild(row);
+            bool likely = cost <= w.AcceptRoom && chosen.Count > 0;
+            Cell(row, $"Demands cost {F(cost, "0")}; they would accept up to about {F(Math.Max(0, w.AcceptRoom), "0")}.", likely ? Good : chosen.Count == 0 ? null : Bad);
+            var terms = chosen.Select(c => new PeaceTerm { Kind = c.Kind, Province = c.Province }).ToList();
+            Action(row, "Offer peace", chosen.Count == 0 ? "Choose terms first." : null, "Send these terms. They answer at once.",
+                () => new OfferPeaceCommand { Nation = nation, War = war, Terms = terms });
+            Action(row, "White peace", null, w.WhitePeaceAccepted ? "They would accept a white peace now." : "They would probably refuse a white peace.",
+                () => new OfferPeaceCommand { Nation = nation, War = war, Terms = new List<PeaceTerm> { new() { Kind = "white" } } });
+        }
+    }
+
+    private void UpdateTargets(PlayerMilitary p)
+    {
+        int nation = p.Nation;
+        Header(_targets, "Nation", "Army power", "Their allies", "Opinion", "Casus belli", "", "");
+        double mine = p.Armies.Sum(a => a.Power);
+        foreach (var t in p.Targets)
+        {
+            Cell(_targets, t.Name);
+            Cell(_targets, F(t.Power, "0.0"), t.Power > mine ? Bad : Good, $"Ours: {F(mine, "0.0")}");
+            Cell(_targets, F(t.AlliesPower, "0.0"));
+            Cell(_targets, F(t.Opinion, "+0;-0;0"));
+            Cell(_targets, string.Join(", ", t.CbNames));
+            var row = new HBoxContainer();
+            int target = t.Nation;
+            for (int i = 0; i < t.Cbs.Length; i++)
+            {
+                string cb = t.Cbs[i];
+                Action(row, "Declare: " + t.CbNames[i], t.Problem, $"Declare war on {t.Name} ({t.CbNames[i]}).",
+                    () => new DeclareWarCommand { Nation = nation, Target = target, Cb = cb });
+            }
+            _targets.AddChild(row);
+            Cell(_targets, t.Problem ?? "", Dim);
+        }
+    }
+
+    private void UpdateWorld(MilitaryWorldSnapshot w)
+    {
+        _worldText.Text = $"{Plural(w.Wars.Length, "war")} under way, {w.WarsLastDecade} begun in the last ten years. {Plural(w.Armies.Length, "army", "armies")} in the field.";
+        Header(_worldWars, "War", "Attackers", "Defenders", "Since", "Warscore", "Battles");
+        foreach (var x in w.Wars)
+        {
+            var xx = x;
+            Cell(_worldWars, x.Name, null, $"Casus belli: {x.Cb}");
+            Cell(_worldWars, Names(x.Attackers));
+            Cell(_worldWars, Names(x.Defenders));
+            Cell(_worldWars, x.Start.ToString());
+            Cell(_worldWars, F(x.Warscore, "+0;-0;0"), null, null, () => new TooltipContent(null, xx.WarscoreBreakdown));
+            Cell(_worldWars, x.Battles.ToString(CultureInfo.InvariantCulture));
+        }
+        Header(_battles, "Where", "War", "Attacker", "Defender", "Morale", "Hours");
+        foreach (var b in w.Battles)
+        {
+            Cell(_battles, b.ProvinceName);
+            Cell(_battles, b.War);
+            Cell(_battles, $"{NationName(b.Attacker)} ({b.AttackerUnits}, dice {b.AttackerDice})");
+            Cell(_battles, $"{NationName(b.Defender)} ({b.DefenderUnits}, dice {b.DefenderDice})");
+            Cell(_battles, $"{F(b.AttackerMorale * 100, "0")}% / {F(b.DefenderMorale * 100, "0")}%");
+            Cell(_battles, b.Hours.ToString(CultureInfo.InvariantCulture));
+        }
+        Header(_log, "Date", "Where", "Winner", "Loser", "Units lost");
+        foreach (var r in w.RecentBattles.Take(12))
+        {
+            Cell(_log, r.Date.ToString());
+            Cell(_log, r.Province);
+            Cell(_log, $"{NationName(r.Winner)} ({r.WinnerUnits})");
+            Cell(_log, $"{NationName(r.Loser)} ({r.LoserUnits})");
+            Cell(_log, $"{F(r.WinnerLosses, "0.0")} / {F(r.LoserLosses, "0.0")}");
+        }
+        Header(_history, "War", "Fought", "Outcome", "Terms", "");
+        foreach (var h in w.History.Take(15))
+        {
+            Cell(_history, h.Name);
+            Cell(_history, $"{h.Start.Year}–{h.End.Year}");
+            Cell(_history, h.Outcome);
+            Cell(_history, h.Terms.Length > 70 ? h.Terms[..70] + "…" : h.Terms, null, h.Terms);
+            Cell(_history, "");
+        }
+    }
+
+    public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);
+}

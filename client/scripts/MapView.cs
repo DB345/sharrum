@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -52,10 +52,14 @@ public partial class MapView : Node2D
         _labels = new LabelLayer(this);
         _highlight = new HighlightLayer(this);
         _routes = new RouteLayer(this);
+        _occupation = new OccupationLayer(this);
+        _armies = new ArmyLayer(this);
+        AddChild(_occupation);
         AddChild(_borders);
         AddChild(_routes);
         AddChild(_labels);
         AddChild(_highlight);
+        AddChild(_armies);
         BuildPickGrid();
         Refresh();
     }
@@ -123,7 +127,9 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
+        if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+        else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
             Refresh();
@@ -134,6 +140,7 @@ public partial class MapView : Node2D
     private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power or MapMode.Government or MapMode.Separatism || IsDiplomatic;
     private bool IsDiplomatic => Mode is MapMode.Opinion or MapMode.Relations or MapMode.Blocs;
     private DiplomacyWorldSnapshot? _drawnDiplomacy;
+    private System.Collections.Immutable.ImmutableArray<double> _drawnSupply;
 
     /// <summary>Which bloc kind the Blocs mode shows: 0 alliance, 1 economic, 2 regional.</summary>
     public int BlocKind { get; private set; }
@@ -173,6 +180,9 @@ public partial class MapView : Node2D
         _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
+        _drawnSupply = _snap.MilitaryWorld?.Supply ?? default;
+        _occupation.Rebuild();
+        _armies.QueueRedraw();
         _lastRefreshMs = Time.GetTicksMsec();
         _borders.Rebuild();
         _labels.Rebuild();
@@ -263,6 +273,12 @@ public partial class MapView : Node2D
                 var row = bloc == 0 ? null : dw.Blocs.FirstOrDefault(b => b.Id == bloc);
                 return row is null ? DefColor("client.bloc_none_color") : new Color(row.Color);
             }
+            case MapMode.Supply:
+            {
+                var mw = _snap.MilitaryWorld;
+                if (OwnerOf(provinceId) == 0 || mw is null || mw.Supply.Length < provinceId) return Colors.Gray;
+                return Gradient("client.supply_colors", LogPosition("client.supply_range", mw.Supply[provinceId - 1]));
+            }
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
@@ -347,6 +363,8 @@ public partial class MapView : Node2D
         _labels.QueueRedraw();
         _highlight.QueueRedraw();
         _routes.QueueRedraw();
+        _occupation.QueueRedraw();
+        _armies.QueueRedraw();
     }
 
     public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
@@ -456,6 +474,163 @@ public partial class MapView : Node2D
                 }
             }
             if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, w);
+        }
+    }
+
+    private OccupationLayer _occupation = null!;
+    private ArmyLayer _armies = null!;
+
+    /// <summary>The army the player has selected (its route is drawn); 0 for none.</summary>
+    public int SelectedArmy { get => _armies.Selected; set { if (_armies.Selected != value) { _armies.Selected = value; _armies.QueueRedraw(); } } }
+
+    /// <summary>The route of the selected army, as provinces (set by the client from the player snapshot).</summary>
+    public int[] SelectedPath { get => _armies.Path; set { _armies.Path = value; _armies.QueueRedraw(); } }
+
+    public Vector2 ProvinceCentre(int id)
+    {
+        var p = _mapData.Province(id);
+        return _geo.Project(p.Lon, p.Lat);
+    }
+
+    /// <summary>Our army nearest a map point, within the marker's radius; 0 if none.</summary>
+    public int ArmyAt(Vector2 pt, int owner)
+    {
+        if (_snap.MilitaryWorld is not { } mw) return 0;
+        float r = DefFloat("client.army_marker_px") * 1.6f / Zoom;
+        int best = 0;
+        float bestD = r;
+        foreach (var (a, pos) in _armies.Positions(mw))
+        {
+            if (owner > 0 && a.Owner != owner) continue;
+            float d = pos.DistanceTo(pt);
+            if (d <= bestD) { bestD = d; best = a.Id; }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Occupied provinces, in every map mode: diagonal stripes in the occupier's colour over the province.
+    /// The stripes keep a constant on-screen spacing (a shader cuts them out of a mesh of the occupied provinces).
+    /// </summary>
+    private partial class OccupationLayer(MapView map) : Node2D
+    {
+        private const string StripeShader = @"
+shader_type canvas_item;
+uniform float spacing = 8.0;
+varying vec2 world;
+void vertex() { world = VERTEX; }
+void fragment() {
+    if (fract((world.x + world.y) / spacing) > 0.5) discard;
+}";
+        private MeshInstance2D? _mesh;
+        private ShaderMaterial? _material;
+
+        public void Rebuild()
+        {
+            if (_mesh is null)
+            {
+                _material = new ShaderMaterial { Shader = new Shader { Code = StripeShader } };
+                _mesh = new MeshInstance2D { Material = _material };
+                AddChild(_mesh);
+            }
+            var s = map._snap;
+            var occupied = map._geo.Provinces.Where(p => s.ProvinceController[p.Id - 1] != 0 && s.ProvinceController[p.Id - 1] != s.ProvinceOwner[p.Id - 1]);
+            _mesh.Mesh = BuildMesh(occupied, id => new Color(s.Nation(s.ProvinceController[id - 1]).Color));
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            // called on zoom changes: keep the stripe spacing constant on screen
+            _material?.SetShaderParameter("spacing", map.DefFloat("client.occupation_stripe_px") / map.Zoom);
+        }
+    }
+
+    /// <summary>Army markers: a box per army (several in one province fan out), coloured by side, with the unit count; battles flash red.</summary>
+    private partial class ArmyLayer(MapView map) : Node2D
+    {
+        public int Selected;
+        public int[] Path = System.Array.Empty<int>();
+
+        public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
+        {
+            float px = map.DefFloat("client.army_marker_px") / map.Zoom;
+            var slot = new Dictionary<int, int>();
+            foreach (var a in mw.Armies)
+            {
+                if (a.Units == 0) continue;
+                var pos = map.ProvinceCentre(a.Location);
+                if (a.Next > 0)
+                {
+                    var next = map.ProvinceCentre(a.Next);
+                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * 0.5f);
+                }
+                slot.TryGetValue(a.Location, out int k);
+                slot[a.Location] = k + 1;
+                yield return (a, pos + new Vector2(k * px * 2.6f, 0));
+            }
+        }
+
+        private Color ColourOf(int owner)
+        {
+            var s = map._snap;
+            int me = s.PlayerNation;
+            if (owner == me) return map.DefColor("client.army_own_color");
+            if (me > 0 && s.PlayerMilitary is { } pm)
+            {
+                foreach (var w in pm.Wars)
+                {
+                    if (w.Enemies.Contains(owner)) return map.DefColor("client.army_enemy_color");
+                    if (w.Allies.Contains(owner)) return map.DefColor("client.army_ally_color");
+                }
+            }
+            return map.DefColor("client.army_other_color");
+        }
+
+        public override void _Draw()
+        {
+            if (map._snap.MilitaryWorld is not { } mw) return;
+            float z = map.Zoom;
+            float px = map.DefFloat("client.army_marker_px") / z;
+            int me = map._snap.PlayerNation;
+            bool showAll = z >= map.DefFloat("client.army_min_zoom");
+            var font = ThemeDB.FallbackFont;
+
+            if (Selected != 0 && Path.Length > 0 && mw.Armies.FirstOrDefault(a => a.Id == Selected) is { } sel)
+            {
+                var segs = new List<Vector2>();
+                var prev = map.ProvinceCentre(sel.Location);
+                foreach (var id in Path)
+                {
+                    var next = map.ProvinceCentre(id);
+                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    prev = next;
+                }
+                if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.army_path_color"), 2.5f / z);
+            }
+            foreach (var b in mw.Battles)
+            {
+                var c = map.ProvinceCentre(b.Province);
+                DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
+            }
+            foreach (var (a, pos) in Positions(mw))
+            {
+                if (!showAll && a.Owner != me) continue;
+                var col = ColourOf(a.Owner);
+                // drawn in screen pixels around the marker's map position
+                float P = map.DefFloat("client.army_marker_px");
+                DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
+                var rect = new Rect2(new Vector2(-P, -P * 0.7f), new Vector2(P * 2, P * 1.4f));
+                DrawRect(rect, new Color(0.08f, 0.08f, 0.1f, 0.9f));
+                DrawRect(new Rect2(rect.Position + new Vector2(0, rect.Size.Y), new Vector2(rect.Size.X * (float)System.Math.Clamp(a.Strength, 0, 1), 2.5f)), new Color(0.4f, 0.9f, 0.4f));
+                DrawRect(rect, a.Id == Selected ? Colors.White : col, false, a.Id == Selected ? 2.2f : 1.4f);
+                if (a.InBattle) DrawRect(rect.Grow(2.5f), new Color(1f, 0.2f, 0.1f), false, 1.5f);
+                string text = a.Units.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                int fs = (int)(P * 1.2f);
+                var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
+                DrawString(font, new Vector2(-w.X / 2, fs * 0.35f), text, HorizontalAlignment.Left, -1, fs, col);
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
         }
     }
 

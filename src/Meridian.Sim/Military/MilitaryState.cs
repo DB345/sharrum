@@ -1,0 +1,250 @@
+namespace Meridian.Sim.Military;
+
+/// <summary>One unit in an army: a division-sized formation of one type.</summary>
+public sealed class UnitState
+{
+    public int Id { get; set; }
+    /// <summary>Index into the unit types (military.json order).</summary>
+    public int Type { get; set; }
+    /// <summary>0..1 of full manpower.</summary>
+    public double Strength { get; set; } = 1;
+    public double Morale { get; set; }
+}
+
+/// <summary>An army stack: units that move and fight together, led by an optional general.</summary>
+public sealed class ArmyState
+{
+    public int Id { get; set; }
+    public int Owner { get; set; }
+    public string Name { get; set; } = "";
+    public int Location { get; set; }
+    /// <summary>Provinces still to walk through, in order (empty = standing).</summary>
+    public List<int> Path { get; set; } = new();
+    /// <summary>Km walked toward the first province of the path.</summary>
+    public double Progress { get; set; }
+    public int General { get; set; }
+    public List<UnitState> Units { get; set; } = new();
+    /// <summary>Retreating armies cannot fight or occupy until they arrive.</summary>
+    public bool Retreating { get; set; }
+    /// <summary>The day it entered its current province (the first army in a province defends).</summary>
+    public int ArrivedDay { get; set; }
+    /// <summary>The AI's current objective province (0 = none).</summary>
+    public int Objective { get; set; }
+}
+
+public sealed class GeneralState
+{
+    public int Id { get; set; }
+    public int Owner { get; set; }
+    public string Name { get; set; } = "";
+    public int Attack { get; set; }
+    public int Defense { get; set; }
+    public int Trait { get; set; }
+    public int HiredDay { get; set; }
+}
+
+/// <summary>A unit in training; it joins an army at the capital when ready.</summary>
+public sealed class RecruitState
+{
+    public int Type { get; set; }
+    public int ReadyDay { get; set; }
+}
+
+/// <summary>A nation's land forces: manpower, funding, training and war weariness.</summary>
+public sealed class NationMilitary
+{
+    public double Manpower { get; set; }
+    public double ManpowerMax { get; set; }
+    public List<RecruitState> Training { get; set; } = new();
+    /// <summary>0..max; lowers approval and pushes toward peace.</summary>
+    public double WarExhaustion { get; set; }
+    /// <summary>Approval change from war exhaustion, set monthly.</summary>
+    public double ApprovalEffect { get; set; }
+    /// <summary>Manpower lost in battle and to attrition since the last monthly pulse.</summary>
+    public double LossesThisMonth { get; set; }
+    public double LossesTotal { get; set; }
+    /// <summary>Yearly land budget and unit upkeep (billions), and funding = budget / upkeep capped at 1, as of the last monthly pulse.</summary>
+    public double Budget { get; set; }
+    public double Upkeep { get; set; }
+    public double Funding { get; set; } = 1;
+    /// <summary>Military spending is capped until this day (peace term).</summary>
+    public int DisarmedUntil { get; set; }
+    public int NextArmyNumber { get; set; } = 1;
+}
+
+/// <summary>An engagement in one province, resolved in hourly sub-steps.</summary>
+public sealed class BattleState
+{
+    public int Id { get; set; }
+    public int Province { get; set; }
+    public int War { get; set; }
+    /// <summary>Armies of the side that came in (attacking) and of the side already there (defending).</summary>
+    public List<int> Attackers { get; set; } = new();
+    public List<int> Defenders { get; set; } = new();
+    /// <summary>True if the attacking armies belong to the war's attacking side.</summary>
+    public bool AttackerIsWarAttacker { get; set; }
+    public int Hours { get; set; }
+    public int StartDay { get; set; }
+    public int AttackerDice { get; set; }
+    public int DefenderDice { get; set; }
+    /// <summary>Strength lost, in units (1 = a full unit).</summary>
+    public double AttackerLosses { get; set; }
+    public double DefenderLosses { get; set; }
+    public int AttackerUnits { get; set; }
+    public int DefenderUnits { get; set; }
+}
+
+/// <summary>A finished battle, for the war log.</summary>
+public sealed class BattleResult
+{
+    public int Day { get; set; }
+    public int Province { get; set; }
+    public int War { get; set; }
+    public int Winner { get; set; }
+    public int Loser { get; set; }
+    public int WinnerUnits { get; set; }
+    public int LoserUnits { get; set; }
+    public double WinnerLosses { get; set; }
+    public double LoserLosses { get; set; }
+    public double Score { get; set; }
+}
+
+public sealed class WarState
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    /// <summary>Participants; the first of each list leads its side.</summary>
+    public List<int> Attackers { get; set; } = new();
+    public List<int> Defenders { get; set; } = new();
+    public string Cb { get; set; } = "";
+    /// <summary>Provinces the attacker wants (claim wars).</summary>
+    public List<int> Goal { get; set; } = new();
+    public int StartDay { get; set; }
+    /// <summary>Warscore parts, from the attacker's side (-100..100).</summary>
+    public double BattleScore { get; set; }
+    public double TickScore { get; set; }
+    public double Warscore { get; set; }
+    public int Battles { get; set; }
+    /// <summary>Manpower lost by each side.</summary>
+    public double AttackerLosses { get; set; }
+    public double DefenderLosses { get; set; }
+
+    public int AttackerLeader => Attackers.Count > 0 ? Attackers[0] : 0;
+    public int DefenderLeader => Defenders.Count > 0 ? Defenders[0] : 0;
+    public bool Involves(int n) => Attackers.Contains(n) || Defenders.Contains(n);
+    /// <summary>+1 if n attacks, -1 if n defends, 0 if not in the war.</summary>
+    public int Side(int n) => Attackers.Contains(n) ? 1 : Defenders.Contains(n) ? -1 : 0;
+}
+
+/// <summary>A war that ended.</summary>
+public sealed class WarRecord
+{
+    public string Name { get; set; } = "";
+    public int Attacker { get; set; }
+    public int Defender { get; set; }
+    public string Cb { get; set; } = "";
+    public int StartDay { get; set; }
+    public int EndDay { get; set; }
+    /// <summary>attacker, defender or white.</summary>
+    public string Outcome { get; set; } = "";
+    public string Terms { get; set; } = "";
+    public int ProvincesCeded { get; set; }
+}
+
+/// <summary>Control being built over an enemy province by an army standing in it.</summary>
+public sealed class OccupationState
+{
+    public int Province { get; set; }
+    public int Occupier { get; set; }
+    /// <summary>0..100; at 100 the province changes controller.</summary>
+    public double Progress { get; set; }
+}
+
+public sealed class TruceState
+{
+    public int A { get; set; }
+    public int B { get; set; }
+    public int UntilDay { get; set; }
+}
+
+public sealed class ReparationState
+{
+    public int From { get; set; }
+    public int To { get; set; }
+    public double Share { get; set; }
+    public int UntilDay { get; set; }
+}
+
+/// <summary>A province taken in war: the new owner gets a core on it after some years.</summary>
+public sealed class CoreClaim
+{
+    public int Province { get; set; }
+    public int Nation { get; set; }
+    public int Day { get; set; }
+}
+
+public sealed class PeaceTerm
+{
+    /// <summary>province, reparations, disarm, leave_blocs, regime_change, humiliate or white.</summary>
+    public string Kind { get; set; } = "";
+    public int Province { get; set; }
+}
+
+/// <summary>A peace offer from an AI to the player, waiting for an answer.</summary>
+public sealed class PeaceOffer
+{
+    public int Id { get; set; }
+    public int War { get; set; }
+    public int From { get; set; }
+    public int To { get; set; }
+    public List<PeaceTerm> Terms { get; set; } = new();
+    public int ExpiresDay { get; set; }
+}
+
+public sealed class WarEvent
+{
+    public int Day { get; set; }
+    /// <summary>war, peace, battle, joined, declined, occupied, revolt, separate_peace.</summary>
+    public string Kind { get; set; } = "";
+    public int A { get; set; }
+    public int B { get; set; }
+    public string Text { get; set; } = "";
+}
+
+/// <summary>Everything about land war in a campaign.</summary>
+public sealed class MilitaryWorld
+{
+    /// <summary>World GDP per person at the start: unit costs follow world income per person relative to this.</summary>
+    public double BaseWorldPerCapita { get; set; }
+    /// <summary>The year the game began, for world tension's ten-year window.</summary>
+    public int StartYear { get; set; }
+    public List<ArmyState> Armies { get; set; } = new();
+    public List<GeneralState> Generals { get; set; } = new();
+    public List<WarState> Wars { get; set; } = new();
+    public List<BattleState> Battles { get; set; } = new();
+    public List<BattleResult> BattleLog { get; set; } = new();
+    public List<WarRecord> History { get; set; } = new();
+    public List<OccupationState> Occupations { get; set; } = new();
+    /// <summary>Resistance (0..100) in occupied provinces, by province id.</summary>
+    public SortedDictionary<int, double> Resistance { get; set; } = new();
+    public List<TruceState> Truces { get; set; } = new();
+    public List<ReparationState> Reparations { get; set; } = new();
+    public List<CoreClaim> CoreClaims { get; set; } = new();
+    public List<PeaceOffer> Offers { get; set; } = new();
+    public List<WarEvent> Events { get; set; } = new();
+
+    public int NextArmy { get; set; } = 1;
+    public int NextUnit { get; set; } = 1;
+    public int NextGeneral { get; set; } = 1;
+    public int NextWar { get; set; } = 1;
+    public int NextBattle { get; set; } = 1;
+    public int NextOffer { get; set; } = 1;
+
+    /// <summary>Wars declared per year, for the observer.</summary>
+    public List<int> WarYears { get; set; } = new();
+    public int BattlesFought { get; set; }
+    public int ProvincesCeded { get; set; }
+
+    /// <summary>Bumped whenever an army moves, appears or disappears, or a war starts or ends (derived indexes rebuild on change).</summary>
+    public long Revision { get; set; }
+}

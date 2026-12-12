@@ -195,7 +195,7 @@ public static class DiplomacyActions
         }
     }
 
-    private static bool Touching(HashSet<(int, int)> land, int a, int b) => land.Contains(a < b ? (a, b) : (b, a));
+    public static bool Touching(HashSet<(int, int)> land, int a, int b) => land.Contains(a < b ? (a, b) : (b, a));
 
     /// <summary>Technologies known at the rival_tech_percentile of nations: only nations at or above it race each other.</summary>
     private static double TechFront(GameState s, DiplomacyParams p)
@@ -271,7 +271,15 @@ public static class DiplomacyActions
         return s.Nations.Where(o => Unfit(sim, p, nation, o, kind, world, front, land) is null).Select(o => o.Id).ToList();
     }
 
-    public static string? RivalProblem(Simulation sim, int nation, int rival, string kind)
+    public static string? RivalProblem(Simulation sim, int nation, int rival, string kind) => RivalProblem(sim, nation, rival, kind, RivalContext.Of(sim));
+
+    /// <summary>World figures every rival check needs; compute once when checking many nations.</summary>
+    public sealed record RivalContext(double WorldGdp, double TechFront, HashSet<(int, int)> Land)
+    {
+        public static RivalContext Of(Simulation sim) => new(DiplomacyModel.WorldGdp(sim.State), DiplomacyActions.TechFront(sim.State, DiplomacyParams.For(sim.Content)), LandSet(sim));
+    }
+
+    public static string? RivalProblem(Simulation sim, int nation, int rival, string kind, RivalContext ctx)
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
@@ -279,7 +287,7 @@ public static class DiplomacyActions
         if (!DiplomacyModel.RivalKindIds.Contains(kind)) return "Unknown kind of rivalry.";
         if (!Valid(s, rival)) return "No such nation.";
         if (DiplomacyModel.RivalKind(s, nation, rival) is { } k) return $"Already our {DiplomacyModel.RivalLabel(k)}.";
-        if (Unfit(sim, p, nation, s.Nation(rival), kind, DiplomacyModel.WorldGdp(s), kind == "technology" ? TechFront(s, p) : 0, LandSet(sim)) is { } why) return why;
+        if (Unfit(sim, p, nation, s.Nation(rival), kind, ctx.WorldGdp, kind == "technology" ? ctx.TechFront : 0, ctx.Land) is { } why) return why;
         int current = DiplomacyModel.RivalOf(s, nation, kind);
         if (current != 0 && Today(s) - me.Diplomacy.RivalsChangedDay < p.RivalChangeYears * 365.25 && me.Diplomacy.RivalsChangedDay > 0)
             return $"Rivals can change every {p.RivalChangeYears} years.";

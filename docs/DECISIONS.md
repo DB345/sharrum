@@ -278,3 +278,82 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - Shared rivals: +10 opinion if both are military, otherwise +5. Council votes weigh rivals by kind (1.0 / 0.4 / 0.2). Influence from stronger rivals compares power, GDP or techs by kind.
 - **History tuning** to get believable 1999 picks: Russia–USA −45, plus Turkey–Syria, Turkey–Armenia, Peru–Ecuador, Japan–Russia, Nigeria–Cameroon, Egypt–Sudan. Result in 1999: 42 military, 188 economic, 79 technology rivalries (USA: China / Japan / UK; India–Pakistan, the Koreas, China–Taiwan, Iran–Iraq).
 - **Runner catch-up** (`runner.max_catchup_days`) raised from 8 to 20: at speed 5 (120 days/s) 8 days covered only a 67 ms monthly pulse, well inside the 150 ms budget, so the runner silently dropped days (85 days/s). 20 days covers a full-budget pulse.
+
+## Phase 8 — Land war & peace (2026-12-12, Claude)
+- **Content:** `content/military.json` holds 6 unit types (infantry, mechanized, armor, artillery, special forces, air defence), each with 4–6 generations unlocked by military techs; terrain and climate effects (defence, movement, attrition, combat width, supply); 4 casus belli; 6 peace terms (plus white peace); 6 general traits; and the wars under way in 1999 (Eritrea against Ethiopia). New `military` and `ai_military` sections in defines hold every number below.
+- **Funding: the military slider stays the only lever.**
+  - The land budget is GDP × military share × 0.5 (the other half is reserved for navy and air in Phase 9).
+  - The land budget never falls below the upkeep of 2.5 infantry (a home guard), so every nation with the manpower fields an army.
+  - Unit upkeep is $0.45 bn × the type's upkeep × a cost index.
+  - The cost index is (GDP per person ÷ world GDP per person)^0.8, clamped 0.02–6, × (world GDP per person ÷ the 1999 figure). Soldiers cost about what local incomes pay, and unit counts grow with population, not GDP.
+    - With a fixed price, armies grew 14× by 2100 (4,000+ units), and 141 of 194 nations could not afford a unit in 1999.
+  - Funding = budget ÷ upkeep, capped at 1. Below 1 it scales maximum morale and reinforcement. Upkeep is not a separate treasury cost (the slider already spends it).
+- **Recruiting** costs treasury money (0.5–1.2× a year's upkeep) and manpower (3,000–10,000 per unit). Units train for 90 days and then join the army at the capital.
+  - Manpower is 1% of working-age people and refills over 10 years.
+  - Units upgrade to the best generation the nation's techs allow, at no cost.
+  - Goods (steel, semiconductors) are not consumed: money only, for now.
+- **Movement and supply:**
+  - Armies march along an A* path at the slowest unit's speed, modified by terrain and infrastructure, one province per day at most.
+  - Entering foreign land needs war, an alliance or an access treaty. No sea crossings until Phase 9's naval transport; straits are allowed.
+  - The supply limit per province is (4 + 2 × (infrastructure − 1)) × the terrain's supply factor, ×1.5 on friendly soil (our own, or a nation granting us access). Units above it lose 6% strength a month; enemy land, resistance and climate add attrition.
+  - The Supply map mode (period key) shows each province's limit.
+- **Combat (EU4-style, hourly):**
+  - When enemy armies share a province, a battle starts. Each side fields a front line up to the combat width (14 × terrain); artillery and air defence fire from the back line and take half damage.
+  - Every 6 hours each side rolls a 0–9 die, plus general pips (5% each); out-of-supply armies take −15%. Damage = attack vs defence × quality (tech generation) × dice; it hits strength (0.5%) and morale (5%).
+  - Terrain defence helps only the side that was there first.
+  - A side retreats when its morale falls to 15% of maximum. An attacker still fighting after 480 hours loses.
+  - A retreating army walks up to 20 provinces to friendly land. With nowhere to go, it is destroyed.
+  - A battle adds warscore by units engaged (capped at ±40 in total).
+- **Occupation:**
+  - An army alone in an enemy province takes control over about 30 days: slower for urban provinces (×2) and high infrastructure, twice as fast when liberating its own land.
+  - Occupied provinces produce at 50%.
+  - Resistance grows in occupied land that is not the occupier's core (faster with low legitimacy and a strong local identity). At 60 it revolts and the province returns to its owner.
+- **Warscore** (−100…+100, attacker's view) = occupation of the enemy leader's land by GDP share (capital counts double) + battles + the war goal held (+1 a month up to +25; the defender gains half that while the goal is not held). Each line is in the tooltip.
+- **War exhaustion** rises with months at war, losses and occupied land, and decays in peace. It costs approval (−1 per point) and pushes the AI toward peace.
+- **Casus belli:**
+  - claim (we have cores there);
+  - rival (our military rival);
+  - council (the target is under Council sanctions);
+  - none (−20 legitimacy, −30 opinion with everyone).
+  - Fabricated claims and humanitarian or regime-change wars are left for later.
+- **Calls to arms:**
+  - A war declaration calls the defender's allies and guarantors. The AI joins if its opinion of the defender is ≥ 0 (guarantors always do). Declining costs −50 opinion and breaks the alliance.
+  - The attacker calls allies who like it (≥60) and dislike the target (≤−20).
+  - The player always answers defensive calls (joins) and is never called offensively, to keep the UI simple. Non-leaders can leave a war with a white peace.
+- **Peace terms**, each with a cost in warscore:
+  - **provinces:** only ones we hold; never the capital; at most half the loser's land; 25% cheaper if they are the war goal;
+  - **reparations:** 2% of GDP a year for 10 years;
+  - **disarmament:** military spending capped at 1% for 10 years;
+  - **leave alliances;**
+  - **regime change:** a new leader and a transitional government;
+  - **humiliation:** −15 legitimacy, +20 influence to the winner;
+  - **white peace.**
+  - The AI accepts terms that cost no more than the winner's warscore plus 2 × its own war exhaustion. AI offers to the player wait 30 days.
+- **Nations never die from war:** capitals cannot be ceded, so a nation keeps at least its capital. Conquest moves borders gradually.
+- **Ceded provinces:** they keep their old cores (the new owner gains a core after 25 years); identity is cut to 80%; separatism +30. Energy capacity moves with the province's GDP share.
+- **After peace:**
+  - a 10-year truce;
+  - aggressive expansion: an opinion penalty from every nation toward the taker, scaled by the land's share of the loser (neighbours ×1.5, same continent ×1, far ×0.4), plus a legitimacy loss.
+- **Forced white peace:** an AI-only war still running after 10 years ends in a white peace (the observer's 15-year sanity cap).
+- **Generals:**
+  - Hiring costs $0.2 bn. A general has 0–3 attack and defence pips and one trait (+attack, +defence, +morale, +speed, less attrition, or faster occupation).
+  - Generals retire after 25 years. The AI hires one for each army of 4+ units.
+- **Military AI:**
+  - Recruits toward 95% of its budget in the type mix (infantry 50%, mechanized 20%, armor and artillery 12% each, special forces 4%, air defence 2%) and disbands the weakest units when 25% over budget in peace.
+  - Organises stacks of about 12 units. In peace, one army guards each threatened border (rival or disliked neighbour, the largest army at the worst threat) and the rest wait at the capital.
+  - At war, every 5 days, each army attacks a weaker enemy army in reach (power ratio ≥1.1), frees its own occupied land or occupies enemy provinces (war goal and capital first).
+  - Declares war on a neighbour when it has a casus belli it is willing to use (rival opinion ≤ −25, claims or sanctions ≤ 0, no cause ≤ −120), its side is 1.4× stronger counting willing allies, and a roll passes. The base chance is 40% per quarterly check (claims ×2, Council ×1.5, no cause ×0.1, hawks ×2, doves ÷2).
+  - **World tension** scales that chance by (wars expected over the last 10 years, at least half a decade's worth from the start, + 1) ÷ (wars actually started + 1), clamped 0.4–8, aiming for 12 wars a decade. Above 1, tension also lowers the hatred a rival war needs (opinion threshold ÷ tension; a war without cause, −120 ÷ √tension) and the strength edge needed (1.4 ÷ √tension, at least parity). Without it, decades ranged from 2 to 18 wars depending on the seed.
+  - Makes peace when ahead (asks the most it can get, provinces first), or with a white peace when the war is even after 3 years or exhaustion is high.
+- **Client:**
+  - Army markers on the map (box with unit count and strength bar; ours gold, allies blue, enemies red; battles glow red). Click our marker to select it; right-click a province to march (a right-drag still pans).
+  - The army and war panel is G (Armies, Recruit, Generals, Wars with the peace deal screen, Declare war, World). G used to be the Regions map mode, which moved to C (press C again for continents).
+  - Supply map mode: period key. Occupied provinces are striped diagonally in the occupier's colour in every map mode (a red outline was hard to read).
+- **Known simplifications:**
+  - No navy, air or naval transport (Phase 9), so overseas allies wait at home.
+  - Separatist rebels still have no armies.
+  - No sieges or forts: occupation is a timer.
+  - The AI does not coordinate armies across allies.
+  - Battle view is the World tab table plus markers, not a separate screen.
+- **War and coups:** coup risk × (1 + 0.05 × war exhaustion) (`politics.coup_war_exhaustion`), so draining wars can topple governments (up to ×2 at maximum exhaustion). On its own this barely moved the numbers, so a lost war (any peace except white peace or imposed regime change) also brings the loser's government down with chance 0.25 (`military.defeat_fall_chance`): it becomes transitional. Never the player's. This keeps 10-40 government changes in every decade, including quiet ones.
+- **Snapshot cost:** the supply map is built in one pass with access precomputed per nation (9.6 → 0.9 ms), and the diplomacy panel computes the rival-fit world figures once instead of per nation and kind (30 → 5 ms; a slowdown from the typed-rivals change).

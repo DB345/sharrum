@@ -61,6 +61,7 @@ public sealed class PoliticsParams
     public int BackslideMinMonths { get; }
     public double CoupStabilityWeight { get; }
     public double CoupLegitimacyWeight { get; }
+    public double CoupWarExhaustion { get; }
     public int CoupCooldownMonths { get; }
     public double CoupStabilityHit { get; }
     public double CoupLegitimacy { get; }
@@ -177,6 +178,7 @@ public sealed class PoliticsParams
         BackslideMinMonths = d.GetInt("politics.backslide_min_months");
         CoupStabilityWeight = d.GetDouble("politics.coup_stability_weight");
         CoupLegitimacyWeight = d.GetDouble("politics.coup_legitimacy_weight");
+        CoupWarExhaustion = d.GetDouble("politics.coup_war_exhaustion");
         CoupCooldownMonths = d.GetInt("politics.coup_cooldown_months");
         CoupStabilityHit = d.GetDouble("politics.coup_stability_hit");
         CoupLegitimacy = d.GetDouble("politics.coup_legitimacy");

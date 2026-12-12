@@ -1,0 +1,148 @@
+using System.Text.Json.Nodes;
+using Meridian.Sim;
+using Meridian.Sim.Content;
+using Meridian.Sim.Military;
+
+namespace Meridian.Headless;
+
+/// <summary>
+/// Collects land-war figures during an observer run (wars started and ended, battles, provinces ceded, units, war exhaustion)
+/// and the Phase 8 checks: wars happen (5–25 per decade), they end (no war longer than 15 years in more than 10% of seeds),
+/// and the map does not collapse (the three largest nations hold under half the provinces in 2100).
+/// </summary>
+internal sealed class WarReport
+{
+    private readonly Simulation _sim;
+    private readonly JsonArray _series = new();
+    private readonly int _startYear;
+    private readonly double _startTop3;
+    private double? _top3In2100;
+    private int? _nations2100;
+    private readonly int _startNations;
+
+    public WarReport(Simulation sim)
+    {
+        _sim = sim;
+        _startYear = sim.State.Clock.Date.Year;
+        _startTop3 = Top3Share();
+        _startNations = sim.State.Nations.Count(n => n.Exists);
+        RecordYear();
+    }
+
+    private double Top3Share()
+    {
+        var s = _sim.State;
+        var counts = s.Provinces.Where(p => p.Owner != 0).GroupBy(p => p.Owner).Select(g => g.Count()).OrderByDescending(x => x).Take(3).Sum();
+        return (double)counts / Math.Max(1, s.Provinces.Count);
+    }
+
+    public void RecordYear()
+    {
+        var s = _sim.State;
+        var w = s.Military;
+        if (s.Clock.Date.Year == 2100 && _top3In2100 is null) { _top3In2100 = Top3Share(); _nations2100 = s.Nations.Count(n => n.Exists); }
+        var alive = s.Nations.Where(n => n.Exists).ToList();
+        _series.Add(new JsonObject
+        {
+            ["date"] = s.Clock.Date.ToString(),
+            ["warsActive"] = w.Wars.Count,
+            ["warsStarted"] = w.WarYears.Count,
+            ["warsEnded"] = w.History.Count,
+            ["battles"] = w.BattlesFought,
+            ["provincesCeded"] = w.ProvincesCeded,
+            ["units"] = w.Armies.Sum(a => a.Units.Count),
+            ["armies"] = w.Armies.Count,
+            ["occupied"] = s.Provinces.Count(p => p.Controller != p.Owner),
+            ["avgExhaustion"] = Math.Round(alive.Average(n => n.Military.WarExhaustion), 2),
+            ["top3ProvinceShare"] = Math.Round(Top3Share(), 3),
+        });
+    }
+
+    private List<(int Decade, int Wars)> Decades()
+    {
+        int last = _sim.State.Clock.Date.Year;
+        var list = new List<(int, int)>();
+        for (int d = (_startYear / 10 + 1) * 10; d + 10 <= last; d += 10)
+            list.Add((d, _sim.State.Military.WarYears.Count(y => y >= d && y < d + 10)));
+        return list;
+    }
+
+    /// <summary>Longest war in years, counting wars still going on at the end.</summary>
+    private double LongestWar()
+    {
+        var s = _sim.State;
+        int today = s.Clock.Date.DayNumber;
+        double ended = s.Military.History.Count > 0 ? s.Military.History.Max(h => (h.EndDay - h.StartDay) / 365.25) : 0;
+        double open = s.Military.Wars.Count > 0 ? s.Military.Wars.Max(x => (today - x.StartDay) / 365.25) : 0;
+        return Math.Max(ended, open);
+    }
+
+    public JsonObject ToJson(Defines d)
+    {
+        var w = _sim.State.Military;
+        var range = d.GetDoubleList("sanity.war_per_decade");
+        double longYears = d.GetDouble("sanity.war_long_years");
+        double top3Max = d.GetDouble("sanity.war_top3_province_share");
+        var decades = Decades();
+        double longest = LongestWar();
+        var outcomes = w.History.GroupBy(h => h.Outcome).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count());
+        return new JsonObject
+        {
+            ["series"] = _series,
+            ["wars"] = new JsonArray(w.History.TakeLast(80).Select(h => (JsonNode?)new JsonObject
+            {
+                ["name"] = h.Name, ["cb"] = h.Cb, ["start"] = Meridian.Sim.Core.GameDate.FromDayNumber(h.StartDay).ToString(),
+                ["years"] = Math.Round((h.EndDay - h.StartDay) / 365.25, 1), ["outcome"] = h.Outcome, ["terms"] = h.Terms,
+            }).ToArray()),
+            ["warsByDecade"] = new JsonObject(decades.Select(x => KeyValuePair.Create(x.Decade.ToString(), (JsonNode?)x.Wars))),
+            ["outcomes"] = new JsonObject(outcomes.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+            ["events"] = new JsonArray(w.Events.TakeLast(60).Select(e => (JsonNode?)new JsonObject { ["day"] = e.Day, ["kind"] = e.Kind, ["text"] = e.Text }).ToArray()),
+            ["sanity"] = new JsonObject
+            {
+                ["warsHappen"] = new JsonObject { ["checked"] = decades.Count > 0,
+                    ["pass"] = decades.All(x => x.Wars >= range[0] && x.Wars <= range[1]),
+                    ["min"] = decades.Count > 0 ? decades.Min(x => x.Wars) : 0, ["max"] = decades.Count > 0 ? decades.Max(x => x.Wars) : 0 },
+                ["longWar"] = new JsonObject { ["checked"] = true, ["long"] = longest > longYears, ["longestYears"] = Math.Round(longest, 1) },
+                ["mapHolds"] = new JsonObject { ["checked"] = _top3In2100 is not null, ["pass"] = _top3In2100 is null || _top3In2100 <= top3Max,
+                    ["top3Share2100"] = Math.Round(_top3In2100 ?? -1, 3), ["top3ShareStart"] = Math.Round(_startTop3, 3),
+                    ["nations2100"] = _nations2100 ?? -1, ["nationsStart"] = _startNations },
+            },
+        };
+    }
+
+    public string Summary()
+    {
+        var w = _sim.State.Military;
+        var last = _series[^1]!.AsObject();
+        return $"War: {w.WarYears.Count} wars started, {w.History.Count} ended ({string.Join(", ", w.History.GroupBy(h => h.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}); " +
+               $"by decade {string.Join(" ", Decades().Select(x => $"{x.Decade}s:{x.Wars}"))}; battles {w.BattlesFought}; provinces ceded {w.ProvincesCeded}; " +
+               $"longest {LongestWar():F1} years; units now {last["units"]} in {last["armies"]} armies; top-3 province share {last["top3ProvinceShare"]} (start {_startTop3:F3})";
+    }
+
+    public static (bool Pass, JsonObject Result) CrossSeed(IReadOnlyList<JsonObject> reports, Defines d)
+    {
+        var r = new JsonObject();
+        bool pass = true;
+        foreach (var key in new[] { "warsHappen", "mapHolds" })
+        {
+            int checkedSeeds = 0;
+            bool ok = true;
+            foreach (var e in reports)
+            {
+                var c = e["sanity"]![key]!;
+                if (!c["checked"]!.GetValue<bool>()) continue;
+                checkedSeeds++;
+                ok &= c["pass"]!.GetValue<bool>();
+            }
+            r[key] = ok;
+            r[key + "SeedsChecked"] = checkedSeeds;
+            pass &= ok;
+        }
+        int longSeeds = reports.Count(e => e["sanity"]!["longWar"]!["long"]!.GetValue<bool>());
+        bool warsEnd = longSeeds <= d.GetDouble("sanity.war_long_seed_share") * reports.Count;
+        r["warsEnd"] = warsEnd;
+        r["seedsWithLongWar"] = longSeeds;
+        pass &= warsEnd;
+        return (pass, r);
+    }
+}

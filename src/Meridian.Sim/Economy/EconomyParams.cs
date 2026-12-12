@@ -31,6 +31,7 @@ public sealed class EconomyParams
     public int MaxPurchasesPerMonth;
     public double[] TerrainCost;
     // gdp
+    public double OccupiedOutput;
     public double Agriculture, Manufacturing, Services, Tech, TechThreshold, TechExponent, InfraWeight;
     public double[] AgriTerrain;
     public double ShockSd, ShockReversion, ShockMin, ShockMax;
@@ -93,6 +94,7 @@ public sealed class EconomyParams
         TerrainCost = ByTerrain("development.terrain_cost");
 
         Agriculture = d.GetDouble("gdp.agriculture");
+        OccupiedOutput = d.GetDouble("gdp.occupied_output");
         Manufacturing = d.GetDouble("gdp.manufacturing");
         Services = d.GetDouble("gdp.services");
         Tech = d.GetDouble("gdp.tech");

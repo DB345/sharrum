@@ -29,7 +29,9 @@
     "separatism",
     "migration",
     "diplomacy",
-    "ai_diplomacy"
+    "ai_diplomacy",
+    "military",
+    "ai_military"
   ],
   "properties": {
     "$comment": {
@@ -343,7 +345,8 @@
         "shock_sd",
         "shock_reversion",
         "shock_min",
-        "shock_max"
+        "shock_max",
+        "occupied_output"
       ],
       "properties": {
         "$comment": {
@@ -428,6 +431,11 @@
         },
         "shock_max": {
           "type": "number"
+        },
+        "occupied_output": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -879,7 +887,17 @@
         "separatism_rebellion_color",
         "opinion_colors",
         "relation_colors",
-        "bloc_none_color"
+        "bloc_none_color",
+        "supply_colors",
+        "supply_range",
+        "occupation_stripe_px",
+        "army_own_color",
+        "army_ally_color",
+        "army_enemy_color",
+        "army_other_color",
+        "army_marker_px",
+        "army_path_color",
+        "army_min_zoom"
       ],
       "properties": {
         "$comment": {
@@ -1273,6 +1291,65 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$",
           "description": "Blocs map mode: nations outside any bloc of the shown kind."
+        },
+        "supply_colors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "minItems": 2,
+          "description": "Supply map mode gradient, low to high supply limit."
+        },
+        "supply_range": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Supply map mode: supply limits (units) at the two ends of the gradient, log scale."
+        },
+        "occupation_stripe_px": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Occupied provinces: on-screen spacing in pixels of the diagonal stripes drawn in the occupier's colour (all map modes)."
+        },
+        "army_own_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Army markers: our armies."
+        },
+        "army_ally_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Army markers: armies of our war allies."
+        },
+        "army_enemy_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Army markers: armies of nations at war with us."
+        },
+        "army_other_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Army markers: everyone else's armies."
+        },
+        "army_marker_px": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Army marker size in screen pixels."
+        },
+        "army_path_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Planned route of the selected army."
+        },
+        "army_min_zoom": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Army markers are hidden below this zoom (except ours)."
         }
       }
     },
@@ -1299,7 +1376,11 @@
         "politics_new_nations_2100",
         "diplomacy_resolutions_per_decade",
         "diplomacy_start_blocs_alive_2100",
-        "diplomacy_avg_opinion"
+        "diplomacy_avg_opinion",
+        "war_per_decade",
+        "war_long_years",
+        "war_long_seed_share",
+        "war_top3_province_share"
       ],
       "properties": {
         "$comment": {
@@ -1415,6 +1496,23 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "war_per_decade": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "war_long_years": {
+          "type": "number"
+        },
+        "war_long_seed_share": {
+          "type": "number"
+        },
+        "war_top3_province_share": {
+          "type": "number"
         }
       }
     },
@@ -2260,6 +2358,7 @@
         "coup_elite_weight",
         "coup_stability_weight",
         "coup_legitimacy_weight",
+        "coup_war_exhaustion",
         "coup_cooldown_months",
         "coup_stability_hit",
         "coup_legitimacy",
@@ -2467,6 +2566,11 @@
         },
         "coup_legitimacy_weight": {
           "type": "number"
+        },
+        "coup_war_exhaustion": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Coup risk × (1 + this × war exhaustion): losing, draining wars topple governments."
         },
         "coup_cooldown_months": {
           "type": "number"
@@ -3514,6 +3618,576 @@
         },
         "recognize_parent_opinion": {
           "type": "number"
+        }
+      }
+    },
+    "military": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "land_share",
+        "unit_upkeep",
+        "cost_index_exponent",
+        "cost_index_min",
+        "cost_index_max",
+        "cost_world_income_exponent",
+        "funded_floor_units",
+        "manpower_share",
+        "manpower_regen_years",
+        "training_days",
+        "reinforce_rate",
+        "morale_base",
+        "morale_recovery",
+        "underfunded_morale",
+        "supply_base",
+        "supply_infra",
+        "supply_own",
+        "attrition_over",
+        "attrition_enemy",
+        "attrition_resistance",
+        "logistics_quality",
+        "width_base",
+        "damage_strength",
+        "damage_morale",
+        "dice_sides",
+        "dice_factor",
+        "dice_hours",
+        "quality_weight",
+        "general_pip",
+        "out_of_supply_penalty",
+        "backline_damage",
+        "retreat_morale",
+        "min_unit_strength",
+        "battle_max_hours",
+        "battle_score_max",
+        "battle_score_per_unit",
+        "battle_score_min",
+        "battle_score_cap",
+        "control_days",
+        "control_urban",
+        "control_infra",
+        "control_units_ref",
+        "liberate_factor",
+        "resistance_base",
+        "resistance_not_core",
+        "resistance_legitimacy",
+        "resistance_identity",
+        "resistance_repression",
+        "resistance_revolt",
+        "resistance_decay",
+        "resistance_max",
+        "warscore_tick",
+        "warscore_tick_max",
+        "warscore_defender_tick",
+        "capital_value",
+        "exhaustion_month",
+        "exhaustion_losses",
+        "exhaustion_occupied",
+        "exhaustion_decay",
+        "exhaustion_max",
+        "exhaustion_approval",
+        "war_max_years",
+        "truce_years",
+        "core_years",
+        "peace_province_cost",
+        "peace_province_min",
+        "peace_goal_discount",
+        "peace_max_share",
+        "ceded_identity",
+        "ceded_separatism",
+        "peace_cost_reparations",
+        "reparation_share",
+        "reparation_years",
+        "peace_cost_disarm",
+        "disarm_cap",
+        "disarm_years",
+        "peace_cost_leave_blocs",
+        "peace_cost_regime_change",
+        "peace_cost_humiliate",
+        "humiliate_legitimacy",
+        "humiliate_influence",
+        "defeat_fall_chance",
+        "peace_offer_days",
+        "peace_exhaustion_weight",
+        "white_peace_warscore",
+        "white_peace_months",
+        "white_peace_exhaustion",
+        "ae_per_share",
+        "ae_neighbour",
+        "ae_continent",
+        "ae_far",
+        "ae_decay",
+        "ae_legitimacy",
+        "no_cause_decay",
+        "call_decline_opinion",
+        "call_decline_decay",
+        "war_opinion",
+        "war_opinion_decay",
+        "general_skill_max",
+        "general_cost",
+        "general_career_years",
+        "speed_min_km",
+        "path_max_nodes",
+        "event_log",
+        "battle_log",
+        "army_names"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "land_share": {
+          "type": "number"
+        },
+        "unit_upkeep": {
+          "type": "number"
+        },
+        "cost_index_exponent": {
+          "type": "number"
+        },
+        "cost_index_min": {
+          "type": "number"
+        },
+        "cost_index_max": {
+          "type": "number"
+        },
+        "cost_world_income_exponent": {
+          "type": "number"
+        },
+        "funded_floor_units": {
+          "type": "number"
+        },
+        "manpower_share": {
+          "type": "number"
+        },
+        "manpower_regen_years": {
+          "type": "integer"
+        },
+        "training_days": {
+          "type": "integer"
+        },
+        "reinforce_rate": {
+          "type": "number"
+        },
+        "morale_base": {
+          "type": "number"
+        },
+        "morale_recovery": {
+          "type": "number"
+        },
+        "underfunded_morale": {
+          "type": "number"
+        },
+        "supply_base": {
+          "type": "number"
+        },
+        "supply_infra": {
+          "type": "number"
+        },
+        "supply_own": {
+          "type": "number"
+        },
+        "attrition_over": {
+          "type": "number"
+        },
+        "attrition_enemy": {
+          "type": "number"
+        },
+        "attrition_resistance": {
+          "type": "number"
+        },
+        "logistics_quality": {
+          "type": "number"
+        },
+        "width_base": {
+          "type": "integer"
+        },
+        "damage_strength": {
+          "type": "number"
+        },
+        "damage_morale": {
+          "type": "number"
+        },
+        "dice_sides": {
+          "type": "integer"
+        },
+        "dice_factor": {
+          "type": "number"
+        },
+        "dice_hours": {
+          "type": "integer"
+        },
+        "quality_weight": {
+          "type": "number"
+        },
+        "general_pip": {
+          "type": "number"
+        },
+        "out_of_supply_penalty": {
+          "type": "number"
+        },
+        "backline_damage": {
+          "type": "number"
+        },
+        "retreat_morale": {
+          "type": "number"
+        },
+        "min_unit_strength": {
+          "type": "number"
+        },
+        "battle_max_hours": {
+          "type": "integer"
+        },
+        "battle_score_max": {
+          "type": "integer"
+        },
+        "battle_score_per_unit": {
+          "type": "number"
+        },
+        "battle_score_min": {
+          "type": "number"
+        },
+        "battle_score_cap": {
+          "type": "number"
+        },
+        "control_days": {
+          "type": "integer"
+        },
+        "control_urban": {
+          "type": "number"
+        },
+        "control_infra": {
+          "type": "number"
+        },
+        "control_units_ref": {
+          "type": "integer"
+        },
+        "liberate_factor": {
+          "type": "number"
+        },
+        "resistance_base": {
+          "type": "number"
+        },
+        "resistance_not_core": {
+          "type": "number"
+        },
+        "resistance_legitimacy": {
+          "type": "number"
+        },
+        "resistance_identity": {
+          "type": "number"
+        },
+        "resistance_repression": {
+          "type": "number"
+        },
+        "resistance_revolt": {
+          "type": "integer"
+        },
+        "resistance_decay": {
+          "type": "number"
+        },
+        "resistance_max": {
+          "type": "integer"
+        },
+        "warscore_tick": {
+          "type": "number"
+        },
+        "warscore_tick_max": {
+          "type": "integer"
+        },
+        "warscore_defender_tick": {
+          "type": "number"
+        },
+        "capital_value": {
+          "type": "number"
+        },
+        "exhaustion_month": {
+          "type": "number"
+        },
+        "exhaustion_losses": {
+          "type": "number"
+        },
+        "exhaustion_occupied": {
+          "type": "number"
+        },
+        "exhaustion_decay": {
+          "type": "number"
+        },
+        "exhaustion_max": {
+          "type": "integer"
+        },
+        "exhaustion_approval": {
+          "type": "number"
+        },
+        "war_max_years": {
+          "type": "integer"
+        },
+        "truce_years": {
+          "type": "integer"
+        },
+        "core_years": {
+          "type": "integer"
+        },
+        "peace_province_cost": {
+          "type": "number"
+        },
+        "peace_province_min": {
+          "type": "number"
+        },
+        "peace_goal_discount": {
+          "type": "number"
+        },
+        "peace_max_share": {
+          "type": "number"
+        },
+        "ceded_identity": {
+          "type": "number"
+        },
+        "ceded_separatism": {
+          "type": "number"
+        },
+        "peace_cost_reparations": {
+          "type": "number"
+        },
+        "reparation_share": {
+          "type": "number"
+        },
+        "reparation_years": {
+          "type": "integer"
+        },
+        "peace_cost_disarm": {
+          "type": "number"
+        },
+        "disarm_cap": {
+          "type": "number"
+        },
+        "disarm_years": {
+          "type": "integer"
+        },
+        "peace_cost_leave_blocs": {
+          "type": "number"
+        },
+        "peace_cost_regime_change": {
+          "type": "number"
+        },
+        "peace_cost_humiliate": {
+          "type": "number"
+        },
+        "humiliate_legitimacy": {
+          "type": "integer"
+        },
+        "humiliate_influence": {
+          "type": "integer"
+        },
+        "defeat_fall_chance": {
+          "type": "number"
+        },
+        "peace_offer_days": {
+          "type": "integer"
+        },
+        "peace_exhaustion_weight": {
+          "type": "number"
+        },
+        "white_peace_warscore": {
+          "type": "integer"
+        },
+        "white_peace_months": {
+          "type": "integer"
+        },
+        "white_peace_exhaustion": {
+          "type": "number"
+        },
+        "ae_per_share": {
+          "type": "number"
+        },
+        "ae_neighbour": {
+          "type": "number"
+        },
+        "ae_continent": {
+          "type": "number"
+        },
+        "ae_far": {
+          "type": "number"
+        },
+        "ae_decay": {
+          "type": "number"
+        },
+        "ae_legitimacy": {
+          "type": "number"
+        },
+        "no_cause_decay": {
+          "type": "number"
+        },
+        "call_decline_opinion": {
+          "type": "integer"
+        },
+        "call_decline_decay": {
+          "type": "number"
+        },
+        "war_opinion": {
+          "type": "integer"
+        },
+        "war_opinion_decay": {
+          "type": "number"
+        },
+        "general_skill_max": {
+          "type": "integer"
+        },
+        "general_cost": {
+          "type": "number"
+        },
+        "general_career_years": {
+          "type": "integer"
+        },
+        "speed_min_km": {
+          "type": "number"
+        },
+        "path_max_nodes": {
+          "type": "integer"
+        },
+        "event_log": {
+          "type": "integer"
+        },
+        "battle_log": {
+          "type": "integer"
+        },
+        "army_names": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ai_military": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "recruit_fill",
+        "disband_over",
+        "stack_size",
+        "min_stack",
+        "general_min_units",
+        "war_power_ratio",
+        "war_opinion",
+        "war_chance",
+        "war_target_decade",
+        "war_tension_min",
+        "war_tension_max",
+        "war_hawk_factor",
+        "war_min_units",
+        "war_exhaustion_max",
+        "war_ally_weight",
+        "war_no_cause_opinion",
+        "war_no_cause_factor",
+        "war_claim_factor",
+        "war_council_factor",
+        "call_accept_opinion",
+        "call_offensive_opinion",
+        "call_offensive_target_opinion",
+        "order_days",
+        "peace_order_days",
+        "attack_ratio",
+        "search_depth",
+        "defend_border_share",
+        "peace_min_warscore",
+        "separate_peace_exhaustion"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer"
+        },
+        "recruit_fill": {
+          "type": "number"
+        },
+        "disband_over": {
+          "type": "number"
+        },
+        "stack_size": {
+          "type": "integer"
+        },
+        "min_stack": {
+          "type": "integer"
+        },
+        "general_min_units": {
+          "type": "integer"
+        },
+        "war_power_ratio": {
+          "type": "number"
+        },
+        "war_opinion": {
+          "type": "integer"
+        },
+        "war_chance": {
+          "type": "number"
+        },
+        "war_target_decade": {
+          "type": "number"
+        },
+        "war_tension_min": {
+          "type": "number"
+        },
+        "war_tension_max": {
+          "type": "number"
+        },
+        "war_hawk_factor": {
+          "type": "number"
+        },
+        "war_min_units": {
+          "type": "integer"
+        },
+        "war_exhaustion_max": {
+          "type": "integer"
+        },
+        "war_ally_weight": {
+          "type": "number"
+        },
+        "war_no_cause_opinion": {
+          "type": "integer"
+        },
+        "war_no_cause_factor": {
+          "type": "number"
+        },
+        "war_claim_factor": {
+          "type": "number"
+        },
+        "war_council_factor": {
+          "type": "number"
+        },
+        "call_accept_opinion": {
+          "type": "number"
+        },
+        "call_offensive_opinion": {
+          "type": "number"
+        },
+        "call_offensive_target_opinion": {
+          "type": "number"
+        },
+        "order_days": {
+          "type": "integer"
+        },
+        "peace_order_days": {
+          "type": "integer"
+        },
+        "attack_ratio": {
+          "type": "number"
+        },
+        "search_depth": {
+          "type": "integer"
+        },
+        "defend_border_share": {
+          "type": "number"
+        },
+        "peace_min_warscore": {
+          "type": "integer"
+        },
+        "separate_peace_exhaustion": {
+          "type": "integer"
         }
       }
     }

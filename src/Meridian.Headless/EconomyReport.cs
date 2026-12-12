@@ -135,6 +135,7 @@ internal static class Sanity
         var energies = new List<JsonObject>();
         var politics = new List<JsonObject>();
         var diplomacies = new List<JsonObject>();
+        var wars = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -145,6 +146,7 @@ internal static class Sanity
             if (root["energy"] is JsonObject en) energies.Add(en);
             if (root["politics"] is JsonObject po) politics.Add(po);
             if (root["diplomacy"] is JsonObject di) diplomacies.Add(di);
+            if (root["war"] is JsonObject wa) wars.Add(wa);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -168,6 +170,8 @@ internal static class Sanity
         ok &= politicsOk;
         var (diplomacyOk, diplomacyResult) = DiplomacyReport.CrossSeed(diplomacies);
         ok &= diplomacyOk;
+        var (warOk, warResult) = WarReport.CrossSeed(wars, d);
+        ok &= warOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -180,6 +184,7 @@ internal static class Sanity
             ["energy"] = energyResult,
             ["politics"] = politicsResult,
             ["diplomacy"] = diplomacyResult,
+            ["war"] = warResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -196,6 +201,8 @@ internal static class Sanity
                           $"0-10 new nations by 2100 {politicsResult["newNations2100"]} ({politicsResult["newNations2100SeedsChecked"]} seeds reached the year)");
         Console.WriteLine($"  diplomacy: council decides resolutions every decade {diplomacyResult["councilActive"]}, most 1999 blocs alive in 2100 {diplomacyResult["blocsSurvive"]} " +
                           $"({diplomacyResult["blocsSurviveSeedsChecked"]} seeds reached the year), average opinion balanced {diplomacyResult["opinionBalanced"]}");
+        Console.WriteLine($"  war: 5-25 wars every decade {warResult["warsHappen"]}, wars end {warResult["warsEnd"]} ({warResult["seedsWithLongWar"]} seeds with a war over 15 years), " +
+                          $"map holds in 2100 {warResult["mapHolds"]} ({warResult["mapHoldsSeedsChecked"]} seeds reached the year)");
         return ok ? 0 : 4;
     }
 }

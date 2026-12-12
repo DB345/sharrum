@@ -1,0 +1,538 @@
+using Meridian.Sim.Core;
+using Meridian.Sim.Diplomacy;
+using Meridian.Sim.Economy;
+using Meridian.Sim.Naming;
+using Meridian.Sim.Politics;
+using Meridian.Sim.World;
+
+namespace Meridian.Sim.Military;
+
+/// <summary>Things that change armies and wars: recruiting, generals, moving, declaring war, calls to arms, peace and conquest.</summary>
+public static class MilitaryActions
+{
+    private static int Today(GameState s) => s.Clock.Date.DayNumber;
+
+    public static void Log(Simulation sim, string kind, int a, int b, string text)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var w = sim.State.Military;
+        w.Events.Add(new WarEvent { Day = Today(sim.State), Kind = kind, A = a, B = b, Text = text });
+        if (w.Events.Count > p.EventLog) w.Events.RemoveRange(0, w.Events.Count - p.EventLog);
+    }
+
+    public static string Ordinal(int n)
+    {
+        string suf = (n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+        return n + suf;
+    }
+
+    // ---- Armies ----
+
+    public static ArmyState NewArmy(Simulation sim, int owner, int location)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var s = sim.State;
+        var nm = s.Nation(owner).Military;
+        int num = nm.NextArmyNumber++;
+        var pattern = p.ArmyNames[(num - 1) / 10 % p.ArmyNames.Length];
+        var a = new ArmyState
+        {
+            Id = s.Military.NextArmy++, Owner = owner, Location = location, ArrivedDay = Today(s),
+            Name = pattern.Replace("{ord}", Ordinal(num)).Replace("{adj}", s.Nation(owner).Adjective),
+        };
+        s.Military.Armies.Add(a);
+        MilitaryModel.Touch(s);
+        return a;
+    }
+
+    public static UnitState NewUnit(Simulation sim, NationState n, int type)
+    {
+        var cat = MilitaryCatalog.For(sim.Content);
+        var p = MilitaryParams.For(sim.Content);
+        return new UnitState { Id = sim.State.Military.NextUnit++, Type = type, Strength = 1, Morale = MilitaryModel.MaxMorale(p, cat.Units[type], n, null) };
+    }
+
+    public static void RemoveArmy(Simulation sim, ArmyState a)
+    {
+        var s = sim.State;
+        s.Military.Armies.Remove(a);
+        foreach (var b in s.Military.Battles) { b.Attackers.Remove(a.Id); b.Defenders.Remove(a.Id); }
+        MilitaryModel.Touch(s);
+    }
+
+    /// <summary>A standing army of ours at the capital to receive new units, or a new one.</summary>
+    public static ArmyState Garrison(Simulation sim, NationState n)
+    {
+        var s = sim.State;
+        int cap = n.Capital > 0 && s.Province(n.Capital).Owner == n.Id ? n.Capital : s.Provinces.FirstOrDefault(x => x.Owner == n.Id)?.Id ?? n.Capital;
+        var a = s.Military.Armies.FirstOrDefault(x => x.Owner == n.Id && x.Location == cap && x.Path.Count == 0 && !x.Retreating && !InBattle(s, x.Id));
+        return a ?? NewArmy(sim, n.Id, cap);
+    }
+
+    public static bool InBattle(GameState s, int army) => s.Military.Battles.Any(b => b.Attackers.Contains(army) || b.Defenders.Contains(army));
+
+    public static string? RecruitProblem(Simulation sim, int nation, int type, int count)
+    {
+        var cat = MilitaryCatalog.For(sim.Content);
+        var p = MilitaryParams.For(sim.Content);
+        var s = sim.State;
+        if (!DiplomacyActions.Valid(s, nation)) return "No such nation.";
+        if (type < 0 || type >= cat.Units.Count) return "No such unit type.";
+        if (count < 1 || count > 50) return "Recruit between 1 and 50 units at a time.";
+        var n = s.Nation(nation);
+        var t = cat.Units[type];
+        if (n.Military.Manpower < t.Manpower * count) return $"Not enough manpower ({n.Military.Manpower / 1000:0}k of {t.Manpower * count / 1000:0}k).";
+        double cost = MilitaryModel.RecruitCost(p, t, MilitaryModel.CostIndex(p, s, n)) * count;
+        if (n.Economy.Treasury < cost) return $"Not enough money ({cost:0.0} bn needed).";
+        return null;
+    }
+
+    public static void Recruit(Simulation sim, int nation, int type, int count, double? costIndex = null)
+    {
+        var cat = MilitaryCatalog.For(sim.Content);
+        var p = MilitaryParams.For(sim.Content);
+        var s = sim.State;
+        var n = s.Nation(nation);
+        var t = cat.Units[type];
+        double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
+        n.Economy.Treasury -= MilitaryModel.RecruitCost(p, t, ci) * count;
+        n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
+        for (int i = 0; i < count; i++) n.Military.Training.Add(new RecruitState { Type = type, ReadyDay = Today(s) + p.TrainingDays });
+        s.EconomyRevision++;
+    }
+
+    /// <summary>Units that finished training join the garrison at the capital.</summary>
+    public static void FinishTraining(Simulation sim, NationState n)
+    {
+        int today = Today(sim.State);
+        if (n.Military.Training.Count == 0 || n.Military.Training[0].ReadyDay > today) return;
+        var ready = n.Military.Training.Where(r => r.ReadyDay <= today).ToList();
+        n.Military.Training.RemoveAll(r => r.ReadyDay <= today);
+        var a = Garrison(sim, n);
+        foreach (var r in ready) a.Units.Add(NewUnit(sim, n, r.Type));
+        MilitaryModel.Touch(sim.State);
+    }
+
+    public static void DisbandArmy(Simulation sim, ArmyState a)
+    {
+        var cat = MilitaryCatalog.For(sim.Content);
+        var n = sim.State.Nation(a.Owner);
+        foreach (var u in a.Units) n.Military.Manpower = Math.Min(n.Military.ManpowerMax, n.Military.Manpower + u.Strength * cat.Units[u.Type].Manpower);
+        RemoveArmy(sim, a);
+    }
+
+    public static ArmyState? Split(Simulation sim, ArmyState a)
+    {
+        if (a.Units.Count < 2) return null;
+        var b = NewArmy(sim, a.Owner, a.Location);
+        b.ArrivedDay = a.ArrivedDay;
+        int half = a.Units.Count / 2;
+        // Give the new army every other unit so both keep a mix of types.
+        var moved = a.Units.Where((u, i) => i % 2 == 1).Take(half).ToList();
+        foreach (var u in moved) { a.Units.Remove(u); b.Units.Add(u); }
+        MilitaryModel.Touch(sim.State);
+        return b;
+    }
+
+    public static void Merge(Simulation sim, ArmyState into, ArmyState from)
+    {
+        into.Units.AddRange(from.Units);
+        if (into.General == 0) into.General = from.General;
+        from.Units.Clear();
+        from.General = 0;
+        RemoveArmy(sim, from);
+    }
+
+    public static string? MoveProblem(Simulation sim, ArmyState a, int province)
+    {
+        var s = sim.State;
+        if (province < 1 || province > s.Provinces.Count) return "No such province.";
+        if (a.Retreating) return "The army is retreating.";
+        if (InBattle(s, a.Id)) return "The army is in battle.";
+        if (a.Units.Count == 0) return "The army has no units.";
+        if (!MilitaryModel.CanEnter(s, a.Owner, province)) return "We have no access there.";
+        if (province != a.Location && MilitaryModel.Path(sim, a.Owner, a.Location, province) is null) return "No land route there.";
+        return null;
+    }
+
+    public static void Move(Simulation sim, ArmyState a, int province)
+    {
+        var path = province == a.Location ? new List<int>() : MilitaryModel.Path(sim, a.Owner, a.Location, province);
+        if (path is null) return;
+        if (a.Path.Count == 0 || path.Count == 0 || a.Path[0] != path.FirstOrDefault()) a.Progress = 0;
+        a.Path = path;
+    }
+
+    /// <summary>Sends a beaten army to the nearest safe province; an army with nowhere to go is destroyed.</summary>
+    public static void Retreat(Simulation sim, ArmyState a)
+    {
+        var s = sim.State;
+        var prev = new Dictionary<int, int> { [a.Location] = 0 };
+        var q = new Queue<(int P, int D)>();
+        q.Enqueue((a.Location, 0));
+        int found = 0;
+        while (q.Count > 0 && found == 0)
+        {
+            var (cur, d) = q.Dequeue();
+            if (d >= 20) break;
+            foreach (var nb in MilitaryModel.Neighbours(sim.Map, cur).OrderBy(x => x))
+            {
+                if (prev.ContainsKey(nb) || !MilitaryModel.CanEnter(s, a.Owner, nb)) continue;
+                prev[nb] = cur;
+                bool hostileArmy = MilitaryModel.ArmiesIn(s, nb).Any(x => MilitaryModel.AtWar(s, x.Owner, a.Owner));
+                if (!hostileArmy && !MilitaryModel.HostileControl(s, a.Owner, nb)) { found = nb; break; }
+                if (!hostileArmy) q.Enqueue((nb, d + 1));
+            }
+        }
+        if (found == 0)
+        {
+            Log(sim, "destroyed", a.Owner, 0, $"{s.Nation(a.Owner).Adjective} {a.Name} is surrounded and destroyed.");
+            var n = s.Nation(a.Owner);
+            var cat = MilitaryCatalog.For(sim.Content);
+            foreach (var u in a.Units) n.Military.LossesThisMonth += u.Strength * cat.Units[u.Type].Manpower;
+            RemoveArmy(sim, a);
+            return;
+        }
+        var path = new List<int>();
+        for (int x = found; x != a.Location; x = prev[x]) path.Add(x);
+        path.Reverse();
+        a.Path = path;
+        a.Progress = 0;
+        a.Retreating = true;
+        a.Objective = 0;
+    }
+
+    // ---- Generals ----
+
+    public static string? HireProblem(Simulation sim, int nation)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var s = sim.State;
+        if (!DiplomacyActions.Valid(s, nation)) return "No such nation.";
+        return s.Nation(nation).Economy.Treasury < p.GeneralCost ? $"Not enough money ({p.GeneralCost:0.0} bn needed)." : null;
+    }
+
+    public static GeneralState HireGeneral(Simulation sim, int nation, Rng rng)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var cat = MilitaryCatalog.For(sim.Content);
+        var s = sim.State;
+        var n = s.Nation(nation);
+        int Skill() => Math.Min(rng.NextInt(0, p.GeneralSkillMax + 1), rng.NextInt(0, p.GeneralSkillMax + 1));
+        var g = new GeneralState
+        {
+            Id = s.Military.NextGeneral++, Owner = nation, HiredDay = Today(s),
+            Name = PoliticsActions.PersonName(NamingData.Load(sim.Content), n.Politics.Culture, rng),
+            Attack = Skill(), Defense = Skill(), Trait = rng.NextInt(0, cat.Traits.Count),
+        };
+        s.Military.Generals.Add(g);
+        n.Economy.Treasury -= p.GeneralCost;
+        return g;
+    }
+
+    public static void Assign(GameState s, ArmyState a, int general)
+    {
+        foreach (var x in s.Military.Armies) if (x.General == general && general != 0) x.General = 0;
+        a.General = general;
+    }
+
+    // ---- War ----
+
+    public static string WarName(GameState s, int attacker, int defender)
+    {
+        string baseName = $"{s.Nation(attacker).Adjective}–{s.Nation(defender).Adjective} War";
+        int same = s.Military.History.Count(h => h.Name.EndsWith(baseName, StringComparison.Ordinal)) + s.Military.Wars.Count(w => w.Name.EndsWith(baseName, StringComparison.Ordinal));
+        return same == 0 ? baseName : $"{Ordinal(same + 1)} {baseName}";
+    }
+
+    public static WarState DeclareWar(Simulation sim, int attacker, int defender, string cb)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var def = MilitaryCatalog.For(sim.Content).Cb(cb)!;
+        var w = new WarState
+        {
+            Id = s.Military.NextWar++, Name = WarName(s, attacker, defender), Attackers = { attacker }, Defenders = { defender }, Cb = cb, StartDay = Today(s),
+            Goal = cb == "claim" ? MilitaryModel.Claims(s, attacker, defender) : new List<int>(),
+        };
+        s.Military.Wars.Add(w);
+        s.Military.WarYears.Add(s.Clock.Date.Year);
+        MilitaryModel.Touch(s);
+
+        var an = s.Nation(attacker);
+        if (def.Legitimacy != 0) an.Politics.Legitimacy = PoliticsModel.Clamp100(an.Politics.Legitimacy + def.Legitimacy);
+        if (def.WorldOpinion != 0)
+            foreach (var x in s.Nations.Where(x => x.Exists && x.Id != attacker)) AddOrMerge(s, x.Id, attacker, "unjust_war", def.WorldOpinion, p.NoCauseDecay);
+        AddOrMerge(s, defender, attacker, "war", p.WarOpinion, p.WarOpinionDecay);
+        // Leaving a broken guarantee or alliance with the target is impossible (checked), but an access treaty ends.
+        foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "access" && (t.A == attacker && t.B == defender || t.A == defender && t.B == attacker)).ToList())
+            s.Diplomacy.Treaties.Remove(t);
+        DiplomacyModel.Touch(s);
+        Log(sim, "war", attacker, defender, $"{an.Name} declares war on {s.Nation(defender).Name} ({def.Name}).");
+
+        CallToArms(sim, w, defensive: true);
+        CallToArms(sim, w, defensive: false);
+        return w;
+    }
+
+    /// <summary>Allies of the war leader are called in. Defenders' allies and guarantors usually come; attackers' allies only if they share the grudge.</summary>
+    public static void CallToArms(Simulation sim, WarState w, bool defensive)
+    {
+        var s = sim.State;
+        var ap = MilitaryParams.For(sim.Content);
+        int leader = defensive ? w.DefenderLeader : w.AttackerLeader;
+        int enemy = defensive ? w.AttackerLeader : w.DefenderLeader;
+        var called = new SortedSet<int>(DiplomacyModel.Allies(s, leader));
+        if (defensive) foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader)) called.Add(t.A);
+        foreach (int x in called)
+        {
+            if (!DiplomacyActions.Valid(s, x) || w.Involves(x)) continue;
+            if (DiplomacyModel.Allied(s, x, enemy) || DiplomacyModel.HasTreaty(s, "non_aggression", x, enemy) || MilitaryModel.HasTruce(s, x, enemy)) continue;
+            bool guarantor = s.Diplomacy.Treaties.Any(t => t.Kind == "guarantee" && t.A == x && t.B == leader);
+            bool accept;
+            if (x == s.PlayerNation && s.PlayerNation != 0) accept = defensive; // the player honours defensive calls automatically
+            else if (defensive) accept = guarantor || DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallAcceptOpinion;
+            else accept = DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= ap.AiCallOffensiveTargetOpinion;
+            if (accept)
+            {
+                (defensive ? w.Defenders : w.Attackers).Add(x);
+                MilitaryModel.Touch(s);
+                AddOrMerge(s, enemy, x, "war", ap.WarOpinion / 2, ap.WarOpinionDecay);
+                Log(sim, "joined", x, leader, $"{s.Nation(x).Name} joins the {w.Name} on the side of {s.Nation(leader).Name}.");
+            }
+            else if (defensive)
+            {
+                AddOrMerge(s, leader, x, "declined_call", ap.CallDeclineOpinion, ap.CallDeclineDecay);
+                if (DiplomacyModel.HasTreaty(s, "alliance", x, leader)) DiplomacyActions.Cancel(sim, "alliance", x, leader);
+                Log(sim, "declined", x, leader, $"{s.Nation(x).Name} refuses {s.Nation(leader).Name}'s call to arms.");
+            }
+        }
+    }
+
+    /// <summary>Adds to an opinion modifier of the same kind between the pair, or creates one.</summary>
+    public static void AddOrMerge(GameState s, int from, int to, string kind, double value, double decay)
+    {
+        if (from == to || from <= 0 || to <= 0 || value == 0) return;
+        var m = s.Diplomacy.Modifiers.FirstOrDefault(x => x.From == from && x.To == to && x.Kind == kind);
+        if (m is null) DiplomacyActions.AddModifier(s, from, to, kind, value, decay);
+        else { m.Value += value; m.Decay = Math.Max(m.Decay, decay); DiplomacyModel.Touch(s); }
+    }
+
+    /// <summary>A participant other than a leader leaves the war with a white peace.</summary>
+    public static void SeparatePeace(Simulation sim, WarState w, int nation)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var mine = w.Attackers.Contains(nation) ? w.Attackers : w.Defenders;
+        var others = mine == w.Attackers ? w.Defenders : w.Attackers;
+        mine.Remove(nation);
+        foreach (var o in others)
+        {
+            ReturnControl(sim, nation, o);
+            AddTruce(s, nation, o, p.TruceYears);
+        }
+        foreach (var b in s.Military.Battles.Where(b => b.War == w.Id).ToList())
+        {
+            b.Attackers.RemoveAll(id => MilitaryModel.Army(s, id)?.Owner == nation);
+            b.Defenders.RemoveAll(id => MilitaryModel.Army(s, id)?.Owner == nation);
+        }
+        MilitaryModel.Touch(s);
+        Log(sim, "separate_peace", nation, others.FirstOrDefault(), $"{s.Nation(nation).Name} makes a separate peace and leaves the {w.Name}.");
+        EjectArmies(sim);
+    }
+
+    private static void AddTruce(GameState s, int a, int b, int years)
+    {
+        s.Military.Truces.RemoveAll(t => t.A == a && t.B == b || t.A == b && t.B == a);
+        s.Military.Truces.Add(new TruceState { A = Math.Min(a, b), B = Math.Max(a, b), UntilDay = Today(s) + (int)(years * 365.25) });
+    }
+
+    /// <summary>Provinces of a held by b (and of b held by a) go back to their owners.</summary>
+    private static void ReturnControl(Simulation sim, int a, int b)
+    {
+        var s = sim.State;
+        foreach (var pr in s.Provinces)
+        {
+            if ((pr.Owner == a && pr.Controller == b) || (pr.Owner == b && pr.Controller == a))
+            {
+                pr.Controller = pr.Owner;
+                s.Military.Occupations.RemoveAll(o => o.Province == pr.Id);
+                s.Military.Resistance.Remove(pr.Id);
+            }
+        }
+        s.Military.Occupations.RemoveAll(o => (o.Occupier == a && s.Province(o.Province).Owner == b) || (o.Occupier == b && s.Province(o.Province).Owner == a));
+    }
+
+    public static void EndWar(Simulation sim, WarState w, string outcome, string terms, int ceded)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        s.Military.History.Add(new WarRecord
+        {
+            Name = w.Name, Attacker = w.AttackerLeader, Defender = w.DefenderLeader, Cb = w.Cb, StartDay = w.StartDay, EndDay = Today(s),
+            Outcome = outcome, Terms = terms, ProvincesCeded = ceded,
+        });
+        s.Military.Wars.Remove(w);
+        s.Military.Battles.RemoveAll(b => b.War == w.Id);
+        s.Military.Offers.RemoveAll(o => o.War == w.Id);
+        MilitaryModel.Touch(s);
+        foreach (var a in w.Attackers)
+            foreach (var d in w.Defenders)
+            {
+                ReturnControl(sim, a, d);
+                AddTruce(s, a, d, p.TruceYears);
+            }
+        MilitaryModel.Touch(s);
+        EjectArmies(sim);
+    }
+
+    /// <summary>Armies standing where they may no longer be go home to their capital.</summary>
+    public static void EjectArmies(Simulation sim)
+    {
+        var s = sim.State;
+        foreach (var a in s.Military.Armies.ToList())
+        {
+            if (MilitaryModel.CanEnter(s, a.Owner, a.Location)) continue;
+            var n = s.Nation(a.Owner);
+            int home = n.Capital > 0 && s.Province(n.Capital).Owner == a.Owner ? n.Capital : s.Provinces.FirstOrDefault(x => x.Owner == a.Owner)?.Id ?? 0;
+            if (home == 0) { RemoveArmy(sim, a); continue; }
+            a.Location = home;
+            a.Path.Clear();
+            a.Progress = 0;
+            a.Retreating = false;
+            a.Objective = 0;
+            a.ArrivedDay = Today(s);
+            MilitaryModel.Touch(s);
+        }
+        // Paths through land we can no longer enter stop at the border.
+        foreach (var a in s.Military.Armies)
+        {
+            int i = a.Path.FindIndex(x => !MilitaryModel.CanEnter(s, a.Owner, x));
+            if (i >= 0) a.Path.RemoveRange(i, a.Path.Count - i);
+        }
+    }
+
+    // ---- Peace ----
+
+    public static string Describe(Simulation sim, IReadOnlyList<PeaceTerm> terms)
+    {
+        var cat = MilitaryCatalog.For(sim.Content);
+        if (terms.Count == 1 && terms[0].Kind == "white") return "white peace";
+        var parts = new List<string>();
+        int provinces = terms.Count(t => t.Kind == "province");
+        if (provinces > 0) parts.Add(provinces == 1 ? $"cede {sim.Map.Province(terms.First(t => t.Kind == "province").Province).Name}" : $"cede {provinces} provinces");
+        foreach (var t in terms.Where(t => t.Kind != "province"))
+            parts.Add((cat.PeaceTerms.FirstOrDefault(x => x.Id == t.Kind)?.Name ?? t.Kind).ToLowerInvariant());
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>Applies agreed terms from the winning leader and ends the war.</summary>
+    public static void MakePeace(Simulation sim, WarState w, int from, IReadOnlyList<PeaceTerm> terms)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var dp = DiplomacyParams.For(sim.Content);
+        string text = Describe(sim, terms);
+        if (terms.Count == 1 && terms[0].Kind == "white")
+        {
+            Log(sim, "peace", w.AttackerLeader, w.DefenderLeader, $"The {w.Name} ends in a white peace.");
+            EndWar(sim, w, "white", text, 0);
+            return;
+        }
+        int winner = from;
+        int loser = from == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
+        var wn = s.Nation(winner);
+        var ln = s.Nation(loser);
+        var provinces = terms.Where(t => t.Kind == "province").Select(t => t.Province).Distinct().OrderBy(x => x).ToList();
+        foreach (var t in terms)
+        {
+            switch (t.Kind)
+            {
+                case "reparations":
+                    s.Military.Reparations.Add(new ReparationState { From = loser, To = winner, Share = p.ReparationShare, UntilDay = Today(s) + (int)(p.ReparationYears * 365.25) });
+                    break;
+                case "disarm":
+                    ln.Military.DisarmedUntil = Today(s) + (int)(p.DisarmYears * 365.25);
+                    ln.Economy.Military = Math.Min(ln.Economy.Military, p.DisarmCap);
+                    break;
+                case "leave_blocs":
+                    foreach (var b in DiplomacyModel.BlocsOf(s, loser).Where(b => b.MutualDefense).ToList()) DiplomacyActions.Leave(sim, b, loser);
+                    break;
+                case "regime_change":
+                    if (ln.Politics.Government != wn.Politics.Government)
+                        PoliticsActions.ChangeGovernment(sim, ln, wn.Politics.Government, -1, "regime_change",
+                            $"{wn.Name} imposes a new {PoliticsModel.GovernmentName(PoliticsCatalog.For(sim.Content), wn).ToLowerInvariant()} on {ln.Name}.", s.Rng);
+                    break;
+                case "humiliate":
+                    ln.Politics.Legitimacy = PoliticsModel.Clamp100(ln.Politics.Legitimacy + p.HumiliateLegitimacy);
+                    wn.Diplomacy.Influence = Math.Min(dp.InfluenceMax, wn.Diplomacy.Influence + p.HumiliateInfluence);
+                    break;
+            }
+        }
+        if (provinces.Count > 0) Cede(sim, loser, winner, provinces);
+        Log(sim, "peace", winner, loser, $"The {w.Name} ends: {ln.Name} agrees to {text}.");
+        // A lost war can bring the government down (never the player's: the player is the government).
+        if (loser != s.PlayerNation && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
+        {
+            var pc = PoliticsCatalog.For(sim.Content);
+            PoliticsActions.ChangeGovernment(sim, ln, pc.Government("transitional"), -1, "defeat",
+                $"{ln.Name}: the government falls after defeat in the {w.Name}.", s.Rng);
+        }
+        EndWar(sim, w, winner == w.AttackerLeader ? "attacker" : "defender", text, provinces.Count);
+    }
+
+    /// <summary>Transfers provinces after a war, with aggressive expansion for the taker.</summary>
+    public static void Cede(Simulation sim, int from, int to, IReadOnlyList<int> provinces)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var ep = EconomyParams.For(sim.Content);
+        var fn = s.Nation(from);
+        var tn = s.Nation(to);
+        double fromGdp = Math.Max(1e-9, fn.Economy.Gdp);
+        double moved = provinces.Sum(x => Math.Max(0, s.Province(x).Gdp));
+        double share = Math.Clamp(moved / fromGdp, 0, 0.95);
+        foreach (var x in provinces)
+        {
+            var pr = s.Province(x);
+            pr.Owner = pr.Controller = to;
+            pr.Identity = Math.Max(pr.Identity, p.CededIdentity);
+            pr.Separatism = Math.Max(pr.Separatism, p.CededSeparatism);
+            pr.RebellionMonths = 0;
+            s.Military.Occupations.RemoveAll(o => o.Province == x);
+            s.Military.Resistance.Remove(x);
+            s.Military.CoreClaims.RemoveAll(c => c.Province == x);
+            if (!pr.Cores.Contains(to)) s.Military.CoreClaims.Add(new CoreClaim { Province = x, Nation = to, Day = Today(s) });
+        }
+        s.Military.ProvincesCeded += provinces.Count;
+
+        // Power plants and energy baselines follow the land, by GDP share.
+        var fe = fn.Energy;
+        var te = tn.Energy;
+        for (int i = 0; i < fe.Capacity.Length && i < te.Capacity.Length; i++) { double m = fe.Capacity[i] * share; fe.Capacity[i] -= m; te.Capacity[i] += m; }
+        double Move(double v) => v * share;
+        double h = Move(fe.HydroPotential); fe.HydroPotential -= h; te.HydroPotential += h;
+        double d9 = Move(fe.Demand1999); fe.Demand1999 -= d9; te.Demand1999 += d9;
+        double g9 = Move(fe.Gdp1999); fe.Gdp1999 -= g9; te.Gdp1999 += g9;
+        double dm = Move(fe.Demand); fe.Demand -= dm; te.Demand += dm;
+
+        var owned = WorldSetup.ProvincesByOwner(s);
+        EconomySystem.Aggregate(ep, sim.Map, s, fn, owned[from]);
+        EconomySystem.Aggregate(ep, sim.Map, s, tn, owned[to]);
+
+        // Aggressive expansion: the world resents conquest, most of all the loser's neighbours.
+        var land = DiplomacyActions.LandSet(sim);
+        string continent = DiplomacyActions.CountryOf(sim, from).Continent;
+        foreach (var x in s.Nations)
+        {
+            if (!x.Exists || x.Id == to) continue;
+            double f = x.Id == from || DiplomacyActions.Touching(land, x.Id, from) ? p.AeNeighbour
+                : DiplomacyActions.CountryOf(sim, x.Id).Continent == continent ? p.AeContinent : p.AeFar;
+            AddOrMerge(s, x.Id, to, "aggression", -p.AePerShare * share * f, p.AeDecay);
+        }
+        tn.Politics.Legitimacy = PoliticsModel.Clamp100(tn.Politics.Legitimacy - p.AeLegitimacy * share);
+        Trade.TradeModel.Invalidate(sim);
+        s.EconomyRevision++;
+        MilitaryModel.Touch(s);
+    }
+}

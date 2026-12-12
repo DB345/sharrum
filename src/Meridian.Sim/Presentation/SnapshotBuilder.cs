@@ -33,6 +33,10 @@ public sealed class SnapshotBuilder
     private readonly int _rejectedAlertDays;
     private WorldSnapshot? _last;
     private long _dipRevision = -1;
+    private long _milRevision = -1;
+    private (long, int, int, int, long, int, long) _milKey;
+    private ImmutableArray<double> _supply;
+    private ImmutableArray<WarTargetRow> _targets = ImmutableArray<WarTargetRow>.Empty;
     private long _mapVersion;
     private long _tick;
 
@@ -40,7 +44,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -81,6 +85,17 @@ public sealed class SnapshotBuilder
         _dipRevision = _sim.State.Diplomacy.Revision;
         var diplomacyWorld = dipChanged ? Diplomacy.DiplomacyPresentation.World(_sim, player) : _last!.DiplomacyWorld;
         var playerDiplomacy = dipChanged ? Diplomacy.DiplomacyPresentation.Player(_sim, player) : _last!.PlayerDiplomacy;
+        var mw = s.Military;
+        var milKey = (s.EconomyRevision, mw.NextWar, mw.Wars.Count, mw.Truces.Count, s.Diplomacy.Revision, player, _mapVersion);
+        bool targetsChanged = _last is null || milKey != _milKey;
+        _milKey = milKey;
+        var supply = econChanged || mapChanged || _supply.IsDefault ? Military.MilitaryPresentation.Supply(_sim, player) : _supply;
+        _supply = supply;
+        if (targetsChanged) _targets = Military.MilitaryPresentation.Targets(_sim, player);
+        bool milChanged = targetsChanged || econChanged || mapChanged || _milRevision != mw.Revision || mw.Battles.Count > 0 || mw.Armies.Any(a => a.Path.Count > 0);
+        _milRevision = mw.Revision;
+        var militaryWorld = milChanged || _last!.MilitaryWorld is null ? Military.MilitaryPresentation.World(_sim, supply) : _last.MilitaryWorld;
+        var playerMilitary = milChanged ? Military.MilitaryPresentation.Player(_sim, player, _targets) : _last!.PlayerMilitary;
 
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
@@ -113,6 +128,8 @@ public sealed class SnapshotBuilder
             PlayerPolitics = playerPolitics,
             DiplomacyWorld = diplomacyWorld,
             PlayerDiplomacy = playerDiplomacy,
+            MilitaryWorld = militaryWorld,
+            PlayerMilitary = playerMilitary,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

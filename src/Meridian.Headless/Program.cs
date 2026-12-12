@@ -89,6 +89,7 @@ public static class Program
         var energy = new EnergyReport(sim);
         var politics = new PoliticsReport(sim);
         var diplomacy = new DiplomacyReport(sim);
+        var war = new WarReport(sim);
         var wall = Stopwatch.StartNew();
         while (sim.State.Clock.Date < until)
         {
@@ -104,7 +105,7 @@ public static class Program
                 snapshots.Add(path);
                 nextSnapshot = opt.SnapshotEvery!.Value.Next(date);
             }
-            if ((pulses & PulseKind.Yearly) != 0) { econ.RecordYear(); trade.RecordYear(); tech.RecordYear(); energy.RecordYear(); politics.RecordYear(); diplomacy.RecordYear(); }
+            if ((pulses & PulseKind.Yearly) != 0) { econ.RecordYear(); trade.RecordYear(); tech.RecordYear(); energy.RecordYear(); politics.RecordYear(); diplomacy.RecordYear(); war.RecordYear(); }
             if ((pulses & PulseKind.Yearly) != 0 && date.Year % 10 == 0)
                 Console.WriteLine($"  {date}  hash {sim.StateHash()}  {wall.Elapsed.TotalSeconds:F1}s");
         }
@@ -118,6 +119,7 @@ public static class Program
         Console.WriteLine(energy.Summary());
         Console.WriteLine(politics.Summary());
         Console.WriteLine(diplomacy.Summary());
+        Console.WriteLine(war.Summary());
         Console.WriteLine("Monthly systems: " + string.Join(", ", sim.MonthlyTimings().Select(t => $"{t.System} {t.Ms / 1000:F2}s")));
 
         if (opt.ReportPath is not null)
@@ -154,6 +156,7 @@ public static class Program
                 ["energy"] = energy.ToJson(content.Defines),
                 ["politics"] = politics.ToJson(content.Defines),
                 ["diplomacy"] = diplomacy.ToJson(content.Defines),
+                ["war"] = war.ToJson(content.Defines),
             };
             WriteJson(opt.ReportPath, report);
             Console.WriteLine($"Report: {opt.ReportPath}");

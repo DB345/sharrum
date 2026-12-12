@@ -60,4 +60,6 @@ public sealed class GameState
     /// <summary>Political news and counters.</summary>
     public Politics.PoliticsWorld Politics { get; set; } = new();
     public Diplomacy.DiplomacyWorld Diplomacy { get; set; } = new();
+    /// <summary>Armies, wars, battles, occupation and peace.</summary>
+    public Military.MilitaryWorld Military { get; set; } = new();
 }

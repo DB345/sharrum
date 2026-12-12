@@ -281,6 +281,10 @@ public sealed class WorldSnapshot
     public DiplomacyWorldSnapshot? DiplomacyWorld { get; init; }
     /// <summary>The player's diplomacy (null while observing).</summary>
     public PlayerDiplomacy? PlayerDiplomacy { get; init; }
+    /// <summary>Armies, battles and wars (rebuilt whenever an army moves or fights).</summary>
+    public MilitaryWorldSnapshot? MilitaryWorld { get; init; }
+    /// <summary>The player's armies and wars (null while observing).</summary>
+    public PlayerMilitary? PlayerMilitary { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

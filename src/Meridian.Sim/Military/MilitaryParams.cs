@@ -1,0 +1,292 @@
+using System.Runtime.CompilerServices;
+using Meridian.Sim.Content;
+
+namespace Meridian.Sim.Military;
+
+/// <summary>Every land-war tunable (defines.json: military, ai_military), read once per content set. AI keys carry the Ai prefix. Generated from defines.</summary>
+public sealed class MilitaryParams
+{
+    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryParams> Cache = new();
+
+    public static MilitaryParams For(ContentDatabase content)
+    {
+        lock (Cache) return Cache.GetValue(content, c => new MilitaryParams(c.Defines));
+    }
+
+    public double LandShare { get; }
+    public double UnitUpkeep { get; }
+    public double CostIndexExponent { get; }
+    public double CostIndexMin { get; }
+    public double CostIndexMax { get; }
+    public double CostWorldIncomeExponent { get; }
+    public double FundedFloorUnits { get; }
+    public double ManpowerShare { get; }
+    public int ManpowerRegenYears { get; }
+    public int TrainingDays { get; }
+    public double ReinforceRate { get; }
+    public double MoraleBase { get; }
+    public double MoraleRecovery { get; }
+    public double UnderfundedMorale { get; }
+    public double SupplyBase { get; }
+    public double SupplyInfra { get; }
+    public double SupplyOwn { get; }
+    public double AttritionOver { get; }
+    public double AttritionEnemy { get; }
+    public double AttritionResistance { get; }
+    public double LogisticsQuality { get; }
+    public int WidthBase { get; }
+    public double DamageStrength { get; }
+    public double DamageMorale { get; }
+    public int DiceSides { get; }
+    public double DiceFactor { get; }
+    public int DiceHours { get; }
+    public double QualityWeight { get; }
+    public double GeneralPip { get; }
+    public double OutOfSupplyPenalty { get; }
+    public double BacklineDamage { get; }
+    public double RetreatMorale { get; }
+    public double MinUnitStrength { get; }
+    public int BattleMaxHours { get; }
+    public int BattleScoreMax { get; }
+    public double BattleScorePerUnit { get; }
+    public double BattleScoreMin { get; }
+    public double BattleScoreCap { get; }
+    public int ControlDays { get; }
+    public double ControlUrban { get; }
+    public double ControlInfra { get; }
+    public int ControlUnitsRef { get; }
+    public double LiberateFactor { get; }
+    public double ResistanceBase { get; }
+    public double ResistanceNotCore { get; }
+    public double ResistanceLegitimacy { get; }
+    public double ResistanceIdentity { get; }
+    public double ResistanceRepression { get; }
+    public int ResistanceRevolt { get; }
+    public double ResistanceDecay { get; }
+    public int ResistanceMax { get; }
+    public double WarscoreTick { get; }
+    public int WarscoreTickMax { get; }
+    public double WarscoreDefenderTick { get; }
+    public double CapitalValue { get; }
+    public double ExhaustionMonth { get; }
+    public double ExhaustionLosses { get; }
+    public double ExhaustionOccupied { get; }
+    public double ExhaustionDecay { get; }
+    public int ExhaustionMax { get; }
+    public double ExhaustionApproval { get; }
+    public int WarMaxYears { get; }
+    public int TruceYears { get; }
+    public int CoreYears { get; }
+    public double PeaceProvinceCost { get; }
+    public double PeaceProvinceMin { get; }
+    public double PeaceGoalDiscount { get; }
+    public double PeaceMaxShare { get; }
+    public double CededIdentity { get; }
+    public double CededSeparatism { get; }
+    public double PeaceCostReparations { get; }
+    public double ReparationShare { get; }
+    public int ReparationYears { get; }
+    public double PeaceCostDisarm { get; }
+    public double DisarmCap { get; }
+    public int DisarmYears { get; }
+    public double PeaceCostLeaveBlocs { get; }
+    public double PeaceCostRegimeChange { get; }
+    public double PeaceCostHumiliate { get; }
+    public int HumiliateLegitimacy { get; }
+    public int HumiliateInfluence { get; }
+    public double DefeatFallChance { get; }
+    public int PeaceOfferDays { get; }
+    public double PeaceExhaustionWeight { get; }
+    public int WhitePeaceWarscore { get; }
+    public int WhitePeaceMonths { get; }
+    public double WhitePeaceExhaustion { get; }
+    public double AePerShare { get; }
+    public double AeNeighbour { get; }
+    public double AeContinent { get; }
+    public double AeFar { get; }
+    public double AeDecay { get; }
+    public double AeLegitimacy { get; }
+    public double NoCauseDecay { get; }
+    public int CallDeclineOpinion { get; }
+    public double CallDeclineDecay { get; }
+    public int WarOpinion { get; }
+    public double WarOpinionDecay { get; }
+    public int GeneralSkillMax { get; }
+    public double GeneralCost { get; }
+    public int GeneralCareerYears { get; }
+    public double SpeedMinKm { get; }
+    public int PathMaxNodes { get; }
+    public int EventLog { get; }
+    public int BattleLog { get; }
+    public string[] ArmyNames { get; }
+    public int AiIntervalMonths { get; }
+    public double AiRecruitFill { get; }
+    public double AiDisbandOver { get; }
+    public int AiStackSize { get; }
+    public int AiMinStack { get; }
+    public int AiGeneralMinUnits { get; }
+    public double AiWarPowerRatio { get; }
+    public int AiWarOpinion { get; }
+    public double AiWarChance { get; }
+    public double AiWarTargetDecade { get; }
+    public double AiWarTensionMin { get; }
+    public double AiWarTensionMax { get; }
+    public double AiWarHawkFactor { get; }
+    public int AiWarMinUnits { get; }
+    public int AiWarExhaustionMax { get; }
+    public double AiWarAllyWeight { get; }
+    public int AiWarNoCauseOpinion { get; }
+    public double AiWarNoCauseFactor { get; }
+    public double AiWarClaimFactor { get; }
+    public double AiWarCouncilFactor { get; }
+    public double AiCallAcceptOpinion { get; }
+    public double AiCallOffensiveOpinion { get; }
+    public double AiCallOffensiveTargetOpinion { get; }
+    public int AiOrderDays { get; }
+    public int AiPeaceOrderDays { get; }
+    public double AiAttackRatio { get; }
+    public int AiSearchDepth { get; }
+    public double AiDefendBorderShare { get; }
+    public int AiPeaceMinWarscore { get; }
+    public int AiSeparatePeaceExhaustion { get; }
+
+    private MilitaryParams(Defines d)
+    {
+        LandShare = d.GetDouble("military.land_share");
+        UnitUpkeep = d.GetDouble("military.unit_upkeep");
+        CostIndexExponent = d.GetDouble("military.cost_index_exponent");
+        CostIndexMin = d.GetDouble("military.cost_index_min");
+        CostIndexMax = d.GetDouble("military.cost_index_max");
+        CostWorldIncomeExponent = d.GetDouble("military.cost_world_income_exponent");
+        FundedFloorUnits = d.GetDouble("military.funded_floor_units");
+        ManpowerShare = d.GetDouble("military.manpower_share");
+        ManpowerRegenYears = d.GetInt("military.manpower_regen_years");
+        TrainingDays = d.GetInt("military.training_days");
+        ReinforceRate = d.GetDouble("military.reinforce_rate");
+        MoraleBase = d.GetDouble("military.morale_base");
+        MoraleRecovery = d.GetDouble("military.morale_recovery");
+        UnderfundedMorale = d.GetDouble("military.underfunded_morale");
+        SupplyBase = d.GetDouble("military.supply_base");
+        SupplyInfra = d.GetDouble("military.supply_infra");
+        SupplyOwn = d.GetDouble("military.supply_own");
+        AttritionOver = d.GetDouble("military.attrition_over");
+        AttritionEnemy = d.GetDouble("military.attrition_enemy");
+        AttritionResistance = d.GetDouble("military.attrition_resistance");
+        LogisticsQuality = d.GetDouble("military.logistics_quality");
+        WidthBase = d.GetInt("military.width_base");
+        DamageStrength = d.GetDouble("military.damage_strength");
+        DamageMorale = d.GetDouble("military.damage_morale");
+        DiceSides = d.GetInt("military.dice_sides");
+        DiceFactor = d.GetDouble("military.dice_factor");
+        DiceHours = d.GetInt("military.dice_hours");
+        QualityWeight = d.GetDouble("military.quality_weight");
+        GeneralPip = d.GetDouble("military.general_pip");
+        OutOfSupplyPenalty = d.GetDouble("military.out_of_supply_penalty");
+        BacklineDamage = d.GetDouble("military.backline_damage");
+        RetreatMorale = d.GetDouble("military.retreat_morale");
+        MinUnitStrength = d.GetDouble("military.min_unit_strength");
+        BattleMaxHours = d.GetInt("military.battle_max_hours");
+        BattleScoreMax = d.GetInt("military.battle_score_max");
+        BattleScorePerUnit = d.GetDouble("military.battle_score_per_unit");
+        BattleScoreMin = d.GetDouble("military.battle_score_min");
+        BattleScoreCap = d.GetDouble("military.battle_score_cap");
+        ControlDays = d.GetInt("military.control_days");
+        ControlUrban = d.GetDouble("military.control_urban");
+        ControlInfra = d.GetDouble("military.control_infra");
+        ControlUnitsRef = d.GetInt("military.control_units_ref");
+        LiberateFactor = d.GetDouble("military.liberate_factor");
+        ResistanceBase = d.GetDouble("military.resistance_base");
+        ResistanceNotCore = d.GetDouble("military.resistance_not_core");
+        ResistanceLegitimacy = d.GetDouble("military.resistance_legitimacy");
+        ResistanceIdentity = d.GetDouble("military.resistance_identity");
+        ResistanceRepression = d.GetDouble("military.resistance_repression");
+        ResistanceRevolt = d.GetInt("military.resistance_revolt");
+        ResistanceDecay = d.GetDouble("military.resistance_decay");
+        ResistanceMax = d.GetInt("military.resistance_max");
+        WarscoreTick = d.GetDouble("military.warscore_tick");
+        WarscoreTickMax = d.GetInt("military.warscore_tick_max");
+        WarscoreDefenderTick = d.GetDouble("military.warscore_defender_tick");
+        CapitalValue = d.GetDouble("military.capital_value");
+        ExhaustionMonth = d.GetDouble("military.exhaustion_month");
+        ExhaustionLosses = d.GetDouble("military.exhaustion_losses");
+        ExhaustionOccupied = d.GetDouble("military.exhaustion_occupied");
+        ExhaustionDecay = d.GetDouble("military.exhaustion_decay");
+        ExhaustionMax = d.GetInt("military.exhaustion_max");
+        ExhaustionApproval = d.GetDouble("military.exhaustion_approval");
+        WarMaxYears = d.GetInt("military.war_max_years");
+        TruceYears = d.GetInt("military.truce_years");
+        CoreYears = d.GetInt("military.core_years");
+        PeaceProvinceCost = d.GetDouble("military.peace_province_cost");
+        PeaceProvinceMin = d.GetDouble("military.peace_province_min");
+        PeaceGoalDiscount = d.GetDouble("military.peace_goal_discount");
+        PeaceMaxShare = d.GetDouble("military.peace_max_share");
+        CededIdentity = d.GetDouble("military.ceded_identity");
+        CededSeparatism = d.GetDouble("military.ceded_separatism");
+        PeaceCostReparations = d.GetDouble("military.peace_cost_reparations");
+        ReparationShare = d.GetDouble("military.reparation_share");
+        ReparationYears = d.GetInt("military.reparation_years");
+        PeaceCostDisarm = d.GetDouble("military.peace_cost_disarm");
+        DisarmCap = d.GetDouble("military.disarm_cap");
+        DisarmYears = d.GetInt("military.disarm_years");
+        PeaceCostLeaveBlocs = d.GetDouble("military.peace_cost_leave_blocs");
+        PeaceCostRegimeChange = d.GetDouble("military.peace_cost_regime_change");
+        PeaceCostHumiliate = d.GetDouble("military.peace_cost_humiliate");
+        HumiliateLegitimacy = d.GetInt("military.humiliate_legitimacy");
+        HumiliateInfluence = d.GetInt("military.humiliate_influence");
+        DefeatFallChance = d.GetDouble("military.defeat_fall_chance");
+        PeaceOfferDays = d.GetInt("military.peace_offer_days");
+        PeaceExhaustionWeight = d.GetDouble("military.peace_exhaustion_weight");
+        WhitePeaceWarscore = d.GetInt("military.white_peace_warscore");
+        WhitePeaceMonths = d.GetInt("military.white_peace_months");
+        WhitePeaceExhaustion = d.GetDouble("military.white_peace_exhaustion");
+        AePerShare = d.GetDouble("military.ae_per_share");
+        AeNeighbour = d.GetDouble("military.ae_neighbour");
+        AeContinent = d.GetDouble("military.ae_continent");
+        AeFar = d.GetDouble("military.ae_far");
+        AeDecay = d.GetDouble("military.ae_decay");
+        AeLegitimacy = d.GetDouble("military.ae_legitimacy");
+        NoCauseDecay = d.GetDouble("military.no_cause_decay");
+        CallDeclineOpinion = d.GetInt("military.call_decline_opinion");
+        CallDeclineDecay = d.GetDouble("military.call_decline_decay");
+        WarOpinion = d.GetInt("military.war_opinion");
+        WarOpinionDecay = d.GetDouble("military.war_opinion_decay");
+        GeneralSkillMax = d.GetInt("military.general_skill_max");
+        GeneralCost = d.GetDouble("military.general_cost");
+        GeneralCareerYears = d.GetInt("military.general_career_years");
+        SpeedMinKm = d.GetDouble("military.speed_min_km");
+        PathMaxNodes = d.GetInt("military.path_max_nodes");
+        EventLog = d.GetInt("military.event_log");
+        BattleLog = d.GetInt("military.battle_log");
+        ArmyNames = d.GetStringList("military.army_names").ToArray();
+        AiIntervalMonths = d.GetInt("ai_military.interval_months");
+        AiRecruitFill = d.GetDouble("ai_military.recruit_fill");
+        AiDisbandOver = d.GetDouble("ai_military.disband_over");
+        AiStackSize = d.GetInt("ai_military.stack_size");
+        AiMinStack = d.GetInt("ai_military.min_stack");
+        AiGeneralMinUnits = d.GetInt("ai_military.general_min_units");
+        AiWarPowerRatio = d.GetDouble("ai_military.war_power_ratio");
+        AiWarOpinion = d.GetInt("ai_military.war_opinion");
+        AiWarChance = d.GetDouble("ai_military.war_chance");
+        AiWarTargetDecade = d.GetDouble("ai_military.war_target_decade");
+        AiWarTensionMin = d.GetDouble("ai_military.war_tension_min");
+        AiWarTensionMax = d.GetDouble("ai_military.war_tension_max");
+        AiWarHawkFactor = d.GetDouble("ai_military.war_hawk_factor");
+        AiWarMinUnits = d.GetInt("ai_military.war_min_units");
+        AiWarExhaustionMax = d.GetInt("ai_military.war_exhaustion_max");
+        AiWarAllyWeight = d.GetDouble("ai_military.war_ally_weight");
+        AiWarNoCauseOpinion = d.GetInt("ai_military.war_no_cause_opinion");
+        AiWarNoCauseFactor = d.GetDouble("ai_military.war_no_cause_factor");
+        AiWarClaimFactor = d.GetDouble("ai_military.war_claim_factor");
+        AiWarCouncilFactor = d.GetDouble("ai_military.war_council_factor");
+        AiCallAcceptOpinion = d.GetDouble("ai_military.call_accept_opinion");
+        AiCallOffensiveOpinion = d.GetDouble("ai_military.call_offensive_opinion");
+        AiCallOffensiveTargetOpinion = d.GetDouble("ai_military.call_offensive_target_opinion");
+        AiOrderDays = d.GetInt("ai_military.order_days");
+        AiPeaceOrderDays = d.GetInt("ai_military.peace_order_days");
+        AiAttackRatio = d.GetDouble("ai_military.attack_ratio");
+        AiSearchDepth = d.GetInt("ai_military.search_depth");
+        AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");
+        AiPeaceMinWarscore = d.GetInt("ai_military.peace_min_warscore");
+        AiSeparatePeaceExhaustion = d.GetInt("ai_military.separate_peace_exhaustion");
+    }
+}

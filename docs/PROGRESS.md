@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 8 — Land war & peace (next)
+**Current phase:** Phase 9 — Navy (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -287,6 +287,49 @@
 - The diplomacy AI costs about 0.5 s per game year; if later phases need the budget, cache acceptance and opinion per quarter.
 - Vetoes are frequent (about half of the decisions): permanent members shield their friends.
 
+### Phase 8 — Land war & peace (2026-12-12)
+- **Content:** `content/military.json`: 6 unit types with tech generations, terrain and climate effects, 4 casus belli, 6 peace terms, 6 general traits, and the 1999 Eritrea–Ethiopia war. New `military` / `ai_military` defines sections; `gdp.occupied_output`. Details and every number are in DECISIONS (Phase 8).
+- **Sim (`src/Meridian.Sim/Military/`):**
+  - armies of units with strength and morale; recruitment (money, manpower, 90 days' training) funded by the military slider;
+  - A* movement with access rules; supply limits and attrition;
+  - EU4-style hourly combat (dice every 6 hours, front and back line, generals, terrain, retreat);
+  - occupation by control, occupied output at 50%, resistance and revolts;
+  - war declaration with casus belli and calls to arms; warscore from occupation, battles and the war goal; war exhaustion;
+  - peace deals (provinces, reparations, disarmament, leave alliances, regime change, humiliation, white peace) with truces and aggressive expansion;
+  - military AI: recruits to budget, guards threatened borders, fights, declares war under world tension and makes peace.
+- **Client:**
+  - army markers (click to select, right-click to march, route shown);
+  - army and war panel on G: Armies, Recruit, Generals, Wars with the peace deal screen, Declare war, World;
+  - Supply map mode (period key); occupied provinces striped in the occupier's colour; Army button in the top bar.
+- **Headless:** a `war` report section (series, wars per decade, outcomes, longest war, top-3 province share) and sanity checks: 5–25 wars every decade, no war over 15 years in more than 10% of seeds, the top 3 nations hold at most 50% of provinces in 2100.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 195/195 pass. 12 new military tests cover:
+  - starting armies and the war under way;
+  - save/load round-trip with armies and wars;
+  - war determinism;
+  - battles resolving with a retreat;
+  - occupation flipping control and raising warscore;
+  - calls to arms;
+  - peace ceding a province with a truce and aggressive expansion, and capitals refused;
+  - disarmament capping the budget;
+  - the AI staying within budget;
+  - recruits training and joining at the capital;
+  - command validation;
+  - the presentation snapshot.
+- **`scripts/observe.sh`** (5 seeds to 2150, now run in parallel): every sanity check passes.
+  - 165–218 wars per seed, 5–21 per decade; the longest lasts 10.1 years.
+  - 60–194 provinces ceded per seed; the top-3 province share stays at 0.25–0.27 (0.26 at the start).
+  - 830–1,220 units in 220–260 armies in 2150.
+  - 13–40 government changes per decade (a lost war can bring a government down).
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.63 ms, monthly pulse 62 ms, one game year 0.97 s, projected full run 3.3 min, monthly snapshot 10.7 ms.
+- **Client:** screenshots `docs/screenshots/phase8_*.png`: the occupation stripes and markers, the Wars tab with the peace deal screen, the Armies tab, the World tab after ten years, and the Supply map.
+
+**Notes:**
+- No navy, air or naval transport yet (Phase 9): overseas allies wait at home.
+- Separatist rebels still have no armies.
+- Many wars end in a white peace: the AI settles even, slow wars after 3 years.
+
 ### Real country names (2026-12-12, owner request)
 - Countries now show their real 1999 names and adjectives; all other names stay fictional. CLAUDE.md rule 6 is updated to match.
 - Tests: 181 pass (the "no real country names" test now checks the real names instead). A seed 2 run to 2100 is unaffected. Screenshot: `docs/screenshots/real_names_europe.png`.
@@ -325,7 +368,7 @@ _(none)_
 3. **Tooltips:** hover each top bar value. Each should explain itself (provinces by continent, land by terrain). Is the hover delay (`client.tooltip_delay_s` = 0.35 s) right? Hover the map: no tooltip should show through the panels.
 4. **Alerts:** left click the observer alert; right click to dismiss it. Is that the interaction you want?
 5. **Ledger (L):** sort by each column, and double-click a nation to jump to its capital.
-6. **Map modes:** cycle Q E R T G C. Are the region and continent groupings useful to see?
+6. **Map modes:** cycle Q E R T C (press C again for continents; G opened regions until Phase 8). Are the region and continent groupings useful to see?
 7. **Responsiveness:** with the sim at speed 5, panning and zooming should stay smooth (the sim is on its own thread now).
 
 ### Phase 3
@@ -372,3 +415,11 @@ _(none)_
 4. **Council:** play a permanent member and vote or veto in the Council tab for a few sessions; then table a condemnation yourself. Too many vetoes? Knobs: `diplomacy.vote_*`, `council_quorum`.
 5. **Opinion and Relations maps (Z):** run to about 2040. Do enemies and friends cluster as you would expect?
 6. **Rival kinds (Relations tab):** are your military, economic and technology rivals the ones you expect? Does an arms race against a stronger military rival show in your budget? Knobs: `diplomacy.rival_*`, `arms_race_*`, `tech_race_research`, `economic_rival_trade_penalty`.
+
+### Phase 8
+1. **Play a mid-sized nation with a rival next door** and open the army panel (G). Are the armies and their upkeep sensible against your budget? Raise military spending (F) and recruit (Recruit tab). Is 90 days' training and the manpower pool the pace you want? Knobs: `military.unit_upkeep`, `cost_index_*`, `manpower_share`, `training_days`.
+2. **Fight a war:** declare on your rival (Declare war tab). Select an army (click its marker), right-click enemy provinces to march, and watch battles (red glow, World tab). Do battles last a satisfying time (a few days), and does the better army usually win? Knobs: `military.damage_*`, `dice_*`, `retreat_morale`.
+3. **Occupation and peace:** occupy a few provinces (stripes appear in your colour), then open the Wars tab and build a peace deal. Do the term costs and the "they would accept up to" figure feel fair? Is the aggressive expansion after taking land punishing enough (Diplomacy, opinion tooltips)? Knobs: `military.peace_*`, `ae_*`.
+4. **Supply (period key):** march a big stack into poor terrain. Does attrition bite hard enough to make you split stacks?
+5. **Watch the world:** observe to about 2060. Wars per decade, who fights whom, and the map (no runaway blobs)? Knob: `ai_military.war_target_decade` (world tension's target), `war_chance`.
+6. **Defend:** play a small nation next to a strong hostile one and see if your allies come (calls to arms).

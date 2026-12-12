@@ -200,7 +200,6 @@ public sealed class DiplomacyAiSystem : ISimSystem
         bool Near(NationState o) => DiplomacyModel.CapitalKm(sim, me, o.Id) <= p.AiAcceptDistanceKm;
         var memo = new Dictionary<int, double>();
         double Op(NationState o) => memo.TryGetValue(o.Id, out var v) ? v : memo[o.Id] = DiplomacyModel.Opinion(sim, me, o.Id);
-        int SharedRivals(NationState o) => n.Rivals.Count(r => o.Rivals.Contains(r));
 
         if (DiplomacyModel.TreatyCount(s, "alliance", me) < Math.Min(p.AllianceLimit, p.AiAlliancesMax))
         {

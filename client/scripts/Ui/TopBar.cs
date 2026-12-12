@@ -23,6 +23,7 @@ public partial class TopBar : PanelContainer
     public event Action? EnergyToggled;
     public event Action? PoliticsToggled;
     public event Action? DiplomacyToggled;
+    public event Action? MilitaryToggled;
 
     private FlagView _flag = null!;
     private Label _nation = null!, _date = null!, _speedPips = null!;
@@ -77,6 +78,9 @@ public partial class TopBar : PanelContainer
         row.AddChild(energy);
         row.AddChild(politics);
         row.AddChild(diplomacy);
+        var army = SmallButton("Army", "Army and wars (G): armies, recruitment, generals, wars and peace deals, war declarations.");
+        army.Pressed += () => MilitaryToggled?.Invoke();
+        row.AddChild(army);
         var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
         ledger.Pressed += () => LedgerToggled?.Invoke();
         row.AddChild(ledger);

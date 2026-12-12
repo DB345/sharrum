@@ -1,0 +1,446 @@
+using Meridian.Sim.Diplomacy;
+using Meridian.Sim.Politics;
+using Meridian.Sim.Systems;
+using Meridian.Sim.World;
+
+namespace Meridian.Sim.Military;
+
+/// <summary>
+/// Military AI. Monthly: recruit to the land budget (disband when far over it), keep stacks of a set size with generals,
+/// declare wars on weaker neighbours it has a cause against (staggered checks), and make peace. Every few days
+/// (staggered by nation): move armies to guard threatened borders in peace, and to beat weaker enemy armies,
+/// free occupied land and occupy enemy provinces in war.
+/// </summary>
+public sealed class MilitaryAiSystem : ISimSystem
+{
+    public string Name => "military_ai";
+
+    private static int Today(GameState s) => s.Clock.Date.DayNumber;
+
+    private static bool Ai(GameState s, NationState n) => n.Exists && n.Id != s.PlayerNation;
+
+    public void OnDay(Simulation sim)
+    {
+        var s = sim.State;
+        var ap = MilitaryParams.For(sim.Content);
+        int day = Today(s);
+        foreach (var n in s.Nations)
+        {
+            if (!Ai(s, n)) continue;
+            if (MilitaryModel.AtWar(s, n.Id)) { if ((n.Id + day) % ap.AiOrderDays == 0) WarOrders(sim, n); }
+            else if ((n.Id + day) % ap.AiPeaceOrderDays == 0) PeaceOrders(sim, n);
+        }
+    }
+
+    public void OnMonth(Simulation sim)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        int month = s.Clock.Date.Year * 12 + s.Clock.Date.Month;
+        var powers = new double[s.Nations.Count + 1];
+        foreach (var a in s.Military.Armies) powers[a.Owner] += MilitaryModel.ArmyPower(sim, a);
+        foreach (var n in s.Nations)
+        {
+            if (!Ai(s, n)) continue;
+            Recruit(sim, n);
+            Organize(sim, n);
+        }
+        Peace(sim);
+        double tension = Tension(s, p);
+        foreach (var n in s.Nations)
+        {
+            if (!Ai(s, n) || (n.Id + month) % p.AiIntervalMonths != 0) continue;
+            ConsiderWar(sim, n, powers, tension);
+        }
+    }
+
+    // ---- Forces ----
+
+    /// <summary>Recruits toward the land budget, by the unit mix; disbands the weakest units when far over budget in peacetime.</summary>
+    public static void Recruit(Simulation sim, NationState n, bool instant = false)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var cat = MilitaryCatalog.For(sim.Content);
+        var m = n.Military;
+        double ci = MilitaryModel.CostIndex(p, s, n);
+        double budget = MilitaryModel.LandBudget(p, n, ci);
+        double upkeep = MilitaryModel.Upkeep(cat, p, s, n, ci);
+        var counts = new double[cat.Units.Count];
+        foreach (var a in s.Military.Armies) if (a.Owner == n.Id) foreach (var u in a.Units) counts[u.Type]++;
+        foreach (var r in m.Training) counts[r.Type]++;
+        double total = counts.Sum();
+        int limit = instant ? 10000 : Math.Max(2, (int)(total * 0.1));
+        double weights = cat.Units.Sum(t => t.AiWeight);
+        var added = new List<int>();
+        while (added.Count < limit)
+        {
+            // The type furthest below its share of the mix.
+            int best = -1;
+            double gap = double.MinValue;
+            for (int i = 0; i < cat.Units.Count; i++)
+            {
+                double want = cat.Units[i].AiWeight / weights * (total + 1) - counts[i];
+                if (cat.Units[i].AiWeight > 0 && want > gap) { gap = want; best = i; }
+            }
+            if (best < 0) break;
+            var t = cat.Units[best];
+            double cost = MilitaryModel.UnitUpkeep(p, t, ci);
+            if (upkeep + cost > budget * p.AiRecruitFill) break;
+            if (m.Manpower < t.Manpower) break;
+            if (!instant && n.Economy.Treasury < MilitaryModel.RecruitCost(p, t, ci)) break;
+            upkeep += cost;
+            counts[best]++;
+            total++;
+            added.Add(best);
+            if (instant) m.Manpower -= t.Manpower;
+            else MilitaryActions.Recruit(sim, n.Id, best, 1, ci);
+        }
+        if (instant && added.Count > 0)
+        {
+            var army = MilitaryActions.Garrison(sim, n);
+            foreach (var t in added) army.Units.Add(MilitaryActions.NewUnit(sim, n, t));
+            MilitaryModel.Touch(s);
+        }
+        if (added.Count > 0 || MilitaryModel.AtWar(s, n.Id) || upkeep <= budget * p.AiDisbandOver) return;
+        // Disband the weakest units until back under the line.
+        var units = s.Military.Armies.Where(a => a.Owner == n.Id && !MilitaryActions.InBattle(s, a.Id))
+            .SelectMany(a => a.Units.Select(u => (Army: a, Unit: u))).OrderBy(x => x.Unit.Strength).ThenBy(x => x.Unit.Id).ToList();
+        foreach (var (a, u) in units)
+        {
+            if (upkeep <= budget * p.AiRecruitFill) break;
+            upkeep -= MilitaryModel.UnitUpkeep(p, cat.Units[u.Type], ci);
+            a.Units.Remove(u);
+            m.Manpower = Math.Min(m.ManpowerMax, m.Manpower + u.Strength * cat.Units[u.Type].Manpower);
+        }
+        MilitaryModel.Touch(s);
+    }
+
+    /// <summary>Merges small stacks standing together, splits big ones and gives generals to large stacks.</summary>
+    public static void Organize(Simulation sim, NationState n)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var mine = s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).OrderBy(a => a.Id).ToList();
+        foreach (var g in mine.Where(a => a.Path.Count == 0).GroupBy(a => a.Location))
+        {
+            var list = g.OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList();
+            for (int i = 1; i < list.Count; i++)
+                if (list[0].Units.Count + list[i].Units.Count <= p.AiStackSize) MilitaryActions.Merge(sim, list[0], list[i]);
+        }
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.Units.Count > p.AiStackSize && a.Path.Count == 0 && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).ToList())
+            while (a.Units.Count > p.AiStackSize && MilitaryActions.Split(sim, a) is not null) { }
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.General == 0 && a.Units.Count >= p.AiGeneralMinUnits).OrderBy(a => a.Id).ToList())
+        {
+            var free = s.Military.Generals.FirstOrDefault(g => g.Owner == n.Id && !s.Military.Armies.Any(x => x.General == g.Id));
+            if (free is null)
+            {
+                if (MilitaryActions.HireProblem(sim, n.Id) is not null || n.Economy.Treasury < p.GeneralCost * 10) break;
+                free = MilitaryActions.HireGeneral(sim, n.Id, s.Rng);
+            }
+            a.General = free.Id;
+        }
+    }
+
+    // ---- Orders ----
+
+    /// <summary>Provinces of ours bordering each neighbour, and who threatens us most.</summary>
+    private static void PeaceOrders(Simulation sim, NationState n)
+    {
+        var s = sim.State;
+        var armies = s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList();
+        if (armies.Count == 0) return;
+        var posts = GuardPosts(sim, n);
+        for (int i = 0; i < armies.Count; i++)
+        {
+            var a = armies[i];
+            // one army per guard post (the largest facing the worst threat), the rest held at the capital
+            int target = i < posts.Count && i < Math.Max(1, (int)Math.Ceiling(armies.Count * MilitaryParams.For(sim.Content).AiDefendBorderShare))
+                ? posts[i] : n.Capital;
+            if (target <= 0 || s.Province(target).Owner != n.Id) target = s.Provinces.FirstOrDefault(x => x.Owner == n.Id)?.Id ?? 0;
+            if (target == 0 || a.Location == target || (a.Path.Count > 0 && a.Path[^1] == target)) continue;
+            if (!MilitaryModel.CanEnter(s, n.Id, a.Location) || MilitaryActions.MoveProblem(sim, a, target) is null)
+                MilitaryActions.Move(sim, a, target);
+        }
+    }
+
+    /// <summary>For each threatening neighbour (military rival or disliked), our border province nearest their capital.</summary>
+    public static List<int> GuardPosts(Simulation sim, NationState n)
+    {
+        var s = sim.State;
+        var map = sim.Map;
+        var threats = new SortedDictionary<int, double>();
+        foreach (var pr in s.Provinces)
+        {
+            if (pr.Owner != n.Id) continue;
+            foreach (var nb in MilitaryModel.Neighbours(map, pr.Id))
+            {
+                int o = s.Province(nb).Owner;
+                if (o == 0 || o == n.Id || threats.ContainsKey(o)) continue;
+                double t = DiplomacyModel.MilitaryRivals(s, n.Id, o) ? 2 : 0;
+                double op = DiplomacyModel.Opinion(sim, n.Id, o);
+                if (op < -25) t += 1 + -op / 100;
+                if (DiplomacyModel.Allied(s, n.Id, o)) t = 0;
+                threats[o] = t;
+            }
+        }
+        var posts = new List<int>();
+        foreach (var (o, t) in threats.Where(x => x.Value > 0).OrderByDescending(x => x.Value).ThenBy(x => x.Key))
+        {
+            int cap = s.Nation(o).Capital;
+            int best = 0;
+            double bestKm = double.MaxValue;
+            foreach (var pr in s.Provinces)
+            {
+                if (pr.Owner != n.Id) continue;
+                if (!MilitaryModel.Neighbours(map, pr.Id).Any(nb => s.Province(nb).Owner == o)) continue;
+                double km = PoliticsModel.DistanceKm(map, pr.Id, cap);
+                if (km < bestKm) { bestKm = km; best = pr.Id; }
+            }
+            if (best != 0) posts.Add(best);
+        }
+        return posts;
+    }
+
+    /// <summary>In war: attack weaker enemy armies, free our occupied land, occupy enemy provinces (war goal and capital first).</summary>
+    private static void WarOrders(Simulation sim, NationState n)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var map = sim.Map;
+        var memo = new Dictionary<int, bool>();
+        bool Enter(int prov)
+        {
+            if (memo.TryGetValue(prov, out var ok)) return ok;
+            return memo[prov] = MilitaryModel.CanEnter(s, n.Id, prov);
+        }
+        var claimed = new HashSet<int>();
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
+        {
+            if (MilitaryActions.InBattle(s, a.Id)) continue;
+            double ours = MilitaryModel.ArmyPower(sim, a);
+            // Keep going if the objective is still worth it.
+            if (a.Objective != 0 && a.Path.Count > 0 && StillWorth(sim, n.Id, a.Objective, ours, p)) { claimed.Add(a.Objective); continue; }
+            var prev = new Dictionary<int, int> { [a.Location] = 0 };
+            var depth = new Dictionary<int, int> { [a.Location] = 0 };
+            var q = new Queue<int>();
+            q.Enqueue(a.Location);
+            int best = 0;
+            double bestScore = 0;
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                int d = depth[cur];
+                double score = Score(sim, n.Id, cur, ours, p) / (1 + d);
+                if (claimed.Contains(cur)) score *= 0.5;
+                if (score > bestScore) { bestScore = score; best = cur; }
+                if (d >= p.AiSearchDepth) continue;
+                foreach (var nb in MilitaryModel.Neighbours(map, cur))
+                {
+                    if (depth.ContainsKey(nb) || !Enter(nb)) continue;
+                    depth[nb] = d + 1;
+                    prev[nb] = cur;
+                    // Do not walk through a stronger enemy army.
+                    if (EnemyPower(sim, n.Id, nb) * p.AiAttackRatio > ours) { if (Score(sim, n.Id, nb, ours, p) <= 0) continue; }
+                    q.Enqueue(nb);
+                }
+            }
+            if (best == 0 || best == a.Location)
+            {
+                a.Objective = best;
+                continue;
+            }
+            var path = new List<int>();
+            for (int x = best; x != a.Location; x = prev[x]) path.Add(x);
+            path.Reverse();
+            if (a.Path.Count == 0 || a.Path[0] != path[0]) a.Progress = 0;
+            a.Path = path;
+            a.Objective = best;
+            claimed.Add(best);
+        }
+    }
+
+    private static bool StillWorth(Simulation sim, int nation, int prov, double ours, MilitaryParams p) => Score(sim, nation, prov, ours, p) > 0;
+
+    private static double EnemyPower(Simulation sim, int nation, int prov)
+    {
+        var s = sim.State;
+        double sum = 0;
+        foreach (var x in MilitaryModel.ArmiesIn(s, prov))
+            if (!x.Retreating && MilitaryModel.AtWar(s, nation, x.Owner)) sum += MilitaryModel.ArmyPower(sim, x);
+        return sum;
+    }
+
+    private static double Score(Simulation sim, int nation, int prov, double ours, MilitaryParams p)
+    {
+        var s = sim.State;
+        double enemy = EnemyPower(sim, nation, prov);
+        if (enemy > 0) return ours >= p.AiAttackRatio * enemy ? 3 : 0;
+        var pr = s.Province(prov);
+        if (pr.Controller != pr.Owner && (pr.Owner == nation || MilitaryModel.CoBelligerents(s, pr.Owner, nation)) && MilitaryModel.AtWar(s, nation, pr.Controller)) return 2;
+        if (!MilitaryModel.HostileControl(s, nation, prov)) return 0;
+        double v = 1;
+        foreach (var wid in MilitaryModel.WarsOf(s, nation))
+        {
+            var w = MilitaryModel.War(s, wid)!;
+            if (w.Goal.Contains(prov) && w.Side(nation) == 1) v += 1;
+        }
+        if (s.Nation(pr.Owner).Capital == prov) v += 1;
+        if (s.Military.Occupations.Any(o => o.Province == prov && (o.Occupier == nation || MilitaryModel.CoBelligerents(s, o.Occupier, nation)))) v += 0.5;
+        return v;
+    }
+
+    // ---- War and peace ----
+
+    /// <summary>
+    /// World tension: a multiplier on the AI's appetite for war that rises when the last decade saw fewer wars than the target
+    /// and falls when it saw more, so that wars neither die out nor run away.
+    /// </summary>
+    public static double Tension(GameState s, MilitaryParams p)
+    {
+        int year = s.Clock.Date.Year;
+        // at least half a decade's worth from the start, so the first years are not counted as calm
+        double span = Math.Clamp(year - s.Military.StartYear + 1, 5, 10);
+        double expected = p.AiWarTargetDecade * span / 10;
+        int actual = s.Military.WarYears.Count(y => y > year - 10);
+        return Math.Clamp((expected + 1) / (actual + 1), p.AiWarTensionMin, p.AiWarTensionMax);
+    }
+
+    private static void ConsiderWar(Simulation sim, NationState n, double[] powers, double tension)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var m = n.Military;
+        if (MilitaryModel.AtWar(s, n.Id) || m.WarExhaustion > p.AiWarExhaustionMax) return;
+        if (MilitaryModel.UnitCount(s, n.Id) < p.AiWarMinUnits) return;
+        var land = DiplomacyActions.LandSet(sim);
+        var pc = PoliticsCatalog.For(sim.Content);
+        bool hawk = PoliticsModel.Traits(pc, n.Politics).Any(t => t.Id == "hawk");
+        bool dove = PoliticsModel.Traits(pc, n.Politics).Any(t => t.Id == "dove");
+        double Side(int leader, bool offensive, int enemy)
+        {
+            double sum = powers[leader];
+            foreach (var x in DiplomacyModel.Allies(s, leader))
+            {
+                if (!s.Nation(x).Exists || DiplomacyModel.Allied(s, x, enemy)) continue;
+                if (offensive && !(DiplomacyModel.Opinion(sim, x, leader) >= p.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= p.AiCallOffensiveTargetOpinion)) continue;
+                sum += p.AiWarAllyWeight * powers[x];
+            }
+            if (!offensive) foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader)) sum += p.AiWarAllyWeight * powers[t.A];
+            return sum;
+        }
+        foreach (var o in s.Nations)
+        {
+            if (!o.Exists || o.Id == n.Id || !DiplomacyActions.Touching(land, n.Id, o.Id)) continue;
+            double op = DiplomacyModel.Opinion(sim, n.Id, o.Id);
+            string? cb = null;
+            foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
+            {
+                bool ok = c switch
+                {
+                    "claim" => op <= 0,
+                    "council" => op <= 0,
+                    // in quiet times (tension above 1) rivals need less hatred to fight
+                    "rival" => op <= p.AiWarOpinion / Math.Max(1, tension),
+                    _ => op <= p.AiWarNoCauseOpinion / Math.Sqrt(Math.Max(1, tension)),
+                };
+                if (ok) { cb = c; break; }
+            }
+            if (cb is null || MilitaryModel.WarProblem(sim, n.Id, o.Id, cb) is not null) continue;
+            double ours = Side(n.Id, true, o.Id), theirs = Side(o.Id, false, n.Id);
+            // ...and a smaller edge in strength (never less than parity)
+            double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
+            if (ours < ratio * Math.Max(theirs, 0.01)) continue;
+            double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, _ => 1 };
+            chance *= tension;
+            if (hawk) chance *= p.AiWarHawkFactor;
+            if (dove) chance /= p.AiWarHawkFactor;
+            if (!s.Rng.Chance(chance)) continue;
+            MilitaryActions.DeclareWar(sim, n.Id, o.Id, cb);
+            return;
+        }
+    }
+
+    private static void Peace(Simulation sim)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        foreach (var w in s.Military.Wars.OrderBy(w => w.Id).ToList())
+        {
+            if (!s.Military.Wars.Contains(w)) continue;
+            double years = (Today(s) - w.StartDay) / 365.25;
+            if (years >= p.WarMaxYears && w.AttackerLeader != s.PlayerNation && w.DefenderLeader != s.PlayerNation)
+            {
+                MilitaryActions.MakePeace(sim, w, w.AttackerLeader, new[] { new PeaceTerm { Kind = "white" } });
+                continue;
+            }
+            bool done = false;
+            foreach (int leader in new[] { w.AttackerLeader, w.DefenderLeader })
+            {
+                if (done || leader == s.PlayerNation) continue;
+                int other = leader == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
+                double ws = MilitaryModel.WarscoreFor(w, leader);
+                List<PeaceTerm>? terms = null;
+                if (ws >= p.AiPeaceMinWarscore) terms = Demands(sim, w, leader, ws + p.PeaceExhaustionWeight * s.Nation(other).Military.WarExhaustion);
+                else if (Math.Abs(ws) < p.WhitePeaceWarscore && (years * 12 >= p.WhitePeaceMonths || s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion))
+                    terms = new List<PeaceTerm> { new() { Kind = "white" } };
+                else if (ws <= -p.AiPeaceMinWarscore && s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion)
+                    terms = new List<PeaceTerm> { new() { Kind = "white" } };
+                if (terms is null || terms.Count == 0) continue;
+                if (other == s.PlayerNation && s.PlayerNation != 0)
+                {
+                    if (!s.Military.Offers.Any(o => o.War == w.Id && o.From == leader))
+                        s.Military.Offers.Add(new PeaceOffer { Id = s.Military.NextOffer++, War = w.Id, From = leader, To = other, Terms = terms, ExpiresDay = Today(s) + p.PeaceOfferDays });
+                    continue;
+                }
+                if (MilitaryModel.PeaceAcceptance(sim, w, leader, terms).Accept)
+                {
+                    MilitaryActions.MakePeace(sim, w, leader, terms);
+                    done = true;
+                }
+            }
+            if (done || !s.Military.Wars.Contains(w)) continue;
+            foreach (var x in w.Attackers.Skip(1).Concat(w.Defenders.Skip(1)).ToList())
+                if (x != s.PlayerNation && s.Nation(x).Military.WarExhaustion >= p.AiSeparatePeaceExhaustion) MilitaryActions.SeparatePeace(sim, w, x);
+        }
+    }
+
+    /// <summary>What a winning AI asks for within its budget: the war goal first, then held provinces that border its own land.</summary>
+    public static List<PeaceTerm> Demands(Simulation sim, WarState w, int winner, double budget)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        var cat = MilitaryCatalog.For(sim.Content);
+        int loser = winner == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
+        var mySide = winner == w.AttackerLeader ? w.Attackers : w.Defenders;
+        var terms = new List<PeaceTerm>();
+        double cost = 0;
+        bool TryAdd(PeaceTerm t)
+        {
+            double c = MilitaryModel.TermCost(sim, w, winner, t);
+            if (cost + c > budget) return false;
+            terms.Add(t);
+            if (MilitaryModel.TermsProblem(sim, w, winner, terms) is not null) { terms.RemoveAt(terms.Count - 1); return false; }
+            cost += c;
+            return true;
+        }
+        string goal = winner == w.AttackerLeader ? cat.Cb(w.Cb)?.Goal ?? "humiliate" : "humiliate";
+        if (goal == "disarm") TryAdd(new PeaceTerm { Kind = "disarm" });
+        if (goal == "humiliate") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
+        // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.
+        var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller) && s.Nation(loser).Capital != x.Id).Select(x => x.Id).ToList();
+        var owned = new HashSet<int>(s.Provinces.Where(x => x.Owner == winner).Select(x => x.Id));
+        var goalSet = new HashSet<int>(winner == w.AttackerLeader ? w.Goal : new List<int>());
+        bool added = true;
+        while (added)
+        {
+            added = false;
+            foreach (var x in held.Where(x => !owned.Contains(x) && MilitaryModel.Neighbours(sim.Map, x).Any(owned.Contains))
+                         .OrderByDescending(x => goalSet.Contains(x)).ThenByDescending(x => s.Province(x).Gdp).ThenBy(x => x).ToList())
+            {
+                if (TryAdd(new PeaceTerm { Kind = "province", Province = x })) { owned.Add(x); added = true; }
+            }
+        }
+        return terms;
+    }
+}

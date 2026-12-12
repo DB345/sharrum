@@ -48,6 +48,7 @@ public static class PoliticsModel
         if (media != 0) lines.Add(("Media control", media));
         double lead = TraitSum(cat, np, t => t.Approval);
         if (lead != 0) lines.Add(("Leader", lead));
+        if (n.Military.ApprovalEffect != 0) lines.Add(("War exhaustion", n.Military.ApprovalEffect));
         return lines;
     }
 
@@ -176,9 +177,11 @@ public static class PoliticsModel
         double legit = 1 + p.CoupLegitimacyWeight * Math.Max(0, (50 - np.Legitimacy) / 50);
         double lead = TraitProduct(cat, np, t => t.Coup);
         double wealth = 1.4 - 0.65 * n.Economy.Modernization; // armies rarely seize rich countries
+        double war = 1 + p.CoupWarExhaustion * n.Military.WarExhaustion; // draining wars topple governments
         var lines = new List<(string, double)> { ($"{g.Name} (yearly {g.CoupRisk:P1})", baseRisk), ("× Unhappy elites", elite), ("× Instability", stab), ("× Low legitimacy", legit), ("× Wealth", wealth) };
         if (lead != 1) lines.Add(("× Leader", lead));
-        double c = np.CoupCooldown > 0 ? 0 : baseRisk * elite * stab * legit * lead * wealth;
+        if (war > 1) lines.Add(("× War exhaustion", war));
+        double c = np.CoupCooldown > 0 ? 0 : baseRisk * elite * stab * legit * lead * wealth * war;
         if (np.CoupCooldown > 0) lines.Add(("Recent coup (months left)", np.CoupCooldown));
         return (c, lines);
     }
