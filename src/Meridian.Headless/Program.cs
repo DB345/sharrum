@@ -110,6 +110,7 @@ public static class Program
                 Console.WriteLine($"  {date}  hash {sim.StateHash()}  {wall.Elapsed.TotalSeconds:F1}s");
         }
         wall.Stop();
+        if (opt.ReportPath is not null && opt.LoadPath is null) war.AggressorScenario(content, opt.Seed);
 
         var hash = sim.StateHash();
         Console.WriteLine($"Done: {sim.State.Clock.Date}, {timing.Days} days in {wall.Elapsed.TotalSeconds:F2}s, hash {hash}");

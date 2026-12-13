@@ -276,6 +276,36 @@ public sealed class ConflictState
 }
 
 /// <summary>A conflict that ended: ceasefire, escalated (into a formal war) or ended (a side vanished).</summary>
+/// <summary>A province taken in a peace deal that the world has not yet recognized.</summary>
+public sealed class AnnexationState
+{
+    public int Province { get; set; }
+    public int From { get; set; }
+    public int To { get; set; }
+    public int Day { get; set; }
+    /// <summary>0..1; recognized at 1.</summary>
+    public double Recognition { get; set; }
+}
+
+/// <summary>One nation's sanction on another: embargo, asset freeze or banking cutoff.</summary>
+public sealed class SanctionState
+{
+    public int By { get; set; }
+    public int Target { get; set; }
+    public string Kind { get; set; } = "";
+    public int StartDay { get; set; }
+}
+
+/// <summary>A defensive coalition against an aggressor: its members join any war the target starts.</summary>
+public sealed class CoalitionState
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int Target { get; set; }
+    public List<int> Members { get; set; } = new();
+    public int FormedDay { get; set; }
+}
+
 public sealed class ConflictRecord
 {
     public string Name { get; set; } = "";
@@ -410,6 +440,17 @@ public sealed class MilitaryWorld
 
     /// <summary>Wars declared per year, for the observer.</summary>
     public List<int> WarYears { get; set; } = new();
+    // ---- Modern brakes (Phase 11) ----
+    public List<AnnexationState> Annexations { get; set; } = new();
+    public List<SanctionState> Sanctions { get; set; } = new();
+    public List<CoalitionState> Coalitions { get; set; } = new();
+    public int NextCoalition { get; set; } = 1;
+    /// <summary>Insurgent strength 0..1 per annexed province.</summary>
+    public SortedDictionary<int, double> Insurgency { get; set; } = new();
+    public int SanctionsImposed { get; set; }
+    public int CoalitionsFormed { get; set; }
+    public int ProvincesRecognized { get; set; }
+    public int InsurgencyMonths { get; set; }
     public int BattlesFought { get; set; }
     public int ProvincesCeded { get; set; }
     /// <summary>Naval statistics for the observer: days of sea battle, ships sunk, landings, armies caught at sea, months with any blockade.</summary>

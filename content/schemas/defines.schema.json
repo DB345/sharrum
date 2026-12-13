@@ -37,7 +37,9 @@
     "air",
     "ai_air",
     "conflict",
-    "ai_conflict"
+    "ai_conflict",
+    "brakes",
+    "ai_brakes"
   ],
   "properties": {
     "$comment": {
@@ -354,7 +356,9 @@
         "shock_max",
         "occupied_output",
         "blockaded_output",
-        "contested_output"
+        "contested_output",
+        "unrecognized_output",
+        "insurgent_output"
       ],
       "properties": {
         "$comment": {
@@ -451,6 +455,16 @@
           "maximum": 1
         },
         "contested_output": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unrecognized_output": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "insurgent_output": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -924,7 +938,9 @@
         "air_none_color",
         "air_presence_color",
         "bomb_color",
-        "conflict_color"
+        "conflict_color",
+        "unrecognized_color",
+        "insurgency_color"
       ],
       "properties": {
         "$comment": {
@@ -1426,6 +1442,16 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
           "description": "Ring around blockaded ports."
+        },
+        "unrecognized_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Ring around blockaded ports."
+        },
+        "insurgency_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Ring around blockaded ports."
         }
       }
     },
@@ -1459,7 +1485,9 @@
         "war_top3_province_share",
         "naval_min_navies",
         "air_min_forces",
-        "conflict_escalated_share"
+        "conflict_escalated_share",
+        "aggressor_years",
+        "aggressor_seed_share"
       ],
       "properties": {
         "$comment": {
@@ -1608,6 +1636,15 @@
           "items": {
             "type": "number"
           }
+        },
+        "aggressor_years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "aggressor_seed_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -4769,6 +4806,204 @@
         },
         "accept_months": {
           "type": "integer"
+        }
+      }
+    },
+    "brakes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recognition_base",
+        "recognition_opinion",
+        "recognition_sanctioned",
+        "annexation_years",
+        "sanction_embargo",
+        "sanction_freeze",
+        "sanction_banking",
+        "sanction_reserve",
+        "sanction_max",
+        "sanction_self_cost",
+        "sanction_self_max",
+        "freeze_treasury",
+        "freeze_share_ref",
+        "sanction_opinion",
+        "sanction_decay",
+        "coalition_min",
+        "coalition_opinion",
+        "coalition_decay",
+        "insurgency_legitimacy",
+        "insurgency_growth",
+        "insurgency_decay",
+        "insurgency_identity",
+        "insurgency_repression",
+        "insurgency_spawn",
+        "insurgency_manpower",
+        "insurgency_manpower_max",
+        "coalition_names"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "recognition_base": {
+          "type": "number"
+        },
+        "recognition_opinion": {
+          "type": "number"
+        },
+        "recognition_sanctioned": {
+          "type": "number"
+        },
+        "annexation_years": {
+          "type": "integer"
+        },
+        "sanction_embargo": {
+          "type": "number"
+        },
+        "sanction_freeze": {
+          "type": "number"
+        },
+        "sanction_banking": {
+          "type": "number"
+        },
+        "sanction_reserve": {
+          "type": "number"
+        },
+        "sanction_max": {
+          "type": "number"
+        },
+        "sanction_self_cost": {
+          "type": "number"
+        },
+        "sanction_self_max": {
+          "type": "number"
+        },
+        "freeze_treasury": {
+          "type": "number"
+        },
+        "freeze_share_ref": {
+          "type": "number"
+        },
+        "sanction_opinion": {
+          "type": "number"
+        },
+        "sanction_decay": {
+          "type": "number"
+        },
+        "coalition_min": {
+          "type": "integer"
+        },
+        "coalition_opinion": {
+          "type": "number"
+        },
+        "coalition_decay": {
+          "type": "number"
+        },
+        "insurgency_legitimacy": {
+          "type": "number"
+        },
+        "insurgency_growth": {
+          "type": "number"
+        },
+        "insurgency_decay": {
+          "type": "number"
+        },
+        "insurgency_identity": {
+          "type": "number"
+        },
+        "insurgency_repression": {
+          "type": "number"
+        },
+        "insurgency_spawn": {
+          "type": "number"
+        },
+        "insurgency_manpower": {
+          "type": "number"
+        },
+        "insurgency_manpower_max": {
+          "type": "number"
+        },
+        "coalition_names": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ai_brakes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "sanction_opinion",
+        "freeze_opinion",
+        "banking_opinion",
+        "sanction_chance",
+        "lift_opinion",
+        "sanction_years",
+        "sanction_min_share",
+        "coalition_aggression",
+        "coalition_leave",
+        "coalition_total",
+        "war_risk_opinion",
+        "war_risk",
+        "war_risk_floor",
+        "war_risk_justified",
+        "war_coalition_factor"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer"
+        },
+        "sanction_opinion": {
+          "type": "number"
+        },
+        "freeze_opinion": {
+          "type": "number"
+        },
+        "banking_opinion": {
+          "type": "number"
+        },
+        "sanction_chance": {
+          "type": "number"
+        },
+        "lift_opinion": {
+          "type": "number"
+        },
+        "sanction_years": {
+          "type": "integer"
+        },
+        "sanction_min_share": {
+          "type": "number"
+        },
+        "coalition_aggression": {
+          "type": "number"
+        },
+        "coalition_leave": {
+          "type": "number"
+        },
+        "coalition_total": {
+          "type": "number"
+        },
+        "war_risk_opinion": {
+          "type": "number"
+        },
+        "war_risk": {
+          "type": "number"
+        },
+        "war_risk_floor": {
+          "type": "number"
+        },
+        "war_risk_justified": {
+          "type": "number"
+        },
+        "war_coalition_factor": {
+          "type": "number"
         }
       }
     }

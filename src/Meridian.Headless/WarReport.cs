@@ -24,6 +24,7 @@ internal sealed class WarReport
     private JsonObject? _naval2100;
     private JsonObject? _air2100;
     private readonly int _startNations;
+    private JsonObject? _aggressor;
 
     public WarReport(Simulation sim)
     {
@@ -91,6 +92,15 @@ internal sealed class WarReport
             ["conflictsStarted"] = w.ConflictYears.Count,
             ["conflictsEscalated"] = w.ConflictHistory.Count(h => h.Outcome == "escalated"),
             ["ceasefires"] = w.ConflictHistory.Count(h => h.Outcome == "ceasefire"),
+            ["sanctions"] = w.Sanctions.Count,
+            ["sanctionsImposed"] = w.SanctionsImposed,
+            ["sanctionedNations"] = w.Sanctions.Select(x => x.Target).Distinct().Count(),
+            ["coalitions"] = w.Coalitions.Count,
+            ["coalitionsFormed"] = w.CoalitionsFormed,
+            ["unrecognizedProvinces"] = w.Annexations.Count,
+            ["provincesRecognized"] = w.ProvincesRecognized,
+            ["insurgentProvinces"] = s.Provinces.Count(p => p.Insurgent),
+            ["insurgencyMonths"] = w.InsurgencyMonths,
         });
     }
 
@@ -159,7 +169,34 @@ internal sealed class WarReport
                     ["pass"] = _air2100 is null || ((int)_air2100["airWarDays"]! > 0 && (double)_air2100["aircraftLost"]! > 0 && (int)_air2100["bombingMonths"]! > 0 && (int)_air2100["droneDays"]! > 0),
                     ["by2100"] = _air2100?.DeepClone() },
                 ["conflicts"] = ConflictSanity(d),
+                ["aggressor"] = _aggressor?.DeepClone() ?? new JsonObject { ["checked"] = false, ["pass"] = true },
             },
+        };
+    }
+
+    /// <summary>
+    /// The scripted aggressor (Phase 11): in a fresh game with this seed, a great power conquers three neighbours; within the window
+    /// it must come under sanctions and face a coalition.
+    /// </summary>
+    public void AggressorScenario(ContentDatabase content, ulong seed)
+    {
+        var sim = Simulation.NewGame(content, seed);
+        var s = sim.State;
+        int g = Scenarios.Aggressor(sim);
+        int days = 0, limit = (int)(content.Defines.GetInt("sanity.aggressor_years") * 365.25);
+        int? sanctionedDay = null, coalitionDay = null;
+        while (days < limit && (sanctionedDay is null || coalitionDay is null))
+        {
+            sim.Step();
+            days++;
+            if (sanctionedDay is null && Brakes.UnderSanctions(s, g)) sanctionedDay = days;
+            if (coalitionDay is null && Brakes.Against(s, g) is not null) coalitionDay = days;
+        }
+        _aggressor = new JsonObject
+        {
+            ["checked"] = true, ["pass"] = sanctionedDay is not null && coalitionDay is not null, ["aggressor"] = s.Nation(g).Name,
+            ["sanctionedAfterDays"] = sanctionedDay ?? -1, ["coalitionAfterDays"] = coalitionDay ?? -1,
+            ["sanctions"] = s.Military.Sanctions.Count(x => x.Target == g), ["coalitionMembers"] = Brakes.Against(s, g)?.Members.Count ?? 0,
         };
     }
 
@@ -188,7 +225,10 @@ internal sealed class WarReport
                $"landings {w.Landings}, caught at sea {w.Intercepted}; months with a blockade {w.BlockadeMonths}, blockaded ports now {w.Blockaded.Count}, chokepoints held {last["chokepointsHeld"]}\n" +
                $"Air: {last["squadrons"]} squadrons ({last["droneSquadrons"]} drone) in {last["airWings"]} wings ({last["airForces"]} air forces); air war region-days {w.AirWarDays}, " +
                $"aircraft lost {w.AircraftLost:0.#}, drones lost {w.DronesLost:0.#}; months with bombing {w.BombingMonths}, bombed provinces now {last["bombedProvinces"]}; drone-days with armies {w.DroneDays}\n" +
-               $"Conflicts: {w.ConflictYears.Count} started ({string.Join(", ", w.ConflictHistory.GroupBy(h => h.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}), {w.Conflicts.Count} active now";
+               $"Conflicts: {w.ConflictYears.Count} started ({string.Join(", ", w.ConflictHistory.GroupBy(h => h.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}), {w.Conflicts.Count} active now\n" +
+               $"Brakes: sanctions imposed {w.SanctionsImposed} ({w.Sanctions.Count} in force on {last["sanctionedNations"]} nations); coalitions formed {w.CoalitionsFormed} ({w.Coalitions.Count} now); " +
+               $"provinces recognized {w.ProvincesRecognized}, unrecognized now {w.Annexations.Count}; insurgent provinces now {last["insurgentProvinces"]}, insurgency months {w.InsurgencyMonths}" +
+               (_aggressor is null ? "" : $"; aggressor scenario ({_aggressor["aggressor"]}): sanctioned after {_aggressor["sanctionedAfterDays"]} days, coalition after {_aggressor["coalitionAfterDays"]} days");
     }
 
     public static (bool Pass, JsonObject Result) CrossSeed(IReadOnlyList<JsonObject> reports, Defines d)
@@ -210,6 +250,13 @@ internal sealed class WarReport
             r[key + "SeedsChecked"] = checkedSeeds;
             pass &= ok;
         }
+        int aggChecked = reports.Count(e => e["sanity"]!["aggressor"]?["checked"]?.GetValue<bool>() == true);
+        int aggPass = reports.Count(e => e["sanity"]!["aggressor"]?["checked"]?.GetValue<bool>() == true && e["sanity"]!["aggressor"]!["pass"]!.GetValue<bool>());
+        bool agg = aggChecked == 0 || aggPass >= d.GetDouble("sanity.aggressor_seed_share") * aggChecked;
+        r["aggressor"] = agg;
+        r["aggressorSeedsPassed"] = aggPass;
+        r["aggressorSeedsChecked"] = aggChecked;
+        pass &= agg;
         int longSeeds = reports.Count(e => e["sanity"]!["longWar"]!["long"]!.GetValue<bool>());
         bool warsEnd = longSeeds <= d.GetDouble("sanity.war_long_seed_share") * reports.Count;
         r["warsEnd"] = warsEnd;

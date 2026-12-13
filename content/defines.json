@@ -118,7 +118,9 @@
     "shock_max": 1.3,
     "occupied_output": 0.5,
     "blockaded_output": 0.85,
-    "contested_output": 0.9
+    "contested_output": 0.9,
+    "unrecognized_output": 0.9,
+    "insurgent_output": 0.85
   },
   "tiers": {
     "$comment": "National development tiers: average development and GDP per capita (1999 US$) both needed. Automated also needs a technology with unlock.automation (AI workforce).",
@@ -439,7 +441,9 @@
     "air_none_color": "#77776a",
     "air_presence_color": "#6f9fc8",
     "bomb_color": "#ff3a1a",
-    "conflict_color": "#ffb020"
+    "conflict_color": "#ffb020",
+    "unrecognized_color": "#e8e8f0",
+    "insurgency_color": "#c040ff"
   },
   "trade": {
     "$comment": "Resources and trade (GDD 7.4-7.5). Prices are multiples of each good's base price (resources.json); rates are per year; distances are km-equivalent route costs.",
@@ -598,7 +602,9 @@
     "conflict_escalated_share": [
       0.05,
       0.6
-    ]
+    ],
+    "aggressor_years": 3,
+    "aggressor_seed_share": 0.8
   },
   "energy": {
     "$comment": "Electricity (Phase 5b). Money in billions of 1999 US$, energy in TWh/yr, capacity in GW.",
@@ -1315,5 +1321,58 @@
     "ceasefire_score": -25.0,
     "accept_score": 10.0,
     "accept_months": 12
+  },
+  "brakes": {
+    "$comment": "Modern brakes (Phase 11): recognition of annexed provinces, sanctions by nations, coalitions against aggressors and insurgency. Rates per month.",
+    "recognition_base": 0.004,
+    "recognition_opinion": 0.03,
+    "recognition_sanctioned": 0.5,
+    "annexation_years": 25,
+    "sanction_embargo": 0.15,
+    "sanction_freeze": 0.1,
+    "sanction_banking": 0.25,
+    "sanction_reserve": 2.0,
+    "sanction_max": 0.25,
+    "sanction_self_cost": 0.02,
+    "sanction_self_max": 0.03,
+    "freeze_treasury": 0.5,
+    "freeze_share_ref": 0.2,
+    "sanction_opinion": -30.0,
+    "sanction_decay": 0.5,
+    "coalition_min": 3,
+    "coalition_opinion": -25.0,
+    "coalition_decay": 0.5,
+    "insurgency_legitimacy": 60.0,
+    "insurgency_growth": 0.08,
+    "insurgency_decay": 0.05,
+    "insurgency_identity": 1.0,
+    "insurgency_repression": 0.02,
+    "insurgency_spawn": 0.5,
+    "insurgency_manpower": 0.002,
+    "insurgency_manpower_max": 0.02,
+    "coalition_names": [
+      "Coalition against {adj} Expansion",
+      "{adj} Containment Pact",
+      "League against {adj} Aggression"
+    ]
+  },
+  "ai_brakes": {
+    "$comment": "Brakes AI: sanctions aggressors it dislikes, escalating from embargo to asset freeze to banking cutoff; joins coalitions against nations whose conquests alarm it; weighs sanction risk and coalitions before war.",
+    "interval_months": 3,
+    "sanction_opinion": -40.0,
+    "freeze_opinion": -60.0,
+    "banking_opinion": -80.0,
+    "sanction_chance": 0.3,
+    "lift_opinion": -10.0,
+    "sanction_years": 10,
+    "sanction_min_share": 0.002,
+    "coalition_aggression": -25.0,
+    "coalition_leave": -8.0,
+    "coalition_total": 0.0,
+    "war_risk_opinion": -20.0,
+    "war_risk": 1.5,
+    "war_risk_floor": 0.2,
+    "war_risk_justified": 0.5,
+    "war_coalition_factor": 0.5
   }
 }

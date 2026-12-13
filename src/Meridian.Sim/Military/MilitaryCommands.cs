@@ -377,3 +377,61 @@ public sealed class OfferCeasefireCommand : ICommand
         else MilitaryActions.Log(sim, "ceasefire_refused", other, Nation, $"{s.Nation(other).Name} refuses a ceasefire in the {c.Name}.");
     }
 }
+
+/// <summary>Imposes a sanction on another nation: embargo, freeze (asset freeze) or banking (banking cutoff).</summary>
+[CommandType("military.impose_sanction")]
+public sealed class ImposeSanctionCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Target { get; set; }
+    public string Kind { get; set; } = "embargo";
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Brakes.ImposeProblem(sim, Nation, Target, Kind);
+
+    public void Apply(Simulation sim) => Brakes.Impose(sim, Nation, Target, Kind);
+}
+
+/// <summary>Lifts one of our sanctions.</summary>
+[CommandType("military.lift_sanction")]
+public sealed class LiftSanctionCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Target { get; set; }
+    public string Kind { get; set; } = "embargo";
+
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? (Brakes.Has(sim.State, Nation, Target, Kind) ? null : "No such sanction.");
+
+    public void Apply(Simulation sim) => Brakes.Lift(sim, Nation, Target, Kind);
+}
+
+/// <summary>Joins a coalition against an aggressor: we will join any war it starts.</summary>
+[CommandType("military.join_coalition")]
+public sealed class JoinCoalitionCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Coalition { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        var c = sim.State.Military.Coalitions.FirstOrDefault(x => x.Id == Coalition);
+        return PoliticsCommands.Nation(sim, Nation) ?? (c is null ? "No such coalition." : Brakes.JoinProblem(sim, Nation, c));
+    }
+
+    public void Apply(Simulation sim) => Brakes.Join(sim, Nation, sim.State.Military.Coalitions.First(x => x.Id == Coalition));
+}
+
+/// <summary>Leaves a coalition.</summary>
+[CommandType("military.leave_coalition")]
+public sealed class LeaveCoalitionCommand : ICommand
+{
+    public int Nation { get; set; }
+    public int Coalition { get; set; }
+
+    public string? Validate(Simulation sim)
+    {
+        var c = sim.State.Military.Coalitions.FirstOrDefault(x => x.Id == Coalition);
+        return PoliticsCommands.Nation(sim, Nation) ?? (c is null ? "No such coalition." : !c.Members.Contains(Nation) ? "Not a member." : null);
+    }
+
+    public void Apply(Simulation sim) => Brakes.Leave(sim, Nation, sim.State.Military.Coalitions.First(x => x.Id == Coalition));
+}

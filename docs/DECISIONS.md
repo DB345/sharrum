@@ -480,3 +480,47 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - conflicts between non-neighbours, such as pure strike campaigns;
   - capitals or a large share of output as escalation triggers;
   - AI ceasefire offers to the player.
+
+## Phase 11 — Modern brakes (2026-12-13, Claude)
+- **One place:** all four brakes live in `src/Meridian.Sim/Military/Brakes.cs` with tunables in `brakes` and `ai_brakes` (defines). The Phase 7 Council sanctions stay as they are; nation sanctions stack on top of them.
+- **Recognition is per province, not a Council vote:**
+  - a province taken in a peace deal from a nation that is not its core owner is "unrecognized" and produces 90% (`gdp.unrecognized_output`); land returned to its core owner is recognized at once;
+  - recognition rises 0.4% a month, plus 3% × the share of the world economy friendly to the holder (opinion ≥ 0, the loser excluded), halved while the holder is under any sanctions;
+  - after 25 years it is recognized regardless.
+  
+  A Council "recognize annexation" resolution was skipped: world opinion already does the job, and it keeps the Council simple.
+- **Sanctions by nations:**
+  - three kinds: embargo (cuts trade between the pair, like Council sanctions), asset freeze (seizes up to half the target's treasury once, scaled by the sanctioner's size) and banking cutoff;
+  - each weighs the sanctioner's share of world GDP × the kind's strength (0.15 / 0.10 / 0.25). The reserve currency holder, simply the largest economy, weighs double;
+  - a target loses at most 25% of output in total. A sanctioner pays a little for lost business (up to 3% of output).
+- **Who is an aggressor:** the holder of unrecognized annexations, a coalition target, or the attacker in a war without a cause. Sanctions, coalitions and recognition all key off that one list.
+- **Coalitions are defensive and regional:**
+  - AI nations alarmed by a nation's conquests (an aggressive-expansion opinion of −25 or worse, overall opinion ≤ 0, not allied or in a bloc with it, on its continent or bordering it) form a coalition once there are 3;
+  - members join any war the target starts, as defenders, up to the 12-participant war limit;
+  - members leave when their alarm fades above −8; the coalition dissolves below 3 members.
+  
+  The first version admitted every alarmed nation in the world: 171 members against one conqueror. Offensive coalition wars were skipped: defending anyone the aggressor attacks is already a strong brake and adds no extra wars.
+- **Insurgency:**
+  - unrecognized provinces held by a government below 60 legitimacy grow insurgent strength, faster with high local identity and low recognition; troops in the province suppress it, and legitimacy of 60 or more lets it fade;
+  - at half strength the province is insurgent: it produces 85% and drains the holder's manpower. Occupied provinces whose resistance runs above half count too;
+  - the drain is capped at 2% of the manpower pool a month. Without the cap, a scripted Russia holding 790 insurgent provinces fell from 10.5M to 86k manpower within a year.
+  
+  No insurgent units move on the map; they are abstract, like conflicts.
+- **AI:**
+  - every 3 months, a nation of some economic weight (at least 0.2% of world GDP) sanctions an aggressor it dislikes (opinion ≤ −40) with a trade embargo (30% chance). It adds an asset freeze at −60 and a banking cutoff at −80;
+  - it lifts a sanction once the target is no longer an aggressor and either opinion recovers above −10 or 10 years have passed. Without the time limit, 74 sanctions were still in force in 2059;
+  - before a war, the chance is multiplied by 1 − 1.5 × the world GDP share that dislikes us (opinion ≤ −20) or sanctions us, floored at 0.2. The risk counts half for a justified war. A coalition against us halves the chance again.
+- **Scripted aggressor (sanity):** `Scenarios.Aggressor` picks the strongest of the five largest economies with three non-allied land neighbours on its continent, and takes every province but the capital from its three richest such neighbours.
+  - The observer runs it on a fresh game per seed: within 3 years the conqueror must be sanctioned and face a coalition, in at least 80% of seeds (`sanity.aggressor_*`).
+  - The same-continent rule was added after Russia annexed the United States across the Bering Strait.
+- **Player:**
+  - impose or lift each kind of sanction from the Declare war tab;
+  - join or leave coalitions in the new Sanctions tab (the last tab, so `--army 6/7` still open Navy and Air);
+  - the `scenario.aggressor` command is behind the client's `--aggressor` flag, for playtests.
+- **Left for later:**
+  - Council recognition votes;
+  - insurgent units and funding insurgents, in Phase 13 (espionage);
+  - sanctions on specific goods;
+  - offensive coalition wars;
+  - currency effects beyond the reserve holder's weight (Phase 14 finance, if any).
+  - capitals: peace deals and the scripted aggressor never take a capital, so a conquered nation always survives as a rump state. The owner wants full annexation, capitals included, possible at some point (2026-12-13). Not scheduled yet.

@@ -52,6 +52,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         }
         Peace(sim);
         ConflictAi(sim, powers);
+        Brakes.Ai(sim);
         double tension = Tension(s, p);
         foreach (var n in s.Nations)
         {
@@ -401,6 +402,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
+            // Fear of sanctions and coalitions.
+            chance *= Brakes.WarRisk(sim, n.Id, just >= p.AiWarJustified);
             if (!s.Rng.Chance(chance)) continue;
             MilitaryActions.DeclareWar(sim, n.Id, o.Id, cb);
             return;

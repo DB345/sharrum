@@ -35,7 +35,17 @@ namespace Meridian.Sim.Presentation
         ImmutableArray<double> Supply, ImmutableArray<double> Occupation, int WarsLastDecade,
         ImmutableArray<FleetMarker> Fleets = default, ImmutableArray<int> Blockaded = default, ImmutableArray<string> ChokepointsHeld = default,
         ImmutableArray<AirWingMarker> AirWings = default, ImmutableArray<BombRow> Bombed = default, ImmutableArray<ConflictRow> Conflicts = default,
-        ImmutableArray<ConflictHistoryRow> ConflictHistory = default, int ConflictsLastDecade = 0);
+        ImmutableArray<ConflictHistoryRow> ConflictHistory = default, int ConflictsLastDecade = 0, BrakesSnapshot? Brakes = null);
+
+    /// <summary>Modern brakes (Phase 11): sanctions in force, coalitions, unrecognized annexations and insurgencies. Penalty is indexed by nation id (output lost to sanctions).</summary>
+    public sealed record BrakesSnapshot(int ReserveHolder, ImmutableArray<NationSanctionRow> Sanctions, ImmutableArray<CoalitionRow> Coalitions,
+        ImmutableArray<AnnexationRow> Annexations, ImmutableArray<int> Insurgent, ImmutableArray<double> Penalty, ImmutableArray<SanctionKindRow> PlayerKinds);
+    public sealed record NationSanctionRow(int By, int Target, string Kind, string KindName, GameDate Start, double Weight);
+    /// <summary>A coalition; PlayerMember and PlayerProblem (null = the player may join) are for the player.</summary>
+    public sealed record CoalitionRow(int Id, string Name, int Target, ImmutableArray<int> Members, GameDate Formed, bool PlayerMember, string? PlayerProblem);
+    public sealed record AnnexationRow(int Province, string ProvinceName, int From, int To, GameDate Since, double Recognition, double Insurgency);
+    /// <summary>What a sanction of this kind by the player would weigh on its target (share of output).</summary>
+    public sealed record SanctionKindRow(string Kind, string Name, double Weight);
 
     /// <summary>An undeclared border conflict: A is the instigator; score from A's side; the zone is B's contested provinces.</summary>
     public sealed record ConflictRow(int Id, string Name, int A, int B, ImmutableArray<int> Zone, GameDate Start, int Months, double Score, double LossesA, double LossesB);
@@ -153,6 +163,21 @@ namespace Meridian.Sim.Military
                     $"The {c.Name}: score {F(sc, "+0;-0;0")}. Escalate to war or offer a ceasefire in the war panel (G, Wars).",
                     TargetNation: c.A == me ? c.B : c.A);
             }
+            if (Brakes.UnderSanctions(s, me))
+            {
+                var by = s.Military.Sanctions.Where(x => x.Target == me).Select(x => x.By).Distinct().ToList();
+                yield return new Alert("sanctions", AlertSeverity.Warning, "Under sanctions",
+                    $"{by.Count} nations sanction us, costing {F(Brakes.Penalty(sim, me) * 100, "0")}% of output. Return conquests or win friends to have them lifted.",
+                    TargetNation: by[0]);
+            }
+            if (Brakes.Against(s, me) is { } coal)
+                yield return new Alert("coalition", AlertSeverity.Danger, "Coalition against us",
+                    $"The {coal.Name} ({coal.Members.Count} nations) will join any war we start.", TargetNation: coal.Members.FirstOrDefault());
+            int ins = s.Military.Annexations.Count(a => a.To == me && s.Province(a.Province).Insurgent);
+            if (ins > 0)
+                yield return new Alert("insurgency", AlertSeverity.Warning, "Insurgency",
+                    $"Insurgents are active in {ins} annexed provinces, draining manpower. Raise legitimacy or station troops there.",
+                    TargetProvince: s.Military.Annexations.First(a => a.To == me && s.Province(a.Province).Insurgent).Province);
             foreach (var a in s.Military.Armies.Where(a => a.Owner == me && a.Units.Count > 0))
             {
                 if (MilitaryModel.OutOfSupply(sim, a))
@@ -295,7 +320,27 @@ namespace Meridian.Sim.Military
                 Date(h.StartDay), Date(h.EndDay), h.Outcome, h.Score)).ToImmutableArray();
             return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
                 s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held, wings, bombed, conflicts, conflictHistory,
-                s.Military.ConflictYears.Count(y => y > year - 10));
+                s.Military.ConflictYears.Count(y => y > year - 10), BrakesView(sim));
+        }
+
+        public static BrakesSnapshot BrakesView(Simulation sim)
+        {
+            var s = sim.State;
+            int me = s.PlayerNation;
+            double world = Brakes.WorldGdp(s);
+            int reserve = Brakes.ReserveHolder(s);
+            var sanctions = s.Military.Sanctions.Select(x => new NationSanctionRow(x.By, x.Target, x.Kind, Brakes.KindName(x.Kind), Date(x.StartDay),
+                Brakes.Weight(sim, x.By, x.Kind, world, reserve))).ToImmutableArray();
+            var coalitions = s.Military.Coalitions.Select(c => new CoalitionRow(c.Id, c.Name, c.Target, c.Members.ToImmutableArray(), Date(c.FormedDay),
+                me != 0 && c.Members.Contains(me), me == 0 ? "No nation." : Brakes.JoinProblem(sim, me, c))).ToImmutableArray();
+            var annex = s.Military.Annexations.Select(a => new AnnexationRow(a.Province, sim.Map.Province(a.Province).Name, a.From, a.To, Date(a.Day), a.Recognition,
+                s.Military.Insurgency.GetValueOrDefault(a.Province))).ToImmutableArray();
+            var insurgent = s.Provinces.Where(pr => pr.Insurgent).Select(pr => pr.Id).ToImmutableArray();
+            var penalty = new double[s.Nations.Count + 1];
+            foreach (var t in s.Military.Sanctions.Select(x => x.Target).Distinct()) penalty[t] = Brakes.Penalty(sim, t);
+            var kinds = me == 0 ? ImmutableArray<SanctionKindRow>.Empty
+                : Brakes.Kinds.Select(k => new SanctionKindRow(k, Brakes.KindName(k), Brakes.Weight(sim, me, k, world, reserve))).ToImmutableArray();
+            return new BrakesSnapshot(reserve, sanctions, coalitions, annex, insurgent, ImmutableArray.Create(penalty), kinds);
         }
 
         public static ImmutableArray<WarTargetRow> Targets(Simulation sim, int player)

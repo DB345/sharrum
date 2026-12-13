@@ -196,6 +196,7 @@ public static class DiplomacyModel
         foreach (var x in s.Diplomacy.Council.Sanctions)
             foreach (var by in x.By)
                 if (by != x.Target) set.Add(by < x.Target ? (by, x.Target) : (x.Target, by));
+        foreach (var pair in Military.Brakes.EmbargoPairs(s)) set.Add(pair);
         return set.ToList();
     }
 
@@ -361,6 +362,7 @@ public static class DiplomacyModel
         "condemned_us" => "Voted to condemn us",
         "sanctioned" => "Under sanctions we voted for",
         "sanctioned_us" => "Sanctioned us",
+        "coalition" => "In a coalition against us",
         "recognized_us" => "Recognized our independence",
         "secession" => "Secession",
         "expelled_us" => "Expelled us from a bloc",

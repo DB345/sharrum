@@ -42,6 +42,10 @@ public sealed class ProvinceState
     public bool Blockaded { get; set; }
     /// <summary>In the zone of an undeclared border conflict (set monthly): its output falls.</summary>
     public bool Contested { get; set; }
+    /// <summary>Annexed and not yet recognized by the world (set monthly): its output falls.</summary>
+    public bool Unrecognized { get; set; }
+    /// <summary>Insurgents are active here (set monthly): its output falls and its holder loses manpower.</summary>
+    public bool Insurgent { get; set; }
     /// <summary>0..max: strategic bombing damage to industry and infrastructure; output and supply fall, and it heals monthly.</summary>
     public double BombDamage { get; set; }
 }

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 11 — Modern brakes (next)
+**Current phase:** Phase 12 — Corporations (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -415,6 +415,42 @@
 - No airbase capacity, missiles, paratroopers or reconnaissance reveal yet. Air combat is daily, not hourly.
 - Late-game drone forces are large: drones become about half of all squadrons once swarm tech arrives.
 
+### Phase 11 — Modern brakes (2026-12-13)
+- **Sim (`src/Meridian.Sim/Military/Brakes.cs`, tunables in `brakes` / `ai_brakes`):**
+  - **recognition:** land taken in a peace deal from a nation that is not its core owner stays unrecognized (90% output) until world opinion accepts it, slower under sanctions, at most 25 years;
+  - **sanctions:** trade embargo, asset freeze and banking cutoff by any nation, weighted by its share of world GDP; the reserve currency holder (largest economy) counts double; up to 25% of the target's output;
+  - **coalitions:** regional and defensive; nations alarmed by a conqueror's aggressive expansion band together (3 or more) and join any war it starts;
+  - **insurgency:** unrecognized or occupied land under a low-legitimacy holder breeds insurgents that cut output and drain manpower (capped at 2% of the pool a month).
+- **AI:** sanctions aggressors it dislikes (embargo, then freeze, then banking cutoff), lifts sanctions when the target stops being an aggressor, joins and leaves coalitions, and weighs sanction risk and coalitions before declaring war.
+- **Client:**
+  - a Sanctions tab in the army panel (G, last tab): coalitions with Join/Leave, sanctions in force with Lift, unrecognized annexations with recognition and insurgency;
+  - Embargo / Asset freeze / Banking cutoff buttons per nation in Declare war;
+  - alerts for sanctions on us, a coalition against us, and insurgency;
+  - map: a white diamond on unrecognized provinces, a purple dot on insurgent ones;
+  - client arg `--aggressor` (our nation annexes most of three neighbours).
+- **Headless:** brakes series and summary line, and the scripted aggressor scenario run on a fresh game per seed.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 247/247 pass, including 10 new brakes tests:
+  - the scripted conqueror is sanctioned and faces a coalition (3 seeds);
+  - recognition of annexed land, and land returned to its core owner;
+  - sanctions cut trade and output, and the reserve holder weighs most;
+  - coalition members join the aggressor's wars;
+  - insurgency under low legitimacy;
+  - player commands and the presentation;
+  - the AI sanctioning in a normal game;
+  - save/load with brakes state.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - Aggressor scenario: 5/5 seeds. The coalition forms in the first month; sanctions follow after 31–486 days.
+  - Per seed: 126–272 sanctions imposed, 2–10 coalitions, 48–99 provinces recognized.
+  - 6–20 wars and 13–37 government changes per decade.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.82 ms, monthly pulse 79 ms, projected full run 4.1 min, monthly snapshot 14.2 ms.
+- **Client:** screenshots `docs/screenshots/phase11_sanctions_tab.png` (Russia after annexing most of three neighbours: a 44-nation coalition, sanctions costing 25% of output) and `phase11_annexations_map.png` (unrecognized Russian annexations marked).
+
+**Notes:**
+- The scenario's France takes only small neighbours, because its big neighbours are allies through blocs. That is why sanctions can take more than a year to come.
+- Capitals are never taken. You asked for full annexation to become possible later; it is in DECISIONS under Phase 11, "Left for later".
+
 ### Phase 10b — Conflicts below war (2026-12-12, owner request)
 - **Sim (`src/Meridian.Sim/Military/Conflicts.cs`):**
   - undeclared border conflicts over up to 4 of the target's border provinces;
@@ -597,3 +633,10 @@ _(none)_
 2. **Escalate** a conflict you are winning. Does the war start with a head start, and do allies join only now? Knob: `conflict.escalate_score_carry`.
 3. **Offer a ceasefire** while losing and while winning. Are the AI's answers sensible? Knobs: `ai_conflict.accept_score`, `accept_months`.
 4. **Watch the world** to about 2040 (World tab). Are border conflicts common but mostly ending in ceasefires? Knobs: `ai_conflict.chance`, `opinion`, `escalate_chance`.
+
+### Phase 11
+1. **Play the conqueror:** launch with `--nation 147 --aggressor --army 8` (Russia annexes most of three neighbours). Within months, do you face a coalition and sanctions? Does losing up to 25% of output feel like a real brake? Knobs: `brakes.sanction_*`, `ai_brakes.sanction_opinion`, `ai_brakes.coalition_aggression`.
+2. **Start a war while a coalition stands against you.** Do its members come to the defence? Is that too many enemies at once? Knobs: `brakes.coalition_min`, `military.war_merge_max`.
+3. **Hold annexed land:** let legitimacy drop and watch the purple insurgency dots. Does stationing troops or raising legitimacy calm them? Knobs: `brakes.insurgency_*`, `gdp.insurgent_output`.
+4. **Sanction someone** (Declare war tab) as the United States and as a small nation. Is the difference in weight clear? Knob: `brakes.sanction_reserve`.
+5. **Watch to about 2050:** are AI sanctions aimed at real aggressors, and are they lifted in time? Knobs: `ai_brakes.lift_opinion`, `sanction_years`.

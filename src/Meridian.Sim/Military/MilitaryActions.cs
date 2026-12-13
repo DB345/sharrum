@@ -278,6 +278,7 @@ public static class MilitaryActions
         Log(sim, "war", attacker, defender, $"{s.Nation(attacker).Name} declares war on {s.Nation(defender).Name} ({def.Name}).");
 
         CallToArms(sim, w, defensive: true);
+        Brakes.CoalitionCall(sim, w);
         CallToArms(sim, w, defensive: false);
         MergeWars(sim);
         return s.Military.Wars.Contains(w) ? w : s.Military.Wars.First(x => x.Involves(attacker) && x.Involves(defender));
@@ -621,6 +622,7 @@ public static class MilitaryActions
             if (!pr.Cores.Contains(to)) s.Military.CoreClaims.Add(new CoreClaim { Province = x, Nation = to, Day = Today(s) });
         }
         s.Military.ProvincesCeded += provinces.Count;
+        Brakes.Annexed(s, from, to, provinces);
 
         // Power plants and energy baselines follow the land, by GDP share.
         var fe = fn.Energy;

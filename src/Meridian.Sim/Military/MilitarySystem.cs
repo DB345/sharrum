@@ -207,6 +207,7 @@ public sealed class MilitarySystem : IHourlySystem
 
         MilitaryActions.MergeWars(sim);
         Conflicts.Monthly(sim);
+        Brakes.Monthly(sim);
         Naval.Monthly(sim);
         Air.Monthly(sim);
 

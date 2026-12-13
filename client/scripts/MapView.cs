@@ -719,6 +719,19 @@ void fragment() {
                         DrawLine(c + new Vector2(-r, r), c + new Vector2(r, -r), cc, 2f / z);
                     }
             }
+            if (mw.Brakes is { } brk)
+            {
+                // unrecognized annexations: a diamond; insurgents: a filled dot
+                var uc = map.DefColor("client.unrecognized_color");
+                var ic = map.DefColor("client.insurgency_color");
+                float r = px * 0.8f;
+                foreach (var a in brk.Annexations)
+                {
+                    var c = map.ProvinceCentre(a.Province);
+                    DrawPolyline(new[] { c + new Vector2(0, -r), c + new Vector2(r, 0), c + new Vector2(0, r), c + new Vector2(-r, 0), c + new Vector2(0, -r) }, uc, 1.5f / z);
+                }
+                foreach (var prov in brk.Insurgent) DrawCircle(map.ProvinceCentre(prov), px * 0.45f, ic);
+            }
             if (!mw.Blockaded.IsDefault && showAll)
             {
                 var bc = map.DefColor("client.blockade_color");

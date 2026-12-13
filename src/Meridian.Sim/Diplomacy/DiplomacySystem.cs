@@ -130,12 +130,14 @@ public sealed class DiplomacySystem : ISimSystem
             research[t.B] = research.GetValueOrDefault(t.B) + 1;
         }
         var sanctioned = new HashSet<int>(w.Council.Sanctions.Select(x => x.Target));
+        var brakes = Military.Brakes.OutputFactors(sim);
         foreach (var n in s.Nations)
         {
             if (!n.Exists) continue;
             double output = 1;
             if (!n.Diplomacy.Recognized) output *= p.UnrecognizedOutput;
             if (sanctioned.Contains(n.Id)) output *= p.SanctionOutput;
+            output *= brakes[n.Id];
             double rp = 1 + p.ResearchBonus * Math.Min(p.ResearchMaxAgreements, research.GetValueOrDefault(n.Id));
             foreach (var b in DiplomacyModel.BlocsOf(s, n.Id)) rp += b.Research;
             // A technology rival level with or ahead of us spurs research; a stronger military rival starts an arms race.

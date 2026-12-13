@@ -252,6 +252,49 @@ public sealed class MilitaryParams
     public double AiConflictCeasefireScore { get; }
     public double AiConflictAcceptScore { get; }
     public int AiConflictAcceptMonths { get; }
+    public double BrakesRecognitionBase { get; }
+    public double BrakesRecognitionOpinion { get; }
+    public double BrakesRecognitionSanctioned { get; }
+    public int BrakesAnnexationYears { get; }
+    public double BrakesSanctionEmbargo { get; }
+    public double BrakesSanctionFreeze { get; }
+    public double BrakesSanctionBanking { get; }
+    public double BrakesSanctionReserve { get; }
+    public double BrakesSanctionMax { get; }
+    public double BrakesSanctionSelfCost { get; }
+    public double BrakesSanctionSelfMax { get; }
+    public double BrakesFreezeTreasury { get; }
+    public double BrakesFreezeShareRef { get; }
+    public double BrakesSanctionOpinion { get; }
+    public double BrakesSanctionDecay { get; }
+    public int BrakesCoalitionMin { get; }
+    public double BrakesCoalitionOpinion { get; }
+    public double BrakesCoalitionDecay { get; }
+    public double BrakesInsurgencyLegitimacy { get; }
+    public double BrakesInsurgencyGrowth { get; }
+    public double BrakesInsurgencyDecay { get; }
+    public double BrakesInsurgencyIdentity { get; }
+    public double BrakesInsurgencyRepression { get; }
+    public double BrakesInsurgencySpawn { get; }
+    public double BrakesInsurgencyManpower { get; }
+    public double BrakesInsurgencyManpowerMax { get; }
+    public string[] BrakesCoalitionNames { get; }
+    public int AiBrakesIntervalMonths { get; }
+    public double AiBrakesSanctionOpinion { get; }
+    public double AiBrakesFreezeOpinion { get; }
+    public double AiBrakesBankingOpinion { get; }
+    public double AiBrakesSanctionChance { get; }
+    public double AiBrakesLiftOpinion { get; }
+    public int AiBrakesSanctionYears { get; }
+    public double AiBrakesSanctionMinShare { get; }
+    public double AiBrakesCoalitionAggression { get; }
+    public double AiBrakesCoalitionLeave { get; }
+    public double AiBrakesCoalitionTotal { get; }
+    public double AiBrakesWarRiskOpinion { get; }
+    public double AiBrakesWarRisk { get; }
+    public double AiBrakesWarRiskFloor { get; }
+    public double AiBrakesWarRiskJustified { get; }
+    public double AiBrakesWarCoalitionFactor { get; }
 
     private MilitaryParams(Defines d)
     {
@@ -494,5 +537,48 @@ public sealed class MilitaryParams
         AiConflictCeasefireScore = d.GetDouble("ai_conflict.ceasefire_score");
         AiConflictAcceptScore = d.GetDouble("ai_conflict.accept_score");
         AiConflictAcceptMonths = d.GetInt("ai_conflict.accept_months");
+        BrakesRecognitionBase = d.GetDouble("brakes.recognition_base");
+        BrakesRecognitionOpinion = d.GetDouble("brakes.recognition_opinion");
+        BrakesRecognitionSanctioned = d.GetDouble("brakes.recognition_sanctioned");
+        BrakesAnnexationYears = d.GetInt("brakes.annexation_years");
+        BrakesSanctionEmbargo = d.GetDouble("brakes.sanction_embargo");
+        BrakesSanctionFreeze = d.GetDouble("brakes.sanction_freeze");
+        BrakesSanctionBanking = d.GetDouble("brakes.sanction_banking");
+        BrakesSanctionReserve = d.GetDouble("brakes.sanction_reserve");
+        BrakesSanctionMax = d.GetDouble("brakes.sanction_max");
+        BrakesSanctionSelfCost = d.GetDouble("brakes.sanction_self_cost");
+        BrakesSanctionSelfMax = d.GetDouble("brakes.sanction_self_max");
+        BrakesFreezeTreasury = d.GetDouble("brakes.freeze_treasury");
+        BrakesFreezeShareRef = d.GetDouble("brakes.freeze_share_ref");
+        BrakesSanctionOpinion = d.GetDouble("brakes.sanction_opinion");
+        BrakesSanctionDecay = d.GetDouble("brakes.sanction_decay");
+        BrakesCoalitionMin = d.GetInt("brakes.coalition_min");
+        BrakesCoalitionOpinion = d.GetDouble("brakes.coalition_opinion");
+        BrakesCoalitionDecay = d.GetDouble("brakes.coalition_decay");
+        BrakesInsurgencyLegitimacy = d.GetDouble("brakes.insurgency_legitimacy");
+        BrakesInsurgencyGrowth = d.GetDouble("brakes.insurgency_growth");
+        BrakesInsurgencyDecay = d.GetDouble("brakes.insurgency_decay");
+        BrakesInsurgencyIdentity = d.GetDouble("brakes.insurgency_identity");
+        BrakesInsurgencyRepression = d.GetDouble("brakes.insurgency_repression");
+        BrakesInsurgencySpawn = d.GetDouble("brakes.insurgency_spawn");
+        BrakesInsurgencyManpower = d.GetDouble("brakes.insurgency_manpower");
+        BrakesInsurgencyManpowerMax = d.GetDouble("brakes.insurgency_manpower_max");
+        BrakesCoalitionNames = d.GetStringList("brakes.coalition_names").ToArray();
+        AiBrakesIntervalMonths = d.GetInt("ai_brakes.interval_months");
+        AiBrakesSanctionOpinion = d.GetDouble("ai_brakes.sanction_opinion");
+        AiBrakesFreezeOpinion = d.GetDouble("ai_brakes.freeze_opinion");
+        AiBrakesBankingOpinion = d.GetDouble("ai_brakes.banking_opinion");
+        AiBrakesSanctionChance = d.GetDouble("ai_brakes.sanction_chance");
+        AiBrakesLiftOpinion = d.GetDouble("ai_brakes.lift_opinion");
+        AiBrakesSanctionYears = d.GetInt("ai_brakes.sanction_years");
+        AiBrakesSanctionMinShare = d.GetDouble("ai_brakes.sanction_min_share");
+        AiBrakesCoalitionAggression = d.GetDouble("ai_brakes.coalition_aggression");
+        AiBrakesCoalitionLeave = d.GetDouble("ai_brakes.coalition_leave");
+        AiBrakesCoalitionTotal = d.GetDouble("ai_brakes.coalition_total");
+        AiBrakesWarRiskOpinion = d.GetDouble("ai_brakes.war_risk_opinion");
+        AiBrakesWarRisk = d.GetDouble("ai_brakes.war_risk");
+        AiBrakesWarRiskFloor = d.GetDouble("ai_brakes.war_risk_floor");
+        AiBrakesWarRiskJustified = d.GetDouble("ai_brakes.war_risk_justified");
+        AiBrakesWarCoalitionFactor = d.GetDouble("ai_brakes.war_coalition_factor");
     }
 }

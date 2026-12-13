@@ -308,6 +308,7 @@ Design rule: **EU4-simple on the ground and at sea, HOI-flavored in the air.** P
 - **Sanctions:** nations (and the Council) can sanction you: trade embargo, asset freeze or banking cutoff. The severity scales with the sanctioning nation's economic weight. Being sanctioned by the reserve currency holder hurts most.
 - **Coalitions:** high Aggressive Expansion causes nations to form defensive coalitions against you (EU4-style).
 - **Insurgency:** occupied and recently annexed provinces with low legitimacy spawn insurgent units and drain manpower.
+- *Built so far (modern brakes):* per-province recognition of annexations (reduced output until world opinion accepts them); nation sanctions (trade embargo, asset freeze, banking cutoff) weighted by economic share, the reserve currency holder (the largest economy) counting double; regional defensive coalitions whose members join any war the aggressor starts; abstract insurgency in unrecognized and occupied provinces under low legitimacy, draining manpower and output. The AI sanctions aggressors, joins coalitions and weighs sanction risk before war. Council recognition votes and insurgent units are left for later. See `DECISIONS.md`, Phase 11.
 
 ---
 

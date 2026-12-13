@@ -34,6 +34,7 @@ public partial class MilitaryPanel : PanelContainer
     private int _fleet;
     public const int NavyTab = 6;
     public const int AirTab = 7;
+    public const int SanctionsTab = 8;
     private Label _airText = null!, _wingText = null!;
     private GridContainer _wings = null!, _wingDetail = null!, _airTypes = null!, _hangar = null!;
     private int _wing, _airTarget;
@@ -41,7 +42,9 @@ public partial class MilitaryPanel : PanelContainer
     public int SelectedWing => _wing;
     private TabContainer _tabs = null!;
     private GridContainer _armies = null!, _armyDetail = null!, _units = null!, _training = null!, _generals = null!, _offers = null!, _targets = null!,
-        _worldWars = null!, _battles = null!, _log = null!, _history = null!, _conflicts = null!, _worldConflicts = null!;
+        _worldWars = null!, _battles = null!, _log = null!, _history = null!, _conflicts = null!, _worldConflicts = null!,
+        _coalitions = null!, _sanctions = null!, _annexations = null!;
+    private Label _brakesText = null!;
     private VBoxContainer _wars = null!;
     private PlayerMilitary? _p;
     private MilitaryWorldSnapshot? _w;
@@ -150,6 +153,19 @@ public partial class MilitaryPanel : PanelContainer
         _airTypes = Grid(ai, 10);
         ai.AddChild(new Label { Text = "Being built:" });
         _hangar = Grid(ai, 2);
+
+        var br = Box("Sanctions");
+        Text(br).Text = "The modern brakes on conquest. Annexed land stays unrecognized for years: it produces less and breeds insurgents while our legitimacy is low. " +
+                        "Nations sanction aggressors (embargo cuts trade, asset freeze seizes reserves, banking cutoff hurts most), weighted by their share of the world economy; " +
+                        "the reserve currency holder weighs double. Nations alarmed by conquests form coalitions whose members join any war the aggressor starts. " +
+                        "Sanction a nation from the Declare war tab.";
+        _brakesText = Text(br);
+        br.AddChild(new Label { Text = "Coalitions:" });
+        _coalitions = Grid(br, 5);
+        br.AddChild(new Label { Text = "Sanctions in force:" });
+        _sanctions = Grid(br, 6);
+        br.AddChild(new Label { Text = "Unrecognized annexations:" });
+        _annexations = Grid(br, 5);
     }
 
     /// <summary>The static map, for air region names.</summary>
@@ -466,7 +482,7 @@ public partial class MilitaryPanel : PanelContainer
         _snap = snap;
         _p = snap.PlayerMilitary;
         _w = snap.MilitaryWorld;
-        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _coalitions, _sanctions, _annexations, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)
         {
@@ -720,8 +736,70 @@ public partial class MilitaryPanel : PanelContainer
             }
             Action(row, "Border conflict", t.ConflictProblem, $"Start an undeclared border conflict with {t.Name}: clashes and strikes, no allies called, no land taken.",
                 () => new StartConflictCommand { Nation = nation, Target = target });
+            var kinds = _w?.Brakes?.PlayerKinds ?? ImmutableArray<SanctionKindRow>.Empty;
+            foreach (var k in kinds)
+            {
+                string kind = k.Kind;
+                bool has = _w!.Brakes!.Sanctions.Any(x => x.By == nation && x.Target == target && x.Kind == kind);
+                Action(row, (has ? "Lift " : "") + k.Name, null,
+                    has ? $"Lift our {k.Name.ToLowerInvariant()} on {t.Name}." : $"{k.Name} on {t.Name}: costs them about {F(k.Weight * 100, "0.#")}% of output (all sanctions together cap out), and costs us a little trade.",
+                    has ? () => new LiftSanctionCommand { Nation = nation, Target = target, Kind = kind } : () => new ImposeSanctionCommand { Nation = nation, Target = target, Kind = kind });
+            }
             _targets.AddChild(row);
             Cell(_targets, t.Problem ?? "", Dim);
+        }
+    }
+
+    private void UpdateBrakes(MilitaryWorldSnapshot w)
+    {
+        if (w.Brakes is not { } b) { _brakesText.Text = ""; return; }
+        int me = _snap?.PlayerNation ?? 0;
+        double ours = me > 0 && me < b.Penalty.Length ? b.Penalty[me] : 0;
+        _brakesText.Text = $"Reserve currency: {NationName(b.ReserveHolder)}. {Plural(b.Sanctions.Select(x => x.Target).Distinct().Count(), "nation")} under sanctions, " +
+                           $"{Plural(b.Coalitions.Length, "coalition")}, {Plural(b.Annexations.Length, "unrecognized province")}, {Plural(b.Insurgent.Length, "province")} with insurgents." +
+                           (me > 0 ? $" Sanctions cost us {F(ours * 100, "0.#")}% of output." : "");
+        Header(_coalitions, "Coalition", "Against", "Members", "Formed", "");
+        if (b.Coalitions.Length == 0) Cell(_coalitions, "None.");
+        foreach (var c in b.Coalitions)
+        {
+            Cell(_coalitions, c.Name);
+            Cell(_coalitions, NationName(c.Target), c.Target == me ? Bad : null);
+            Cell(_coalitions, c.Members.Length.ToString(CultureInfo.InvariantCulture), null, Names(c.Members));
+            Cell(_coalitions, c.Formed.ToString());
+            var row = new HBoxContainer();
+            int id = c.Id;
+            if (me > 0 && c.PlayerMember) Action(row, "Leave", null, $"Leave the {c.Name}.", () => new LeaveCoalitionCommand { Nation = me, Coalition = id });
+            else if (me > 0) Action(row, "Join", c.PlayerProblem, $"Join the {c.Name}: we will join any war {NationName(c.Target)} starts, and it will resent us.",
+                () => new JoinCoalitionCommand { Nation = me, Coalition = id });
+            _coalitions.AddChild(row);
+        }
+        Header(_sanctions, "By", "On", "Sanction", "Since", "Weight", "");
+        if (b.Sanctions.Length == 0) Cell(_sanctions, "None.");
+        foreach (var x in b.Sanctions.OrderBy(x => x.Target == me || x.By == me ? 0 : 1).ThenBy(x => x.Target).ThenBy(x => x.By).Take(60))
+        {
+            Cell(_sanctions, NationName(x.By), x.By == b.ReserveHolder ? Good : null, x.By == b.ReserveHolder ? "Holds the reserve currency: weighs double." : null);
+            Cell(_sanctions, NationName(x.Target), x.Target == me ? Bad : null);
+            Cell(_sanctions, x.KindName);
+            Cell(_sanctions, x.Start.ToString());
+            Cell(_sanctions, F(x.Weight * 100, "0.0") + "%", null, "Share of the target's output this sanction takes (all together are capped).");
+            var row = new HBoxContainer();
+            if (x.By == me)
+            {
+                int target = x.Target;
+                string kind = x.Kind;
+                Action(row, "Lift", null, "Lift this sanction.", () => new LiftSanctionCommand { Nation = me, Target = target, Kind = kind });
+            }
+            _sanctions.AddChild(row);
+        }
+        Header(_annexations, "Province", "Taken from", "Held by", "Recognition", "Insurgency");
+        if (b.Annexations.Length == 0) Cell(_annexations, "None.");
+        foreach (var a in b.Annexations.OrderByDescending(a => a.Insurgency).ThenBy(a => a.Province).Take(40))
+        {
+            Cell(_annexations, a.ProvinceName, null, $"Annexed {a.Since}");
+            Cell(_annexations, NationName(a.From));
+            Cell(_annexations, NationName(a.To), a.To == me ? Bad : null);
+            Cell(_annexations, F(a.Recognition * 100, "0") + "%", null, "Rises each month, faster the more of the world economy is friendly to the holder; slower under sanctions.");
+            Cell(_annexations, F(a.Insurgency * 100, "0") + "%", a.Insurgency >= 0.5 ? Bad : null, "Grows while the holder's legitimacy is low; troops in the province suppress it. Above half, insurgents drain manpower and output.");
         }
     }
 
@@ -741,6 +819,7 @@ public partial class MilitaryPanel : PanelContainer
             Cell(_worldWars, F(x.Warscore, "+0;-0;0"), null, null, () => new TooltipContent(null, xx.WarscoreBreakdown));
             Cell(_worldWars, x.Battles.ToString(CultureInfo.InvariantCulture));
         }
+        UpdateBrakes(w);
         Header(_worldConflicts, "Conflict", "Instigator", "Target", "Since", "Score");
         var cs = w.Conflicts.IsDefault ? ImmutableArray<ConflictRow>.Empty : w.Conflicts;
         if (cs.Length == 0) Cell(_worldConflicts, "None.");
