@@ -1,0 +1,450 @@
+{
+  "$comment": "Corporations (GDD 9). Sectors: goods they win concessions for, the faction they fund at elections, the policy they lobby for (an AI budget offset at full influence; 'green' is a multiplier change), their market as a share of GDP by year (linear between points) and profit margin. Corporations: fictional names, a real home country (realRef), personality (aggressive: expands, manipulates and backs insurgents; political: lobbies, funds and campaigns; cautious: concessions and protection) and 1999 wealth in billions.",
+  "sectors": [
+    {
+      "id": "energy",
+      "name": "Oil and gas",
+      "color": "#8a5a2a",
+      "goods": [
+        "oil",
+        "gas",
+        "coal",
+        "uranium"
+      ],
+      "faction": "business",
+      "lobby": {
+        "kind": "green",
+        "amount": -0.4
+      },
+      "market": [
+        [
+          1999,
+          0.05
+        ],
+        [
+          2030,
+          0.045
+        ],
+        [
+          2060,
+          0.025
+        ],
+        [
+          2100,
+          0.012
+        ],
+        [
+          2200,
+          0.008
+        ]
+      ],
+      "margin": 0.12,
+      "agenda": "Keep oil demand high, oppose climate policy and win oil and gas concessions."
+    },
+    {
+      "id": "green",
+      "name": "Green energy",
+      "color": "#3aa04a",
+      "goods": [
+        "lithium",
+        "cobalt"
+      ],
+      "faction": "environmentalists",
+      "lobby": {
+        "kind": "green",
+        "amount": 0.4
+      },
+      "market": [
+        [
+          1999,
+          0.003
+        ],
+        [
+          2020,
+          0.01
+        ],
+        [
+          2050,
+          0.03
+        ],
+        [
+          2100,
+          0.04
+        ],
+        [
+          2200,
+          0.04
+        ]
+      ],
+      "margin": 0.1,
+      "agenda": "Push climate policy and win lithium and cobalt concessions."
+    },
+    {
+      "id": "tech",
+      "name": "Technology",
+      "color": "#3a7ad0",
+      "goods": [
+        "rare_earths",
+        "bauxite"
+      ],
+      "faction": "technologists",
+      "lobby": {
+        "kind": "research",
+        "amount": 0.004
+      },
+      "market": [
+        [
+          1999,
+          0.03
+        ],
+        [
+          2030,
+          0.05
+        ],
+        [
+          2080,
+          0.07
+        ],
+        [
+          2200,
+          0.08
+        ]
+      ],
+      "margin": 0.14,
+      "agenda": "Open trade, rare earths and light regulation; more research spending."
+    },
+    {
+      "id": "pharma",
+      "name": "Pharmaceuticals",
+      "color": "#c04a8a",
+      "goods": [],
+      "faction": "business",
+      "lobby": {
+        "kind": "social",
+        "amount": 0.01
+      },
+      "market": [
+        [
+          1999,
+          0.02
+        ],
+        [
+          2050,
+          0.03
+        ],
+        [
+          2200,
+          0.035
+        ]
+      ],
+      "margin": 0.15,
+      "agenda": "Patent protection and health spending."
+    },
+    {
+      "id": "defense",
+      "name": "Defence",
+      "color": "#6a6a4a",
+      "goods": [
+        "iron_ore"
+      ],
+      "faction": "military",
+      "lobby": {
+        "kind": "military",
+        "amount": 0.006
+      },
+      "market": [
+        [
+          1999,
+          0.015
+        ],
+        [
+          2200,
+          0.015
+        ]
+      ],
+      "margin": 0.12,
+      "agenda": "High military spending, tension and wars."
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "color": "#c0a030",
+      "goods": [],
+      "faction": "business",
+      "lobby": {
+        "kind": "tax",
+        "amount": -0.012
+      },
+      "market": [
+        [
+          1999,
+          0.04
+        ],
+        [
+          2050,
+          0.05
+        ],
+        [
+          2200,
+          0.05
+        ]
+      ],
+      "margin": 0.1,
+      "agenda": "Stability, open capital flows and low taxes."
+    },
+    {
+      "id": "agriculture",
+      "name": "Agriculture",
+      "color": "#8ab040",
+      "goods": [],
+      "faction": "regional",
+      "lobby": {
+        "kind": "subsidy",
+        "amount": 0.06
+      },
+      "market": [
+        [
+          1999,
+          0.025
+        ],
+        [
+          2050,
+          0.02
+        ],
+        [
+          2200,
+          0.015
+        ]
+      ],
+      "margin": 0.08,
+      "agenda": "Subsidies, land and water."
+    }
+  ],
+  "corporations": [
+    {
+      "id": "orinex",
+      "name": "Orinex Energy",
+      "sector": "energy",
+      "home": "USA",
+      "personality": "aggressive",
+      "wealth": 160
+    },
+    {
+      "id": "brentmoor",
+      "name": "Brentmoor Petroleum",
+      "sector": "energy",
+      "home": "GBR",
+      "personality": "political",
+      "wealth": 120
+    },
+    {
+      "id": "tavrida",
+      "name": "Tavrida Energy",
+      "sector": "energy",
+      "home": "RUS",
+      "personality": "aggressive",
+      "wealth": 70
+    },
+    {
+      "id": "windmere",
+      "name": "Windmere Renewables",
+      "sector": "green",
+      "home": "DNK",
+      "personality": "cautious",
+      "wealth": 8
+    },
+    {
+      "id": "solenne",
+      "name": "Solenne Power",
+      "sector": "green",
+      "home": "DEU",
+      "personality": "political",
+      "wealth": 10
+    },
+    {
+      "id": "quantra",
+      "name": "Quantra Systems",
+      "sector": "tech",
+      "home": "USA",
+      "personality": "aggressive",
+      "wealth": 140
+    },
+    {
+      "id": "kairo",
+      "name": "Kairo Electronics",
+      "sector": "tech",
+      "home": "JPN",
+      "personality": "cautious",
+      "wealth": 90
+    },
+    {
+      "id": "novaline",
+      "name": "Novaline Semiconductor",
+      "sector": "tech",
+      "home": "KOR",
+      "personality": "aggressive",
+      "wealth": 40
+    },
+    {
+      "id": "altheon",
+      "name": "Altheon Pharma",
+      "sector": "pharma",
+      "home": "CHE",
+      "personality": "political",
+      "wealth": 80
+    },
+    {
+      "id": "meridel",
+      "name": "Meridel Health",
+      "sector": "pharma",
+      "home": "USA",
+      "personality": "cautious",
+      "wealth": 90
+    },
+    {
+      "id": "corvanta",
+      "name": "Corvanta Life Sciences",
+      "sector": "pharma",
+      "home": "GBR",
+      "personality": "cautious",
+      "wealth": 50
+    },
+    {
+      "id": "aegisworks",
+      "name": "Aegisworks",
+      "sector": "defense",
+      "home": "USA",
+      "personality": "political",
+      "wealth": 70
+    },
+    {
+      "id": "haldane",
+      "name": "Haldane Aerospace",
+      "sector": "defense",
+      "home": "GBR",
+      "personality": "political",
+      "wealth": 35
+    },
+    {
+      "id": "sokolov",
+      "name": "Sokolov Arms",
+      "sector": "defense",
+      "home": "RUS",
+      "personality": "aggressive",
+      "wealth": 15
+    },
+    {
+      "id": "grayhaven",
+      "name": "Grayhaven Capital",
+      "sector": "finance",
+      "home": "USA",
+      "personality": "political",
+      "wealth": 180
+    },
+    {
+      "id": "ostmark",
+      "name": "Ostmark Finanz",
+      "sector": "finance",
+      "home": "DEU",
+      "personality": "cautious",
+      "wealth": 90
+    },
+    {
+      "id": "kowa",
+      "name": "Kowa Trust",
+      "sector": "finance",
+      "home": "JPN",
+      "personality": "cautious",
+      "wealth": 100
+    },
+    {
+      "id": "verdant",
+      "name": "Verdant Harvest",
+      "sector": "agriculture",
+      "home": "USA",
+      "personality": "political",
+      "wealth": 40
+    },
+    {
+      "id": "campos",
+      "name": "Campos Agro",
+      "sector": "agriculture",
+      "home": "BRA",
+      "personality": "aggressive",
+      "wealth": 15
+    },
+    {
+      "id": "golden_delta",
+      "name": "Golden Delta Grain",
+      "sector": "agriculture",
+      "home": "CHN",
+      "personality": "cautious",
+      "wealth": 20
+    }
+  ],
+  "namePrefixes": [
+    "Arcadia",
+    "Borealis",
+    "Caldera",
+    "Daventry",
+    "Elara",
+    "Fenwick",
+    "Galen",
+    "Halcyon",
+    "Istria",
+    "Juniper",
+    "Kestrel",
+    "Larkspur",
+    "Marrow",
+    "Nimbus",
+    "Obsidian",
+    "Pallas",
+    "Quillon",
+    "Rivenhall",
+    "Solace",
+    "Tamsin",
+    "Umbra",
+    "Valen",
+    "Westmark",
+    "Xanthe",
+    "Yarrow",
+    "Zephyrine"
+  ],
+  "nameSuffixes": {
+    "energy": [
+      "Energy",
+      "Petroleum",
+      "Resources"
+    ],
+    "green": [
+      "Renewables",
+      "Power",
+      "Clean Energy"
+    ],
+    "tech": [
+      "Systems",
+      "Technologies",
+      "Digital"
+    ],
+    "pharma": [
+      "Pharma",
+      "Biosciences",
+      "Health"
+    ],
+    "defense": [
+      "Defence",
+      "Aerospace",
+      "Arms"
+    ],
+    "finance": [
+      "Capital",
+      "Bank",
+      "Holdings"
+    ],
+    "agriculture": [
+      "Agro",
+      "Harvest",
+      "Foods"
+    ]
+  }
+}

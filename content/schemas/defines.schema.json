@@ -39,7 +39,9 @@
     "conflict",
     "ai_conflict",
     "brakes",
-    "ai_brakes"
+    "ai_brakes",
+    "corporation",
+    "ai_corporation"
   ],
   "properties": {
     "$comment": {
@@ -940,7 +942,9 @@
         "bomb_color",
         "conflict_color",
         "unrecognized_color",
-        "insurgency_color"
+        "insurgency_color",
+        "corporate_empty_color",
+        "corporate_capture_color"
       ],
       "properties": {
         "$comment": {
@@ -1451,7 +1455,17 @@
         "insurgency_color": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
-          "description": "Ring around blockaded ports."
+          "description": "Dot on provinces in insurgency."
+        },
+        "corporate_empty_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Corporate influence map: nations where no corporation holds influence."
+        },
+        "corporate_capture_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Corporate influence map: outline colour for captured states (blended into the fill)."
         }
       }
     },
@@ -1487,7 +1501,10 @@
         "air_min_forces",
         "conflict_escalated_share",
         "aggressor_years",
-        "aggressor_seed_share"
+        "aggressor_seed_share",
+        "corp_churn_years",
+        "corp_capture_max",
+        "corp_capture_seed_share"
       ],
       "properties": {
         "$comment": {
@@ -1645,6 +1662,18 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "corp_churn_years": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "corp_capture_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "corp_capture_seed_share": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -5003,6 +5032,448 @@
           "type": "number"
         },
         "war_coalition_factor": {
+          "type": "number"
+        }
+      }
+    },
+    "corporation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "foreign_cap",
+        "local_weight",
+        "share_rate",
+        "entry_share",
+        "entry_cost",
+        "max_presences",
+        "start_presences",
+        "overhead_years",
+        "profit_noise",
+        "crisis_chance_years",
+        "crisis_loss",
+        "collapse_chance",
+        "collapse_loss",
+        "influence_share",
+        "influence_size",
+        "influence_size_ref",
+        "influence_share_ref",
+        "influence_rate",
+        "political_influence",
+        "regulated_influence",
+        "lobby_min",
+        "funding_weight",
+        "funding_cap",
+        "funding_per_influence",
+        "media_approval",
+        "relation_decay",
+        "home_relation",
+        "concession_years",
+        "concession_margin",
+        "concession_per_check",
+        "aggressive_bid",
+        "cautious_bid",
+        "captor_bid",
+        "manip_relation",
+        "manip_chance",
+        "manip_months",
+        "manip_output",
+        "manip_min_share",
+        "pmc_stability",
+        "pmc_cost",
+        "pmc_suppress",
+        "insurgent_relation",
+        "insurgent_separatism",
+        "insurgent_years",
+        "insurgent_cost",
+        "cartel_chance_years",
+        "cartel_margin",
+        "cartel_defect",
+        "cartel_output",
+        "cartel_min_share",
+        "relocate_relation",
+        "merge_ratio",
+        "merge_chance_years",
+        "max_per_sector",
+        "bankrupt_floor",
+        "bankrupt_months",
+        "found_chance_years",
+        "min_per_sector",
+        "max_corporations",
+        "found_wealth",
+        "found_top_nations",
+        "capture_influence",
+        "capture_step",
+        "capture_legitimacy",
+        "capture_stability",
+        "release_influence",
+        "release_legitimacy",
+        "capture_lobby",
+        "court_cost_gdp",
+        "court_years",
+        "court_relation",
+        "court_share",
+        "court_output",
+        "contract_cost_gdp",
+        "contract_relation",
+        "patron_years",
+        "patron_opinion",
+        "patron_decay",
+        "regulate_relation",
+        "regulate_stability",
+        "regulate_stability_max",
+        "regulate_legitimacy",
+        "regulate_share",
+        "nationalize_asset_years",
+        "nationalize_relation",
+        "nationalize_all_relation",
+        "nationalize_climate",
+        "nationalize_climate_years",
+        "nationalize_ban_years",
+        "nationalize_opinion",
+        "nationalize_sanction",
+        "champion_cost_gdp",
+        "champion_share",
+        "event_log"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "foreign_cap": {
+          "type": "number"
+        },
+        "local_weight": {
+          "type": "number"
+        },
+        "share_rate": {
+          "type": "number"
+        },
+        "entry_share": {
+          "type": "number"
+        },
+        "entry_cost": {
+          "type": "number"
+        },
+        "max_presences": {
+          "type": "integer"
+        },
+        "start_presences": {
+          "type": "integer"
+        },
+        "overhead_years": {
+          "type": "number"
+        },
+        "profit_noise": {
+          "type": "number"
+        },
+        "crisis_chance_years": {
+          "type": "number"
+        },
+        "crisis_loss": {
+          "type": "number"
+        },
+        "collapse_chance": {
+          "type": "number"
+        },
+        "collapse_loss": {
+          "type": "number"
+        },
+        "influence_share": {
+          "type": "number"
+        },
+        "influence_size": {
+          "type": "number"
+        },
+        "influence_size_ref": {
+          "type": "number"
+        },
+        "influence_share_ref": {
+          "type": "number"
+        },
+        "influence_rate": {
+          "type": "number"
+        },
+        "political_influence": {
+          "type": "number"
+        },
+        "regulated_influence": {
+          "type": "number"
+        },
+        "lobby_min": {
+          "type": "number"
+        },
+        "funding_weight": {
+          "type": "number"
+        },
+        "funding_cap": {
+          "type": "number"
+        },
+        "funding_per_influence": {
+          "type": "number"
+        },
+        "media_approval": {
+          "type": "number"
+        },
+        "relation_decay": {
+          "type": "number"
+        },
+        "home_relation": {
+          "type": "number"
+        },
+        "concession_years": {
+          "type": "number"
+        },
+        "concession_margin": {
+          "type": "number"
+        },
+        "concession_per_check": {
+          "type": "integer"
+        },
+        "aggressive_bid": {
+          "type": "number"
+        },
+        "cautious_bid": {
+          "type": "number"
+        },
+        "captor_bid": {
+          "type": "number"
+        },
+        "manip_relation": {
+          "type": "number"
+        },
+        "manip_chance": {
+          "type": "number"
+        },
+        "manip_months": {
+          "type": "integer"
+        },
+        "manip_output": {
+          "type": "number"
+        },
+        "manip_min_share": {
+          "type": "number"
+        },
+        "pmc_stability": {
+          "type": "number"
+        },
+        "pmc_cost": {
+          "type": "number"
+        },
+        "pmc_suppress": {
+          "type": "number"
+        },
+        "insurgent_relation": {
+          "type": "number"
+        },
+        "insurgent_separatism": {
+          "type": "number"
+        },
+        "insurgent_years": {
+          "type": "integer"
+        },
+        "insurgent_cost": {
+          "type": "number"
+        },
+        "cartel_chance_years": {
+          "type": "number"
+        },
+        "cartel_margin": {
+          "type": "number"
+        },
+        "cartel_defect": {
+          "type": "number"
+        },
+        "cartel_output": {
+          "type": "number"
+        },
+        "cartel_min_share": {
+          "type": "number"
+        },
+        "relocate_relation": {
+          "type": "number"
+        },
+        "merge_ratio": {
+          "type": "number"
+        },
+        "merge_chance_years": {
+          "type": "number"
+        },
+        "max_per_sector": {
+          "type": "integer"
+        },
+        "bankrupt_floor": {
+          "type": "number"
+        },
+        "bankrupt_months": {
+          "type": "integer"
+        },
+        "found_chance_years": {
+          "type": "number"
+        },
+        "min_per_sector": {
+          "type": "integer"
+        },
+        "max_corporations": {
+          "type": "integer"
+        },
+        "found_wealth": {
+          "type": "number"
+        },
+        "found_top_nations": {
+          "type": "integer"
+        },
+        "capture_influence": {
+          "type": "number"
+        },
+        "capture_step": {
+          "type": "number"
+        },
+        "capture_legitimacy": {
+          "type": "number"
+        },
+        "capture_stability": {
+          "type": "number"
+        },
+        "release_influence": {
+          "type": "number"
+        },
+        "release_legitimacy": {
+          "type": "number"
+        },
+        "capture_lobby": {
+          "type": "number"
+        },
+        "court_cost_gdp": {
+          "type": "number"
+        },
+        "court_years": {
+          "type": "integer"
+        },
+        "court_relation": {
+          "type": "number"
+        },
+        "court_share": {
+          "type": "number"
+        },
+        "court_output": {
+          "type": "number"
+        },
+        "contract_cost_gdp": {
+          "type": "number"
+        },
+        "contract_relation": {
+          "type": "number"
+        },
+        "patron_years": {
+          "type": "integer"
+        },
+        "patron_opinion": {
+          "type": "number"
+        },
+        "patron_decay": {
+          "type": "number"
+        },
+        "regulate_relation": {
+          "type": "number"
+        },
+        "regulate_stability": {
+          "type": "number"
+        },
+        "regulate_stability_max": {
+          "type": "number"
+        },
+        "regulate_legitimacy": {
+          "type": "number"
+        },
+        "regulate_share": {
+          "type": "number"
+        },
+        "nationalize_asset_years": {
+          "type": "number"
+        },
+        "nationalize_relation": {
+          "type": "number"
+        },
+        "nationalize_all_relation": {
+          "type": "number"
+        },
+        "nationalize_climate": {
+          "type": "number"
+        },
+        "nationalize_climate_years": {
+          "type": "integer"
+        },
+        "nationalize_ban_years": {
+          "type": "integer"
+        },
+        "nationalize_opinion": {
+          "type": "number"
+        },
+        "nationalize_sanction": {
+          "type": "number"
+        },
+        "champion_cost_gdp": {
+          "type": "number"
+        },
+        "champion_share": {
+          "type": "number"
+        },
+        "event_log": {
+          "type": "integer"
+        }
+      }
+    },
+    "ai_corporation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interval_months",
+        "expand_wealth",
+        "regulate_influence",
+        "regulate_any_influence",
+        "regulate_chance",
+        "nationalize_chance",
+        "nationalize_relation",
+        "court_chance",
+        "champion_chance",
+        "contract_chance",
+        "treasury_months"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "interval_months": {
+          "type": "integer"
+        },
+        "expand_wealth": {
+          "type": "number"
+        },
+        "regulate_influence": {
+          "type": "number"
+        },
+        "regulate_any_influence": {
+          "type": "number"
+        },
+        "regulate_chance": {
+          "type": "number"
+        },
+        "nationalize_chance": {
+          "type": "number"
+        },
+        "nationalize_relation": {
+          "type": "number"
+        },
+        "court_chance": {
+          "type": "number"
+        },
+        "champion_chance": {
+          "type": "number"
+        },
+        "contract_chance": {
+          "type": "number"
+        },
+        "treasury_months": {
           "type": "number"
         }
       }

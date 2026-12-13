@@ -106,8 +106,9 @@ public sealed class PoliticsSystem : ISimSystem
         b.Social = PoliticsModel.TraitProduct(cat, np, t => t.Social);
         b.Subsidy = PoliticsModel.TraitProduct(cat, np, t => t.Subsidy);
         b.Agreements = PoliticsModel.TraitProduct(cat, np, t => t.Agreements);
-        b.Green = PoliticsModel.TraitProduct(cat, np, t => t.Green);
-        double Off(string k) => np.Offsets.Where(o => o.Kind == k).Sum(o => o.Amount);
+        b.Green = PoliticsModel.TraitProduct(cat, np, t => t.Green) * Math.Max(0.2, 1 + np.Lobby.GetValueOrDefault("green"));
+        // Faction demands, plus corporate lobbying.
+        double Off(string k) => np.Offsets.Where(o => o.Kind == k).Sum(o => o.Amount) + np.Lobby.GetValueOrDefault(k);
         b.MilitaryOffset = Off("military");
         b.ResearchOffset = Off("research");
         b.SocialOffset = Off("social");
@@ -259,15 +260,19 @@ public sealed class PoliticsSystem : ISimSystem
         if (today - np.NextElectionDay > 45) s.Politics.LateElections++;
         if (np.Factions.Count == 0) { PoliticsActions.ScheduleElection(sim, n, s.Rng); return; }
         var w = new double[np.Factions.Count];
+        var cp = Corporations.CorporationParams.For(sim.Content);
         double incumbent = Math.Pow(Math.Max(1, np.Approval) / 50, p.ElectionIncumbentExponent);
         for (int i = 0; i < w.Length; i++)
         {
             var f = np.Factions[i];
             double z = Gaussian(s.Rng);
             w[i] = f.Influence * (0.4 + f.Satisfaction / 100) * Math.Exp(p.ElectionNoiseSd * z);
+            // Corporate campaign money.
+            w[i] *= 1 + cp.FundingWeight * Math.Min(cp.FundingCap, f.Funding);
             if (i == np.Ruling) w[i] *= incumbent;
             else if (i == np.Partner) w[i] *= Math.Sqrt(incumbent);
         }
+        foreach (var f in np.Factions) f.Funding = 0;
         double total = w.Sum();
         int win = 0, second = -1;
         for (int i = 0; i < w.Length; i++)

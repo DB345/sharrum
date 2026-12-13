@@ -363,6 +363,8 @@ public static class DiplomacyModel
         "sanctioned" => "Under sanctions we voted for",
         "sanctioned_us" => "Sanctioned us",
         "coalition" => "In a coalition against us",
+        "corporate_lobby" => "Corporate lobbying",
+        "nationalized" => "Nationalized our corporation",
         "recognized_us" => "Recognized our independence",
         "secession" => "Secession",
         "expelled_us" => "Expelled us from a bloc",

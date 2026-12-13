@@ -62,4 +62,5 @@ public sealed class GameState
     public Diplomacy.DiplomacyWorld Diplomacy { get; set; } = new();
     /// <summary>Armies, wars, battles, occupation and peace.</summary>
     public Military.MilitaryWorld Military { get; set; } = new();
+    public Corporations.CorporationWorld Corporations { get; set; } = new();
 }

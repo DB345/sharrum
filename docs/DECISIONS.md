@@ -525,3 +525,61 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - currency effects beyond the reserve holder's weight (Phase 14 finance, if any).
   - the scenario's same-continent rule: annexing across water is intended (owner, 2026-12-13), so the scripted aggressor should count strait neighbours too. To remove it, drop the `Continent ==` condition in `Scenarios.Aggressor`. Not scheduled yet;
   - capitals: peace deals and the scripted aggressor never take a capital, so a conquered nation always survives as a rump state. The owner wants full annexation, capitals included, possible at some point (2026-12-13). Not scheduled yet.
+
+## Phase 12 — Corporations (2026-12-13, Claude)
+- **Content:** `content/corporations.json` holds seven sectors (oil and gas, green energy, technology, pharmaceuticals, defence, finance, agriculture) and 20 fictional corporations at start, with name parts for later ones. Each sector names the goods its corporations bid for, the faction it funds, one AI priority it lobbies (green, research, social, military, tax or subsidy) and its market as a share of GDP over time. Tunables are in `corporation` and `ai_corporation` (defines). Code is in `src/Meridian.Sim/Corporations/`.
+- **Markets, not firms' books:**
+  - a sector's market in a nation is GDP × the sector's share in that year;
+  - each corporation's share there moves 5% a month toward competitiveness / (rivals + local firms), and foreign and domestic corporations together hold at most 60%;
+  - competitiveness is √wealth, doubled at home, raised by a good relation, courting and national-champion backing, and cut by regulation;
+  - local firms weigh 3 × √market, so corporations dominate small markets but not large ones. At weight 1 the median share was 21% and most states could be captured.
+- **Money:** revenue is share × market, plus concession income. Profit is revenue × the sector margin (×1.3 in a cartel), with noise, minus overhead of 6% of wealth a year, so wealth levels off instead of compounding forever.
+- **Influence** (0–100) settles at 100 × min(1, share / 0.3) × (0.25 + 0.6 × wealth / (wealth + 0.2 × GDP)): size counts only where the corporation holds a real share. Political corporations get ×1.3, regulated ones ×0.4. Without the share factor, size alone gave about 60 influence in every small nation and 90% of presences ended up regulated.
+- **What influence does** (from 15 influence up):
+  - lobbying: it shifts the host's AI priority for the sector (green bias, research, social, military, tax, subsidy), doubled by a captor;
+  - campaign money: in nations with elections, it raises the vote weight of the faction that shares the sector's agenda (up to +50%), reset after each election;
+  - media: it moves approval up or down with the corporation's relation to the government (at most 0.15 a month per corporation; at 0.3, one seed had 42 government changes in a decade).
+- **Concessions:** deposits of a sector's goods are auctioned. Each corporation bids about two years of income (aggressive 1.2×, cautious 0.8×), scored by its relation with the government (a captor's bid counts 3×). The winner pays the treasury at once and keeps 30% of the deposit's value as income. A corporation stakes at most half its wealth on one bid: without that limit, new energy corporations bid themselves into bankruptcy year after year in one seed (128 bankruptcies and 26,000 awards by 2150). A concession is void when the province changes hands. AI nations award up to three per check, and isolationists award few.
+- **Corporate actions:**
+  - expanding into the largest markets that will have it;
+  - market manipulation: withholding supplies (up to −3% output for 6 months) from a hostile government (relation ≤ −35) that depends on it;
+  - PMCs that guard concessions in unstable or warring nations, cutting separatism there at a cost;
+  - covert funding of insurgents for 2 years after an aggressive corporation is nationalized (separatism in the nation's resource provinces);
+  - cartels of a sector's large players (+30% margin, −output in nations where they hold over 30% together). Each member may defect each month, which ends the cartel;
+  - HQ relocation when relations with the home sour (≤ −45);
+  - mergers when one corporation is at least 3× a rival's size (faster in crowded sectors; an AI's national champion is shielded);
+  - crises: 3% a year; 15% of crises are collapses that wipe out 72–128% of wealth and halve market shares;
+  - bankruptcy: below 25% of peak wealth while losing money for 12 months, or at once with debts beyond a tenth of the peak. Without collapses, no corporation ever went bankrupt;
+  - new corporations: a sector below 2 corporations gets one a year from the largest economy without one, and occasionally a rising economy founds one (at most 30 in all).
+- **Player and AI actions:**
+  - court (0.2% of GDP): +relation, +share, +output from investment, and the corporation lobbies abroad for us for 2 years;
+  - regulate: −influence and share, +stability (up to +0.3) and +legitimacy, −relation;
+  - nationalize: we receive half a year of the local business's sales plus the concession fees it paid. Foreign investment shies away (−2% output for 5 years), the corporation is banned for 15 years, every corporation's relation falls, its home and the nations it sways think less of us, and its home may embargo us;
+  - contract: money to the corporation and lobbying for us for a year;
+  - national champion: a home corporation gets a subsidy of 0.1% of GDP a year, 1.5× competitiveness abroad, and lobbies for us everywhere it has influence.
+
+  Lobbying abroad is a "Corporate lobbying" opinion modifier from every nation where the corporation holds influence toward its patron.
+- **AI nations decide by leader traits:**
+  - reformers, populists and environmentalists regulate the most influential corporation (influence ≥ 55 for a foreign one, ≥ 70 for any). Kleptocrats and industrialists rarely regulate, and the AI lifts regulation once influence falls below half the threshold. At first every presence over the line was regulated at each check, and 90% of presences ended up regulated; now there is one move per check;
+  - populists and isolationists nationalize, and anyone nationalizes a corporation at relation ≤ −70;
+  - globalists, technocrats, industrialists and reformers court;
+  - industrialists and isolationists back champions;
+  - hawks, kleptocrats and nations at war award contracts (defence firms first).
+- **State capture:**
+  - influence ≥ 75 in a state with legitimacy below 40 or stability below −1 captures it. The captor's lobbying doubles, its bids win, and the state never regulates or nationalizes it;
+  - the state is released when influence falls below 55, or when legitimacy reaches 60 with stability above −1;
+  - each state a corporation already holds raises the bar by 6, so no corporation can hold more than five states at once. Without that, one corporation held 8 states by 2050.
+- **Speed:** the patron opinion modifiers are built once a month from a dictionary. A first version searched the modifier list for every pair and cost 0.28 s a month.
+- **Player UI:** the corporations panel (`;`) has three tabs:
+  - Corporations: share, influence, relation and status, with Court / Regulate / Deregulate / Nationalize / Contract / Champion;
+  - Concessions: the bidding screen with the best bids and Award buttons, plus concessions in force;
+  - World: the largest corporations, captures, cartels and news.
+
+  The corporate influence map mode (`/`) colours each nation by its most influential corporation's sector, brighter with influence, tinted red when captured. Alerts warn of capture, capture risk, withheld supplies, covert funding and open bids.
+- **Population sanity check (headless):** growth is now measured against the 1999 population of the land a nation holds at the end, not of its 1999 borders. In one seed Afghanistan conquered populated neighbours and "grew" 5.9×, while its own land grew 3.5× as in every other seed; conquest is not population growth.
+- **Left for later:**
+  - backing rival candidates and insurgencies in the same country (with Phase 13 espionage);
+  - espionage against corporations (Phase 13);
+  - technology licensing from a courted corporation;
+  - concession terms in peace deals;
+  - pharmaceutical profits from health crises (no pandemics yet).

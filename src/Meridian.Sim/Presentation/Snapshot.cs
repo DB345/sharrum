@@ -285,6 +285,10 @@ public sealed class WorldSnapshot
     public MilitaryWorldSnapshot? MilitaryWorld { get; init; }
     /// <summary>The player's armies and wars (null while observing).</summary>
     public PlayerMilitary? PlayerMilitary { get; init; }
+    /// <summary>Corporations, captures and the corporate influence map (rebuilt monthly or after any corporate event).</summary>
+    public CorporationsWorldSnapshot? CorporationsWorld { get; init; }
+    /// <summary>The player's corporations, concessions and bids (null while observing).</summary>
+    public PlayerCorporations? PlayerCorporations { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

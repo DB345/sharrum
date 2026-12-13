@@ -9,7 +9,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air }
+public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -132,6 +132,7 @@ public partial class MapView : Node2D
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
+        else if (Mode == MapMode.Corporate && !ReferenceEquals(snap.CorporationsWorld, _drawnCorporate)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
             Refresh();
     }
@@ -139,6 +140,7 @@ public partial class MapView : Node2D
     private long _drawnRevision = -1;
     private ulong _lastRefreshMs;
     private bool IsEconomic => Mode is MapMode.Economy or MapMode.Development or MapMode.Population or MapMode.Resources or MapMode.Technology or MapMode.Power or MapMode.Government or MapMode.Separatism || IsDiplomatic;
+    private CorporationsWorldSnapshot? _drawnCorporate;
     private bool IsDiplomatic => Mode is MapMode.Opinion or MapMode.Relations or MapMode.Blocs;
     private DiplomacyWorldSnapshot? _drawnDiplomacy;
     private System.Collections.Immutable.ImmutableArray<double> _drawnSupply;
@@ -250,6 +252,20 @@ public partial class MapView : Node2D
                 var pw = _snap.PoliticsWorld;
                 if (holder == 0 || pw is null || holder >= pw.Government.Length || pw.Government[holder] < 0) return Colors.Gray;
                 return new Color(pw.Governments[pw.Government[holder]].Color);
+            }
+            case MapMode.Corporate:
+            {
+                // The sector colour of the most influential corporation, brighter with more influence; captured states glow red.
+                int holder = OwnerOf(provinceId);
+                var cw = _snap.CorporationsWorld;
+                _drawnCorporate = cw;
+                var empty = DefColor("client.corporate_empty_color");
+                if (holder == 0 || cw is null || holder >= cw.TopCorp.Length || cw.TopCorp[holder] == 0) return empty;
+                int corp = cw.CapturedBy[holder] != 0 ? cw.CapturedBy[holder] : cw.TopCorp[holder];
+                var row = cw.Corporations.FirstOrDefault(c => c.Id == corp);
+                if (row is null) return empty;
+                var col = empty.Lerp(new Color(cw.Sectors[row.Sector].Color), (float)System.Math.Clamp(0.25 + cw.TopInfluence[holder] / 80, 0, 1));
+                return cw.CapturedBy[holder] != 0 ? col.Lerp(DefColor("client.corporate_capture_color"), 0.45f) : col;
             }
             case MapMode.Separatism:
             {

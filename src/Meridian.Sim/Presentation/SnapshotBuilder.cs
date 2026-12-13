@@ -33,6 +33,7 @@ public sealed class SnapshotBuilder
     private readonly int _rejectedAlertDays;
     private WorldSnapshot? _last;
     private long _dipRevision = -1;
+    private long _corpRevision = -1;
     private long _milRevision = -1;
     private (long, int, int, int, long, int, long) _milKey;
     private ImmutableArray<double> _supply;
@@ -44,7 +45,7 @@ public sealed class SnapshotBuilder
     {
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -97,6 +98,11 @@ public sealed class SnapshotBuilder
         var militaryWorld = milChanged || _last!.MilitaryWorld is null ? Military.MilitaryPresentation.World(_sim, supply) : _last.MilitaryWorld;
         var playerMilitary = milChanged ? Military.MilitaryPresentation.Player(_sim, player, _targets) : _last!.PlayerMilitary;
 
+        bool corpChanged = econChanged || mapChanged || _corpRevision != s.Corporations.Revision || _last!.CorporationsWorld is null;
+        _corpRevision = s.Corporations.Revision;
+        var corporationsWorld = corpChanged ? Corporations.CorporationPresentation.World(_sim) : _last!.CorporationsWorld;
+        var playerCorporations = corpChanged ? Corporations.CorporationPresentation.Player(_sim, player) : _last!.PlayerCorporations;
+
         var today = s.Clock.Date;
         _rejections.RemoveAll(r => today.DayNumber - r.Date.DayNumber > _rejectedAlertDays);
 
@@ -130,6 +136,8 @@ public sealed class SnapshotBuilder
             PlayerDiplomacy = playerDiplomacy,
             MilitaryWorld = militaryWorld,
             PlayerMilitary = playerMilitary,
+            CorporationsWorld = corporationsWorld,
+            PlayerCorporations = playerCorporations,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),

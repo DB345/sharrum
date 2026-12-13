@@ -41,6 +41,8 @@ public sealed class FactionState
     /// <summary>The faction's party name (democracies) and its vote share at the last election.</summary>
     public string Party { get; set; } = "";
     public double VoteShare { get; set; }
+    /// <summary>Corporate campaign money since the last election (weighs on the next vote).</summary>
+    public double Funding { get; set; }
 }
 
 /// <summary>A temporary change to the AI's budget targets (from an accepted demand).</summary>
@@ -93,6 +95,8 @@ public sealed class NationPolitics
     public int ImmigrationPolicy { get; set; } = 1;
     /// <summary>Faction demand accepted: no new coal plants.</summary>
     public bool CoalBan { get; set; }
+    /// <summary>Corporate lobbying this month by policy kind (military, research, social, subsidy, tax: AI budget offsets; green: a multiplier change).</summary>
+    public SortedDictionary<string, double> Lobby { get; set; } = new(StringComparer.Ordinal);
 
     public LeaderState Leader { get; set; } = new();
     public List<AgendaGoal> Agenda { get; set; } = new();

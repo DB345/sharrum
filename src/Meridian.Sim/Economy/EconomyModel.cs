@@ -50,6 +50,10 @@ public sealed class NationEconomy
     public double PoliticsResearch { get; set; } = 1;
     /// <summary>Output multiplier from diplomacy (sanctions, being unrecognized); set by the diplomacy system.</summary>
     public double DiplomacyOutput { get; set; } = 1;
+    /// <summary>Output factor from corporations: investment by courted corporations, less withheld goods, cartels and a poor investment climate.</summary>
+    public double CorporateOutput { get; set; } = 1;
+    /// <summary>Stability from regulating corporations.</summary>
+    public double CorporateStability { get; set; }
     /// <summary>Research points multiplier from research agreements and economic unions.</summary>
     public double DiplomacyResearch { get; set; } = 1;
     /// <summary>Multiplier on the AI's military spending target: an arms race with a stronger military rival.</summary>
@@ -194,7 +198,7 @@ public static class EconomyModel
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput
+        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput
             * (s.Controller != s.Owner ? p.OccupiedOutput : 1) * (s.Blockaded ? p.BlockadedOutput : 1) * (s.Contested ? p.ContestedOutput : 1) * (s.Unrecognized ? p.UnrecognizedOutput : 1) * (s.Insurgent ? p.InsurgentOutput : 1) * (1 - s.BombDamage));
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
@@ -209,7 +213,7 @@ public static class EconomyModel
         }
         double before = RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Total;
         double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
-        return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput;
+        return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput;
     }
 
     /// <summary>
@@ -277,6 +281,7 @@ public static class EconomyModel
         if (e.LegitimacyStability != 0) lines.Add(("Legitimacy and approval", e.LegitimacyStability));
         if (e.FactionStability != 0) lines.Add(("Unhappy factions", e.FactionStability));
         if (e.UnrestStability != 0) lines.Add(("Separatist unrest", e.UnrestStability));
+        if (e.CorporateStability != 0) lines.Add(("Corporate regulation", e.CorporateStability));
         return lines;
     }
 

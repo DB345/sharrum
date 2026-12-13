@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 12 — Corporations (next)
+**Current phase:** Phase 13 — Espionage, proxies & non-state actors (next)
 
 ## Completed
 ### Phase 0 — Foundations (2026-12-11)
@@ -415,6 +415,55 @@
 - No airbase capacity, missiles, paratroopers or reconnaissance reveal yet. Air combat is daily, not hourly.
 - Late-game drone forces are large: drones become about half of all squadrons once swarm tech arrives.
 
+### Phase 12 — Corporations (2026-12-13)
+- **Content:** `content/corporations.json` has 7 sectors and 20 fictional corporations, plus name parts for new ones. Tunables are in `corporation` / `ai_corporation` (defines).
+- **Sim (`src/Meridian.Sim/Corporations/`):**
+  - market share and influence per nation;
+  - money: revenue, margins, overhead, crises and collapses;
+  - influence turns into lobbying (AI priorities), election funding (faction vote weight) and media (approval);
+  - concessions auctioned to the best bid;
+  - market manipulation, PMCs, covert insurgent funding after a nationalization, cartels with defections, HQ relocation;
+  - mergers, bankruptcy, new corporations;
+  - state capture of weak states (each held state raises the bar).
+- **Actions** for the player and the AI: court, regulate, nationalize, contract, national champion, award concession (`corporation.*` commands).
+- **AI:**
+  - corporations expand into big markets and squeeze hostile governments;
+  - AI nations award concessions, and court, regulate, nationalize, contract or back champions by leader traits; a captured state does its captor's bidding.
+- **Client:**
+  - the corporations panel (`;`) with Corporations, Concessions (the bidding screen) and World tabs;
+  - the corporate influence map mode (`/`);
+  - alerts for capture, capture risk, withheld supplies, covert funding and open bids;
+  - an outliner section;
+  - client arg `--corporations [TAB]`.
+- **Headless:**
+  - a corporations series and summary line;
+  - sanity checks: at least one merger or bankruptcy in every 50 years; no corporation holds more than 5 captured states by 2100, failing in at most 20% of seeds.
+
+**Definition of done, verified:**
+- **`dotnet test`:** 258/258 pass, including 11 new corporation tests:
+  - the starting corporations and market caps;
+  - concessions paying the treasury, and being voided when land changes hands;
+  - courting, regulation, contracts and national champions;
+  - nationalization and its fallout;
+  - capture and release, and capture getting harder for each held state;
+  - mergers, bankruptcy and new corporations;
+  - lobbying;
+  - the AI in a normal game;
+  - player commands and the presentation;
+  - save/load with corporate state.
+- **`scripts/observe.sh`** (5 seeds to 2150): every sanity check passes.
+  - Per seed: 15–22 mergers and 2–6 bankruptcies; 20–35 corporations founded; 22–27 state captures in all, at most 3 held by one corporation by 2100; 142–159 nationalizations; 789–874 concessions awarded.
+  - 7–20 wars and 12–40 government changes per decade.
+- **`scripts/bench.sh 10 --enforce`:** all budgets met. Daily tick 0.80 ms, monthly pulse 104 ms (79 ms before this phase), projected full run 5.1 min, monthly snapshot 15.8 ms.
+- **Client screenshots:**
+  - `docs/screenshots/phase12_corporations.png`: the United States' corporations tab;
+  - `phase12_concessions.png`: Nigeria's bidding screen, with oil and gas bids;
+  - `phase12_influence_map.png`: the corporate influence map mode.
+
+**Notes:**
+- The sanity check on population growth now counts only the land a nation holds, so conquest no longer counts as growth (DECISIONS, Phase 12).
+- Nationalizations are frequent (about one a year worldwide). Nobody has relocated a headquarters yet: home governments rarely sour that far.
+
 ### Phase 11 — Modern brakes (2026-12-13)
 - **Sim (`src/Meridian.Sim/Military/Brakes.cs`, tunables in `brakes` / `ai_brakes`):**
   - **recognition:** land taken in a peace deal from a nation that is not its core owner stays unrecognized (90% output) until world opinion accepts it, slower under sanctions, at most 25 years;
@@ -633,6 +682,14 @@ _(none)_
 2. **Escalate** a conflict you are winning. Does the war start with a head start, and do allies join only now? Knob: `conflict.escalate_score_carry`.
 3. **Offer a ceasefire** while losing and while winning. Are the AI's answers sensible? Knobs: `ai_conflict.accept_score`, `accept_months`.
 4. **Watch the world** to about 2040 (World tab). Are border conflicts common but mostly ending in ceasefires? Knobs: `ai_conflict.chance`, `opinion`, `escalate_chance`.
+
+### Phase 12
+1. **Award concessions:** launch with `--nation 126 --corporations 1` (Nigeria). Do the bids feel worth it (cash now against a corporation's goodwill)? Knobs: `corporation.concession_years`, `concession_margin`, `aggressive_bid`.
+2. **Court a corporation and back a national champion** as the United States (`--nation 183 --corporations 0`). After a few years, does the "Corporate lobbying" opinion show up abroad? Knobs: `court_*`, `patron_*`, `champion_*`.
+3. **Nationalize a foreign oil company** as a small producer. Is the cash worth the investment slump, the embargo risk and (for an aggressive one) the rebels it funds? Knobs: `nationalize_*`, `insurgent_*`.
+4. **Watch the influence map (`/`) to 2100:** do captures appear in weak states and fade as they recover? Is the map readable? Knobs: `capture_*`, `release_*`, `client.corporate_*`.
+5. **World tab:** do mergers, bankruptcies and new corporations make the corporate world feel alive, without one giant swallowing everything? Knobs: `merge_*`, `collapse_*`, `bankrupt_*`, `found_*`.
+6. **Regulation:** do AI reformers regulate too much or too little? Knobs: `ai_corporation.regulate_*`.
 
 ### Phase 11
 1. **Play the conqueror:** launch with `--nation 147 --aggressor --army 8` (Russia annexes most of three neighbours). Within months, do you face a coalition and sanctions? Does losing up to 25% of output feel like a real brake? Knobs: `brakes.sanction_*`, `ai_brakes.sanction_opinion`, `ai_brakes.coalition_aggression`.

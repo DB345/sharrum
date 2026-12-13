@@ -57,6 +57,7 @@ public sealed class Simulation
         yield return new Trade.TradeAiSystem();
         yield return new Technology.TechAiSystem();
         yield return new Energy.EnergyAiSystem();
+        yield return new Corporations.CorporationAiSystem();
         yield return new Economy.EconomySystem();
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
@@ -64,6 +65,7 @@ public sealed class Simulation
         yield return new Politics.PoliticsSystem();
         yield return new Diplomacy.DiplomacySystem();
         yield return new Military.MilitarySystem();
+        yield return new Corporations.CorporationSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -86,6 +88,7 @@ public sealed class Simulation
         Politics.PoliticsSetup.Initialize(sim);
         Diplomacy.DiplomacySetup.Initialize(sim);
         Military.MilitarySetup.Initialize(sim);
+        Corporations.Corp.Initialize(sim);
         return sim;
     }
 

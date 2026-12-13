@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "corporations.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sectors",
+    "corporations",
+    "namePrefixes",
+    "nameSuffixes"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "sectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "color",
+          "goods",
+          "faction",
+          "lobby",
+          "market",
+          "margin",
+          "agenda"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "goods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "faction": {
+            "type": "string"
+          },
+          "lobby": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "amount"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "military",
+                  "research",
+                  "social",
+                  "subsidy",
+                  "tax",
+                  "green"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              }
+            }
+          },
+          "market": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "margin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "agenda": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "corporations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "sector",
+          "home",
+          "personality",
+          "wealth"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sector": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "personality": {
+            "enum": [
+              "aggressive",
+              "political",
+              "cautious"
+            ]
+          },
+          "wealth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "namePrefixes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "nameSuffixes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

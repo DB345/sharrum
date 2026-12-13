@@ -21,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -37,6 +37,7 @@ public partial class Main : Node2D
     private TradePanel _trade = null!;
     private TechPanel _tech = null!;
     private EnergyPanel _energy = null!;
+    private CorporationPanel _corporations = null!;
     private PoliticsPanel _politics = null!;
     private DiplomacyPanel _diplomacy = null!;
     private MilitaryPanel _military = null!;
@@ -83,7 +84,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
-        int tradeTab = -1, techTab = -1, energyTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
+        int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
         bool aggressor = false;
         string? resource = null;
         Vector2? center = null;
@@ -118,6 +119,10 @@ public partial class Main : Node2D
                 case "--energy":
                     energyTab = 0;
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out var etab)) { energyTab = etab; i++; }
+                    break;
+                case "--corporations":
+                    corpTab = 0;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var ctab)) { corpTab = ctab; i++; }
                     break;
                 case "--politics":
                     politicsTab = 0;
@@ -177,6 +182,7 @@ public partial class Main : Node2D
         if (tradeTab >= 0) { ToggleTrade(); _trade.ShowTab(tradeTab); }
         if (techTab >= 0) { ToggleTech(); _tech.ShowTab(techTab); }
         if (energyTab >= 0) { ToggleEnergy(); _energy.ShowTab(energyTab); }
+        if (corpTab >= 0) { ToggleCorporations(); _corporations.ShowTab(corpTab); }
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
@@ -290,6 +296,10 @@ public partial class Main : Node2D
         layer.AddChild(_energy);
         _energy.CommandIssued += c => _runner.Enqueue(c);
         _energy.CloseRequested += ToggleEnergy;
+        _corporations = new CorporationPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - CorporationPanel.Width - 240), 56) };
+        layer.AddChild(_corporations);
+        _corporations.CommandIssued += c => _runner.Enqueue(c);
+        _corporations.CloseRequested += ToggleCorporations;
 
         _politics = new PoliticsPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - PoliticsPanel.Width - 240), 56) };
         layer.AddChild(_politics);
@@ -329,6 +339,7 @@ public partial class Main : Node2D
                 MapMode.Technology => "\nTechnologies known, relative to the world leader.",
                 MapMode.Power => "\nElectricity price against each nation's 1999 price: green cheaper, red dearer; dark red: blackouts.",
                 MapMode.Government => "\nForm of government.",
+                MapMode.Corporate => "\nThe corporation with the most influence in each nation, in its sector's colour (brighter: more influence); red-tinted: a state it has captured. Open the corporations panel with ;.",
                 MapMode.Separatism => "\nSupport for independence by province: dark red provinces are in open rebellion.",
                 MapMode.Opinion => "\nWhat each nation thinks of us: red hostile, blue friendly. Press Z again for relations.",
                 MapMode.Relations => "\nOur relations: blue allies, red our rivals, orange nations that rival us, cyan guarantees, green same bloc, khaki non-aggression; darker: unrecognized or sanctioned.",
@@ -347,7 +358,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   I: politics   H: diplomacy   G: army",
+            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -359,7 +370,7 @@ public partial class Main : Node2D
     private static string ShortName(MapMode m) => m switch
     {
         MapMode.Continents => "Cont.", MapMode.Development => "Dev.", MapMode.Population => "Pop.", MapMode.Resources => "Res.",
-        MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.", MapMode.Relations => "Rel.", MapMode.Opinion => "Opin.",
+        MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.", MapMode.Relations => "Rel.", MapMode.Opinion => "Opin.", MapMode.Corporate => "Corp.",
         _ => m.ToString(),
     };
 
@@ -385,7 +396,7 @@ public partial class Main : Node2D
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"),
     };
 
     private void ToggleBudget()
@@ -411,6 +422,12 @@ public partial class Main : Node2D
     {
         _energy.Visible = !_energy.Visible;
         if (_energy.Visible && _snap is not null) _energy.Update(_snap);
+    }
+
+    private void ToggleCorporations()
+    {
+        _corporations.Visible = !_corporations.Visible;
+        if (_corporations.Visible && _snap is not null) _corporations.Update(_snap);
     }
 
     private void TogglePolitics()
@@ -526,6 +543,7 @@ public partial class Main : Node2D
         if (_budget.Visible) _budget.Update(snap);
         if (_tech.Visible) _tech.Update(snap);
         if (_energy.Visible) _energy.Update(snap);
+        if (_corporations.Visible) _corporations.Update(snap);
         if (_politics.Visible) _politics.Update(snap);
         if (_diplomacy.Visible) _diplomacy.Update(snap);
         if (_military.Visible) _military.Update(snap);
@@ -731,6 +749,8 @@ public partial class Main : Node2D
                     case Key.J: SetMapMode(MapMode.Technology); break;
                     case Key.V: SetMapMode(MapMode.Power); break;
                     case Key.N: ToggleEnergy(); break;
+                    case Key.Semicolon: ToggleCorporations(); break;
+                    case Key.Slash: SetMapMode(MapMode.Corporate); break;
                     case Key.I: TogglePolitics(); break;
                     case Key.H: ToggleDiplomacy(); break;
                     case Key.Z: CycleDiplomaticMode(); break;
@@ -746,6 +766,7 @@ public partial class Main : Node2D
                         else if (_fleet != 0) SelectFleet(0);
                         else if (_diplomacy.Visible) ToggleDiplomacy();
                         else if (_politics.Visible) TogglePolitics();
+                        else if (_corporations.Visible) ToggleCorporations();
                         else if (_energy.Visible) ToggleEnergy();
                         else if (_tech.Visible) ToggleTech();
                         else if (_trade.Visible) ToggleTrade();

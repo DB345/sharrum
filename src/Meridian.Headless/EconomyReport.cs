@@ -17,12 +17,14 @@ internal sealed class EconomyReport
     private readonly JsonArray _series = new();
     private readonly List<double> _startPop = new(), _startGdp = new();
     private readonly List<int> _startTier = new();
+    private readonly double[] _provinceStartPop;
     private readonly List<List<int>> _defaultYears = new();
 
     public EconomyReport(Simulation sim)
     {
         _sim = sim;
         _p = EconomyParams.For(sim.Content);
+        _provinceStartPop = sim.State.Provinces.Select(pr => pr.Population).ToArray();
         RecordYear();
     }
 
@@ -71,13 +73,17 @@ internal sealed class EconomyReport
         var nations = new JsonArray();
         var popFails = new JsonArray();
         var bankrupt = new JsonArray();
+        // Growth is measured against the 1999 population of the land each nation holds now, so conquest is not counted as growth.
+        var heldStartPop = new double[_sim.State.Nations.Count + 1];
+        foreach (var pr in _sim.State.Provinces)
+            if (pr.Owner > 0 && pr.Owner < heldStartPop.Length) heldStartPop[pr.Owner] += _provinceStartPop[pr.Id - 1];
         foreach (var x in _sim.State.Nations)
         {
             var e = x.Economy;
-            double ratio = _startPop[x.Id] > 0 ? e.Population / _startPop[x.Id] : 0;
+            double ratio = heldStartPop[x.Id] > 0 ? e.Population / heldStartPop[x.Id] : 0;
             int recentDefaults = _defaultYears[x.Id].Count(y => y > endYear - window);
             bool isBankrupt = recentDefaults >= Math.Ceiling(window * bankruptShare);
-            if (e.Population < 0 || (ratio > maxGrowth && _startPop[x.Id] >= tiny)) popFails.Add(JsonValue.Create(x.Id));
+            if (e.Population < 0 || (ratio > maxGrowth && heldStartPop[x.Id] >= tiny)) popFails.Add(JsonValue.Create(x.Id));
             if (isBankrupt) bankrupt.Add(JsonValue.Create(x.Id));
             nations.Add(new JsonObject
             {
@@ -136,6 +142,7 @@ internal static class Sanity
         var politics = new List<JsonObject>();
         var diplomacies = new List<JsonObject>();
         var wars = new List<JsonObject>();
+        var corps = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -147,6 +154,7 @@ internal static class Sanity
             if (root["politics"] is JsonObject po) politics.Add(po);
             if (root["diplomacy"] is JsonObject di) diplomacies.Add(di);
             if (root["war"] is JsonObject wa) wars.Add(wa);
+            if (root["corporations"] is JsonObject co) corps.Add(co);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -172,6 +180,8 @@ internal static class Sanity
         ok &= diplomacyOk;
         var (warOk, warResult) = WarReport.CrossSeed(wars, d);
         ok &= warOk;
+        var (corpOk, corpResult) = CorpReport.CrossSeed(corps, d);
+        ok &= corpOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -185,6 +195,7 @@ internal static class Sanity
             ["politics"] = politicsResult,
             ["diplomacy"] = diplomacyResult,
             ["war"] = warResult,
+            ["corporations"] = corpResult,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -208,6 +219,8 @@ internal static class Sanity
         Console.WriteLine($"  conflicts: more common than wars, and only some escalate {warResult["conflicts"]}");
         Console.WriteLine($"  brakes: a scripted conqueror of three neighbours is sanctioned and faces a coalition {warResult["aggressor"]} " +
                           $"({warResult["aggressorSeedsPassed"]}/{warResult["aggressorSeedsChecked"]} seeds)");
+        Console.WriteLine($"  corporations: a merger or bankruptcy every {d.GetDouble("sanity.corp_churn_years")} years {corpResult["churn"]} ({corpResult["churnSeedsChecked"]} seeds), " +
+                          $"no corporation holds more than {d.GetDouble("sanity.corp_capture_max")} captured states by 2100 {corpResult["capture"]} ({corpResult["captureSeedsFailing"]}/{corpResult["captureSeedsChecked"]} seeds over)");
         return ok ? 0 : 4;
     }
 }
