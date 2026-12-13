@@ -512,7 +512,7 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - before a war, the chance is multiplied by 1 − 1.5 × the world GDP share that dislikes us (opinion ≤ −20) or sanctions us, floored at 0.2. The risk counts half for a justified war. A coalition against us halves the chance again.
 - **Scripted aggressor (sanity):** `Scenarios.Aggressor` picks the strongest of the five largest economies with three non-allied land neighbours on its continent, and takes every province but the capital from its three richest such neighbours.
   - The observer runs it on a fresh game per seed: within 3 years the conqueror must be sanctioned and face a coalition, in at least 80% of seeds (`sanity.aggressor_*`).
-  - The same-continent rule was added after Russia annexed the United States across the Bering Strait.
+  - The same-continent rule was added after Russia annexed the United States across the Bering Strait. It applies only to this test scenario: normal play already treats strait neighbours (the Bering Strait, the Strait of Hormuz) as neighbours, and overseas wars can take land anywhere.
 - **Player:**
   - impose or lift each kind of sanction from the Declare war tab;
   - join or leave coalitions in the new Sanctions tab (the last tab, so `--army 6/7` still open Navy and Air);
@@ -523,4 +523,5 @@ Asked for by the owner before Phase 6: electricity consumption that scales with 
   - sanctions on specific goods;
   - offensive coalition wars;
   - currency effects beyond the reserve holder's weight (Phase 14 finance, if any).
+  - the scenario's same-continent rule: annexing across water is intended (owner, 2026-12-13), so the scripted aggressor should count strait neighbours too. To remove it, drop the `Continent ==` condition in `Scenarios.Aggressor`. Not scheduled yet;
   - capitals: peace deals and the scripted aggressor never take a capital, so a conquered nation always survives as a rump state. The owner wants full annexation, capitals included, possible at some point (2026-12-13). Not scheduled yet.
