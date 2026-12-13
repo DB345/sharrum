@@ -6,9 +6,19 @@ The owner wants you to build and test every layer **without needing him**. Work 
 
 ## Read first, every session
 1. `docs/PROGRESS.md`: where you left off
-2. `docs/ROADMAP.md`: the current phase and its acceptance criteria
-3. `docs/GDD.md`: the design (source of truth for *what* to build)
-4. `docs/DECISIONS.md`: choices already made (do not relitigate them)
+2. `docs/ROADMAP.md`: only the current phase (or sub-phase) and its acceptance criteria
+3. `docs/GDD.md`: only the sections (§) the current phase cites. It is the source of truth for *what* to build.
+4. `docs/DECISIONS.md`: owner decisions and recent choices (do not relitigate them). Older per-phase decisions are in `docs/archive/DECISIONS-to-phase-12.md`: search it for the systems you are about to touch.
+5. `docs/ARCHITECTURE.md`: how the code fits together. Use `docs/CODEMAP.md` to find files.
+
+## Keeping token use low
+- **Find before you open.** Search `docs/CODEMAP.md` or use `grep -n` to locate code. Open a file only to change it or call into it, and read just the part you need. Do not explore folders file by file.
+- **Never read archives whole.** `docs/archive/` holds past notes; `grep` it.
+- **Use the short script output.** `scripts/test.sh` and `scripts/observe.sh` print only failures and summaries. Set `VERBOSE=1` only when the summary isn't enough to diagnose a problem, and then read the specific log in `reports/` with `grep` or `tail`, not whole.
+- **Do not read raw reports.** For sanity checks, read `python3 scripts/sanity_summary.py` output. Open `reports/*.json` only for a specific figure, with a targeted query.
+- **Tune with sweeps.** For balance work, use `scripts/sweep.py` with 3–5 seeds and short runs instead of editing and rerunning by hand. Use many seeds only to confirm.
+- **One sub-phase per session.** When a phase lists sub-phases, finish one, commit it, update PROGRESS.md and stop. The next session starts clean.
+- **Keep PROGRESS.md and DECISIONS.md short.** At the end of a phase, collapse its PROGRESS notes into one table row and move the full notes and its Claude decisions to `docs/archive/` (append to the archive files).
 
 ## Tech stack (fixed)
 - **Godot 4.x (.NET edition)**, **C# / .NET 8**
@@ -30,7 +40,7 @@ The owner wants you to build and test every layer **without needing him**. Work 
 7. **Placeholder art is fine.** Use flat colors, simple shapes and system fonts. Function before polish.
 
 ## Definition of done (per milestone)
-- All tests pass: `dotnet test`
+- All tests pass: `scripts/test.sh` (short output; `dotnet test` works too)
 - Determinism test passes (two runs, same seed → identical state hash at 1 year and 10 years)
 - Save/load round-trip test passes
 - Headless observer run completes without exceptions: `dotnet run --project src/Meridian.Headless -- --seed 1 --until 2050-01-01 --report reports/latest.json`
@@ -38,6 +48,7 @@ The owner wants you to build and test every layer **without needing him**. Work 
 - The performance budget holds (ROADMAP.md §Performance)
 - The client builds and launches, and the new feature is visible or usable (verify with a headless screenshot under xvfb when possible)
 - `docs/PROGRESS.md` is updated, and any new choices are logged in `docs/DECISIONS.md`
+- `python3 scripts/codemap.py` has been rerun, and `docs/ARCHITECTURE.md` is updated if a new system or pattern was added
 - Commit with a clear message: `Phase N.M: <what was built>`
 
 ## When stuck

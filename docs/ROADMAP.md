@@ -197,6 +197,12 @@ Add a benchmark: `dotnet run --project src/Meridian.Headless -- --bench --years 
 **AI:** adapts, joins or free-rides on accords by personality, and joins world projects.
 **Sanity checks:** with default settings, temperature reaches +2.0°C to +3.5°C by 2100 in most seeds; at least some coastal provinces flood by 2150 if no solution is researched.
 
+**Sub-phases (one session each, each meeting the Definition of Done):**
+- **16.1 Climate core:** emissions meter, temperature stages, and their effects (sea level, drought, heat, weather, northern opening). Temperature sanity check.
+- **16.2 Climate response:** adaptation projects, Climate Accords (with AI join/free-ride), solutions (fusion, carbon capture, geoengineering), corporate climate lobbying. Flooding sanity check.
+- **16.3 Other crises:** pandemics, financial crashes, water scarcity and refugee waves, with their AI responses.
+- **16.4 Crisis UI:** climate panel, climate risk map mode, crisis alerts.
+
 ---
 
 ## Phase 17 — Strategic AI integration
@@ -206,11 +212,27 @@ Add a benchmark: `dotnet run --project src/Meridian.Headless -- --bench --years 
 
 **Sanity checks (the "interesting world" test):** by 2200, the top 3 Power Ranking nations differ from 1999's top 3 in at least 50% of seeds; no single nation holds >35% of world GDP in >10% of seeds; the number of nations stays between 120 and 260.
 
+**Sub-phases (one session each).** Each one moves a group of the existing `*AiSystem`s onto the shared utility framework without changing their behaviour more than needed; observer sanity checks from earlier phases must keep passing. Use `docs/ARCHITECTURE.md` and `docs/CODEMAP.md` to find code; open only the AI files for the current group.
+- **17.1 Framework:** the utility scoring core, personalities, opportunism and staggering, plus the AI debug data the overlay will read. Move the Economy and Trade AI onto it.
+- **17.2 Internal:** Politics, Technology, Energy and Corporations AI.
+- **17.3 Foreign:** Diplomacy, espionage and proxies (Phase 13) and nuclear (Phase 14) AI.
+- **17.4 War:** land, naval, air and conflict AI.
+- **17.5 Overlay and soak:** the AI debug overlay in the client, the interesting-world sanity checks, and the 20-seed soak. Run the soak with `scripts/observe.sh` and read only its summary.
+
 ---
 
 ## Phase 18 — Balance pass
 - Run 50 seeds to 2200 and produce `reports/balance.md` with distributions for wars, government changes, GDP shares, temperature, corporation counts and Power Ranking churn.
 - Tune `defines.json` until all sanity checks pass in ≥80% of seeds. Log every change in DECISIONS.md.
+
+**How to tune cheaply:** use `scripts/sweep.py` (it tries values against a scratch copy of content and returns one table of failing checks). Iterate with 3–5 seeds and runs to 2100; use 50 seeds to 2200 only to confirm each sub-phase's final values. Read `scripts/sanity_summary.py` output, not the raw reports.
+
+**Sub-phases (one session each):**
+- **18.1 Balance report:** a script that turns many observer reports into `reports/balance.md` (distributions only, no raw data).
+- **18.2 Economy, trade, energy and tech** tuning.
+- **18.3 Politics, diplomacy and corporations** tuning.
+- **18.4 War, brakes, espionage and nuclear** tuning.
+- **18.5 Crises and the interesting-world checks**, then the final 50-seed confirmation.
 
 ---
 
@@ -218,6 +240,13 @@ Add a benchmark: `dotnet run --project src/Meridian.Headless -- --bench --years 
 - Every panel in GDD §19 is complete, with full tooltip breakdowns everywhere, events with narrative text, settings (resolution, UI scale, autosave), and an end-of-game summary screen.
 - Autosave (monthly/yearly options) and save/load UI.
 - A crash-free full campaign at speed 5 in the client (with the player nation AI-controlled via an "observer" option).
+
+**Sub-phases (one session each):**
+- **19.1 Panel audit:** compare every panel to GDD §19 and list the gaps in PROGRESS.md. Build the missing panels.
+- **19.2 Tooltips:** full breakdowns everywhere, generated from the sim's `Breakdown` data rather than written per panel.
+- **19.3 Event text:** narrative text for events, kept in a content file (not in code), so it can be written in batches.
+- **19.4 Settings, autosave and save/load UI, end-of-game summary.**
+- **19.5 Full campaign at speed 5** in observer mode.
 
 ---
 
