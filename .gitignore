@@ -10,3 +10,4 @@ client/.godot/
 reports/
 saves/
 tools/MapBuilder/cache/
+__pycache__/
