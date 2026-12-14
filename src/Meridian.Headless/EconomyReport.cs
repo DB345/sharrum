@@ -144,6 +144,7 @@ internal static class Sanity
         var wars = new List<JsonObject>();
         var corps = new List<JsonObject>();
         var agencies = new List<JsonObject>();
+        var workforce = new List<JsonObject>();
         var strategic = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
@@ -158,6 +159,7 @@ internal static class Sanity
             if (root["war"] is JsonObject wa) wars.Add(wa);
             if (root["corporations"] is JsonObject co) corps.Add(co);
             if (root["intelligence"] is JsonObject intel) agencies.Add(intel);
+            if (root["workforce"] is JsonObject jobs) workforce.Add(jobs);
             if (root["deterrence"] is JsonObject status) strategic.Add(status);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
@@ -190,6 +192,12 @@ internal static class Sanity
         ok &= intelligence["pass"]!.GetValue<bool>();
         bool strategicOk = strategic.All(x => x["pass"]!.GetValue<bool>());
         ok &= strategicOk;
+        var mature = workforce.Where(x => x["year"]!.GetValue<int>() >= 2050).ToList();
+        var late = mature.Where(x => x["year"]!.GetValue<int>() >= 2150).ToList();
+        int flows = mature.Count(x => x["opened"]!.GetValue<int>() > 0);
+        int adoption = late.Count(x => x["firstAutomation"]!.GetValue<int>() > 2060);
+        bool workforceOk = (mature.Count == 0 || flows * 2 > mature.Count) && (late.Count == 0 || adoption * 2 > late.Count);
+        ok &= workforceOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -205,6 +213,7 @@ internal static class Sanity
             ["war"] = warResult,
             ["corporations"] = corpResult,
             ["intelligence"] = intelligence,
+            ["workforce"] = new JsonObject { ["flowSeeds"] = flows, ["matureSeeds"] = mature.Count, ["post2060"] = adoption, ["lateSeeds"] = late.Count, ["pass"] = workforceOk },
             ["deterrence"] = new JsonObject { ["seeds"] = strategic.Count, ["pass"] = strategicOk },
         };
         Program.WriteJson(outPath, result);

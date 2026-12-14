@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "workforce",
     "deterrence",
     "intelligence",
     "time",
@@ -46,6 +47,140 @@
     "ai_corporation"
   ],
   "properties": {
+    "workforce": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "machine_capacity",
+        "sector_share",
+        "host_limit",
+        "saving_rate",
+        "freight_per_km",
+        "setup",
+        "return_cost",
+        "automated_cost",
+        "jobs",
+        "labor",
+        "industry",
+        "exit_months",
+        "exit_penalty",
+        "displacement",
+        "recovery",
+        "retraining",
+        "training_cost",
+        "income_cost",
+        "income_relief",
+        "unrest",
+        "policy_threshold"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "machine_capacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sector_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "host_limit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "saving_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "freight_per_km": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "setup": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "return_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "automated_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "jobs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "labor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "industry": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "exit_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exit_penalty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "displacement": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recovery": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "retraining": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "training_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "income_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "income_relief": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unrest": {
+          "type": "number",
+          "minimum": 0
+        },
+        "policy_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
     "deterrence": {
       "type": "object",
       "additionalProperties": false,

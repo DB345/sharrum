@@ -58,6 +58,7 @@ public sealed class Simulation
         yield return new Technology.TechAiSystem();
         yield return new Energy.EnergyAiSystem();
         yield return new Corporations.CorporationAiSystem();
+        yield return new Trade.WorkforceSystem();
         yield return new Economy.EconomySystem();
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();

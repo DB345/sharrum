@@ -100,6 +100,7 @@ public sealed class EconomySystem : ISimSystem
         var basePrice = state.Market.BasePrice;
         double Pen(Trade.GoodUser u) => t.Penalty.Length > (int)u ? 1 - t.Penalty[(int)u] : 1;
         double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
+        km *= 1 + e.Workforce.HostBoost;
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {
@@ -120,7 +121,7 @@ public sealed class EconomySystem : ISimSystem
         e.Agriculture = agri; e.Resources = res; e.Manufacturing = manu; e.Services = serv; e.TechSector = tech;
         double output = agri + res + manu + serv + tech;
         // Terms of trade and import costs; a collapse in trade cannot take more than most of the economy.
-        double adj = Math.Max(t.TermsOfTrade - t.ImportCosts, -0.5 * output);
+        double adj = Math.Max(t.TermsOfTrade - t.ImportCosts + e.Workforce.Savings, -0.5 * output);
         e.TradeAdjustment = adj;
         e.Gdp = output + adj;
         if (output > 0 && adj != 0)

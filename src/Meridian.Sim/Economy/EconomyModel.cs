@@ -106,6 +106,7 @@ public sealed class NationEconomy
     /// <summary>Electricity subsidy paid last month.</summary>
     public double SpendSubsidy { get; set; }
     /// <summary>Strategic projects and upkeep paid last month.</summary>
+    public Trade.WorkforceState Workforce { get; set; } = new();
     public double SpendStrategic { get; set; }
     /// <summary>Public power plant construction paid last month.</summary>
     public double SpendPower { get; set; }
@@ -137,7 +138,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendAdministration + SpendCorruption + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 
@@ -198,9 +199,13 @@ public static class EconomyModel
     public static SectorOutput RawOutput(EconomyParams p, ProvinceDef def, ProvinceState s)
         => RawOutput(p, def, s.Working, s.Infrastructure, s.Industry, s.HumanCapital);
 
+    // Automated capacity retains part of the output otherwise lost to retirement.
+    private static double Capacity(EconomyParams p, ProvinceState s, NationEconomy e) =>
+        s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0);
+
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
-        => RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput
+        => RawOutput(p, def, Capacity(p, s, e), s.Infrastructure, s.Industry, s.HumanCapital).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput
             * (s.Controller != s.Owner ? p.OccupiedOutput : 1) * (s.Blockaded ? p.BlockadedOutput : 1) * (s.Contested ? p.ContestedOutput : 1) * (s.Unrecognized ? p.UnrecognizedOutput : 1) * (s.Insurgent ? p.InsurgentOutput : 1) * (1 - s.BombDamage));
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
@@ -213,8 +218,8 @@ public static class EconomyModel
             case DevTrack.Industry: n += 1; break;
             default: h += 1; break;
         }
-        double before = RawOutput(p, def, s).Times(e.TechFactor).Times(e.EnergyOutput).Total;
-        double after = RawOutput(p, def, s.Working, i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
+        double before = RawOutput(p, def, Capacity(p, s, e), s.Infrastructure, s.Industry, s.HumanCapital).Times(e.TechFactor).Times(e.EnergyOutput).Total;
+        double after = RawOutput(p, def, Capacity(p, s, e), i, n, h).Times(e.TechFactor).Times(e.EnergyOutput).Total;
         return Math.Max(0, after - before) * e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput;
     }
 
@@ -268,6 +273,7 @@ public static class EconomyModel
     {
         var e = n.Economy;
         var lines = new List<(string, double)> { ("Base", p.StabBase) };
+        if (e.Workforce.Unrest > 0) lines.Add(("Job displacement", -e.Workforce.Unrest));
         double adequacy = e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
         lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (adequacy - 1), p.SocialMin, p.SocialMax)));
         double taxPenalty = Math.Clamp(-p.TaxWeight * Math.Max(0, e.TaxRate - p.TaxNormal.At(e.Modernization)), p.TaxPenaltyMin, 0);
@@ -296,5 +302,5 @@ public static class EconomyModel
 
     /// <summary>Yearly development drift (private investment): faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
-        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift;
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty);
 }

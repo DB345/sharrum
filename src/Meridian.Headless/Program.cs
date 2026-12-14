@@ -165,6 +165,7 @@ public static class Program
                 ["corporations"] = corp.ToJson(content.Defines),
                 ["intelligence"] = IntelligenceReport.Collect(sim),
                 ["deterrence"] = deterrence.Collect(),
+                ["workforce"] = Workforce(sim),
             };
             WriteJson(opt.ReportPath, report);
             Console.WriteLine($"Report: {opt.ReportPath}");
@@ -190,6 +191,19 @@ public static class Program
             dir = dir.Parent;
         }
         throw new ContentValidationException(new[] { new ContentError("content/", "", "Could not find a content directory; pass --content DIR.") });
+    }
+    private static JsonObject Workforce(Simulation sim)
+    {
+        var states = sim.State.Nations.Select(n => n.Economy.Workforce).ToArray();
+        return new JsonObject
+        {
+            ["opened"] = states.Sum(w => w.Opened),
+            ["returned"] = states.Sum(w => w.Returned),
+            ["automatedReturns"] = states.Sum(w => w.AutomatedReturns),
+            ["firstAutomation"] = states.Where(w => w.AutomationYear > 0).Select(w => w.AutomationYear).DefaultIfEmpty().Min(),
+            ["automatedTier"] = sim.State.Nations.Count(n => n.Exists && n.Economy.Tier == 4),
+            ["year"] = sim.State.Clock.Date.Year
+        };
     }
 }
 

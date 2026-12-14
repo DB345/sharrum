@@ -85,6 +85,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Electricity subsidies", -e.SpendSubsidy),
                 new BreakdownLine("Public power plants", -e.SpendPower),
                 new BreakdownLine("Strategic commitments", -e.SpendStrategic),
+                new BreakdownLine("Relocation and employment policy", -e.Workforce.Spending),
                 new BreakdownLine("Corruption", -e.SpendCorruption),
                 new BreakdownLine("Debt interest", -e.Interest))),
             Text: Money(e.Treasury), Hint: "Surplus above a few months of spending repays debt; deficits are borrowed. Open the budget (F).");
@@ -102,9 +103,10 @@ public sealed class EconomyPresentation : IPresentationSource
             Text: $"{Money(e.Debt)} ({p.RatingNames[e.Rating]})");
         yield return new TopBarItem("tier", "Tier", e.Tier, null, Text: p.TierNames[e.Tier],
             Hint: $"Average development {e.AverageDevelopment:N1}, GDP per person {e.GdpPerCapita:N0} $.\n" +
-                  (e.Tier + 1 < p.TierNames.Length - 1
-                      ? $"Next tier ({p.TierNames[e.Tier + 1]}): development {p.TierMinDevelopment[e.Tier + 1]:N0} and {p.TierMinGdpPerCapita[e.Tier + 1]:N0} $ per person."
-                      : "Highest tier reachable without AI-workforce technology."));
+                  (e.Tier + 1 < p.TierNames.Length
+                      ? $"Next tier ({p.TierNames[e.Tier + 1]}): development {p.TierMinDevelopment[e.Tier + 1]:N0} and {p.TierMinGdpPerCapita[e.Tier + 1]:N0} $ per person." +
+                        (e.Tier == 3 && !e.Automation ? " Also requires AI workforce." : "")
+                      : "Automated production offsets workforce aging."));
     }
 
     public static Breakdown Sectors(NationEconomy e) => new("GDP by sector (billions)", e.Gdp, "N1", ImmutableArray.Create(
@@ -113,7 +115,7 @@ public sealed class EconomyPresentation : IPresentationSource
         new BreakdownLine("Manufacturing", e.Manufacturing),
         new BreakdownLine("Services", e.Services),
         new BreakdownLine("Tech", e.TechSector),
-        new BreakdownLine("Trade (prices and import costs)", e.TradeAdjustment)));
+        new BreakdownLine("Trade and offshoring savings", e.TradeAdjustment)));
 
     public static Breakdown AgeGroups(NationEconomy e) => new("Population by age", e.Population, "N0", ImmutableArray.Create(
         new BreakdownLine("Children (0-14)", e.Young),
@@ -211,6 +213,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Electricity subsidies", e.SpendSubsidy),
                 new BreakdownLine("Public power plants", e.SpendPower),
                 new BreakdownLine("Strategic commitments", e.SpendStrategic),
+                new BreakdownLine("Relocation and employment policy", e.Workforce.Spending),
                 new BreakdownLine("Corruption", e.SpendCorruption),
                 new BreakdownLine("Debt interest", e.Interest))),
             e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs));

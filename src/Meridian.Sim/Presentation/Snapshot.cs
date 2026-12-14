@@ -263,6 +263,7 @@ public sealed class WorldSnapshot
     public MarketSnapshot? Market { get; init; }
     /// <summary>The player's trade (null while observing).</summary>
     public PlayerTrade? PlayerTrade { get; init; }
+    public Trade.WorkforceView? Workforce { get; init; }
     /// <summary>The technology tree (static).</summary>
     public TechTree? TechTree { get; init; }
     /// <summary>World technology and projects (rebuilt with the economy).</summary>

@@ -50,6 +50,7 @@ public static class NationFactory
             Tech = Clone(parent.Tech),
             Energy = Clone(parent.Energy),
         };
+        n.Economy.Workforce = new();
         s.Nations.Add(n);
 
         foreach (var x in provinces)

@@ -1,4 +1,28 @@
 {
+  "workforce": {
+    "$comment": "Shares of annual output. Move costs are multiples of relocated value. Recovery and industry gains apply monthly. Labor and unrest are points per displaced workforce fraction.",
+    "machine_capacity": 0.25,
+    "sector_share": 0.08,
+    "host_limit": 0.025,
+    "saving_rate": 0.35,
+    "freight_per_km": 5e-06,
+    "setup": 0.15,
+    "return_cost": 0.5,
+    "automated_cost": 0.05,
+    "jobs": 0.45,
+    "labor": 160,
+    "industry": 0.06,
+    "exit_months": 36,
+    "exit_penalty": 0.35,
+    "displacement": 0.08,
+    "recovery": 0.005,
+    "retraining": 0.04,
+    "training_cost": 0.006,
+    "income_cost": 0.02,
+    "income_relief": 0.85,
+    "unrest": 6.25,
+    "policy_threshold": 0.01
+  },
   "deterrence": {
     "minimal": [
       "IND",

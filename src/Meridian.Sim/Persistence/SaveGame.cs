@@ -15,12 +15,13 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
     {
         [1] = state => state["needsStrategicSetup"] = true,
+        [2] = _ => { }, // NationEconomy initializes missing workforce records with domestic production.
     };
 
     public static byte[] Serialize(GameState state, string contentHash)
@@ -72,7 +73,7 @@ public static class SaveGame
         var stateNode = envelope["state"]?.AsObject() ?? throw new InvalidDataException("Save file has no state.");
 
         // Compare the old shape before adding any fields that change its canonical hash.
-        if (version == 1 && (string?)envelope["stateHash"] is { } original &&
+        if (version < CurrentVersion && (string?)envelope["stateHash"] is { } original &&
             original != StateHasher.HashBytes(JsonSerializer.SerializeToUtf8Bytes(stateNode, SimJson.Options)))
             throw new InvalidDataException("Save file is corrupt: state hash does not match.");
 

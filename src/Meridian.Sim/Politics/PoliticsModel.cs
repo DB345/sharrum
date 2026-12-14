@@ -95,6 +95,7 @@ public static class PoliticsModel
                 L("Economic model", cat.EconomicModels[np.EconomicModel].Id switch { "free_market" => 10, "state_directed" => -12, _ => 0 });
                 break;
             case "labor":
+                L("Manufacturing jobs and displacement", e.Workforce.Labor);
                 L("Social spending", 60 * ((e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1) - 1));
                 L("Electricity subsidies", 40 * n.Energy.Subsidy);
                 L("Economic growth", 150 * e.Growth);

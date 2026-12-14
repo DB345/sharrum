@@ -52,8 +52,9 @@ public sealed class TradePresentation : IPresentationSource
     }
 
     /// <summary>How trade moves GDP: terms of trade minus import costs, with exports and imports for context.</summary>
-    public static Breakdown TradeEffect(NationTrade t, NationEconomy e) => new("Trade's effect on GDP (billions per year)", t.TermsOfTrade - t.ImportCosts, "N1",
+    public static Breakdown TradeEffect(NationTrade t, NationEconomy e) => new("Trade's effect on GDP (billions per year)", t.TermsOfTrade - t.ImportCosts + e.Workforce.Savings, "N1",
         ImmutableArray.Create(
+            new BreakdownLine("Offshoring savings", e.Workforce.Savings),
             new BreakdownLine("Prices above 1999 on what we sell net", t.TermsOfTrade),
             new BreakdownLine("Spot premiums and shipping on imports", -t.ImportCosts)));
 
@@ -63,6 +64,11 @@ public sealed class TradePresentation : IPresentationSource
         var cat = GoodsCatalog.For(sim.Content);
         var s = sim.State;
         var t = s.Nation(nation).Trade;
+        var n = s.Nation(nation);
+        foreach (var f in n.Economy.Workforce.Abroad)
+            if (f.Sector != IndustrySector.ConsumerGoods && WorkforceSystem.Rival(n, s.Nation(f.Host)))
+                yield return new Alert($"factory_{f.Sector}", AlertSeverity.Warning, $"{f.Sector} production in a rival",
+                    $"An embargo by {s.Nation(f.Host).Name} would interrupt production. Reshore in Trade → Workforce.");
         foreach (var g in cat.Goods)
         {
             int i = g.Index;

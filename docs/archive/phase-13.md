@@ -17,3 +17,10 @@ Built on `chatgpt/meridian-development2` from `51ec60e`, 2026-12-14. Open Diplom
 - A neutral sponsor can transfer treasury, restore a depleted division or send reserves to a war participant. Volunteers enter the recipient's manpower pool. The sponsor retains no command and never enters the war.
 - Track one active movement per country to bound the monthly cost. Units are local strength, not separate map armies. Funding sustains the movement. Separatists raise separatism, insurgents undermine legitimacy, cartels skim treasury and terror networks reduce approval. A garrison, a PMC contract or a negotiated settlement can end the pressure.
 - Corporate theft targets the wealthiest firm headquartered in the selected country. Election spending backs the strongest opposition faction. Command sabotage sets a 90-day window. Phase 14 will add nuclear eligibility and deterrence effects, so the AI skips command sabotage for now.
+
+## Playtest checklist
+
+1. Launch with `--nation 126 --diplomacy 6`. Choose a rival and fund a network. After six paid months, try propaganda and check the outcome.
+2. Switch focus between two countries. Is retaining progress worth the monthly cost? Compare the exposure risk of discrediting a leader with ordinary operations.
+3. Find a foreign war and support a participant. Check that funding, arms or volunteers change the recipient's position while you stay neutral.
+4. When a movement alert appears, compare sending a garrison, hiring contractors and negotiating a settlement.

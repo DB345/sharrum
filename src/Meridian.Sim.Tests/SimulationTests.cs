@@ -154,6 +154,22 @@ public class SaveLoadTests
         Assert.Throws<InvalidDataException>(() => SaveGame.Deserialize(Gzip(json.ToJsonString())));
     }
 
+    [Fact]
+    public void Phase14SaveStartsWithDomesticProduction()
+    {
+        var sim = Simulation.NewGame(TestContent.Load(), 15);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Gunzip(SaveGame.Serialize(sim.State, "v2")))!.AsObject();
+        json["version"] = 2;
+        var state = json["state"]!;
+        foreach (var n in state["nations"]!.AsArray()) n!["economy"]!.AsObject().Remove("workforce");
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        json["stateHash"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        var loaded = SaveGame.Deserialize(Gzip(json.ToJsonString()));
+        Assert.Equal(sim.StateHash(), StateHasher.Hash(loaded.State));
+        state["seed"] = 123;
+        Assert.Throws<InvalidDataException>(() => SaveGame.Deserialize(Gzip(json.ToJsonString())));
+    }
+
     private static string Gunzip(byte[] data)
     {
         using var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress);

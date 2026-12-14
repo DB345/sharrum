@@ -40,6 +40,7 @@ public sealed class EconomyParams
     public double[] AgriTerrain;
     public double ShockSd, ShockReversion, ShockMin, ShockMax;
     // tiers
+    public double MachineCapacity;
     public string[] TierNames;
     public double[] TierMinDevelopment, TierMinGdpPerCapita;
     // budget
@@ -115,6 +116,7 @@ public sealed class EconomyParams
         ShockMin = d.GetDouble("gdp.shock_min");
         ShockMax = d.GetDouble("gdp.shock_max");
 
+        MachineCapacity = d.GetDouble("workforce.machine_capacity");
         TierNames = d.GetStringList("tiers.names").ToArray();
         TierMinDevelopment = d.GetDoubleList("tiers.min_development").ToArray();
         TierMinGdpPerCapita = d.GetDoubleList("tiers.min_gdp_per_capita").ToArray();

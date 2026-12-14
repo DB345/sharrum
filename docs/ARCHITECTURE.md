@@ -31,7 +31,10 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
-Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+
+### Workforce
+`NationEconomy.Workforce` owns outgoing factory contracts, settlement, employment and policy state. Each month `WorkforceSystem` reviews AI moves, aggregates cross-border investment and then computes both sides’ effects before GDP and budget settlement. Host lists are derived from owners’ contracts. Orders and the immutable Trade view share eligibility and quotes. Secession starts with domestic production. Save version 3 supplies empty workforce records for earlier campaigns after checking the original state hash.
 
 ### Intelligence
 

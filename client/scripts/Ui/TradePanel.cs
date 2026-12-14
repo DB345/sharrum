@@ -79,6 +79,7 @@ public partial class TradePanel : PanelContainer
         _candidates.AddThemeConstantOverride("h_separation", 18);
         agreeBox.AddChild(_candidates);
         _chokes = Tab("Chokepoints", 5, out _);
+        _work = Tab("Workforce", 1, out _);
     }
 
     private GridContainer Tab(string name, int columns, out VBoxContainer box)
@@ -132,6 +133,7 @@ public partial class TradePanel : PanelContainer
         if (ReferenceEquals(snap.Market, _m) && ReferenceEquals(snap.PlayerTrade, _t) && _m is not null) return;
         _m = snap.Market;
         _t = snap.PlayerTrade;
+        UpdateWorkforce(snap.Workforce);
         if (_m is null) return;
         var bad = new Color(1f, 0.5f, 0.45f);
         var good = new Color(0.6f, 0.95f, 0.55f);
@@ -246,4 +248,66 @@ public partial class TradePanel : PanelContainer
     }
 
     public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);
+    private int _host;
+    private GridContainer _work = null!;
+
+    private void UpdateWorkforce(WorkforceView? w)
+    {
+        Clear(_work);
+        if (w == null) { Cell(_work, "Choose a nation to manage production."); return; }
+        var warning = new Color(1f, 0.65f, 0.45f);
+        string mode = w.Automated ? "Automated production" : "Conventional production";
+        Cell(_work, $"{mode}     Unemployment {w.Unemployment:P1}     Labor {w.Labor:+0.0;-0.0;0}     Stability {-w.Unrest:+0.0;-0.0;0}",
+            tip: "Unemployment caused by automation. Labor and stability show the monthly target effects.");
+        Cell(_work, $"Factory jobs {w.JobShare:+0.00%;-0.00%;0%}     Annual savings {Money(w.Savings)}     Pending moves {Money(w.Pending)}");
+        Header(_work, w.Default ? "Default · benefits suspended and relocation bills deferred" : "Employment policy · monthly cost");
+        var policy = new HBoxContainer();
+        _work.AddChild(policy);
+        void Choice(EmploymentPolicy p, string name, string tip) =>
+            SmallButton(policy, (w.Policy == p ? "✓ " : "") + name, w.Policy != p, tip,
+                () => new EmploymentCommand { Nation = w.Nation, Policy = p });
+        Choice(EmploymentPolicy.None, "None", "Accept unrest as workers gradually find jobs.");
+        Choice(EmploymentPolicy.Retraining, $"Retraining {Money(w.TrainingCost)}", "Accelerate re-employment.");
+        Choice(EmploymentPolicy.BasicIncome, $"Basic income {Money(w.IncomeCost)}", "Reduce hardship immediately without speeding up recovery.");
+
+        Header(_work, "Manufacturing · one-time move costs");
+        var offer = w.Offers.FirstOrDefault(x => x.Id == _host) ?? w.Offers.FirstOrDefault();
+        if (offer != null && w.Abroad.Length < Enum.GetValues<IndustrySector>().Length)
+        {
+            var hosts = new OptionButton { FitToLongestItem = false, CustomMinimumSize = new Vector2(730, 0) };
+            foreach (var x in w.Offers)
+                hosts.AddItem($"{x.Name}{(x.Rival ? " (rival)" : "")}   ·   Save {Money(x.Savings)}/yr   ·   Setup {Money(x.Setup)}", x.Id);
+            hosts.Select(hosts.GetItemIndex(offer.Id));
+            hosts.ItemSelected += i => { _host = hosts.GetItemId((int)i); UpdateWorkforce(w); };
+            _work.AddChild(hosts);
+            Cell(_work, offer.Rival ? "Rival host. Medicine and semiconductor production would be at risk."
+                : "Moving production abroad costs domestic jobs and reduces Labor support.", offer.Rival ? warning : null);
+        }
+        else if (offer == null && !w.Automated)
+            Cell(_work, "Offshoring requires an Advanced or Post-industrial economy, solvency and a profitable route.");
+
+        foreach (var sector in Enum.GetValues<IndustrySector>())
+        {
+            string name = sector == IndustrySector.ConsumerGoods ? "Consumer goods" : sector.ToString();
+            var site = w.Abroad.FirstOrDefault(x => x.Sector == sector);
+            var row = new HBoxContainer();
+            _work.AddChild(row);
+            Cell(row, name).CustomMinimumSize = new Vector2(175, 0);
+            if (site != null)
+            {
+                SmallButton(row, $"Reshore {Money(site.Cost)}", true, "Return production home. Automation cuts the cost.",
+                    () => new RelocateCommand { Nation = w.Nation, Sector = sector });
+                Cell(row, site.Host + (site.StrategicRisk ? " · strategic risk" : ""), site.StrategicRisk ? warning : null);
+            }
+            else if (offer != null)
+                SmallButton(row, $"Move to {offer.Name}", true, "Pay setup costs in the next budget.",
+                    () => new RelocateCommand { Nation = w.Nation, Sector = sector, Host = offer.Id });
+            else Cell(row, "Domestic");
+        }
+        if (!w.Hosted.IsEmpty) Header(_work, $"Foreign investment · {Money(w.Investment)} active annually");
+        foreach (var x in w.Hosted)
+            Cell(_work, $"{x.Owner}    {x.Sector}    {Money(x.Value)}/yr", tip: "If the owner automates and leaves, development slows temporarily.");
+        if (w.ExitMonths > 0) Cell(_work, $"Factory closures slow development for {w.ExitMonths} more months.", warning);
+    }
+
 }

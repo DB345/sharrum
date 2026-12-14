@@ -127,6 +127,7 @@ public sealed class SnapshotBuilder
             PlayerEconomy = playerEconomy,
             Market = market,
             PlayerTrade = playerTrade,
+            Workforce = econChanged || mapChanged ? Trade.WorkforceView.Build(_sim, player) : _last!.Workforce,
             TechTree = techTree,
             TechWorld = techWorld,
             PlayerTech = playerTech,
