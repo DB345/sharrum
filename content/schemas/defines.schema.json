@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "intelligence",
     "time",
     "runner",
     "ui",
@@ -44,6 +45,126 @@
     "ai_corporation"
   ],
   "properties": {
+    "intelligence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_months",
+        "agency_share",
+        "defense_share",
+        "action_share",
+        "success",
+        "detection",
+        "defense",
+        "leader_risk",
+        "opinion",
+        "decay",
+        "sanction",
+        "claim_days",
+        "gap_days",
+        "shock",
+        "campaign",
+        "damage",
+        "secrets",
+        "volunteers",
+        "arms",
+        "ai_months",
+        "unrest",
+        "collapse",
+        "spawn",
+        "funding",
+        "units",
+        "max_units",
+        "pressure",
+        "settlement"
+      ],
+      "properties": {
+        "network_months": {
+          "type": "integer"
+        },
+        "agency_share": {
+          "type": "number"
+        },
+        "defense_share": {
+          "type": "number"
+        },
+        "action_share": {
+          "type": "number"
+        },
+        "success": {
+          "type": "number"
+        },
+        "detection": {
+          "type": "number"
+        },
+        "defense": {
+          "type": "number"
+        },
+        "leader_risk": {
+          "type": "number"
+        },
+        "opinion": {
+          "type": "integer"
+        },
+        "decay": {
+          "type": "number"
+        },
+        "sanction": {
+          "type": "number"
+        },
+        "claim_days": {
+          "type": "integer"
+        },
+        "gap_days": {
+          "type": "integer"
+        },
+        "shock": {
+          "type": "integer"
+        },
+        "campaign": {
+          "type": "integer"
+        },
+        "damage": {
+          "type": "number"
+        },
+        "secrets": {
+          "type": "number"
+        },
+        "volunteers": {
+          "type": "integer"
+        },
+        "arms": {
+          "type": "number"
+        },
+        "ai_months": {
+          "type": "integer"
+        },
+        "unrest": {
+          "type": "integer"
+        },
+        "collapse": {
+          "type": "integer"
+        },
+        "spawn": {
+          "type": "number"
+        },
+        "funding": {
+          "type": "integer"
+        },
+        "units": {
+          "type": "integer"
+        },
+        "max_units": {
+          "type": "integer"
+        },
+        "pressure": {
+          "type": "number"
+        },
+        "settlement": {
+          "type": "integer"
+        }
+      }
+    },
     "$comment": {
       "type": "string"
     },

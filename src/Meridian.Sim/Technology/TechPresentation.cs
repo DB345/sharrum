@@ -106,6 +106,7 @@ public sealed class TechPresentation : IPresentationSource
         TechSource.License => $"Licensed from {s.Nation(ev.Other).Name}",
         TechSource.Gift => $"A gift from {s.Nation(ev.Other).Name}",
         TechSource.Project => "From a world project",
+        TechSource.Espionage => $"Stolen from {s.Nation(ev.Other).Name}",
         _ => "Known in 1999",
     };
 

@@ -103,7 +103,9 @@ public class TechTests
         var nt = sim.State.Nation(usa).Tech;
         Assert.True(nt.KnownCount > before + 10, $"{before} -> {nt.KnownCount}");
         Assert.Contains(nt.Recent, e => e.Source == TechSource.Research);
-        Assert.True(nt.Era >= 1, "the leader should reach the AI Age by 2029");
+        // Match TechReport.leaderEra. The US can gain technologies without leading the world.
+        int leaderEra = sim.State.Nations.Where(n => n.Exists).Max(n => n.Tech.Era);
+        Assert.True(leaderEra >= 1, "the leader should reach the AI Age by 2029");
         Assert.True(sim.State.Tech.EraReached[1] > 0);
         Assert.InRange(sim.State.Tech.Adoption.Max(), 0, 1);
     }

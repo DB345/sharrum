@@ -161,6 +161,7 @@ public static class Program
                 ["diplomacy"] = diplomacy.ToJson(content.Defines),
                 ["war"] = war.ToJson(content.Defines),
                 ["corporations"] = corp.ToJson(content.Defines),
+                ["intelligence"] = IntelligenceReport.Collect(sim),
             };
             WriteJson(opt.ReportPath, report);
             Console.WriteLine($"Report: {opt.ReportPath}");

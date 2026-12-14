@@ -66,6 +66,7 @@ public sealed class Simulation
         yield return new Diplomacy.DiplomacySystem();
         yield return new Military.MilitarySystem();
         yield return new Corporations.CorporationSystem();
+        yield return new Intelligence.IntelligenceSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>

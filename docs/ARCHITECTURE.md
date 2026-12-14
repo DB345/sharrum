@@ -31,7 +31,11 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
-Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations. A new system goes in both lists, wherever its inputs are ready.
+Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+
+### Intelligence
+
+Each nation owns a saved `Agency` with network progress, expiring claims and its local movement. `IntelligenceSystem` collects upkeep and updates movement pressure after Military resets province insurgency flags. `Desk` is the shared per-pair rules object for AI, `IntelligenceCommand` and `IntelView`. The Diplomacy panel reads the immutable view on the same revision schedule as diplomacy. `IntelligenceReport` records activity and checks network and unit limits across seeds.
 
 ## Adding a system: the checklist
 1. Create the State, Catalog, Params, Setup, Model, Actions, Commands, System, AiSystem and Presentation files. Add the `XWorld` property to `GameState`.

@@ -143,6 +143,7 @@ internal static class Sanity
         var diplomacies = new List<JsonObject>();
         var wars = new List<JsonObject>();
         var corps = new List<JsonObject>();
+        var agencies = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -155,6 +156,7 @@ internal static class Sanity
             if (root["diplomacy"] is JsonObject di) diplomacies.Add(di);
             if (root["war"] is JsonObject wa) wars.Add(wa);
             if (root["corporations"] is JsonObject co) corps.Add(co);
+            if (root["intelligence"] is JsonObject intel) agencies.Add(intel);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -182,6 +184,8 @@ internal static class Sanity
         ok &= warOk;
         var (corpOk, corpResult) = CorpReport.CrossSeed(corps, d);
         ok &= corpOk;
+        var intelligence = IntelligenceReport.CrossSeed(agencies);
+        ok &= intelligence["pass"]!.GetValue<bool>();
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -196,6 +200,7 @@ internal static class Sanity
             ["diplomacy"] = diplomacyResult,
             ["war"] = warResult,
             ["corporations"] = corpResult,
+            ["intelligence"] = intelligence,
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");
@@ -219,6 +224,7 @@ internal static class Sanity
         Console.WriteLine($"  conflicts: more common than wars, and only some escalate {warResult["conflicts"]}");
         Console.WriteLine($"  brakes: a scripted conqueror of three neighbours is sanctioned and faces a coalition {warResult["aggressor"]} " +
                           $"({warResult["aggressorSeedsPassed"]}/{warResult["aggressorSeedsChecked"]} seeds)");
+        Console.WriteLine($"  intelligence: {intelligence["operations"]} operations, {intelligence["incidents"]} incidents, {intelligence["aidPackages"]} aid packages across {agencies.Count} seeds");
         Console.WriteLine($"  corporations: a merger or bankruptcy every {d.GetDouble("sanity.corp_churn_years")} years {corpResult["churn"]} ({corpResult["churnSeedsChecked"]} seeds), " +
                           $"no corporation holds more than {d.GetDouble("sanity.corp_capture_max")} captured states by 2100 {corpResult["capture"]} ({corpResult["captureSeedsFailing"]}/{corpResult["captureSeedsChecked"]} seeds over)");
         return ok ? 0 : 4;

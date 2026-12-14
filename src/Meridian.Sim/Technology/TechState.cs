@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Meridian.Sim.Technology;
 
 /// <summary>How a nation got a technology (shown in its history and alerts).</summary>
-public enum TechSource { Start, Research, License, Gift, Project }
+public enum TechSource { Start, Research, License, Gift, Project, Espionage }
 
 public sealed class TechEvent
 {

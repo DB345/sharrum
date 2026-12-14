@@ -379,7 +379,7 @@ public static class MilitaryModel
     {
         var s = sim.State;
         var list = new List<string>();
-        if (Claims(s, nation, target).Count > 0) list.Add("claim");
+        if (s.Nation(nation).Agency.Claims.GetValueOrDefault(target) > s.Clock.Date.DayNumber || Claims(s, nation, target).Count > 0) list.Add("claim");
         if (DiplomacyModel.Sanctioned(s, target)) list.Add("council");
         if (DiplomacyModel.MilitaryRivals(s, nation, target)) list.Add("rival");
         list.Add("none");

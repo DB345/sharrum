@@ -37,6 +37,10 @@ public partial class DiplomacyPanel : PanelContainer
     private PlayerDiplomacy? _p;
     private DiplomacyWorldSnapshot? _w;
     private int _focus;
+    private Label _intelText = null!;
+    private GridContainer _intel = null!;
+    private OptionButton _target = null!;
+    private WorldSnapshot? _current;
 
     private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
     private static Color OpinionColor(double v) => v <= -50 ? new Color(1f, 0.45f, 0.4f) : v < 0 ? new Color(1f, 0.75f, 0.5f) : v >= 50 ? new Color(0.6f, 0.95f, 0.55f) : new Color(0.9f, 0.9f, 0.9f);
@@ -95,6 +99,18 @@ public partial class DiplomacyPanel : PanelContainer
 
         var wo = Box("World");
         _world = Text(wo);
+
+        var agency = Box("Intelligence");
+        _target = new OptionButton { FocusMode = FocusModeEnum.None };
+        _target.ItemSelected += index =>
+        {
+            _focus = _target.GetItemId((int)index);
+            _p = null;
+            if (_current != null) Update(_current);
+        };
+        agency.AddChild(_target);
+        _intelText = Text(agency);
+        _intel = Grid(agency, 4);
     }
 
     private VBoxContainer Box(string name)
@@ -165,10 +181,13 @@ public partial class DiplomacyPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
+        _current = snap;
         if (ReferenceEquals(snap.PlayerDiplomacy, _p) && ReferenceEquals(snap.DiplomacyWorld, _w) && _w is not null) return;
         _p = snap.PlayerDiplomacy;
         _w = snap.DiplomacyWorld;
-        foreach (var g in new Node[] { _nations, _detail, _offers, _blocs, _pending, _recent }) Clear(g);
+        foreach (var g in new Node[] { _nations, _detail, _offers, _blocs, _pending, _recent, _intel }) Clear(g);
+        _target.Clear();
+        _intelText.Text = "Choose a nation to direct its agency.";
         if (_w is null) return;
         UpdateWorld(snap, _w);
         UpdateCouncil(snap, _w);
@@ -275,6 +294,26 @@ public partial class DiplomacyPanel : PanelContainer
         }
         Cell(_detail, "Insult"); Cell(_detail, ""); Cell(_detail, "");
         Action(_detail, "Insult", n.InsultProblem, "They will hate us; insulting a rival wins influence at home.", () => new InsultCommand { Nation = nation, Target = target });
+        if (snap.Intelligence.TryGetValue(target, out var intel))
+        {
+            foreach (var country in p.Nations)
+            {
+                _target.AddItem(country.Name, country.Id);
+                if (country.Id == target) _target.Select(_target.ItemCount - 1);
+            }
+            _intelText.Text = $"{intel.Status}\nOperations spend a ready network. Exposure can trigger sanctions and a war claim.\n{snap.IntelReport}";
+            Header(_intel, "Agency & support", "Cost", "", "");
+            foreach (var order in intel.Orders)
+            {
+                if (order.Action == Meridian.Sim.Intelligence.Mission.StealTech)
+                    Header(_intel, "Operations", "Cost", "Success / exposure", "");
+                Cell(_intel, order.Label);
+                Cell(_intel, order.Cost);
+                Cell(_intel, order.Odds);
+                Action(_intel, "Order", order.Problem, order.Tip, () => new Meridian.Sim.Intelligence.IntelligenceCommand
+                    { Nation = nation, Target = target, Action = order.Action });
+            }
+        }
         if (!n.Recognized)
         {
             Cell(_detail, "Recognition"); Cell(_detail, "unrecognized"); Cell(_detail, "");

@@ -134,6 +134,8 @@ public sealed class SnapshotBuilder
             PlayerPolitics = playerPolitics,
             DiplomacyWorld = diplomacyWorld,
             PlayerDiplomacy = playerDiplomacy,
+            Intelligence = dipChanged ? Intelligence.IntelView.Build(_sim, player) : _last!.Intelligence,
+            IntelReport = player > 0 ? s.Nation(player).Agency.Report : "",
             MilitaryWorld = militaryWorld,
             PlayerMilitary = playerMilitary,
             CorporationsWorld = corporationsWorld,
@@ -253,6 +255,10 @@ internal sealed class CorePresentation : IPresentationSource
             yield break;
         }
         var n = sim.State.Nation(nation);
+        if (n.Agency.Group is { } group)
+            yield return new Alert("movement", AlertSeverity.Warning, group.Kind,
+                $"{group.Units} units in {sim.Map.Province(group.Province).Name}. Respond in Diplomacy → Intelligence.",
+                TargetProvince: group.Province);
         if (n.Status == "transitional")
             yield return new Alert("transitional", AlertSeverity.Info, "Transitional administration",
                 $"{n.Name} is governed by a transitional administration.", TargetProvince: n.Capital);

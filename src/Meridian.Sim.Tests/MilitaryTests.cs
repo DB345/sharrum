@@ -200,11 +200,21 @@ public class MilitaryTests
     public void AiKeepsItsArmyWithinBudget()
     {
         var sim = NewSim(2);
-        sim.RunUntil(new GameDate(2001, 1, 1));
+        // A nation may lose its last army in combat before the budget sample.
+        // Require evidence it actually fielded troops before allowing that exception.
+        var fielded = new HashSet<int>();
+        while (sim.State.Clock.Date < new GameDate(2001, 1, 1))
+        {
+            if (sim.State.Clock.Date.Day == 1)
+                foreach (var army in sim.State.Military.Armies)
+                    if (army.Units.Count > 0) fielded.Add(army.Owner);
+            sim.Step();
+        }
         foreach (var n in sim.State.Nations.Where(n => n.Exists && n.Id != sim.State.PlayerNation && n.Military.Budget > 5 && n.Military.ManpowerMax > 50000))
         {
             Assert.True(n.Military.Upkeep <= n.Military.Budget * P.AiDisbandOver + 1e-9, $"{n.Name} upkeep {n.Military.Upkeep} budget {n.Military.Budget}");
-            Assert.True(MilitaryModel.UnitCount(sim.State, n.Id) > 0, n.Name);
+            Assert.True(MilitaryModel.UnitCount(sim.State, n.Id) > 0 ||
+                (fielded.Contains(n.Id) && n.Military.LossesTotal > 0), n.Name);
         }
     }
 
