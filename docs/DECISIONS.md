@@ -107,3 +107,5 @@ Phase 13 decisions are in [the phase notes](archive/phase-13.md).
 Phase 14 decisions are in [the deterrence notes](archive/phase-14.md).
 
 Phase 15 decisions are in [the workforce notes](archive/phase-15.md).
+
+Phase 16.1 decisions are in [the climate core notes](archive/phase-16-1.md).

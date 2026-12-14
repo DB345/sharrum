@@ -201,7 +201,7 @@ public static class EconomyModel
 
     // Automated capacity retains part of the output otherwise lost to retirement.
     private static double Capacity(EconomyParams p, ProvinceState s, NationEconomy e) =>
-        s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0);
+        (s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0)) * s.HeatFactor;
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)

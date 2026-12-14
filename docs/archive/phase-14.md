@@ -23,3 +23,11 @@ Started from `c8095b1` on `chatgpt/meridian-development2`. Open Diplomacy → De
 - Seed 3 started its first world project in 2047. The previous test sampled just January 2024, when only three of the five observer seeds had started projects. The updated test checks participation monthly through 2050, retaining the original 25-year checks for research, licensing or gifts, and focus.
 - The Release suite passed 277 of 278 tests before updating the project timing test. The revised test passed on rerun alongside all nine deterrence tests. After optimizing opinion reuse, 23 presentation, snapshot, opinion and deterrence tests passed. The full suite was not repeated after those final edits.
 - The client and observer built cleanly. The ten-year benchmark passed all seven enforced checks. Monthly snapshots fell from 25.1 to 21.3 ms after using the existing scoped diplomacy cache for treaty previews and map colors. Monthly pulses averaged 178.2 ms. Both are within the configured 20% tolerance, above the nominal 20 and 150 ms targets. A year averaged 2.57 seconds.
+
+## Playtest checklist
+
+1. Open Diplomacy → Deterrence (`--nation 147 --diplomacy 7`). Compare tiers and public projects with the political map markers.
+2. Check the monthly Strategic commitments line in Budget. Try a project and compare progress during funded months and interruptions.
+3. Compare a settlement with a protected country against one during a gap. Check that the core and government options disappear again when protection returns.
+4. Watch a crisis alert and compare the natural recovery date with the cost of faster repair. Try the arms treaty when sanctions are in effect.
+5. Watch the number of powers by 2050. Do 24–37 powers across five seeds make territorial settlements too restrictive?

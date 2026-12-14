@@ -58,6 +58,7 @@ public sealed class Simulation
         yield return new Technology.TechAiSystem();
         yield return new Energy.EnergyAiSystem();
         yield return new Corporations.CorporationAiSystem();
+        yield return new EnvironmentModel.ClimateSystem();
         yield return new Trade.WorkforceSystem();
         yield return new Economy.EconomySystem();
         yield return new Energy.EnergySystem();
@@ -88,6 +89,7 @@ public sealed class Simulation
         Energy.EnergySetup.Initialize(sim);
         Trade.TradeSetup.Initialize(sim);
         Energy.EnergySetup.Finish(sim);
+        EnvironmentModel.ClimateSystem.Measure(sim);
         Politics.PoliticsSetup.Initialize(sim);
         Deterrence.Strategy.Initialize(sim);
         Diplomacy.DiplomacySetup.Initialize(sim);
@@ -107,7 +109,9 @@ public sealed class Simulation
     /// <summary>Resumes from a loaded state.</summary>
     public static Simulation FromState(GameState state, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems = null)
     {
+        bool preClimate = state.Climate.Temperature == 0;
         var sim = new Simulation(state, content, extraSystems);
+        if (preClimate) EnvironmentModel.ClimateSystem.Measure(sim);
         if (state.NeedsStrategicSetup)
         {
             Deterrence.Strategy.Initialize(sim);

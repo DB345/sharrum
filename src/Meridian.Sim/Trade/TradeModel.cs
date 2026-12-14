@@ -497,7 +497,7 @@ public sealed class TradeModel
         }
         foreach (var ps in state.Provinces)
         {
-            if (ps.Owner == 0 || ps.Deposits.Count == 0 || !alive[ps.Owner - 1]) continue;
+            if (ps.Flooded || ps.Owner == 0 || ps.Deposits.Count == 0 || !alive[ps.Owner - 1]) continue;
             foreach (var d in ps.Deposits)
             {
                 var def = cat.Deposit(ps.Id, d.Good);

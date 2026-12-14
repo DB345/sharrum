@@ -6,6 +6,10 @@ namespace Meridian.Sim.World;
 /// <summary>The changing part of a province (the static part is <see cref="ProvinceDef"/>).</summary>
 public sealed class ProvinceState
 {
+    [System.Text.Json.Serialization.JsonIgnore] public double HeatFactor { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonIgnore] public double HarvestFactor { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Flooded { get; set; }
     public int Id { get; set; }
     /// <summary>Owning nation id (0 = none).</summary>
     public int Owner { get; set; }

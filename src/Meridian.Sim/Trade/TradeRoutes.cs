@@ -58,7 +58,7 @@ public sealed class TradeRoutes
     {
         unchecked
         {
-            long h = 1469598103934665603L;
+            long h = 1469598103934665603L ^ sim.State.Climate.Stage;
             foreach (var p in sim.State.Provinces) h = (h ^ p.Owner) * 1099511628211L;
             foreach (var n in sim.State.Nations) h = (h ^ (n.Exists ? n.Capital : -1)) * 1099511628211L;
             foreach (var c in sim.State.Market.ClosedChokepoints)
@@ -83,7 +83,9 @@ public sealed class TradeRoutes
         Fingerprint = fingerprint;
         var map = sim.Map;
         var tp = TradeParams.For(sim.Content);
-        _graph = new Graph(map, tp, sim.State.Market.ClosedChokepoints);
+        _graph = new Graph(map, tp, sim.State.Market.ClosedChokepoints,
+            sim.Content.Defines.GetDouble("climate.arctic_latitude"),
+            1 - sim.State.Climate.Stage * sim.Content.Defines.GetDouble("climate.arctic_discount"));
         int n = sim.State.Nations.Count;
         NationCount = n;
         Cost = new double[n * n];
@@ -202,7 +204,7 @@ public sealed class TradeRoutes
         public int ZoneChokepoint(int v) => _zoneChoke[v - _provinces];
         public (double Lon, double Lat) Position(int v) => _pos[v];
 
-        public Graph(MapData map, TradeParams tp, IReadOnlyList<string> closed)
+        public Graph(MapData map, TradeParams tp, IReadOnlyList<string> closed, double arcticLatitude, double arcticCost)
         {
             int p = map.Provinces.Count, s = map.SeaZones.Count;
             _provinces = p;
@@ -254,7 +256,8 @@ public sealed class TradeRoutes
                     if (nb <= z.Id || closedZone[nb - 1]) continue;
                     int c = linkChoke.TryGetValue((z.Id, nb), out var lc) ? lc : -1;
                     if (c >= 0 && closedSet.Contains(map.Chokepoints[c].Id)) continue;
-                    Both(p + z.Id - 1, p + nb - 1, Dist(p + z.Id - 1, p + nb - 1), c);
+                    double factor = z.Lat >= arcticLatitude && map.SeaZone(nb).Lat >= arcticLatitude ? arcticCost : 1;
+                    Both(p + z.Id - 1, p + nb - 1, Dist(p + z.Id - 1, p + nb - 1) * factor, c);
                 }
             }
             edges.Sort((x, y) => x.From != y.From ? x.From.CompareTo(y.From) : x.To.CompareTo(y.To));

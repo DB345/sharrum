@@ -82,6 +82,7 @@ public static class TradeActions
         {
             if (def.Good != good) continue;
             var ps = sim.State.Province(def.Province);
+            if (ps.Flooded) continue;
             if (ps.Owner != nation) continue;
             foreach (var d in ps.Deposits)
                 if (d.Good == good) yield return (ps.Id, d, def.Potential * pf);

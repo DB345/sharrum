@@ -144,6 +144,7 @@ internal static class Sanity
         var wars = new List<JsonObject>();
         var corps = new List<JsonObject>();
         var agencies = new List<JsonObject>();
+        var temperatures = new List<double>();
         var workforce = new List<JsonObject>();
         var strategic = new List<JsonObject>();
         bool ok = true;
@@ -159,6 +160,7 @@ internal static class Sanity
             if (root["war"] is JsonObject wa) wars.Add(wa);
             if (root["corporations"] is JsonObject co) corps.Add(co);
             if (root["intelligence"] is JsonObject intel) agencies.Add(intel);
+            if (root["climate"]?["targetYearTemperature"] is JsonValue temp) temperatures.Add(temp.GetValue<double>());
             if (root["workforce"] is JsonObject jobs) workforce.Add(jobs);
             if (root["deterrence"] is JsonObject status) strategic.Add(status);
             var s = econ["sanity"]!.AsObject();
@@ -198,6 +200,10 @@ internal static class Sanity
         int adoption = late.Count(x => x["firstAutomation"]!.GetValue<int>() > 2060);
         bool workforceOk = (mature.Count == 0 || flows * 2 > mature.Count) && (late.Count == 0 || adoption * 2 > late.Count);
         ok &= workforceOk;
+        double min = d.GetDouble("climate.target_min"), max = d.GetDouble("climate.target_max");
+        int inRange = temperatures.Count(t => t >= min && t <= max);
+        bool climateOk = temperatures.Count == 0 || inRange * 2 > temperatures.Count;
+        ok &= climateOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -213,6 +219,7 @@ internal static class Sanity
             ["war"] = warResult,
             ["corporations"] = corpResult,
             ["intelligence"] = intelligence,
+            ["climate"] = new JsonObject { ["checked"] = temperatures.Count, ["inRange"] = inRange, ["pass"] = climateOk },
             ["workforce"] = new JsonObject { ["flowSeeds"] = flows, ["matureSeeds"] = mature.Count, ["post2060"] = adoption, ["lateSeeds"] = late.Count, ["pass"] = workforceOk },
             ["deterrence"] = new JsonObject { ["seeds"] = strategic.Count, ["pass"] = strategicOk },
         };

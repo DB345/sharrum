@@ -80,6 +80,7 @@ public sealed class InvestCommand : ICommand
         if (Province < 1 || Province > sim.State.Provinces.Count) return $"Province {Province} does not exist.";
         if (!Enum.IsDefined(Track)) return "Unknown development track.";
         var s = sim.State.Province(Province);
+        if (s.Flooded) return "Flooded land cannot be developed.";
         if (s.Owner != Nation) return $"{sim.Map.Province(Province).Name} is not owned by {sim.State.Nation(Nation).Name}.";
         var e = sim.State.Nation(Nation).Economy;
         double cost = EconomyModel.InvestCost(EconomyParams.For(sim.Content), sim.Map.Province(Province), s, e, Track);
@@ -99,7 +100,8 @@ public sealed class InvestCommand : ICommand
         e.Treasury -= cost - fromFund;
         EconomyModel.SetLevel(s, Track, EconomyModel.Level(s, Track) + 1);
         double before = s.Gdp;
-        s.Gdp = EconomyModel.Output(p, def, s, e).Total;
+        var output = EconomyModel.Output(p, def, s, e);
+        s.Gdp = output.Total + output.Agriculture * (s.HarvestFactor - 1);
         e.Gdp += s.Gdp - before;
         sim.State.EconomyRevision++;
     }

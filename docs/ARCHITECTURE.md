@@ -31,7 +31,12 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
-Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Climate → Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+
+### Climate
+`ClimateSystem` integrates the previous month’s annual power and manufacturing rates before economic production. `GameState.Climate` persists cumulative emissions, stage, disasters and the target-year reading. Stage changes rebuild provincial heat and harvest factors and invalidate trade routes. These factors are derived again on load. Permanent damage and `ProvinceState.Flooded` are saved. Weather draws use a dated stream derived from the simulation RNG. Energy snapshots carry the global meter for players and observers.
+
+Save version 4 starts pre-climate campaigns at the configured baseline and measures their current emissions without backfilling prior years.
 
 ### Workforce
 `NationEconomy.Workforce` owns outgoing factory contracts, settlement, employment and policy state. Each month `WorkforceSystem` reviews AI moves, aggregates cross-border investment and then computes both sides’ effects before GDP and budget settlement. Host lists are derived from owners’ contracts. Orders and the immutable Trade view share eligibility and quotes. Secession starts with domestic production. Save version 3 supplies empty workforce records for earlier campaigns after checking the original state hash.

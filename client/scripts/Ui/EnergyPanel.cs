@@ -22,6 +22,7 @@ public partial class EnergyPanel : PanelContainer
     private static readonly double[] BuildSizes = { 1, 5, 20 };
     private static readonly double[] LinkSizes = { 1, 5 };
     private Label _title = null!, _summary = null!, _subsidyText = null!, _overviewNote = null!;
+    private Label _climate = null!;
     private TabContainer _tabs = null!;
     private GridContainer _mix = null!, _plants = null!, _building = null!, _links = null!;
     private HSlider _subsidy = null!;
@@ -56,6 +57,13 @@ public partial class EnergyPanel : PanelContainer
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _e is null ? null : new TooltipContent(null, _e.Price));
         body.AddChild(_summary);
+        _climate = new Label { MouseFilter = MouseFilterEnum.Stop };
+        _climate.AddThemeColorOverride("font_color", new Color(0.65f, 0.87f, 0.95f));
+        Tooltips.Attach(_climate, () => _w is null ? null : new TooltipContent(
+            $"Global emissions at annual rates\nPower {_w.Climate.PowerMt:N0} Mt    Industry {_w.Climate.IndustryMt:N0} Mt\n" +
+            $"Since campaign start    {_w.Climate.Storms:N0} storms    {_w.Climate.Floods:N0} provinces flooded\n" +
+            $"{_w.Climate.Displaced:N0} people relocated to capitals", null));
+        body.AddChild(_climate);
 
         _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 420) };
         body.AddChild(_tabs);
@@ -157,6 +165,9 @@ public partial class EnergyPanel : PanelContainer
         Clear(_building);
         Clear(_links);
         if (_w is null) return;
+        var c = _w.Climate;
+        string next = c.NextStage is double limit ? $"Next stage +{limit:F1}°C" : "Highest stage";
+        _climate.Text = $"World CO₂  {(c.PowerMt + c.IndustryMt) / 1000:N1} Gt/yr     Warming +{c.Temperature:F2}°C     Stage +{c.Stage:F1}°C     {next}";
         if (_e is not { } e)
         {
             _title.Text = "ENERGY";

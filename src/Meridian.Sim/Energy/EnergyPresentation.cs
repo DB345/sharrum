@@ -95,11 +95,15 @@ public sealed class EnergyPresentation : IPresentationSource
         var plants = cat.Plants.Select(d => new PlantInfo(d.Index, d.Id, d.Name, d.Color, d.Variable, d.Dispatchable, d.Cf, d.Firm, d.BuildYears,
             d.LifeYears, d.Co2, d.Unlock >= 0 ? techs.Techs[d.Unlock].Name : "", d.Description)).ToImmutableArray();
         bool on(NationState n) => n.Exists && n.Energy.Demand1999 > 0;
+        var c = s.Climate;
+        var stages = sim.Content.Defines.GetDoubleList("climate.stages");
         return new EnergyWorldSnapshot(plants,
             s.Nations.Select(n => on(n) ? EnergyModel.PriceIndex(n.Energy) : 0).Prepend(0).ToImmutableArray(),
             s.Nations.Select(n => on(n) ? Mwh(n.Energy.ConsumerPrice) : 0).Prepend(0).ToImmutableArray(),
             s.Nations.Select(n => on(n) ? n.Energy.Shortfall : 0).Prepend(0).ToImmutableArray(),
-            s.Energy.Links.Select(l => new PowerLinkRow(l.A, l.B, l.Gw, l.BuildingGw, l.Sea, l.Flow)).ToImmutableArray());
+            s.Energy.Links.Select(l => new PowerLinkRow(l.A, l.B, l.Gw, l.BuildingGw, l.Sea, l.Flow)).ToImmutableArray(),
+            new ClimateReading(c.PowerMt, c.IndustryMt, c.Temperature, stages[c.Stage],
+                c.Stage + 1 < stages.Count ? stages[c.Stage + 1] : null, c.Storms, c.Floods, c.Displaced));
     }
 
     public static PlayerEnergy? Player(Simulation sim, int nation)

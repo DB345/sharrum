@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "climate",
     "workforce",
     "deterrence",
     "intelligence",
@@ -47,6 +48,109 @@
     "ai_corporation"
   ],
   "properties": {
+    "climate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stages",
+        "industry_mt_per_bn",
+        "degrees_per_gt",
+        "heat",
+        "drought",
+        "northern_yield",
+        "arctic_latitude",
+        "arctic_discount",
+        "coastal_loss",
+        "weather_chance",
+        "weather_loss",
+        "flood_start",
+        "flood_chance",
+        "target_year",
+        "target_min",
+        "target_max"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "industry_mt_per_bn": {
+          "type": "number",
+          "minimum": 0
+        },
+        "degrees_per_gt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "heat": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
+        },
+        "drought": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
+        },
+        "northern_yield": {
+          "type": "number",
+          "minimum": 0
+        },
+        "arctic_latitude": {
+          "type": "number",
+          "minimum": 0
+        },
+        "arctic_discount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
+        },
+        "coastal_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "weather_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
+        },
+        "weather_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "flood_start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "flood_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "target_year": {
+          "type": "integer",
+          "minimum": 1999
+        },
+        "target_min": {
+          "type": "number",
+          "minimum": 0
+        },
+        "target_max": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "workforce": {
       "type": "object",
       "additionalProperties": false,

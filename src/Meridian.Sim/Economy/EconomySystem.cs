@@ -67,6 +67,7 @@ public sealed class EconomySystem : ISimSystem
         foreach (var id in ids)
         {
             var s = state.Province(id);
+            if (s.Flooded) continue;
             double y = s.Young, w = s.Working, o = s.Old;
             double births = birth * (y + w + o);
             double grow = y / p.YearsYoung, retire = w / p.YearsWorking;
@@ -82,6 +83,7 @@ public sealed class EconomySystem : ISimSystem
         foreach (var id in ids)
         {
             var s = state.Province(id);
+            if (s.Flooded) continue;
             s.Infrastructure *= k;
             s.Industry *= k;
             s.HumanCapital *= k;
@@ -105,6 +107,7 @@ public sealed class EconomySystem : ISimSystem
         foreach (var id in ids)
         {
             var s = state.Province(id);
+            if (s.Flooded) { s.Gdp = 0; continue; }
             var o = EconomyModel.Output(p, map.Province(id), s, e);
             double r = 0;
             foreach (var d in s.Deposits)
@@ -112,7 +115,7 @@ public sealed class EconomySystem : ISimSystem
                 double util = t.Utilization.Length > d.Good ? t.Utilization[d.Good] : 1;
                 r += d.Capacity * util * (basePrice.Length > d.Good ? basePrice[d.Good] : 0);
             }
-            o = new SectorOutput(o.Agriculture * ka, r, o.Manufacturing * km, o.Services * ks, o.Tech * kt);
+            o = new SectorOutput(o.Agriculture * ka * s.HarvestFactor, r * s.HeatFactor, o.Manufacturing * km, o.Services * ks, o.Tech * kt);
             s.Gdp = o.Total;
             agri += o.Agriculture; res += o.Resources; manu += o.Manufacturing; serv += o.Services; tech += o.Tech;
             young += s.Young; working += s.Working; old += s.Old;
@@ -229,6 +232,7 @@ public sealed class EconomySystem : ISimSystem
         {
             var def = map.Province(id);
             var s = state.Province(id);
+            if (s.Flooded) continue;
             if (s.Working <= 0) continue;
             for (int t = 0; t < 3; t++)
             {

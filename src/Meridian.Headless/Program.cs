@@ -165,6 +165,7 @@ public static class Program
                 ["corporations"] = corp.ToJson(content.Defines),
                 ["intelligence"] = IntelligenceReport.Collect(sim),
                 ["deterrence"] = deterrence.Collect(),
+                ["climate"] = JsonSerializer.SerializeToNode(sim.State.Climate, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
                 ["workforce"] = Workforce(sim),
             };
             WriteJson(opt.ReportPath, report);

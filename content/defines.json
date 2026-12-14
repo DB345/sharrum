@@ -1,4 +1,30 @@
 {
+  "climate": {
+    "$comment": "Stages in degrees Celsius. Heat, drought, northern yield, Arctic discount and monthly storm chance scale by stage index. Coastal loss applies on crossing a stage. Flood risk per exposed province per year above flood_start.",
+    "stages": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      4
+    ],
+    "industry_mt_per_bn": 0.32,
+    "degrees_per_gt": 0.00048,
+    "heat": 0.018,
+    "drought": 0.06,
+    "northern_yield": 0.07,
+    "arctic_latitude": 66,
+    "arctic_discount": 0.1,
+    "coastal_loss": 0.025,
+    "weather_chance": 0.12,
+    "weather_loss": 0.08,
+    "flood_start": 3,
+    "flood_chance": 0.002,
+    "target_year": 2100,
+    "target_min": 2,
+    "target_max": 3.5
+  },
   "workforce": {
     "$comment": "Shares of annual output. Move costs are multiples of relocated value. Recovery and industry gains apply monthly. Labor and unrest are points per displaced workforce fraction.",
     "machine_capacity": 0.25,

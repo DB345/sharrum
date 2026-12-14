@@ -181,7 +181,7 @@ public sealed class EconomyPresentation : IPresentationSource
         Array.Fill(costs, double.NaN);
         foreach (var s in sim.State.Provinces)
         {
-            if (s.Owner != nation) continue;
+            if (s.Flooded || s.Owner != nation) continue;
             var def = sim.Map.Province(s.Id);
             for (int t = 0; t < 3; t++) costs[(s.Id - 1) * 3 + t] = EconomyModel.InvestCost(p, def, s, e, (DevTrack)t);
         }

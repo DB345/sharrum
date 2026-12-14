@@ -170,6 +170,23 @@ public class SaveLoadTests
         Assert.Throws<InvalidDataException>(() => SaveGame.Deserialize(Gzip(json.ToJsonString())));
     }
 
+    [Fact]
+    public void Phase15SaveOpensAtBaselineWithoutInventingPastEmissions()
+    {
+        var content = TestContent.Load();
+        var sim = Simulation.NewGame(content, 161);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Gunzip(SaveGame.Serialize(sim.State, "v3")))!.AsObject();
+        json["version"] = 3;
+        var state = json["state"]!.AsObject();
+        state.Remove("climate");
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        json["stateHash"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        var resumed = Simulation.FromState(SaveGame.Deserialize(Gzip(json.ToJsonString())).State, content);
+        Assert.Equal(sim.StateHash(), resumed.StateHash());
+        Assert.Equal(0, resumed.State.Climate.CumulativeGt);
+        Assert.True(resumed.State.Climate.PowerMt > 0);
+    }
+
     private static string Gunzip(byte[] data)
     {
         using var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress);

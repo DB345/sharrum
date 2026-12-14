@@ -139,9 +139,12 @@ public sealed record PlantInfo(int Index, string Id, string Name, string Color, 
 /// <summary>A power link between two nations (A &lt; B). Flow is TWh a year, positive from A to B.</summary>
 public sealed record PowerLinkRow(int A, int B, double Gw, double BuildingGw, bool Sea, double Flow);
 
+public sealed record ClimateReading(double PowerMt, double IndustryMt, double Temperature, double Stage, double? NextStage,
+    int Storms, int Floods, double Displaced);
+
 /// <summary>World electricity: plant types, per-nation price index, price and shortfall (index = nation id, entry 0 unused), links.</summary>
 public sealed record EnergyWorldSnapshot(ImmutableArray<PlantInfo> Plants, ImmutableArray<double> PriceIndex, ImmutableArray<double> PricePerMwh,
-    ImmutableArray<double> Shortfall, ImmutableArray<PowerLinkRow> Links);
+    ImmutableArray<double> Shortfall, ImmutableArray<PowerLinkRow> Links, ClimateReading Climate);
 
 /// <summary>One plant type in the player's grid: fleet, output, today's build cost, levelised cost, policy and why it cannot be built.</summary>
 public sealed record PlayerPlant(int Plant, double Capacity, double Building, double Generation, double CapexPerGw, double LcoePerMwh,
