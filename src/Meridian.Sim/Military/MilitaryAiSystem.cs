@@ -379,6 +379,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         foreach (var o in s.Nations)
         {
             if (!o.Exists || o.Id == n.Id) continue;
+            if (Deterrence.Strategy.Protected(s, o.Id, n.Id)) continue;
             bool overseas = !DiplomacyActions.Touching(land, n.Id, o.Id);
             if (overseas && (!canLand || n.Capital <= 0 || o.Capital <= 0
                 || Politics.PoliticsModel.DistanceKm(sim.Map, n.Capital, o.Capital) > p.AiNavalOverseasReachKm || Naval.HomeZone(sim, o) == 0)) continue;
@@ -399,6 +400,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, _ => 1 };
             // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
             chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
+            if (Deterrence.Strategy.Gap(s, o)) chance *= sim.Content.Defines.GetDouble("deterrence.ai_gap_factor");
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
@@ -450,7 +452,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 double mine = c.A == n ? c.Score : -c.Score;
                 string cb = Conflicts.BestCb(sim, n, other);
                 bool justified = MilitaryModel.Justification(p, cb, DiplomacyModel.Opinion(sim, n, other)) >= p.AiWarJustified;
-                if (justified && mine >= p.AiConflictEscalateScore && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
+                if (justified && !Deterrence.Strategy.Protected(s, other, n) && mine >= p.AiConflictEscalateScore && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
                     && Conflicts.EscalateProblem(sim, n, c) is null && s.Rng.Chance(p.AiConflictEscalateChance))
                 {
                     Conflicts.Escalate(sim, c, n);
@@ -529,6 +531,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             return true;
         }
         string goal = winner == w.AttackerLeader ? cat.Cb(w.Cb)?.Goal ?? "humiliate" : "humiliate";
+        if (s.Nation(loser).Strategic.Project == Deterrence.Project.Acquisition) TryAdd(new PeaceTerm { Kind = "end_program" });
         if (goal == "disarm") TryAdd(new PeaceTerm { Kind = "disarm" });
         if (goal == "humiliate") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
         // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.

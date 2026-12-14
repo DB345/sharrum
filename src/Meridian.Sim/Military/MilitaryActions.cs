@@ -549,6 +549,8 @@ public static class MilitaryActions
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
         var dp = DiplomacyParams.For(sim.Content);
+        // A pending offer can outlive a temporary gap.
+        if (MilitaryModel.TermsProblem(sim, w, from, terms) != null) return;
         string text = Describe(sim, terms);
         if (terms.Count == 1 && terms[0].Kind == "white")
         {
@@ -575,6 +577,7 @@ public static class MilitaryActions
                 case "leave_blocs":
                     foreach (var b in DiplomacyModel.BlocsOf(s, loser).Where(b => b.MutualDefense).ToList()) DiplomacyActions.Leave(sim, b, loser);
                     break;
+                case "end_program": Deterrence.Strategy.Halt(sim, ln); break;
                 case "regime_change":
                     if (ln.Politics.Government != wn.Politics.Government)
                         PoliticsActions.ChangeGovernment(sim, ln, wn.Politics.Government, -1, "regime_change",

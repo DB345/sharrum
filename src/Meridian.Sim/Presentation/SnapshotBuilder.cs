@@ -84,8 +84,10 @@ public sealed class SnapshotBuilder
         var playerPolitics = econChanged || mapChanged ? Politics.PoliticsPresentation.Player(_sim, player) : _last!.PlayerPolitics;
         bool dipChanged = econChanged || mapChanged || _dipRevision != _sim.State.Diplomacy.Revision;
         _dipRevision = _sim.State.Diplomacy.Revision;
-        var diplomacyWorld = dipChanged ? Diplomacy.DiplomacyPresentation.World(_sim, player) : _last!.DiplomacyWorld;
+        // The player breakdowns, treaty previews and map colors read the same bilateral opinions.
+        using var opinions = dipChanged && player > 0 ? Diplomacy.DiplomacyModel.CacheOpinions(s) : null;
         var playerDiplomacy = dipChanged ? Diplomacy.DiplomacyPresentation.Player(_sim, player) : _last!.PlayerDiplomacy;
+        var diplomacyWorld = dipChanged ? Diplomacy.DiplomacyPresentation.World(_sim, player) : _last!.DiplomacyWorld;
         var mw = s.Military;
         var milKey = (s.EconomyRevision, mw.NextWar, mw.Wars.Count, mw.Truces.Count, s.Diplomacy.Revision, player, _mapVersion);
         bool targetsChanged = _last is null || milKey != _milKey;
@@ -135,13 +137,14 @@ public sealed class SnapshotBuilder
             DiplomacyWorld = diplomacyWorld,
             PlayerDiplomacy = playerDiplomacy,
             Intelligence = dipChanged ? Intelligence.IntelView.Build(_sim, player) : _last!.Intelligence,
+            Strategic = dipChanged ? Deterrence.StrategicView.Build(_sim, player) : _last!.Strategic,
             IntelReport = player > 0 ? s.Nation(player).Agency.Report : "",
             MilitaryWorld = militaryWorld,
             PlayerMilitary = playerMilitary,
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
-            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(RejectionAlerts()).ToImmutableArray(),
+            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
         };
         _last = snap;

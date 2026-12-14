@@ -37,6 +37,8 @@ public partial class DiplomacyPanel : PanelContainer
     private PlayerDiplomacy? _p;
     private DiplomacyWorldSnapshot? _w;
     private int _focus;
+    private Label _strategicText = null!;
+    private GridContainer _policies = null!, _powers = null!;
     private Label _intelText = null!;
     private GridContainer _intel = null!;
     private OptionButton _target = null!;
@@ -111,6 +113,12 @@ public partial class DiplomacyPanel : PanelContainer
         agency.AddChild(_target);
         _intelText = Text(agency);
         _intel = Grid(agency, 4);
+
+        var status = Box("Deterrence");
+        _strategicText = Text(status);
+        _policies = Grid(status, 4);
+        Text(status).Text = "Active deterrence protects core territory and blocks regime change. Map labels show tiers I–III, + for a project and ! for a gap.";
+        _powers = Grid(status, 5);
     }
 
     private VBoxContainer Box(string name)
@@ -185,10 +193,11 @@ public partial class DiplomacyPanel : PanelContainer
         if (ReferenceEquals(snap.PlayerDiplomacy, _p) && ReferenceEquals(snap.DiplomacyWorld, _w) && _w is not null) return;
         _p = snap.PlayerDiplomacy;
         _w = snap.DiplomacyWorld;
-        foreach (var g in new Node[] { _nations, _detail, _offers, _blocs, _pending, _recent, _intel }) Clear(g);
+        foreach (var g in new Node[] { _nations, _detail, _offers, _blocs, _pending, _recent, _intel, _policies, _powers }) Clear(g);
         _target.Clear();
         _intelText.Text = "Choose a nation to direct its agency.";
         if (_w is null) return;
+        UpdateStrategic(snap);
         UpdateWorld(snap, _w);
         UpdateCouncil(snap, _w);
         UpdateBlocs(_w);
@@ -331,6 +340,30 @@ public partial class DiplomacyPanel : PanelContainer
             string kind = FoundKinds[i];
             Cell(_detail, $"Found {(kind == "economic" ? "an economic union" : kind == "alliance" ? "an alliance" : "a regional organisation")} with them"); Cell(_detail, ""); Cell(_detail, "");
             Action(_detail, "Found", n.FoundProblems[i], "Found a new bloc with this nation as the first partner.", () => new FoundBlocCommand { Nation = nation, Partner = target, Kind = kind });
+        }
+    }
+
+    private void UpdateStrategic(WorldSnapshot snap)
+    {
+        if (snap.Strategic is not { } view) return;
+        _strategicText.Text = view.Summary;
+        if (view.Options.Length > 0) Header(_policies, "Policy", "Cost", "Effect", "");
+        foreach (var option in view.Options)
+        {
+            Cell(_policies, option.Label);
+            Cell(_policies, option.Cost);
+            Cell(_policies, option.Detail);
+            Action(_policies, "Apply", option.Problem, option.Detail, () => new Meridian.Sim.Deterrence.PolicyCommand
+                { Nation = snap.PlayerNation, Action = option.Action });
+        }
+        Header(_powers, "Nation", "Tier", "Defense", "Protection", "Program");
+        foreach (var row in view.Rows.OrderByDescending(x => x.Nation == snap.PlayerNation).ThenByDescending(x => x.Gap))
+        {
+            Cell(_powers, row.Name, row.Nation == snap.PlayerNation ? Gold : null);
+            Cell(_powers, row.Tier);
+            Cell(_powers, row.Defense);
+            Cell(_powers, row.Status, row.Gap ? new Color(1, 0.5f, 0.4f) : null);
+            Cell(_powers, row.Project);
         }
     }
 

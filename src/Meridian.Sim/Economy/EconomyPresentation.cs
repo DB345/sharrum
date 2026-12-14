@@ -84,6 +84,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("World projects", -e.SpendProjects),
                 new BreakdownLine("Electricity subsidies", -e.SpendSubsidy),
                 new BreakdownLine("Public power plants", -e.SpendPower),
+                new BreakdownLine("Strategic commitments", -e.SpendStrategic),
                 new BreakdownLine("Corruption", -e.SpendCorruption),
                 new BreakdownLine("Debt interest", -e.Interest))),
             Text: Money(e.Treasury), Hint: "Surplus above a few months of spending repays debt; deficits are borrowed. Open the budget (F).");
@@ -209,6 +210,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("World projects", e.SpendProjects),
                 new BreakdownLine("Electricity subsidies", e.SpendSubsidy),
                 new BreakdownLine("Public power plants", e.SpendPower),
+                new BreakdownLine("Strategic commitments", e.SpendStrategic),
                 new BreakdownLine("Corruption", e.SpendCorruption),
                 new BreakdownLine("Debt interest", e.Interest))),
             e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs));

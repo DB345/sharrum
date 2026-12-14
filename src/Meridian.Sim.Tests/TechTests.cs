@@ -283,17 +283,25 @@ public class TechTests
     public void AiUsesEveryChannelOverDecades()
     {
         var sim = NewSim(3);
-        StepMonths(sim, 12 * 25);
         var s = sim.State;
-        var events = s.Nations.Where(n => n.Exists).SelectMany(n => n.Tech.Recent).ToList();
-        int licences = 0, gifts = 0;
-        // Recent keeps only the last few, so count over the whole run via the known totals instead.
-        licences = s.Nations.Sum(n => n.Tech.Recent.Count(e => e.Source == TechSource.License));
-        gifts = s.Nations.Sum(n => n.Tech.Recent.Count(e => e.Source == TechSource.Gift));
-        Assert.True(licences + gifts > 0, "the AI should license or gift technology");
-        Assert.NotEmpty(s.Tech.Projects);
+        bool sawProject = false;
+        for (int month = 0; month < 12 * 25; month++)
+        {
+            StepMonths(sim, 1);
+            sawProject |= s.Tech.Projects.Count > 0;
+        }
+        Assert.Contains(s.Nations.SelectMany(n => n.Tech.Recent), e => e.Source is TechSource.License or TechSource.Gift);
         Assert.All(s.Nations.Where(n => n.Exists), n => Assert.Equal(1, n.Tech.Focus.Sum(), 6));
-        Assert.Contains(events, e => e.Source == TechSource.Research);
+        Assert.Contains(s.Nations.Where(n => n.Exists).SelectMany(n => n.Tech.Recent), e => e.Source == TechSource.Research);
+
+        // Projects require an unlock and a healthy sponsor. Check the observer horizon,
+        // including projects abandoned before the final snapshot.
+        while (!sawProject && s.Clock.Date.Year < 2050)
+        {
+            StepMonths(sim, 1);
+            sawProject = s.Tech.Projects.Count > 0;
+        }
+        Assert.True(sawProject, "the AI should start a world project by 2050");
     }
 
     [Fact]

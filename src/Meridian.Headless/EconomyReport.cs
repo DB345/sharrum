@@ -144,6 +144,7 @@ internal static class Sanity
         var wars = new List<JsonObject>();
         var corps = new List<JsonObject>();
         var agencies = new List<JsonObject>();
+        var strategic = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
@@ -157,6 +158,7 @@ internal static class Sanity
             if (root["war"] is JsonObject wa) wars.Add(wa);
             if (root["corporations"] is JsonObject co) corps.Add(co);
             if (root["intelligence"] is JsonObject intel) agencies.Add(intel);
+            if (root["deterrence"] is JsonObject status) strategic.Add(status);
             var s = econ["sanity"]!.AsObject();
             bool pop = s["populationPlausible"]!["pass"]!.GetValue<bool>();
             bool tiers = s["tiersShiftUp"]!["pass"]!.GetValue<bool>();
@@ -186,6 +188,8 @@ internal static class Sanity
         ok &= corpOk;
         var intelligence = IntelligenceReport.CrossSeed(agencies);
         ok &= intelligence["pass"]!.GetValue<bool>();
+        bool strategicOk = strategic.All(x => x["pass"]!.GetValue<bool>());
+        ok &= strategicOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -201,6 +205,7 @@ internal static class Sanity
             ["war"] = warResult,
             ["corporations"] = corpResult,
             ["intelligence"] = intelligence,
+            ["deterrence"] = new JsonObject { ["seeds"] = strategic.Count, ["pass"] = strategicOk },
         };
         Program.WriteJson(outPath, result);
         Console.WriteLine($"Sanity over {reports.Count} reports: {(ok ? "PASS" : "FAIL")}");

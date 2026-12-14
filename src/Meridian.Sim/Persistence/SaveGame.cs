@@ -15,10 +15,13 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
-    public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>();
+    public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
+    {
+        [1] = state => state["needsStrategicSetup"] = true,
+    };
 
     public static byte[] Serialize(GameState state, string contentHash)
     {
@@ -68,6 +71,11 @@ public static class SaveGame
         if (version > CurrentVersion) throw new InvalidDataException($"Save version {version} is newer than this build supports ({CurrentVersion}).");
         var stateNode = envelope["state"]?.AsObject() ?? throw new InvalidDataException("Save file has no state.");
 
+        // Compare the old shape before adding any fields that change its canonical hash.
+        if (version == 1 && (string?)envelope["stateHash"] is { } original &&
+            original != StateHasher.HashBytes(JsonSerializer.SerializeToUtf8Bytes(stateNode, SimJson.Options)))
+            throw new InvalidDataException("Save file is corrupt: state hash does not match.");
+
         for (int v = version; v < CurrentVersion; v++)
         {
             if (!Migrations.TryGetValue(v, out var migrate)) throw new InvalidDataException($"No migration from save version {v} to {v + 1}.");
@@ -90,6 +98,9 @@ public static class StateHasher
     public static string Hash(GameState state)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
-        return Convert.ToHexString(SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        return HashBytes(bytes);
     }
+
+    internal static string HashBytes(byte[] bytes) =>
+        Convert.ToHexString(SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
 }

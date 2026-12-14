@@ -129,6 +129,7 @@ public partial class MapView : Node2D
         _snap = snap;
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+        else if (Mode == MapMode.Political && !ReferenceEquals(old.Strategic, snap.Strategic)) _labels.Rebuild();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
@@ -850,14 +851,17 @@ void fragment() {
             int minProvinces = (int)map.DefFloat("client.map.label_min_provinces");
             foreach (var (owner, ps) in groups.OrderBy(g => g.Key))
             {
-                if (ps.Count < minProvinces) continue;
+                string marker = map._snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == owner)?.Marker ?? "";
+                if (ps.Count < minProvinces && marker.Length == 0) continue;
                 // centre of the largest connected-ish cluster: area-weighted mean near the capital's longitude
                 var cap = m.Province(map._snap.Nation(owner).Capital);
                 var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60).ToList();
                 double tw = near.Sum(p => (double)p.AreaKm2) + 1e-9;
                 double lon = near.Sum(p => p.Lon * p.AreaKm2) / tw, lat = near.Sum(p => p.Lat * p.AreaKm2) / tw;
                 float size = Mathf.Clamp(Mathf.Sqrt((float)tw) / 60f, 6f, 60f);
-                _labels.Add((map._snap.Nation(owner).Name.ToUpperInvariant(), map._geo.Project(lon, lat), size));
+                string name = map._snap.Nation(owner).Name.ToUpperInvariant();
+                if (marker.Length > 0) name += $" [{marker}]";
+                _labels.Add((name, map._geo.Project(lon, lat), size));
             }
             QueueRedraw();
         }

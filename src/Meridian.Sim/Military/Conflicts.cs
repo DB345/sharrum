@@ -136,6 +136,8 @@ public static class Conflicts
                 // Heavy losses force a decision: the side with the more justified cause goes to war, if its cause is justified at all;
                 // otherwise exhaustion forces a ceasefire.
                 double ja = Justification(sim, c.A, c.B), jb = Justification(sim, c.B, c.A);
+                if (Deterrence.Strategy.Protected(s, c.B, c.A)) ja = 0;
+                if (Deterrence.Strategy.Protected(s, c.A, c.B)) jb = 0;
                 if (Math.Max(ja, jb) >= p.AiWarJustified) Escalate(sim, c, ja >= jb ? c.A : c.B);
                 else Ceasefire(sim, c);
             }

@@ -421,18 +421,22 @@ public static class MilitaryModel
         => Math.Max(0.01, s.Province(province).Gdp) * (owner.Capital == province ? p.CapitalValue : 1);
 
     /// <summary>Share (0..1) of a nation's provinces (by value) controlled by the given side's enemies.</summary>
-    public static double OccupiedShare(MilitaryParams p, GameState s, int nation, Func<int, bool> byEnemy)
+    public static double OccupiedShare(MilitaryParams p, GameState s, int nation, Func<int, bool> byEnemy, double coreCap = 1)
     {
         var n = s.Nation(nation);
-        double total = 0, occ = 0;
+        double total = 0, occ = 0, core = 0;
         foreach (var pr in s.Provinces)
         {
             if (pr.Owner != nation) continue;
             double v = ProvinceValue(p, s, pr.Id, n);
             total += v;
-            if (pr.Controller != nation && byEnemy(pr.Controller)) occ += v;
+            if (pr.Controller != nation && byEnemy(pr.Controller))
+            {
+                if (coreCap < 1 && pr.Cores.Contains(nation)) core += v;
+                else occ += v;
+            }
         }
-        return total > 0 ? occ / total : 0;
+        return total > 0 ? (occ + Math.Min(core, coreCap * total)) / total : 0;
     }
 
     /// <summary>The warscore (attacker's view, -100..100) with its parts.</summary>
@@ -441,8 +445,10 @@ public static class MilitaryModel
         var p = MilitaryParams.For(sim.Content);
         var s = sim.State;
         var lines = new List<BreakdownLine>();
-        double occD = 100 * OccupiedShare(p, s, w.DefenderLeader, c => w.Attackers.Contains(c));
-        double occA = 100 * OccupiedShare(p, s, w.AttackerLeader, c => w.Defenders.Contains(c));
+        double Cap(int owner, int enemy) => s.Nation(enemy).Strategic.Tier != Deterrence.Tier.None &&
+            Deterrence.Strategy.Protected(s, owner, enemy) ? sim.Content.Defines.GetDouble("deterrence.occupation_cap") : 1;
+        double occD = 100 * OccupiedShare(p, s, w.DefenderLeader, c => w.Attackers.Contains(c), Cap(w.DefenderLeader, w.AttackerLeader));
+        double occA = 100 * OccupiedShare(p, s, w.AttackerLeader, c => w.Defenders.Contains(c), Cap(w.AttackerLeader, w.DefenderLeader));
         lines.Add(new BreakdownLine($"We occupy of {s.Nation(w.DefenderLeader).Name}", occD));
         lines.Add(new BreakdownLine($"They occupy of {s.Nation(w.AttackerLeader).Name}", -occA));
         lines.Add(new BreakdownLine("Battles", w.BattleScore));
@@ -482,6 +488,7 @@ public static class MilitaryModel
             case "reparations": return p.PeaceCostReparations;
             case "disarm": return p.PeaceCostDisarm;
             case "leave_blocs": return p.PeaceCostLeaveBlocs;
+            case "end_program": return sim.Content.Defines.GetDouble("deterrence.peace_cost");
             case "regime_change": return p.PeaceCostRegimeChange;
             case "humiliate": return p.PeaceCostHumiliate;
             default: return 0;
@@ -500,6 +507,7 @@ public static class MilitaryModel
         var mySide = from == w.AttackerLeader ? w.Attackers : w.Defenders;
         if (terms.Count == 0) return "No terms.";
         if (terms.Any(t => t.Kind == "white")) return terms.Count == 1 ? null : "White peace has no other terms.";
+        bool protectedState = Deterrence.Strategy.Protected(s, other, from);
         var seen = new HashSet<string>();
         var provinces = new HashSet<int>();
         foreach (var t in terms)
@@ -510,11 +518,15 @@ public static class MilitaryModel
                 var pr = s.Province(t.Province);
                 if (pr.Owner != other) return $"{sim.Map.Province(t.Province).Name} is not theirs.";
                 if (s.Nation(other).Capital == t.Province) return "Their capital cannot be taken.";
+                if (protectedState && pr.Cores.Contains(other)) return "Deterrence protects their core provinces.";
                 if (!mySide.Contains(pr.Controller)) return $"We do not hold {sim.Map.Province(t.Province).Name}.";
                 if (!provinces.Add(t.Province)) return "A province is listed twice.";
             }
             else if (!seen.Add(t.Kind)) return $"'{t.Kind}' is listed twice.";
-            else if (t.Kind is not ("reparations" or "disarm" or "leave_blocs" or "regime_change" or "humiliate")) return $"Unknown term '{t.Kind}'.";
+            else if (t.Kind == "regime_change" && protectedState) return "Deterrence blocks regime change.";
+            else if (t.Kind == "end_program" && s.Nation(other).Strategic.Project != Deterrence.Project.Acquisition)
+                return "They have no acquisition program.";
+            else if (t.Kind is not ("end_program" or "reparations" or "disarm" or "leave_blocs" or "regime_change" or "humiliate")) return $"Unknown term '{t.Kind}'.";
         }
         int owned = s.Provinces.Count(x => x.Owner == other);
         if (provinces.Count > Math.Floor(owned * p.PeaceMaxShare)) return $"At most {p.PeaceMaxShare:P0} of their provinces can be taken.";

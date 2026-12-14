@@ -26,6 +26,7 @@ public sealed class EconomySystem : ISimSystem
             Demography(p, state, n.Economy, ids);
             Drift(p, state, n.Economy, ids);
             Aggregate(p, sim.Map, state, n, ids);
+            Deterrence.Strategy.Allocate(sim, n);
             Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12 * n.Economy.PoliticsRoyalty);
             AutoInvest(p, sim.Map, state, n.Economy, ids);
             var e = n.Economy;

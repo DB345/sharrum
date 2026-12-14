@@ -206,7 +206,8 @@ public static class DiplomacyModel
 
     /// <summary>A rough measure of national power until armies exist: GDP weighted by military spending.</summary>
     public static double Power(DiplomacyParams p, NationState n)
-        => Math.Max(0, n.Economy.Gdp) * (0.5 + p.PowerMilitaryWeight * Math.Max(0, n.Economy.Military));
+        => Math.Max(0, n.Economy.Gdp) * (0.5 + p.PowerMilitaryWeight * Math.Max(0, n.Economy.Military))
+            * (1 + p.PowerTierBonus * (int)n.Strategic.Tier);
 
     public static double WorldGdp(GameState s) => s.Nations.Where(n => n.Exists).Sum(n => Math.Max(0, n.Economy.Gdp));
 
@@ -246,18 +247,24 @@ public static class DiplomacyModel
     /// <summary>How <paramref name="a"/> sees <paramref name="b"/> (−200..200).</summary>
     public static double Opinion(Simulation sim, int a, int b)
     {
+        var c = CurrentCache(sim.State);
+        if (c is null) return OpinionLines(sim, a, b, null);
+        long key = DiplomacyIndex.Directed(a, b);
+        if (!c.Values.TryGetValue(key, out var v)) c.Values[key] = v = OpinionLines(sim, a, b, null);
+        return v;
+    }
+
+    private static OpinionCache? CurrentCache(GameState s)
+    {
         var c = _cache;
-        if (c is null || !ReferenceEquals(c.State, sim.State)) return OpinionLines(sim, a, b, null);
-        var s = sim.State;
+        if (c is null || !ReferenceEquals(c.State, s)) return null;
         if (c.Revision != s.Diplomacy.Revision || c.EconomyRevision != s.EconomyRevision)
         {
             c.Values.Clear();
             c.Revision = s.Diplomacy.Revision;
             c.EconomyRevision = s.EconomyRevision;
         }
-        long key = DiplomacyIndex.Directed(a, b);
-        if (!c.Values.TryGetValue(key, out var v)) c.Values[key] = v = OpinionLines(sim, a, b, null);
-        return v;
+        return c;
     }
 
     private sealed class OpinionCache
@@ -288,6 +295,7 @@ public static class DiplomacyModel
     {
         var lines = new List<BreakdownLine>();
         double v = OpinionLines(sim, a, b, lines);
+        if (CurrentCache(sim.State) is { } cache) cache.Values[DiplomacyIndex.Directed(a, b)] = v;
         return new Breakdown(title, v, "+0;-0;0", lines.ToImmutableArray());
     }
 

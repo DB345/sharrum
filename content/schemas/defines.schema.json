@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "deterrence",
     "intelligence",
     "time",
     "runner",
@@ -45,6 +46,148 @@
     "ai_corporation"
   ],
   "properties": {
+    "deterrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimal",
+        "regional",
+        "strategic",
+        "program_months",
+        "defense_months",
+        "program_share",
+        "upkeep_share",
+        "repair_share",
+        "repair_days",
+        "collapse_days",
+        "loose_chance",
+        "loose_loss",
+        "arrears_months",
+        "treaty_days",
+        "peace_cost",
+        "occupation_cap",
+        "power_bonus",
+        "branch_min",
+        "defense_min",
+        "ai_interval",
+        "ai_min_gdp",
+        "ai_gap_factor",
+        "delay_months",
+        "incident_factor",
+        "NUKE_LAST_RESORT_ENABLED"
+      ],
+      "properties": {
+        "minimal": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "regional": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "strategic": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "program_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "defense_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "program_share": {
+          "type": "number",
+          "minimum": 0
+        },
+        "upkeep_share": {
+          "type": "number",
+          "minimum": 0
+        },
+        "repair_share": {
+          "type": "number",
+          "minimum": 0
+        },
+        "repair_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "collapse_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "loose_chance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "loose_loss": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "arrears_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "treaty_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "peace_cost": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "occupation_cap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_bonus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "branch_min": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "defense_min": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ai_interval": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ai_min_gdp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ai_gap_factor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delay_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "incident_factor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "NUKE_LAST_RESORT_ENABLED": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
     "intelligence": {
       "type": "object",
       "additionalProperties": false,

@@ -103,3 +103,5 @@ Claude's per-phase decisions are in `docs/archive/DECISIONS-to-phase-12.md`. The
 - **Sub-phases:** Phases 16–19 are split into sub-phases in ROADMAP.md, one session each.
 
 Phase 13 decisions are in [the phase notes](archive/phase-13.md).
+
+Phase 14 decisions are in [the deterrence notes](archive/phase-14.md).

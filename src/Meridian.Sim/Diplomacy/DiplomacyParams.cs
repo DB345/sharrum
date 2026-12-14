@@ -105,6 +105,7 @@ public sealed class DiplomacyParams
     public double VoteRivalEconomic { get; }
     public double VoteRivalTechnology { get; }
     public double GreatPowerShare { get; }
+    public double PowerTierBonus { get; }
     public double PowerMilitaryWeight { get; }
     public int CouncilSessionMonths { get; }
     public int CouncilMaxProposals { get; }
@@ -286,6 +287,7 @@ public sealed class DiplomacyParams
         VoteRivalEconomic = d.GetDouble("diplomacy.vote_rival_economic");
         VoteRivalTechnology = d.GetDouble("diplomacy.vote_rival_technology");
         GreatPowerShare = d.GetDouble("diplomacy.great_power_share");
+        PowerTierBonus = d.GetDouble("deterrence.power_bonus");
         PowerMilitaryWeight = d.GetDouble("diplomacy.power_military_weight");
         CouncilSessionMonths = d.GetInt("diplomacy.council_session_months");
         CouncilMaxProposals = d.GetInt("diplomacy.council_max_proposals");

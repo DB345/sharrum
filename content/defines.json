@@ -1,4 +1,42 @@
 {
+  "deterrence": {
+    "minimal": [
+      "IND",
+      "ISR",
+      "PAK"
+    ],
+    "regional": [
+      "CHN",
+      "FRA",
+      "GBR"
+    ],
+    "strategic": [
+      "RUS",
+      "USA"
+    ],
+    "program_months": 72,
+    "defense_months": 48,
+    "program_share": 0.00065,
+    "upkeep_share": 5.5e-05,
+    "repair_share": 0.001,
+    "repair_days": 45,
+    "collapse_days": 240,
+    "loose_chance": 0.25,
+    "loose_loss": 6,
+    "arrears_months": 12,
+    "treaty_days": 1825,
+    "peace_cost": 25,
+    "occupation_cap": 0.2,
+    "power_bonus": 0.35,
+    "branch_min": 3,
+    "defense_min": 5,
+    "ai_interval": 12,
+    "ai_min_gdp": 300,
+    "ai_gap_factor": 1.6,
+    "delay_months": 12,
+    "incident_factor": 2,
+    "NUKE_LAST_RESORT_ENABLED": false
+  },
   "intelligence": {
     "network_months": 6,
     "agency_share": 4e-05,
@@ -12,7 +50,7 @@
     "decay": 0.5,
     "sanction": 0.25,
     "claim_days": 730,
-    "gap_days": 90,
+    "gap_days": 270,
     "shock": 8,
     "campaign": 2,
     "damage": 0.15,

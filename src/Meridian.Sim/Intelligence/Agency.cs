@@ -29,7 +29,7 @@ public enum Mission
 {
     Network, StandDown, Counterintelligence, Fight, Negotiate, HirePmc,
     Fund, Arms, Volunteers, StealTech, Industry, NuclearCommand, Election,
-    Separatists, Insurgents, Claim, Assassinate, Discredit, CorporateSecrets, Propaganda, Coup
+    Separatists, Insurgents, Claim, Assassinate, Discredit, CorporateSecrets, Propaganda, Coup, DelayProgram
 }
 
 [CommandType("intelligence.order")]

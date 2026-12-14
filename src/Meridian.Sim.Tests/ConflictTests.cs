@@ -79,6 +79,8 @@ public class ConflictTests
     {
         var (sim, a, b) = Pair();
         var s = sim.State;
+        s.Nation(b).Strategic.Tier = Deterrence.Tier.None;
+        s.Nation(a).Strategic.Tier = Deterrence.Tier.None;
         var c = Conflicts.Start(sim, a, b);
         c.LossesB = s.Nation(b).Military.ManpowerMax;
         Conflicts.Monthly(sim);
@@ -86,19 +88,30 @@ public class ConflictTests
         // without a justified cause on either side, exhaustion forces a ceasefire instead
         Assert.False(MilitaryModel.AtWar(s, a, b));
         Assert.True(Conflicts.InCeasefire(s, a, b));
+    }
 
-        // with a justified cause (a claim on their land, and no love for them), the claimant goes to war
-        var (sim2, a2, b2) = Pair();
-        var s2 = sim2.State;
-        s2.Provinces.First(p => p.Owner == b2).Cores.Add(a2);
-        MilitaryActions.AddOrMerge(s2, a2, b2, "war", -200, 0);
-        DiplomacyModel.Touch(s2);
-        Assert.True(Conflicts.Justification(sim2, a2, b2) >= P.AiWarJustified, $"justification {Conflicts.Justification(sim2, a2, b2)}");
-        var c2 = Conflicts.Start(sim2, a2, b2);
-        c2.LossesB = s2.Nation(b2).Military.ManpowerMax;
-        Conflicts.Monthly(sim2);
-        Assert.True(MilitaryModel.AtWar(s2, a2, b2));
-        Assert.Equal(a2, s2.Military.Wars.Single(w => w.Involves(a2) && w.Involves(b2)).AttackerLeader);
+    [Theory]
+    [InlineData(Deterrence.Tier.None, false, true)]
+    [InlineData(Deterrence.Tier.Strategic, false, false)]
+    [InlineData(Deterrence.Tier.Strategic, true, true)]
+    public void JustifiedEscalationRespectsDeterrence(Deterrence.Tier tier, bool gap, bool escalates)
+    {
+        var (sim, a, b) = Pair();
+        var s = sim.State;
+        s.Nation(b).Strategic.Tier = tier;
+        if (gap) s.Nation(b).Agency.GapUntil = s.Clock.Date.DayNumber + 1;
+        s.Provinces.First(p => p.Owner == b).Cores.Add(a);
+        MilitaryActions.AddOrMerge(s, a, b, "war", -200, 0);
+        DiplomacyModel.Touch(s);
+        Assert.True(Conflicts.Justification(sim, a, b) >= P.AiWarJustified);
+        var conflict = Conflicts.Start(sim, a, b);
+        conflict.LossesB = s.Nation(b).Military.ManpowerMax;
+        Conflicts.Monthly(sim);
+        Assert.Equal(escalates, MilitaryModel.AtWar(s, a, b));
+        if (escalates)
+            Assert.Equal(a, s.Military.Wars.Single(w => w.Involves(a) && w.Involves(b)).AttackerLeader);
+        else
+            Assert.True(Conflicts.InCeasefire(s, a, b));
     }
 
     [Fact]

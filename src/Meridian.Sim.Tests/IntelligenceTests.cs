@@ -170,6 +170,7 @@ public class IntelligenceTests
         Assert.True(s.Province(victim.Capital).BombDamage > 0);
         Resolve(Mission.Claim);
         Assert.True(a.Claims[2] > s.Clock.Date.DayNumber);
+        victim.Strategic.Tier = Deterrence.Tier.Minimal;
         Resolve(Mission.NuclearCommand);
         int until = victim.Agency.GapUntil;
         Assert.True(until > s.Clock.Date.DayNumber);

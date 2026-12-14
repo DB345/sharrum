@@ -282,6 +282,7 @@ public sealed class WorldSnapshot
     /// <summary>The player's diplomacy (null while observing).</summary>
     public PlayerDiplomacy? PlayerDiplomacy { get; init; }
     public ImmutableDictionary<int, Intelligence.IntelView> Intelligence { get; init; } = ImmutableDictionary<int, Intelligence.IntelView>.Empty;
+    public Deterrence.StrategicView? Strategic { get; init; }
     public string IntelReport { get; init; } = "";
     /// <summary>Armies, battles and wars (rebuilt whenever an army moves or fights).</summary>
     public MilitaryWorldSnapshot? MilitaryWorld { get; init; }

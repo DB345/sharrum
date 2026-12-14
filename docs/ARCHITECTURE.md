@@ -31,11 +31,17 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
-Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
 
 ### Intelligence
 
 Each nation owns a saved `Agency` with network progress, expiring claims and its local movement. `IntelligenceSystem` collects upkeep and updates movement pressure after Military resets province insurgency flags. `Desk` is the shared per-pair rules object for AI, `IntelligenceCommand` and `IntelView`. The Diplomacy panel reads the immutable view on the same revision schedule as diplomacy. `IntelligenceReport` records activity and checks network and unit limits across seeds.
+
+### Deterrence
+
+`NationState.Strategic` persists tiers, programs, funding and treaty dates. `Agency.GapUntil` is the shared deadline for intelligence and political disruptions. `Strategy.Protected` is the pairwise rule used by peace validation, occupation scoring and AI escalation. Check the absolute day even between monthly pulses. `DeterrenceSystem` clears expired dates on `DayStartedEvent` and updates spending and AI decisions monthly. `StrategicView` supplies the Diplomacy panel and map labels. `DeterrenceReport` samples the campaign annually.
+
+Save version 2 migrates older campaigns through `SaveGame.Migrations`. `Simulation.FromState` resolves the starting tiers once content and the map are available.
 
 ## Adding a system: the checklist
 1. Create the State, Catalog, Params, Setup, Model, Actions, Commands, System, AiSystem and Presentation files. Add the `XWorld` property to `GameState`.

@@ -506,9 +506,12 @@ namespace Meridian.Sim.Military
                 foreach (var pr in s.Provinces.Where(x => x.Owner == enemy && mine.Contains(x.Controller) && s.Nation(enemy).Capital != x.Id))
                 {
                     var t = new PeaceTerm { Kind = "province", Province = pr.Id };
+                    if (Deterrence.Strategy.Protected(s, enemy, player) && pr.Cores.Contains(enemy)) continue;
                     terms.Add(new PeaceTermOption("province", pr.Id, $"Take {sim.Map.Province(pr.Id).Name}", MilitaryModel.TermCost(sim, w, player, t)));
                 }
-                foreach (var t in cat.PeaceTerms.Where(t => t.Id != "province"))
+                foreach (var t in cat.PeaceTerms.Where(t => t.Id != "province" &&
+                    (t.Id != "regime_change" || !Deterrence.Strategy.Protected(s, enemy, player)) &&
+                    (t.Id != "end_program" || s.Nation(enemy).Strategic.Project == Deterrence.Project.Acquisition)))
                     terms.Add(new PeaceTermOption(t.Id, 0, t.Name, MilitaryModel.TermCost(sim, w, player, new PeaceTerm { Kind = t.Id })));
             }
             var white = new List<PeaceTerm> { new() { Kind = "white" } };

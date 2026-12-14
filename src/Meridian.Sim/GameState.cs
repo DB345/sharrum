@@ -11,6 +11,10 @@ namespace Meridian.Sim;
 /// </summary>
 public sealed class GameState
 {
+    /// <summary>Version 1 saves need content-defined starting tiers once the map is available.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NeedsStrategicSetup { get; set; }
+
     public ulong Seed { get; set; }
     public Clock Clock { get; set; } = new();
     public IdAllocator Ids { get; set; } = new();

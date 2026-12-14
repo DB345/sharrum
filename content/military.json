@@ -819,6 +819,11 @@
       "description": "They leave every defence bloc they belong to."
     },
     {
+      "id": "end_program",
+      "name": "End strategic program",
+      "description": "Cancel their acquisition program and suspend it for the treaty period."
+    },
+    {
       "id": "regime_change",
       "name": "Regime change",
       "description": "Their government becomes ours."

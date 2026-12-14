@@ -9,7 +9,7 @@ public sealed class IntelligenceSystem : ISimSystem
 {
     public string Name => "intelligence";
     private static readonly Mission[] Operations = Enum.GetValues<Mission>()
-        .Where(m => m >= Mission.StealTech && m != Mission.NuclearCommand).ToArray();
+        .Where(m => m >= Mission.StealTech && m is not (Mission.NuclearCommand or Mission.DelayProgram)).ToArray();
 
     public void OnMonth(Simulation sim)
     {
@@ -68,6 +68,8 @@ public sealed class IntelligenceSystem : ISimSystem
         if (desk.Months < desk.Required) return;
         var op = s.Province(s.Nation(rival).Capital).Separatism >= rules.Unrest
             ? Mission.Separatists : Operations[s.Rng.NextInt(Operations.Length)];
+        if (desk.Problem(Mission.DelayProgram) == null) op = Mission.DelayProgram;
+        else if (op == Mission.Industry && desk.Problem(Mission.NuclearCommand) == null) op = Mission.NuclearCommand;
         if (desk.Problem(op) != null) op = Mission.Propaganda;
         if (desk.Problem(op) == null) desk.Execute(op);
     }

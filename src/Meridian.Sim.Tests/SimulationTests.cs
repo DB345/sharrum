@@ -130,6 +130,30 @@ public class SaveLoadTests
         Assert.Throws<InvalidDataException>(() => SaveGame.Deserialize(Gzip(wrong.ToJsonString())));
     }
 
+    [Fact]
+    public void Phase13SaveKeepsNetworksAndSeedsStartingTiersOnlyOnce()
+    {
+        var content = TestContent.Load();
+        var sim = Simulation.NewGame(content, 14);
+        sim.State.Nation(1).Agency.Networks[2] = 3;
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Gunzip(SaveGame.Serialize(sim.State, "v1")))!.AsObject();
+        json["version"] = 1;
+        var state = json["state"]!;
+        foreach (var nation in state["nations"]!.AsArray()) nation!.AsObject().Remove("strategic");
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        json["stateHash"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        var loaded = SaveGame.Deserialize(Gzip(json.ToJsonString()));
+        var resumed = Simulation.FromState(loaded.State, content);
+        Assert.Equal(3, resumed.State.Nation(1).Agency.Networks[2]);
+        Assert.Equal(8, resumed.State.Nations.Count(n => n.Strategic.Tier > Deterrence.Tier.None));
+        var first = resumed.State.Nations.First(n => n.Strategic.Tier != Deterrence.Tier.None);
+        first.Strategic.Tier = Deterrence.Tier.None;
+        var again = Simulation.FromState(SaveGame.Deserialize(SaveGame.Serialize(resumed.State, content.ContentHash)).State, content);
+        Assert.Equal(Deterrence.Tier.None, again.State.Nation(first.Id).Strategic.Tier);
+        state["seed"] = 123;
+        Assert.Throws<InvalidDataException>(() => SaveGame.Deserialize(Gzip(json.ToJsonString())));
+    }
+
     private static string Gunzip(byte[] data)
     {
         using var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress);

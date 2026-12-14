@@ -67,6 +67,7 @@ public sealed class Simulation
         yield return new Military.MilitarySystem();
         yield return new Corporations.CorporationSystem();
         yield return new Intelligence.IntelligenceSystem();
+        yield return new Deterrence.DeterrenceSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>
@@ -87,6 +88,7 @@ public sealed class Simulation
         Trade.TradeSetup.Initialize(sim);
         Energy.EnergySetup.Finish(sim);
         Politics.PoliticsSetup.Initialize(sim);
+        Deterrence.Strategy.Initialize(sim);
         Diplomacy.DiplomacySetup.Initialize(sim);
         Military.MilitarySetup.Initialize(sim);
         Corporations.Corp.Initialize(sim);
@@ -103,7 +105,15 @@ public sealed class Simulation
 
     /// <summary>Resumes from a loaded state.</summary>
     public static Simulation FromState(GameState state, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems = null)
-        => new(state, content, extraSystems);
+    {
+        var sim = new Simulation(state, content, extraSystems);
+        if (state.NeedsStrategicSetup)
+        {
+            Deterrence.Strategy.Initialize(sim);
+            state.NeedsStrategicSetup = false;
+        }
+        return sim;
+    }
 
     public static Simulation Load(string path, ContentDatabase content, IEnumerable<ISimSystem>? extraSystems = null)
     {

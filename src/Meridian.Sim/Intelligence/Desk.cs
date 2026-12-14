@@ -54,6 +54,8 @@ public sealed class Desk(Simulation sim, int nation, int target)
             Mission.StealTech when TechnologyTarget() == null => "No accessible technology.",
             Mission.CorporateSecrets when Company() == null => "No local headquarters.",
             Mission.Election when foreign.Politics.NextElectionDay <= 0 || Opposition() == null => "No contested election.",
+            Mission.DelayProgram when foreign.Strategic.Project != Deterrence.Project.Acquisition || foreign.Strategic.Months == 0 => "No program progress to disrupt.",
+            Mission.NuclearCommand when foreign.Strategic.Tier == Deterrence.Tier.None => "No strategic status.",
             Mission.NuclearCommand when foreign.Agency.GapUntil > s.Clock.Date.DayNumber => "Command already disrupted.",
             _ => null
         };
@@ -106,7 +108,8 @@ public sealed class Desk(Simulation sim, int nation, int target)
 
         Agency.Incidents++;
         foreign.Agency.Claims[nation] = s.Clock.Date.DayNumber + rules.ClaimDays;
-        MilitaryActions.AddOrMerge(s, target, nation, "espionage", rules.Opinion, rules.Decay);
+        double severity = m == Mission.NuclearCommand ? sim.Content.Defines.GetDouble("deterrence.incident_factor") : 1;
+        MilitaryActions.AddOrMerge(s, target, nation, "espionage", rules.Opinion * severity, rules.Decay);
         MilitaryActions.Log(sim, "espionage", nation, target, $"{foreign.Name} exposed a {home.Adjective} operation ({m}).");
         if (target != s.PlayerNation && s.Rng.Chance(rules.Sanction) && Brakes.ImposeProblem(sim, target, nation, "embargo") == null)
             Brakes.Impose(sim, target, nation, "embargo");
@@ -123,6 +126,9 @@ public sealed class Desk(Simulation sim, int nation, int target)
                 break;
             case Mission.Industry:
                 capital.BombDamage = Math.Min(MilitaryParams.For(sim.Content).AirBombMax, capital.BombDamage + rules.Damage);
+                break;
+            case Mission.DelayProgram:
+                foreign.Strategic.Months = Math.Max(0, foreign.Strategic.Months - sim.Content.Defines.GetInt("deterrence.delay_months"));
                 break;
             case Mission.NuclearCommand:
                 foreign.Agency.GapUntil = s.Clock.Date.DayNumber + rules.GapDays;
