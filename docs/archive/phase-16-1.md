@@ -14,3 +14,9 @@
 - The combined sanity command returned 4 because seeds 2 and 3 produced 11 new nations by 2100 against a ceiling of 10. The five counts were 10, 11, 11, 8 and 10. Other checked criteria passed. The politics threshold was unchanged.
 - A real version 2 save advanced through the March 1999 pulse with 0.8405 Gt newly accumulated. The Godot 4.4.1 client built cleanly and the world meter rendered in Energy at 1280×720.
 - All 289 Release tests passed. All seven enforced ten-year benchmark checks passed. Monthly pulses averaged 162.83 ms and monthly snapshots 21.95 ms, above the nominal 150 and 20 ms targets but within the 20% allowance.
+
+## Playtest checklist
+1. Open Energy (N) as a nation or observer and hover over the world CO₂ line. Compare power and industrial emissions.
+2. Compare food production in hot and northern countries as warming crosses +1.5°C and +2°C. Check prices and shortage alerts in Trade.
+3. Follow an Arctic trade route through a stage change. Compare it with a route farther south.
+4. At +3°C and above, check the flood and relocation totals in Energy. Compare the population of an affected province with its national capital.

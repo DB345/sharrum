@@ -125,6 +125,7 @@ public sealed class SnapshotBuilder
             EconomyRevision = rev,
             ProvinceEconomy = provinceEconomy,
             PlayerEconomy = playerEconomy,
+            Crises = econChanged || mapChanged ? EnvironmentModel.CrisisView.Build(_sim, player) : _last!.Crises,
             Market = market,
             PlayerTrade = playerTrade,
             Workforce = econChanged || mapChanged ? Trade.WorkforceView.Build(_sim, player) : _last!.Workforce,

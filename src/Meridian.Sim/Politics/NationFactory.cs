@@ -52,6 +52,7 @@ public static class NationFactory
         };
         n.Economy.Workforce = new();
         n.Economy.SpendClimate = 0;
+        n.Economy.SpendRelief = n.Economy.CrisisLoss = n.Economy.CropLoss = n.Economy.CrisisUnrest = 0;
         s.Nations.Add(n);
 
         foreach (var x in provinces)

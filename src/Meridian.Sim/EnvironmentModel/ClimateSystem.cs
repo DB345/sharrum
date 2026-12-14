@@ -151,6 +151,7 @@ public sealed class ClimateSystem : ISimSystem
             var refuge = s.Province(capital);
             if (refuge.Flooded || refuge.Owner != x.Owner) continue;
             c.Displaced += x.Population;
+            s.Nation(x.Owner).Crises.FloodDisplaced += x.Population;
             ClimateResponse.Transfer(x, refuge, 1);
             x.Infrastructure = x.Industry = x.HumanCapital = 1;
             foreach (var deposit in x.Deposits) deposit.Capacity = 0;

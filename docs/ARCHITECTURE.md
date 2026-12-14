@@ -31,7 +31,10 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
-Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Climate → Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Climate → Crises → Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
+
+### Crises
+`CrisisSystem` runs after climate so that flood displacement is available before workforce totals are rebuilt. Annual rolls use a derived random stream and stable country ordering. Monthly spread reads a fixed set of affected countries before adding new ones. The system computes relief costs and temporary economic effects before the budget settles. Save version 6 persists world counters and national emergency durations. Earlier saves start with no emergencies. The Budget panel reads a snapshot and submits `ReliefCommand` for policy changes.
 
 ### Climate
 `ClimateSystem` integrates the previous month’s annual power and manufacturing rates before economic production. `GameState.Climate` persists cumulative emissions, stage, disasters and the target-year reading. Stage changes rebuild provincial heat and harvest factors and invalidate trade routes. These factors are derived again on load. Permanent damage and `ProvinceState.Flooded` are saved. Weather draws use a dated stream derived from the simulation RNG. Energy snapshots carry the global meter for players and observers.

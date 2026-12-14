@@ -181,6 +181,7 @@ public static class Program
                     ["fusion"] = sim.State.Nations.Count(n => n.Exists && n.Tech.Known[Meridian.Sim.Technology.TechCatalog.For(sim.Content).IndexOf("e_commercial_fusion")]),
                     ["coordinated"] = sim.State.Tech.Flags.Contains("geoengineering")
                 },
+                ["crises"] = JsonSerializer.SerializeToNode(sim.State.Crises, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
                 ["climate"] = JsonSerializer.SerializeToNode(sim.State.Climate, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
                 ["workforce"] = Workforce(sim),
             };

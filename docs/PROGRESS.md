@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 16.3 — Other crises (next)
+**Current phase:** Phase 16.4 — Crisis UI (next)
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -28,8 +28,9 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 15 Offshoring & automation | 2026-12-14 | [factories, host investment, strategic exposure, reshoring and employment policies](archive/phase-15.md) |
 | 16.1 Climate core | 2026-12-14 | [emissions, warming, weather, floods, harvests and Arctic routes](archive/phase-16-1.md) |
 | 16.2 Climate response | 2026-12-14 | [adaptation, Climate Accords, lobbying, carbon capture and shading](archive/phase-16-2.md) |
+| 16.3 Other crises | 2026-12-14 | [pandemics, crashes, water shortages, refugees and relief](archive/phase-16-3.md) |
 
-Phase 16.2 passed both five-seed climate checks. Two ordinary campaigns exceeded the new-nation ceiling. See [verification](archive/phase-16-2.md#verification) for both scenarios.
+See [Phase 16.3 verification](archive/phase-16-3.md#verification) for the five observer campaigns.
 
 Phase 13 decisions and verification are in [the phase notes](archive/phase-13.md).
 
@@ -45,7 +46,13 @@ _(none)_
 - The cloud dev container has no .NET or Godot preinstalled: `apt-get install dotnet-sdk-8.0`, and Godot from `github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_mono_linux_x86_64.zip`.
 
 ## Playtest checklist for the owner
-Checklists for Phases 0–15 are in the archive.
+Checklists for Phases 0–16.1 are in the archive.
+
+### Phase 16.3
+1. Open Budget (F) and hover Emergency relief. Check that peacetime months without emergencies cost nothing.
+2. During an emergency, compare the remaining months in the tooltip with the monthly relief expense.
+3. Toggle relief off, advance a month and check the expense disappears. Re-enable it during the same emergency.
+4. Save and reload during an emergency. Check the remaining duration and relief setting.
 
 ### Phase 16.2
 1. Open Energy → Climate response (`--nation 183 --energy 4`). Start sea walls and compare the monthly cost with Budget. Try cancelling and restarting.
@@ -53,9 +60,3 @@ Checklists for Phases 0–15 are in the archive.
 3. Compare oil and green lobbying under different leaders. Do the AI’s membership decisions reflect the balance of pressure?
 4. After Direct air capture, compare removal with unilateral shading. Check the global meter and diplomatic incidents. Try a shared geoengineering project.
 5. Complete relocation. Check that coastal populations fall and the capital gains the same residents before normal demographic changes.
-
-### Phase 16.1
-1. Open Energy (N) as a nation or observer and hover over the world CO₂ line. Compare power and industrial emissions.
-2. Compare food production in hot and northern countries as warming crosses +1.5°C and +2°C. Check prices and shortage alerts in Trade.
-3. Follow an Arctic trade route through a stage change. Compare it with a route farther south.
-4. At +3°C and above, check the flood and relocation totals in Energy. Compare the population of an affected province with its national capital.

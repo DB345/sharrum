@@ -107,6 +107,10 @@ public sealed class NationEconomy
     public double SpendSubsidy { get; set; }
     /// <summary>Strategic projects and upkeep paid last month.</summary>
     public Trade.WorkforceState Workforce { get; set; } = new();
+    public double SpendRelief { get; set; }
+    public double CrisisLoss { get; set; }
+    public double CropLoss { get; set; }
+    public double CrisisUnrest { get; set; }
     public double SpendClimate { get; set; }
     public double SpendStrategic { get; set; }
     /// <summary>Public power plant construction paid last month.</summary>
@@ -139,7 +143,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 
@@ -202,7 +206,7 @@ public static class EconomyModel
 
     // Automated capacity retains part of the output otherwise lost to retirement.
     private static double Capacity(EconomyParams p, ProvinceState s, NationEconomy e) =>
-        (s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0)) * s.HeatFactor;
+        (s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0)) * s.HeatFactor * (1 - e.CrisisLoss);
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
@@ -274,6 +278,7 @@ public static class EconomyModel
     {
         var e = n.Economy;
         var lines = new List<(string, double)> { ("Base", p.StabBase) };
+        if (e.CrisisUnrest > 0) lines.Add(("Emergencies", -e.CrisisUnrest));
         if (e.Workforce.Unrest > 0) lines.Add(("Job displacement", -e.Workforce.Unrest));
         double adequacy = e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
         lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (adequacy - 1), p.SocialMin, p.SocialMax)));

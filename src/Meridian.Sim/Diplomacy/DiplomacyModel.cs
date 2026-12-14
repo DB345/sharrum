@@ -320,6 +320,7 @@ public static class DiplomacyModel
             v += x;
             lines?.Add(new BreakdownLine(label, x));
         }
+        if (na.Crises.WaterDispute == b) L("Water scarcity", -na.Crises.Tension);
         if (na.Climate.Member && nb.Climate.OpinionLoss > 0)
             L(nb.Climate.Member ? "Missed climate target" : "Outside Climate Accords", -nb.Climate.OpinionLoss);
         if (idx.History.TryGetValue(DiplomacyIndex.Key(a, b), out var h))

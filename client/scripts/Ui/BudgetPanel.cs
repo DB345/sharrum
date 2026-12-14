@@ -4,6 +4,7 @@ using System.Globalization;
 using Godot;
 using Meridian.Sim.Commands;
 using Meridian.Sim.Economy;
+using Meridian.Sim.EnvironmentModel;
 using Meridian.Sim.Presentation;
 
 namespace Meridian.Client.Ui;
@@ -21,6 +22,9 @@ public partial class BudgetPanel : PanelContainer
     public const int Width = 460;
     private VBoxContainer _body = null!;
     private Label _title = null!, _summary = null!, _lines = null!, _balance = null!, _stability = null!;
+    private ScrollContainer _expenses = null!;
+    private CheckBox _relief = null!;
+    private CrisisView? _crises;
     private CheckBox _auto = null!;
     private readonly Dictionary<string, (HSlider Slider, Label Value)> _sliders = new();
     private PlayerEconomy? _econ;
@@ -53,9 +57,15 @@ public partial class BudgetPanel : PanelContainer
         _body.AddChild(_stability);
         _body.AddChild(new HSeparator());
 
-        _lines = new Label { MouseFilter = MouseFilterEnum.Stop };
+        _expenses = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            CustomMinimumSize = new Vector2(0, 128)
+        };
+        _lines = new Label { MouseFilter = MouseFilterEnum.Pass };
         Tooltips.Attach(_lines, () => _econ is null ? null : new TooltipContent("Last month. Hover the treasury in the top bar for the same breakdown.", _econ.Expenses));
-        _body.AddChild(_lines);
+        _expenses.AddChild(_lines);
+        _body.AddChild(_expenses);
         _balance = new Label();
         _body.AddChild(_balance);
         _body.AddChild(new HSeparator());
@@ -81,6 +91,28 @@ public partial class BudgetPanel : PanelContainer
         _auto.Toggled += on => { if (!_updating && _econ is not null) CommandIssued?.Invoke(new SetAutoInvestCommand { Nation = _econ.Nation, Enabled = on }); };
         Tooltips.Attach(_auto, "On: development money is spent each month where it adds the most GDP per $.\nOff: it accumulates; invest by hand from the province panel.");
         _body.AddChild(_auto);
+        _relief = new CheckBox { FocusMode = FocusModeEnum.None };
+        _relief.Toggled += on =>
+        {
+            if (!_updating && _econ is not null)
+                CommandIssued?.Invoke(new ReliefCommand { Nation = _econ.Nation, Enabled = on });
+        };
+        Tooltips.Attach(_relief, ReliefDetails);
+        _body.AddChild(_relief);
+    }
+
+    private TooltipContent? ReliefDetails()
+    {
+        if (_crises is not { } c) return null;
+        var text = new System.Text.StringBuilder();
+        text.AppendLine($"Each emergency costs {EconomyPresentation.Money(c.MonthlyCost)}/month while active.");
+        text.AppendLine($"Relief cuts losses and unrest by {c.Reduction:P0}. Funding pauses in default.");
+        foreach (var row in c.Active) text.AppendLine($"{row.Name} · {row.Months} months including this month");
+        if (!c.Active.IsEmpty) text.AppendLine($"Output loss {c.OutputLoss:P1}    Additional crop loss {c.CropLoss:P1}");
+        if (c.Dispute != null) text.AppendLine($"Water dispute with {c.Dispute}");
+        if (c.Arrivals > 0) text.AppendLine($"Refugees received this year {c.Arrivals:N0}");
+        if (c.Destination != null) text.AppendLine($"{c.Cause} · {c.Departures:N0} people fled to {c.Destination}");
+        return new TooltipContent(text.ToString().TrimEnd());
     }
 
     private BudgetSlider? Find(string key)
@@ -118,6 +150,14 @@ public partial class BudgetPanel : PanelContainer
     {
         if (ReferenceEquals(snap.PlayerEconomy, _econ) && _econ is not null) return;
         _econ = snap.PlayerEconomy;
+        _crises = snap.Crises;
+        _relief.Visible = _crises != null;
+        _expenses.Visible = _econ != null;
+        if (_crises is { } crisis)
+        {
+            _relief.SetPressedNoSignal(crisis.Relief);
+            _relief.Text = $"Emergency relief · {crisis.Active.Length} active (hover)";
+        }
         if (_econ is not { } e)
         {
             _title.Text = "BUDGET";
@@ -136,11 +176,10 @@ public partial class BudgetPanel : PanelContainer
         _stability.Text = $"Stability {e.Stability:+0.00;-0.00;0.00} (moving toward {e.StabilityBreakdown.Total:+0.00;-0.00;0.00}; hover for reasons)";
         var c = CultureInfo.InvariantCulture;
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"Income   {EconomyPresentation.Money(e.Income.Total)}/mo");
-        foreach (var l in e.Expenses.Lines) sb.AppendLine($"   {l.Label,-16} {EconomyPresentation.Money(l.Value)}");
-        sb.Append($"Spending {EconomyPresentation.Money(e.Expenses.Total)}/mo");
-        _lines.Text = sb.ToString();
-        _balance.Text = $"Balance {(e.Balance >= 0 ? "+" : "")}{EconomyPresentation.Money(e.Balance)} per month";
+        foreach (var l in e.Expenses.Lines) if (l.Value != 0) sb.AppendLine($"   {l.Label,-16} {EconomyPresentation.Money(l.Value)}");
+        _expenses.Visible = sb.Length > 0;
+        _lines.Text = sb.ToString().TrimEnd();
+        _balance.Text = $"Income {EconomyPresentation.Money(e.Income.Total)}    Spending {EconomyPresentation.Money(e.Expenses.Total)}    Balance {(e.Balance >= 0 ? "+" : "")}{EconomyPresentation.Money(e.Balance)}/mo";
         _balance.Modulate = e.Balance >= 0 ? new Color(0.6f, 0.95f, 0.55f) : new Color(1f, 0.5f, 0.45f);
 
         if (!_dragging)

@@ -111,3 +111,5 @@ Phase 15 decisions are in [the workforce notes](archive/phase-15.md).
 Phase 16.1 decisions are in [the climate core notes](archive/phase-16-1.md).
 
 Phase 16.2 decisions are in [the climate response notes](archive/phase-16-2.md).
+
+Phase 16.3 decisions are in [the crisis notes](archive/phase-16-3.md).

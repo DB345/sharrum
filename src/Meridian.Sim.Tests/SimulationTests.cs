@@ -206,6 +206,28 @@ public class SaveLoadTests
         Assert.All(resumed.State.Nations, n => Assert.False(n.Climate.Member));
     }
 
+    [Fact]
+    public void Phase162SaveKeepsClimatePolicyAndStartsWithoutEmergencies()
+    {
+        var content = TestContent.Load();
+        var sim = Simulation.NewGame(content, 163);
+        sim.State.Nation(1).Climate.Tax = true;
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Gunzip(SaveGame.Serialize(sim.State, "v5")))!.AsObject();
+        json["version"] = 5;
+        var state = json["state"]!.AsObject();
+        state.Remove("crises");
+        foreach (var n in state["nations"]!.AsArray())
+        {
+            n!.AsObject().Remove("crises");
+            foreach (string field in new[] { "spendRelief", "crisisLoss", "cropLoss", "crisisUnrest" })
+                n["economy"]!.AsObject().Remove(field);
+        }
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        json["stateHash"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        var resumed = Simulation.FromState(SaveGame.Deserialize(Gzip(json.ToJsonString())).State, content);
+        Assert.Equal(sim.StateHash(), resumed.StateHash());
+    }
+
     private static string Gunzip(byte[] data)
     {
         using var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress);

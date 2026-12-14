@@ -21,7 +21,8 @@ public static class Corp
 
     /// <summary>The sector's market in a nation, billions per year.</summary>
     public static double Market(CorporationCatalog cat, GameState s, int nation, int sector)
-        => Math.Max(0, s.Nation(nation).Economy.Gdp) * cat.Sectors[sector].MarketShare(s.Clock.Date.Year);
+        => Math.Max(0, s.Nation(nation).Economy.Gdp) * cat.Sectors[sector].MarketShare(s.Clock.Date.Year)
+            * (cat.Sectors[sector].Id == "pharma" ? 1 + s.Nation(nation).Crises.PharmaDemand : 1);
 
     public static double Relation(CorporationParams p, CorporationState c, int nation)
         => c.Relations.TryGetValue(nation, out var r) ? r : nation == c.Home ? p.HomeRelation : 0;

@@ -101,7 +101,7 @@ public sealed class InvestCommand : ICommand
         EconomyModel.SetLevel(s, Track, EconomyModel.Level(s, Track) + 1);
         double before = s.Gdp;
         var output = EconomyModel.Output(p, def, s, e);
-        s.Gdp = output.Total + output.Agriculture * (s.HarvestFactor - 1);
+        s.Gdp = output.Total + output.Agriculture * (s.HarvestFactor * (1 - e.CropLoss) - 1);
         e.Gdp += s.Gdp - before;
         sim.State.EconomyRevision++;
     }

@@ -115,7 +115,7 @@ public sealed class EconomySystem : ISimSystem
                 double util = t.Utilization.Length > d.Good ? t.Utilization[d.Good] : 1;
                 r += d.Capacity * util * (basePrice.Length > d.Good ? basePrice[d.Good] : 0);
             }
-            o = new SectorOutput(o.Agriculture * ka * s.HarvestFactor, r * s.HeatFactor, o.Manufacturing * km, o.Services * ks, o.Tech * kt);
+            o = new SectorOutput(o.Agriculture * ka * s.HarvestFactor * (1 - e.CropLoss), r * s.HeatFactor * (1 - e.CrisisLoss), o.Manufacturing * km, o.Services * ks, o.Tech * kt);
             s.Gdp = o.Total;
             agri += o.Agriculture; res += o.Resources; manu += o.Manufacturing; serv += o.Services; tech += o.Tech;
             young += s.Young; working += s.Working; old += s.Old;

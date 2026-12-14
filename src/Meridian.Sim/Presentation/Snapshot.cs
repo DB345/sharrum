@@ -307,6 +307,7 @@ public sealed class WorldSnapshot
     public required ProvinceEconomy ProvinceEconomy { get; init; }
     /// <summary>Null while observing.</summary>
     public required PlayerEconomy? PlayerEconomy { get; init; }
+    public EnvironmentModel.CrisisView? Crises { get; init; }
 
     public NationSnapshot Nation(int id) => Nations[id - 1];
 }

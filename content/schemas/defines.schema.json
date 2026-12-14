@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "crises",
     "response",
     "climate",
     "workforce",
@@ -49,6 +50,189 @@
     "ai_corporation"
   ],
   "properties": {
+    "crises": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pandemic_chance",
+        "pandemic_months",
+        "trade_chance",
+        "travel_chance",
+        "health_protection",
+        "biotech_protection",
+        "vaccine_protection",
+        "pandemic_loss",
+        "pharma_gain",
+        "crash_chance",
+        "debt_risk",
+        "global_share",
+        "crash_months",
+        "crash_loss",
+        "water_chance",
+        "water_warming",
+        "water_months",
+        "water_loss",
+        "water_tension",
+        "water_adaptation",
+        "collapse_threshold",
+        "flight_share",
+        "climate_flight",
+        "refugee_months",
+        "hosting_limit",
+        "unrest",
+        "relief_cost",
+        "relief_reduction",
+        "ai_debt_limit",
+        "spread_months"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "pandemic_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pandemic_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trade_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "travel_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "health_protection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "biotech_protection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "vaccine_protection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pandemic_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pharma_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crash_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "debt_risk": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "global_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crash_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "crash_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "water_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "water_warming": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "water_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "water_loss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "water_tension": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "water_adaptation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "collapse_threshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "flight_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "climate_flight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "refugee_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hosting_limit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unrest": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relief_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relief_reduction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ai_debt_limit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spread_months": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "response": {
       "type": "object",
       "additionalProperties": false,
