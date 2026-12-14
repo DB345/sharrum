@@ -187,6 +187,25 @@ public class SaveLoadTests
         Assert.True(resumed.State.Climate.PowerMt > 0);
     }
 
+    [Fact]
+    public void ClimateCoreSaveKeepsPeakStageWithoutGrantingPolicies()
+    {
+        var content = TestContent.Load();
+        var sim = Simulation.NewGame(content, 162);
+        sim.State.Climate.Stage = 2;
+        sim.State.Climate.Temperature = 2;
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Gunzip(SaveGame.Serialize(sim.State, "v4")))!.AsObject();
+        json["version"] = 4;
+        var state = json["state"]!.AsObject();
+        state["climate"]!.AsObject().Remove("peakStage");
+        foreach (var n in state["nations"]!.AsArray()) n!.AsObject().Remove("climate");
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state, SimJson.Options);
+        json["stateHash"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes), 0, 16).ToLowerInvariant();
+        var resumed = Simulation.FromState(SaveGame.Deserialize(Gzip(json.ToJsonString())).State, content);
+        Assert.Equal(2, resumed.State.Climate.PeakStage);
+        Assert.All(resumed.State.Nations, n => Assert.False(n.Climate.Member));
+    }
+
     private static string Gunzip(byte[] data)
     {
         using var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress);

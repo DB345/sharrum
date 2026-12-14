@@ -26,3 +26,10 @@
 - A real version 2 campaign loaded and advanced one day. Godot 4.4.1 built and rendered Trade → Workforce at 1280×720 with nation 183.
 - The isolated ten-year Release benchmark passed all seven enforced checks. Monthly pulses averaged 159.54 ms and monthly snapshots 23.56 ms, over nominal targets of 150 and 20 ms but within the 20% allowance.
 - All 284 Release tests passed in the final isolated run, including determinism, migration, policy funding, embargo and strategic return coverage.
+
+## Playtest checklist
+
+1. Start with `--nation 183 --trade 4`. Compare the highest savings with a non-rival host and check the setup bill in next month’s budget.
+2. Move medicine to a rival. Check the alert, Labor support and the price to bring the sector home.
+3. Switch to the host and check ownership, jobs and foreign investment. Watch development after an automated exit.
+4. After AI workforce, compare the new reshoring price and try basic income, retraining and no intervention. Compare stability, unemployment and monthly spending.

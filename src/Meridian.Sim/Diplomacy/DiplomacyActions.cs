@@ -426,7 +426,7 @@ public static class DiplomacyActions
         var n = s.Nation(nation);
         int guard = 0;
         while (n.StartCountry == 0 && n.Diplomacy.Parent != 0 && guard++ < 20) n = s.Nation(n.Diplomacy.Parent);
-        var c = sim.Map.Countries.FirstOrDefault(x => x.Id == n.StartCountry);
+        var c = n.StartCountry > 0 && n.StartCountry <= sim.Map.Countries.Count ? sim.Map.Country(n.StartCountry) : null;
         return c is null ? ("", "") : (c.Continent, c.Subregion);
     }
 

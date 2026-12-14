@@ -133,6 +133,7 @@ public sealed class SnapshotBuilder
             PlayerTech = playerTech,
             EnergyWorld = energyWorld,
             PlayerEnergy = playerEnergy,
+            ClimateResponse = econChanged || mapChanged ? EnvironmentModel.ResponseView.Build(_sim, player) : _last!.ClimateResponse,
             PoliticsWorld = politicsWorld,
             PlayerPolitics = playerPolitics,
             DiplomacyWorld = diplomacyWorld,

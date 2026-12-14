@@ -145,6 +145,7 @@ internal static class Sanity
         var corps = new List<JsonObject>();
         var agencies = new List<JsonObject>();
         var temperatures = new List<double>();
+        var floodCounts = new List<int>();
         var workforce = new List<JsonObject>();
         var strategic = new List<JsonObject>();
         bool ok = true;
@@ -160,7 +161,14 @@ internal static class Sanity
             if (root["war"] is JsonObject wa) wars.Add(wa);
             if (root["corporations"] is JsonObject co) corps.Add(co);
             if (root["intelligence"] is JsonObject intel) agencies.Add(intel);
-            if (root["climate"]?["targetYearTemperature"] is JsonValue temp) temperatures.Add(temp.GetValue<double>());
+            if (root["climate"] is JsonObject climate)
+            {
+                if (climate["noSolutions"]?.GetValue<bool>() == true)
+                {
+                    if (climate["floodsAtTarget"] is JsonValue floods) floodCounts.Add(floods.GetValue<int>());
+                }
+                else if (climate["targetYearTemperature"] is JsonValue temp) temperatures.Add(temp.GetValue<double>());
+            }
             if (root["workforce"] is JsonObject jobs) workforce.Add(jobs);
             if (root["deterrence"] is JsonObject status) strategic.Add(status);
             var s = econ["sanity"]!.AsObject();
@@ -204,6 +212,8 @@ internal static class Sanity
         int inRange = temperatures.Count(t => t >= min && t <= max);
         bool climateOk = temperatures.Count == 0 || inRange * 2 > temperatures.Count;
         ok &= climateOk;
+        bool floodOk = floodCounts.All(count => count > 0);
+        ok &= floodOk;
         var result = new JsonObject
         {
             ["pass"] = ok,
@@ -219,6 +229,7 @@ internal static class Sanity
             ["war"] = warResult,
             ["corporations"] = corpResult,
             ["intelligence"] = intelligence,
+            ["coastalFloods"] = new JsonObject { ["checked"] = floodCounts.Count, ["floodedSeeds"] = floodCounts.Count(x => x > 0), ["pass"] = floodOk },
             ["climate"] = new JsonObject { ["checked"] = temperatures.Count, ["inRange"] = inRange, ["pass"] = climateOk },
             ["workforce"] = new JsonObject { ["flowSeeds"] = flows, ["matureSeeds"] = mature.Count, ["post2060"] = adoption, ["lateSeeds"] = late.Count, ["pass"] = workforceOk },
             ["deterrence"] = new JsonObject { ["seeds"] = strategic.Count, ["pass"] = strategicOk },

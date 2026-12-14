@@ -66,6 +66,7 @@ public sealed class TechModifiers
 /// <summary>A nation's technology: what it knows, what it is researching and how its research is split.</summary>
 public sealed class NationTech
 {
+    public bool NoClimateSolutions { get; set; }
     /// <summary>Known technologies by catalog index.</summary>
     public bool[] Known { get; set; } = Array.Empty<bool>();
     /// <summary>Research points banked toward the current target, per branch.</summary>

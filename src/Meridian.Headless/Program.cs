@@ -25,7 +25,7 @@ namespace Meridian.Headless;
 public static class Program
 {
     private const string Usage =
-        "usage: Meridian.Headless [--seed N] [--until YYYY-MM-DD] [--report PATH] [--snapshot-every 30d|6m|1y] " +
+        "usage: Meridian.Headless [--seed N] [--no-climate-solutions] [--until YYYY-MM-DD] [--report PATH] [--snapshot-every 30d|6m|1y] " +
         "[--snapshot-dir DIR] [--load SAVE] [--content DIR] [--bench [--years N] [--enforce]] [--sanity REPORT...]";
 
     public static int Main(string[] args)
@@ -67,6 +67,12 @@ public static class Program
     private static int Observe(Options opt, ContentDatabase content)
     {
         var sim = opt.LoadPath is null ? Simulation.NewGame(content, opt.Seed) : Simulation.Load(opt.LoadPath, content);
+        if (opt.NoSolutions)
+        {
+            if (opt.LoadPath != null) throw new ArgumentException("The no-solutions scenario requires a new game.");
+            sim.State.Climate.NoSolutions = true;
+            foreach (var n in sim.State.Nations) n.Tech.NoClimateSolutions = true;
+        }
         var until = opt.Until ?? sim.State.Clock.EndDate;
         if (until > sim.State.Clock.EndDate) until = sim.State.Clock.EndDate;
 
@@ -165,6 +171,16 @@ public static class Program
                 ["corporations"] = corp.ToJson(content.Defines),
                 ["intelligence"] = IntelligenceReport.Collect(sim),
                 ["deterrence"] = deterrence.Collect(),
+                ["climateResponse"] = new JsonObject
+                {
+                    ["members"] = sim.State.Nations.Count(n => n.Exists && n.Climate.Member),
+                    ["meetingTarget"] = sim.State.Nations.Count(n => n.Exists && n.Climate.Member && n.Climate.OpinionLoss == 0),
+                    ["adaptations"] = sim.State.Nations.Sum(n => n.Climate.Completed.Count),
+                    ["capture"] = sim.State.Nations.Count(n => n.Exists && n.Climate.Capture),
+                    ["relocated"] = sim.State.Nations.Sum(n => n.Climate.Relocated),
+                    ["fusion"] = sim.State.Nations.Count(n => n.Exists && n.Tech.Known[Meridian.Sim.Technology.TechCatalog.For(sim.Content).IndexOf("e_commercial_fusion")]),
+                    ["coordinated"] = sim.State.Tech.Flags.Contains("geoengineering")
+                },
                 ["climate"] = JsonSerializer.SerializeToNode(sim.State.Climate, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
                 ["workforce"] = Workforce(sim),
             };
@@ -363,6 +379,7 @@ internal readonly record struct Period(int Amount, char Unit)
 
 internal sealed class Options
 {
+    public bool NoSolutions;
     public ulong Seed = 1;
     public GameDate? Until;
     public string? ReportPath;
@@ -384,6 +401,7 @@ internal sealed class Options
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
             switch (args[i])
             {
+                case "--no-climate-solutions": o.NoSolutions = true; break;
                 case "--seed":
                     var s = Next();
                     if (!ulong.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out o.Seed)) throw new ArgumentException($"Invalid seed '{s}'.");

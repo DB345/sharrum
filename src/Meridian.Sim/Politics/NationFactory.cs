@@ -51,6 +51,7 @@ public static class NationFactory
             Energy = Clone(parent.Energy),
         };
         n.Economy.Workforce = new();
+        n.Economy.SpendClimate = 0;
         s.Nations.Add(n);
 
         foreach (var x in provinces)

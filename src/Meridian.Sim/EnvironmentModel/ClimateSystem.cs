@@ -6,6 +6,12 @@ namespace Meridian.Sim.EnvironmentModel;
 
 public sealed class ClimateState
 {
+    public double RemovedMt { get; set; }
+    public double Cooling { get; set; }
+    public int Incidents { get; set; }
+    public int PeakStage { get; set; }
+    public int? FloodsAtTarget { get; set; }
+    public bool NoSolutions { get; set; }
     public double PowerMt { get; set; }
     public double IndustryMt { get; set; }
     public double CumulativeGt { get; set; }
@@ -35,16 +41,26 @@ public sealed class ClimateSystem : ISimSystem
     {
         var c = sim.State.Climate;
         double intensity = sim.Content.Defines.GetDouble("climate.industry_mt_per_bn");
-        c.PowerMt = c.IndustryMt = 0;
+        var p = ResponseParams.For(sim);
+        c.PowerMt = c.IndustryMt = c.RemovedMt = 0;
         foreach (var n in sim.State.Nations)
         {
             if (!n.Exists) continue;
-            c.PowerMt += n.Energy.Emissions;
-            c.IndustryMt += n.Economy.Manufacturing * intensity;
+            var a = n.Climate;
+            var e = n.Economy;
+            bool funded = e.DefaultMonthsLeft == 0 && e.Gdp > 0;
+            double factor = funded && a.Tax ? 1 - p.TaxReduction : 1;
+            double power = ClimateResponse.PowerMt(sim, n, factor);
+            double industry = e.Manufacturing * intensity * factor;
+            double removed = funded && a.Capture ? e.Gdp * p.CaptureMtPerBn : 0;
+            c.PowerMt += power;
+            c.IndustryMt += industry;
+            c.RemovedMt += removed;
+            a.Intensity = e.Gdp > 0 ? (power + industry - removed) / e.Gdp : 0;
+            a.OpinionLoss = sim.State.Clock.Date.Year >= p.AccordYear && (!a.Member || a.Intensity > a.Target) ? p.Opinion : 0;
         }
     }
 
-    private static bool Exposed(ProvinceDef p) => p.Coastal && p.Elevation == Elevation.Lowland;
 
     // Derived factors are rebuilt on load, without repeating any damage or consuming randomness.
     private static void SetFactors(Simulation sim)
@@ -53,20 +69,25 @@ public sealed class ClimateSystem : ISimSystem
         double heat = stage * sim.Content.Defines.GetDouble("climate.heat");
         double drought = stage * sim.Content.Defines.GetDouble("climate.drought");
         double north = stage * sim.Content.Defines.GetDouble("climate.northern_yield");
+        var rules = ResponseParams.For(sim);
         foreach (var p in sim.Map.Provinces)
         {
             var x = sim.State.Province(p.Id);
             x.HeatFactor = p.Climate is Climate.Tropical or Climate.Arid or Climate.Subtropical ? 1 - heat : 1;
+            var projects = x.Owner > 0 ? sim.State.Nation(x.Owner).Climate.Completed : null;
+            double loss = drought;
+            if (projects?.Contains(Response.Desalination) == true) loss *= 1 - rules.Desalination;
+            if (projects?.Contains(Response.DroughtFarming) == true) loss *= 1 - rules.CropProtection;
             x.HarvestFactor = p.Climate switch
             {
-                Climate.Arid or Climate.Subtropical => 1 - drought,
+                Climate.Arid or Climate.Subtropical => 1 - loss,
                 Climate.Boreal or Climate.Polar when p.Lat > 0 => 1 + north,
                 _ => 1
             };
         }
     }
 
-    private static void Damage(ProvinceState x, double loss)
+    internal static void Damage(ProvinceState x, double loss)
     {
         x.Infrastructure = Math.Max(1, x.Infrastructure * (1 - loss));
         x.Industry = Math.Max(1, x.Industry * (1 - loss));
@@ -77,23 +98,34 @@ public sealed class ClimateSystem : ISimSystem
         var s = sim.State;
         var c = s.Climate;
         var d = sim.Content.Defines;
+        ClimateResponse.Fund(sim);
         Measure(sim);
-        c.CumulativeGt += (c.PowerMt + c.IndustryMt) / 12000;
+        c.CumulativeGt = Math.Max(0, c.CumulativeGt + (c.PowerMt + c.IndustryMt - c.RemovedMt) / 12000);
         var stages = d.GetDoubleList("climate.stages");
-        c.Temperature = stages[0] + c.CumulativeGt * d.GetDouble("climate.degrees_per_gt");
+        c.Temperature = stages[0] + Math.Max(0, c.CumulativeGt * d.GetDouble("climate.degrees_per_gt") - c.Cooling);
         if (s.Clock.Date.Year == d.GetInt("climate.target_year") && s.Clock.Date.Month == 1)
             c.TargetYearTemperature = c.Temperature;
         int previous = c.Stage;
+        c.Stage = 0;
         while (c.Stage + 1 < stages.Count && c.Temperature >= stages[c.Stage + 1]) c.Stage++;
+        if (previous != c.Stage) Trade.TradeRoutes.Invalidate(sim);
+        if (c.Stage > 0 || previous != c.Stage) SetFactors(sim);
+        var rules = ResponseParams.For(sim);
+        if (s.Clock.Date.Year == rules.FloodYear && s.Clock.Date.Month == 1) c.FloodsAtTarget = c.Floods;
         if (c.Stage == 0) return;
-        if (previous != c.Stage)
+        double Exposure(ProvinceState x) => x.Owner > 0 && s.Nation(x.Owner).Climate.Completed.Contains(Response.SeaWalls)
+            ? 1 - rules.WallProtection : 1;
+        // Cooling and subsequent rebound must not repeat a coastal loss.
+        if (c.Stage > c.PeakStage)
         {
-            SetFactors(sim);
-            Trade.TradeRoutes.Invalidate(sim);
             double loss = d.GetDouble("climate.coastal_loss");
             foreach (var p in sim.Map.Provinces)
-                if (Exposed(p))
-                    for (int i = previous; i < c.Stage; i++) Damage(s.Province(p.Id), loss);
+            {
+                if (!ClimateResponse.Coastal(p)) continue;
+                var x = s.Province(p.Id);
+                for (int i = c.PeakStage; i < c.Stage; i++) Damage(x, loss * Exposure(x));
+            }
+            c.PeakStage = c.Stage;
         }
 
         var rng = s.Rng.Derive((ulong)s.Clock.Date.DayNumber);
@@ -110,23 +142,21 @@ public sealed class ClimateSystem : ISimSystem
         double risk = d.GetDouble("climate.flood_chance");
         foreach (var p in sim.Map.Provinces)
         {
-            if (!Exposed(p)) continue;
+            if (!ClimateResponse.Coastal(p)) continue;
             var x = s.Province(p.Id);
-            if (x.Flooded || x.Owner == 0 || !rng.Chance(risk)) continue;
+            if (x.Flooded || x.Owner == 0 || !rng.Chance(risk * Exposure(x))) continue;
             // Preserve the capital as a refuge, including for single-province nations.
             int capital = s.Nation(x.Owner).Capital;
             if (capital <= 0 || capital == x.Id) continue;
             var refuge = s.Province(capital);
             if (refuge.Flooded || refuge.Owner != x.Owner) continue;
             c.Displaced += x.Population;
-            refuge.Young += x.Young;
-            refuge.Working += x.Working;
-            refuge.Old += x.Old;
-            x.Young = x.Working = x.Old = 0;
+            ClimateResponse.Transfer(x, refuge, 1);
             x.Infrastructure = x.Industry = x.HumanCapital = 1;
             foreach (var deposit in x.Deposits) deposit.Capacity = 0;
             x.Flooded = true;
             c.Floods++;
+            if (s.Clock.Date.Year == rules.FloodYear) c.FloodsAtTarget = c.Floods;
         }
     }
 }

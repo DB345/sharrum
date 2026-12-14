@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Meridian.Sim.Core;
 using Meridian.Sim.Economy;
+using Meridian.Sim.EnvironmentModel;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.Technology;
 using Meridian.Sim.Trade;
@@ -103,7 +104,7 @@ public sealed class EnergyPresentation : IPresentationSource
             s.Nations.Select(n => on(n) ? n.Energy.Shortfall : 0).Prepend(0).ToImmutableArray(),
             s.Energy.Links.Select(l => new PowerLinkRow(l.A, l.B, l.Gw, l.BuildingGw, l.Sea, l.Flow)).ToImmutableArray(),
             new ClimateReading(c.PowerMt, c.IndustryMt, c.Temperature, stages[c.Stage],
-                c.Stage + 1 < stages.Count ? stages[c.Stage + 1] : null, c.Storms, c.Floods, c.Displaced));
+                c.Stage + 1 < stages.Count ? stages[c.Stage + 1] : null, c.Storms, c.Floods, c.Displaced, c.RemovedMt, c.Cooling, c.Incidents));
     }
 
     public static PlayerEnergy? Player(Simulation sim, int nation)
@@ -146,7 +147,9 @@ public sealed class EnergyPresentation : IPresentationSource
 
         return new PlayerEnergy(nation, demand, new Breakdown("Electricity demand (TWh a year)", demand, "N0", why.ToImmutableArray(), Additive: false),
             Mwh(ne.Price), Mwh(ne.ConsumerPrice), PriceBreakdown(ne), EnergyModel.PriceIndex(ne), ne.Shortfall, ne.Margin, p.TargetMargin,
-            ne.VariableShare, EnergyModel.FlexCap(p, n.Tech), ne.Imports, ne.Exports, ne.Emissions, ne.Subsidy, p.SubsidyMax,
+            ne.VariableShare, EnergyModel.FlexCap(p, n.Tech), ne.Imports, ne.Exports,
+            ClimateResponse.PowerMt(sim, n, n.Climate.Tax && n.Economy.DefaultMonthsLeft == 0 ? 1 - ResponseParams.For(sim).TaxReduction : 1),
+            ne.Subsidy, p.SubsidyMax,
             n.Economy.EnergySubsidyCost, n.Economy.PowerBuildMonthly, plants, building,
             links.OrderBy(l => l.Name, StringComparer.Ordinal).ToImmutableArray());
     }

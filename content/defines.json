@@ -1,4 +1,29 @@
 {
+  "response": {
+    "$comment": "Costs are annual GDP shares. Accord compares net Mt per billion GDP to signing intensity. Cooling in degrees Celsius. Incident chance per unilateral operator per year.",
+    "accord_year": 2025,
+    "cut": 0.1,
+    "tax_reduction": 0.14,
+    "tax_cost": 0.0035,
+    "opinion": 6,
+    "join": 0.53,
+    "urgency": 0.045,
+    "project_cost": 0.004,
+    "project_months": 36,
+    "wall_protection": 0.8,
+    "desalination": 0.35,
+    "crop_protection": 0.5,
+    "move_share": 0.2,
+    "capture_cost": 0.002,
+    "capture_mt_per_bn": 0.012,
+    "geo_cost": 0.001,
+    "geo_cooling": 0.08,
+    "geo_stage": 4,
+    "incident_chance": 0.12,
+    "incident_penalty": 15,
+    "incident_decay": 0.25,
+    "flood_year": 2150
+  },
   "climate": {
     "$comment": "Stages in degrees Celsius. Heat, drought, northern yield, Arctic discount and monthly storm chance scale by stage index. Coastal loss applies on crossing a stage. Flood risk per exposed province per year above flood_start.",
     "stages": [

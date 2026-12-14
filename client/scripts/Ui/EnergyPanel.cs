@@ -5,6 +5,7 @@ using Godot;
 using Meridian.Sim.Commands;
 using Meridian.Sim.Economy;
 using Meridian.Sim.Energy;
+using Meridian.Sim.EnvironmentModel;
 using Meridian.Sim.Presentation;
 
 namespace Meridian.Client.Ui;
@@ -22,6 +23,8 @@ public partial class EnergyPanel : PanelContainer
     private static readonly double[] BuildSizes = { 1, 5, 20 };
     private static readonly double[] LinkSizes = { 1, 5 };
     private Label _title = null!, _summary = null!, _subsidyText = null!, _overviewNote = null!;
+    private GridContainer _response = null!;
+    private Label _responseNote = null!;
     private Label _climate = null!;
     private TabContainer _tabs = null!;
     private GridContainer _mix = null!, _plants = null!, _building = null!, _links = null!;
@@ -61,6 +64,7 @@ public partial class EnergyPanel : PanelContainer
         _climate.AddThemeColorOverride("font_color", new Color(0.65f, 0.87f, 0.95f));
         Tooltips.Attach(_climate, () => _w is null ? null : new TooltipContent(
             $"Global emissions at annual rates\nPower {_w.Climate.PowerMt:N0} Mt    Industry {_w.Climate.IndustryMt:N0} Mt\n" +
+            $"Removed {_w.Climate.RemovedMt:N0} Mt/yr    Cooling {_w.Climate.Cooling:F2}°C    Incidents {_w.Climate.Incidents}\n" +
             $"Since campaign start    {_w.Climate.Storms:N0} storms    {_w.Climate.Floods:N0} provinces flooded\n" +
             $"{_w.Climate.Displaced:N0} people relocated to capitals", null));
         body.AddChild(_climate);
@@ -99,6 +103,8 @@ public partial class EnergyPanel : PanelContainer
         };
         Tooltips.Attach(_subsidyApply, "The state pays this share of every electricity bill: cheaper power for industry and happier voters, paid from the budget.");
         row.AddChild(_subsidyApply);
+        _response = Tab("Climate response", 5, out var box);
+        _responseNote = Note(box);
     }
 
     private static Label Note(VBoxContainer box)
@@ -155,6 +161,35 @@ public partial class EnergyPanel : PanelContainer
         return b;
     }
 
+    private void UpdateResponse(ResponseView? view)
+    {
+        Clear(_response);
+        if (view == null)
+        {
+            _responseNote.Text = "Choose a nation to manage climate commitments and adaptation.";
+            return;
+        }
+        string target = view.Target is double t ? F(t, "N3") : "unsigned";
+        string membership = view.Member ? "Member" : "Outside accord";
+        _responseNote.Text = $"{membership}    {view.Compliant}/{view.Members} signatories on target    " +
+            $"Net Mt per $bn GDP {view.Intensity:N3}    Target {target}\n" +
+            $"Green lobbying {view.Lobby:+0.0%;-0.0%;0%}    Relocated {view.Relocated:N0}    " +
+            (view.Fusion ? "Fusion grid    " : "") + (view.Coordinated ? "Coordinated shading    " : "") +
+            (view.Suspended ? "Default suspends spending" : "Hover for effects. Cancelling loses progress.");
+        Header(_response, "Policy or project", "Status", "Monthly cost", "Action", "Availability");
+        foreach (var row in view.Choices)
+        {
+            Cell(_response, row.Name, tip: row.Description);
+            Cell(_response, row.Status);
+            Cell(_response, Money(row.MonthlyCost));
+            SmallButton(_response, row.Button, row.Problem == null, row.Problem ?? row.Description, () =>
+                new ClimateCommand { Nation = view.Nation, Action = row.Action, Enable = row.Enable });
+            var note = Cell(_response, row.Problem ?? "", tip: row.Problem);
+            note.CustomMinimumSize = new Vector2(255, 0);
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+    }
+
     public void Update(WorldSnapshot snap)
     {
         if (ReferenceEquals(snap.PlayerEnergy, _e) && ReferenceEquals(snap.EnergyWorld, _w) && _w is not null) return;
@@ -165,9 +200,10 @@ public partial class EnergyPanel : PanelContainer
         Clear(_building);
         Clear(_links);
         if (_w is null) return;
+        UpdateResponse(snap.ClimateResponse);
         var c = _w.Climate;
         string next = c.NextStage is double limit ? $"Next stage +{limit:F1}°C" : "Highest stage";
-        _climate.Text = $"World CO₂  {(c.PowerMt + c.IndustryMt) / 1000:N1} Gt/yr     Warming +{c.Temperature:F2}°C     Stage +{c.Stage:F1}°C     {next}";
+        _climate.Text = $"World CO₂  {(c.PowerMt + c.IndustryMt - c.RemovedMt) / 1000:N1} Gt/yr     Warming +{c.Temperature:F2}°C     Stage +{c.Stage:F1}°C     {next}";
         if (_e is not { } e)
         {
             _title.Text = "ENERGY";

@@ -108,7 +108,6 @@ public sealed class TradeAiSystem : ISimSystem
             // The player answers proposals themselves.
             if (b.Id == nation || b.Id == s.PlayerNation || !b.Exists || b.Economy.Gdp <= 0) continue;
             if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
-            if (Diplomacy.DiplomacyModel.SharedBlocs(s, nation, b.Id).Any(x => x.CommonMarket)) continue; // already trade freely
             double surplus = TradeActions.Surplus(b.Trade, good);
             if (surplus <= 0) continue;
             double km = routes.CostBetween(b.Id, nation);
@@ -116,7 +115,9 @@ public sealed class TradeAiSystem : ISimSystem
             double score = Math.Min(surplus, want) * Math.Exp(-km / p.GravityKm);
             // Do not lean on one partner for most of a good.
             if (t.TopSupplier[good] == b.Id && t.TopSupplierShare[good] > p.AiMaxPartnerShare) score *= 0.25;
-            if (score > bestScore && TradeActions.Accepts(sim, nation, b.Id)) { bestScore = score; best = b.Id; }
+            if (score <= bestScore) continue;
+            if (Diplomacy.DiplomacyModel.SharedBlocs(s, nation, b.Id).Any(x => x.CommonMarket)) continue; // already trade freely
+            if (TradeActions.Accepts(sim, nation, b.Id)) { bestScore = score; best = b.Id; }
         }
         if (best == 0) return;
         int max = TradeActions.MaxAgreements(p, s.Nation(nation).Economy);

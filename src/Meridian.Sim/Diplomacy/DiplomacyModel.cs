@@ -93,7 +93,12 @@ public static class DiplomacyModel
         => Index(s).Treaties.TryGetValue(DiplomacyIndex.Key(a, b), out var l) ? l : Enumerable.Empty<Treaty>();
 
     public static bool HasTreaty(GameState s, string kind, int a, int b)
-        => TreatiesBetween(s, a, b).Any(t => t.Kind == kind && (!DiplomacyCatalog.Directed(kind) || t.A == a));
+    {
+        if (!Index(s).Treaties.TryGetValue(DiplomacyIndex.Key(a, b), out var treaties)) return false;
+        foreach (var t in treaties)
+            if (t.Kind == kind && (!DiplomacyCatalog.Directed(kind) || t.A == a)) return true;
+        return false;
+    }
 
     public static IEnumerable<BlocState> BlocsOf(GameState s, int nation)
     {
@@ -315,21 +320,31 @@ public static class DiplomacyModel
             v += x;
             lines?.Add(new BreakdownLine(label, x));
         }
+        if (na.Climate.Member && nb.Climate.OpinionLoss > 0)
+            L(nb.Climate.Member ? "Missed climate target" : "Outside Climate Accords", -nb.Climate.OpinionLoss);
         if (idx.History.TryGetValue(DiplomacyIndex.Key(a, b), out var h))
         {
             double years = Math.Max(0, (Today(s) - s.Diplomacy.StartDay) / 365.25);
             L("History", Math.Round(h * Math.Pow(0.5, years / Math.Max(1, p.HistoryHalfLifeYears)), 1));
         }
-        foreach (var bloc in SharedBlocs(s, a, b)) L($"Both in the {bloc.Name}", bloc.Opinion);
-        foreach (var t in TreatiesBetween(s, a, b))
-            switch (t.Kind)
-            {
-                case "alliance": L("Alliance", p.OpinionAlliance); break;
-                case "non_aggression": L("Non-aggression pact", p.OpinionNonAggression); break;
-                case "research": L("Research agreement", p.OpinionResearch); break;
-                case "access": L(t.A == b ? "We grant them military access" : "They grant us military access", p.OpinionAccess); break;
-                case "guarantee": L(t.A == b ? "They guarantee our independence" : "We guarantee their independence", t.A == b ? p.OpinionGuaranteeBy : p.OpinionGuaranteeOf); break;
-            }
+        foreach (int id in idx.BlocsOf[a])
+        {
+            if (!idx.BlocsOf[b].Contains(id)) continue;
+            var bloc = s.Diplomacy.Blocs[id];
+            L(lines == null ? "" : $"Both in the {bloc.Name}", bloc.Opinion);
+        }
+        if (idx.Treaties.TryGetValue(DiplomacyIndex.Key(a, b), out var treaties))
+        {
+            foreach (var t in treaties)
+                switch (t.Kind)
+                {
+                    case "alliance": L("Alliance", p.OpinionAlliance); break;
+                    case "non_aggression": L("Non-aggression pact", p.OpinionNonAggression); break;
+                    case "research": L("Research agreement", p.OpinionResearch); break;
+                    case "access": L(t.A == b ? "We grant them military access" : "They grant us military access", p.OpinionAccess); break;
+                    case "guarantee": L(t.A == b ? "They guarantee our independence" : "We guarantee their independence", t.A == b ? p.OpinionGuaranteeBy : p.OpinionGuaranteeOf); break;
+                }
+        }
         if (idx.TradeAgreements.Contains(DiplomacyIndex.Key(a, b))) L("Trade agreement", p.OpinionTradeAgreement);
         var ta = na.Trade;
         double total = ta.ExportValue + ta.ImportValue;
@@ -364,6 +379,7 @@ public static class DiplomacyModel
 
     public static string ModifierLabel(string kind) => kind switch
     {
+        "climate_incident" => "Unilateral climate intervention",
         "improved" => "Improved relations",
         "insulted" => "Insulted us",
         "condemned" => "Condemned at the Council",
@@ -406,8 +422,13 @@ public static class DiplomacyModel
         };
         lines.Add(new("Reluctance to new commitments", baseV));
         lines.Add(new("Opinion of them", Math.Round(p.AiAcceptOpinionWeight * Opinion(sim, to, from), 1)));
-        int shared = MilitaryRivalsOf(s, nf).Count(r => RivalKind(s, to, r) == "military");
-        if (shared > 0 && kind is "alliance" or "guarantee" or "access") lines.Add(new("Shared rivals", shared * p.AiAcceptSharedRival));
+        if (kind is "alliance" or "guarantee" or "access")
+        {
+            int shared = 0;
+            foreach (int r in nf.Rivals)
+                if (RivalKind(s, from, r) == "military" && RivalKind(s, to, r) == "military") shared++;
+            if (shared > 0) lines.Add(new("Shared rivals", shared * p.AiAcceptSharedRival));
+        }
         double pf = Power(p, nf), pt = Power(p, nt);
         if (pf > 0 && pt > 0 && kind is "alliance" or "guarantee" or "non_aggression")
         {

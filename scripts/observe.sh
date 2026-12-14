@@ -9,12 +9,14 @@ UNTIL="${1:-2150-01-01}"
 SEEDS="${SEEDS:-1 2 3 4 5}"
 VERBOSE="${VERBOSE:-0}"
 CONTENT_ARGS=()
+SCENARIO=()
+[ "${NO_CLIMATE_SOLUTIONS:-0}" = 1 ] && SCENARIO=(--no-climate-solutions)
 [ -n "${CONTENT:-}" ] && CONTENT_ARGS=(--content "$CONTENT")
 dotnet build src/Meridian.Headless -c Release --nologo -v q >/dev/null
 mkdir -p reports
 pids=()
 for s in $SEEDS; do
-  dotnet run --project src/Meridian.Headless -c Release --no-build -- --seed "$s" --until "$UNTIL" "${CONTENT_ARGS[@]}" --report "reports/observe_seed$s.json" > "reports/observe_seed$s.log" 2>&1 &
+  dotnet run --project src/Meridian.Headless -c Release --no-build -- "${SCENARIO[@]}" --seed "$s" --until "$UNTIL" "${CONTENT_ARGS[@]}" --report "reports/observe_seed$s.json" > "reports/observe_seed$s.log" 2>&1 &
   pids+=($!)
 done
 status=0

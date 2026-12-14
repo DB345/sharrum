@@ -133,6 +133,8 @@ public sealed class DiplomacyAiSystem : ISimSystem
             if (DiplomacyModel.Opinion(sim, e.To, n.Id) >= p.AiImproveTargetOpinion || TradeActions.AreRivals(s, n.Id, e.To))
                 DiplomacyActions.StopEnvoy(s, n.Id, e.To);
         if (n.Diplomacy.InfluenceIncome - n.Diplomacy.InfluenceUpkeep <= p.ImproveCost) return;
+        // No score can produce a legal order until a slot opens.
+        if (s.Diplomacy.Envoys.Count(e => e.From == n.Id) >= p.Envoys) return;
         // Worth courting: nations sharing a rival, then top trade partners.
         var wanted = new List<(double Score, int Id)>();
         var partners = new Dictionary<int, Trade.TradePartner>();
@@ -141,7 +143,8 @@ public sealed class DiplomacyAiSystem : ISimSystem
         foreach (var o in s.Nations)
         {
             if (!o.Exists || o.Id == n.Id || TradeActions.AreRivals(s, n.Id, o.Id)) continue;
-            int shared = n.Rivals.Count(r => o.Rivals.Contains(r));
+            int shared = 0;
+            foreach (int rival in n.Rivals) if (o.Rivals.Contains(rival)) shared++;
             partners.TryGetValue(o.Id, out var tp);
             double trade = tp is null || total <= 0 ? 0 : (tp.Exports + tp.Imports) / total;
             double score = shared + p.AiEnvoyTradeWeight * trade;
@@ -163,8 +166,9 @@ public sealed class DiplomacyAiSystem : ISimSystem
         var p = DiplomacyParams.For(sim.Content);
         int me = n.Id;
         // End treaties with nations we have come to dislike.
-        foreach (var t in s.Diplomacy.Treaties.Where(t => t.Involves(me) && t.Kind is "alliance" or "research" or "guarantee").ToList())
+        foreach (var t in DiplomacyModel.TreatiesOf(s, me))
         {
+            if (t.Kind is not ("alliance" or "research" or "guarantee")) continue;
             if (t.Kind == "guarantee" && t.A != me) continue;
             int other = t.Other(me);
             if (DiplomacyModel.Opinion(sim, me, other) < p.AiCancelOpinion || TradeActions.AreRivals(s, me, other))

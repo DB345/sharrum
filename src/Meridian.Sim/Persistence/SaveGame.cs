@@ -15,7 +15,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -23,6 +23,10 @@ public static class SaveGame
         [1] = state => state["needsStrategicSetup"] = true,
         [2] = _ => { }, // NationEconomy initializes missing workforce records with domestic production.
         [3] = _ => { }, // No historical emissions in pre-climate saves. Initialize at the first stage.
+        [4] = state =>
+        {
+            if (state["climate"] is JsonObject c) c["peakStage"] ??= c["stage"]?.DeepClone();
+        },
     };
 
     public static byte[] Serialize(GameState state, string contentHash)

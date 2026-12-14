@@ -38,6 +38,8 @@ Systems run in the registration order in `Simulation.cs`. All AI systems run fir
 
 Save version 4 starts pre-climate campaigns at the configured baseline and measures their current emissions without backfilling prior years.
 
+`NationState.Climate` holds policies, targets and funded adaptation months. Before measuring emissions, `ClimateResponse.Fund` reviews AI choices, settles costs and applies completed projects. `ClimateCommand` and the Energy tab use the same eligibility checks. Climate intensity and membership feed bilateral opinion. The previous month’s leadership and corporate effects feed the annual decision. A falling stage reverses temporary effects. Save version 5 seeds the peak from the old stage to avoid repeated coastal damage.
+
 ### Workforce
 `NationEconomy.Workforce` owns outgoing factory contracts, settlement, employment and policy state. Each month `WorkforceSystem` reviews AI moves, aggregates cross-border investment and then computes both sides’ effects before GDP and budget settlement. Host lists are derived from owners’ contracts. Orders and the immutable Trade view share eligibility and quotes. Secession starts with domestic production. Save version 3 supplies empty workforce records for earlier campaigns after checking the original state hash.
 

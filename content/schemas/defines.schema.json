@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "response",
     "climate",
     "workforce",
     "deterrence",
@@ -48,6 +49,143 @@
     "ai_corporation"
   ],
   "properties": {
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accord_year",
+        "cut",
+        "tax_reduction",
+        "tax_cost",
+        "opinion",
+        "join",
+        "urgency",
+        "project_cost",
+        "project_months",
+        "wall_protection",
+        "desalination",
+        "crop_protection",
+        "move_share",
+        "capture_cost",
+        "capture_mt_per_bn",
+        "geo_cost",
+        "geo_cooling",
+        "geo_stage",
+        "incident_chance",
+        "incident_penalty",
+        "incident_decay",
+        "flood_year"
+      ],
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "accord_year": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tax_reduction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tax_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "opinion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "join": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "urgency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "project_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "project_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wall_protection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "desalination": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crop_protection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "move_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "capture_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "capture_mt_per_bn": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "geo_cost": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "geo_cooling": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "geo_stage": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "incident_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "incident_penalty": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "incident_decay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "flood_year": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "climate": {
       "type": "object",
       "additionalProperties": false,

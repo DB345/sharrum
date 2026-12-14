@@ -107,6 +107,7 @@ public sealed class NationEconomy
     public double SpendSubsidy { get; set; }
     /// <summary>Strategic projects and upkeep paid last month.</summary>
     public Trade.WorkforceState Workforce { get; set; } = new();
+    public double SpendClimate { get; set; }
     public double SpendStrategic { get; set; }
     /// <summary>Public power plant construction paid last month.</summary>
     public double SpendPower { get; set; }
@@ -138,7 +139,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
+    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 

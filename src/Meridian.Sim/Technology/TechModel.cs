@@ -79,6 +79,7 @@ public static class TechModel
     public static bool Available(TechDef t, NationTech nt)
     {
         if (nt.Known[t.Index]) return false;
+        if (nt.NoClimateSolutions && t.Id is "e_carbon_capture" or "e_fusion_research" or "e_commercial_fusion") return false;
         foreach (var r in t.Requires) if (!nt.Known[r]) return false;
         return true;
     }

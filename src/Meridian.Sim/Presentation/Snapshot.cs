@@ -140,7 +140,7 @@ public sealed record PlantInfo(int Index, string Id, string Name, string Color, 
 public sealed record PowerLinkRow(int A, int B, double Gw, double BuildingGw, bool Sea, double Flow);
 
 public sealed record ClimateReading(double PowerMt, double IndustryMt, double Temperature, double Stage, double? NextStage,
-    int Storms, int Floods, double Displaced);
+    int Storms, int Floods, double Displaced, double RemovedMt, double Cooling, int Incidents);
 
 /// <summary>World electricity: plant types, per-nation price index, price and shortfall (index = nation id, entry 0 unused), links.</summary>
 public sealed record EnergyWorldSnapshot(ImmutableArray<PlantInfo> Plants, ImmutableArray<double> PriceIndex, ImmutableArray<double> PricePerMwh,
@@ -277,6 +277,7 @@ public sealed class WorldSnapshot
     public EnergyWorldSnapshot? EnergyWorld { get; init; }
     /// <summary>The player's electricity (null while observing).</summary>
     public PlayerEnergy? PlayerEnergy { get; init; }
+    public EnvironmentModel.ResponseView? ClimateResponse { get; init; }
     /// <summary>World politics (rebuilt with the economy).</summary>
     public PoliticsWorldSnapshot? PoliticsWorld { get; init; }
     /// <summary>The player's politics (null while observing).</summary>

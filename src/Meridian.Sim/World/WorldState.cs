@@ -73,6 +73,7 @@ public sealed class NationState
     public Trade.NationTrade Trade { get; set; } = new();
     public Technology.NationTech Tech { get; set; } = new();
     public Energy.NationEnergy Energy { get; set; } = new();
+    public EnvironmentModel.ClimatePolicy Climate { get; set; } = new();
     public Politics.NationPolitics Politics { get; set; } = new();
     public Diplomacy.NationDiplomacy Diplomacy { get; set; } = new();
     public Deterrence.StrategicState Strategic { get; set; } = new();
