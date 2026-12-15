@@ -26,17 +26,13 @@ public sealed class TradeAiSystem : ISimSystem
 {
     public string Name => "trade_ai";
 
-    public void OnMonth(Simulation sim)
+    public void OnDay(Simulation sim)
     {
         var s = sim.State;
         if (s.Market.Price.Length == 0) return;
         var p = TradeParams.For(sim.Content);
-        var d = s.Clock.Date;
-        int month = (d.Year - 1999) * 12 + d.Month;
-        foreach (var n in s.Nations)
+        foreach (var n in sim.Ai.Review(p.AiInterval))
         {
-            if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
-            if ((month + n.Id) % p.AiInterval != 0) continue;
             Decide(sim, n.Id);
         }
     }
@@ -68,6 +64,7 @@ public sealed class TradeAiSystem : ISimSystem
             double open = t.Imports[i] - t.AgreementImports[i];
             if (open / d > p.AiImportShareTrigger) v += open * price[i];
             if (g.Strategic && t.RivalShare[i] > p.AiMaxRivalShare) v += 2 * t.RivalShare[i] * d * price[i];
+            v = new Utility(v, Weight: sim.Ai.Weight(me, g.Strategic ? me.Politics.Bias.Military : me.Politics.Bias.Agreements)).Score;
             if (v > needValue) { needValue = v; need = i; }
         }
         // Isolationist leaders keep fewer agreements; globalists and doves sign whenever there is a need.
@@ -136,5 +133,7 @@ public sealed class TradeAiSystem : ISimSystem
             TradeActions.Cancel(s, nation, weakest);
         }
         TradeActions.Sign(s, nation, best);
+        sim.Ai.Record(nation, "Trade", $"Sign with {s.Nation(best).Name}",
+            $"Available supply of {GoodsCatalog.For(sim.Content).Goods[good].Name} after distance and concentration costs", new(bestScore));
     }
 }

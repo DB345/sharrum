@@ -115,9 +115,15 @@ public sealed class WorkforceSystem : ISimSystem
         foreach (var sector in Enum.GetValues<IndustrySector>())
         {
             if (w.Abroad.Any(f => f.Sector == sector)) continue;
-            var best = Offers(sim, n).Where(x => !Rival(n, x.Host) && x.Saving > x.Value * Rate(sim, "setup"))
-                .OrderByDescending(x => x.Saving).FirstOrDefault();
-            if (best.Host != null) Open(sim, n, new Factory(sector, best.Host.Id, best.Value));
+            double setup = Rate(sim, "setup");
+            var best = Offers(sim, n).Where(x => !Rival(n, x.Host))
+                .Select(x => (Offer: x, Value: new Utility(x.Saving, x.Value * setup)))
+                .Where(x => x.Value.Score > 0).OrderByDescending(x => x.Value.Score).FirstOrDefault();
+            if (best.Offer.Host != null)
+            {
+                Open(sim, n, new Factory(sector, best.Offer.Host.Id, best.Offer.Value));
+                sim.Ai.Record(n.Id, "Workforce", $"Invest in {best.Offer.Host.Name}", "Savings after setup cost", best.Value);
+            }
             break;
         }
     }

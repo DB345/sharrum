@@ -74,17 +74,15 @@ public sealed class TechAiSystem : ISimSystem
 {
     public string Name => "tech_ai";
 
-    public void OnMonth(Simulation sim)
+    public void OnDay(Simulation sim)
     {
         var s = sim.State;
         if (s.Tech.EraReached.Length == 0) return;
         var p = TechParams.For(sim.Content);
         var d = s.Clock.Date;
-        int month = (d.Year - 1999) * 12 + d.Month;
-        foreach (var n in s.Nations)
+        int month = (d.Year - 1999) * 12 + d.Month + 1;
+        foreach (var n in sim.Ai.Review(p.AiInterval))
         {
-            if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
-            if ((month + n.Id) % p.AiInterval != 0) continue;
             Decide(sim, n.Id, (month + n.Id) % 12 < p.AiInterval);
         }
     }
@@ -122,6 +120,8 @@ public sealed class TechAiSystem : ISimSystem
         double Short(params string[] ids) => ids.Select(goods.IndexOf).Where(g => g >= 0 && t.Shortage.Length > g).Select(g => t.Shortage[g]).DefaultIfEmpty(0).Max();
 
         var w = new double[cat.Branches.Count];
+        int top = 0;
+        Utility leading = default;
         for (int b = 0; b < w.Length; b++)
         {
             double need = cat.Branches[b].Id switch
@@ -132,13 +132,18 @@ public sealed class TechAiSystem : ISimSystem
                 _ => 0,
             };
             double baseWeight = cat.Branches[b].Id == "military" ? p.AiMilitaryBias * n.Economy.AiMilitary : 1;
-            w[b] = nt.Bias[b] * baseWeight * (1 + p.AiNeedWeight * need);
+            var value = new Utility(nt.Bias[b] * baseWeight * (1 + p.AiNeedWeight * need),
+                Weight: sim.Ai.Weight(n, cat.Branches[b].Id == "military" ? n.Politics.Bias.Military : n.Politics.Bias.Research));
+            w[b] = value.Score;
+            if (w[b] > leading.Score) { top = b; leading = value; }
         }
         double sum = w.Sum();
         if (sum <= 0) return;
         for (int b = 0; b < w.Length; b++) w[b] = w[b] > 0 ? Math.Max(p.AiFocusMin, w[b] / sum) : 0;
         sum = w.Sum();
         for (int b = 0; b < w.Length; b++) nt.Focus[b] = w[b] / sum;
+        sim.Ai.Record(nation, "Research", cat.Branches[top].Name,
+            $"Highest need and preference, {nt.Focus[top]:P0} of research", leading);
     }
 
     /// <summary>When well behind and flush, buys the licence of the most widespread affordable tech.</summary>

@@ -46,7 +46,15 @@ public sealed class IntelligenceSystem : ISimSystem
         var rules = IntelligenceParams.For(sim.Content);
         var a = n.Agency;
         a.Defense = n.Economy.Treasury > 0;
-        var rival = n.Rivals.FirstOrDefault(id => s.Nation(id).Exists);
+        int rival = 0;
+        Utility priority = default;
+        foreach (int id in n.Rivals)
+        {
+            var target = s.Nation(id);
+            if (!target.Exists || target.Capital <= 0) continue;
+            var value = sim.Ai.Foreign(n, target, 1 + (double)a.Networks.GetValueOrDefault(id) / rules.NetworkMonths);
+            if (value.Score > priority.Score) { priority = value; rival = id; }
+        }
         var desk = new Desk(sim, n.Id, rival == 0 ? n.Id : rival);
         if (a.Group != null)
         {
@@ -56,13 +64,18 @@ public sealed class IntelligenceSystem : ISimSystem
         }
         a.Focus = rival;
         if (rival == 0) return;
+        sim.Ai.Record(n.Id, "Intelligence", $"Focus on {s.Nation(rival).Name}", "Network maturity and rival vulnerability", priority);
         foreach (var w in s.Military.Wars)
         {
             if (!w.Involves(rival) || w.Involves(n.Id)) continue;
             var aid = new Desk(sim, n.Id, w.Side(rival) > 0 ? w.DefenderLeader : w.AttackerLeader);
             var mission = s.Rng.NextInt(2) == 0 ? Mission.Volunteers : Mission.Arms;
             if (aid.Problem(mission) != null) mission = Mission.Fund;
-            if (aid.Problem(mission) == null) aid.Execute(mission);
+            if (aid.Problem(mission) == null && priority.Score > 0)
+            {
+                aid.Execute(mission);
+                sim.Ai.Record(n.Id, "Proxy", mission.ToString(), $"Oppose {s.Nation(rival).Name} indirectly", priority);
+            }
             break;
         }
         if (desk.Months < desk.Required) return;
@@ -71,7 +84,11 @@ public sealed class IntelligenceSystem : ISimSystem
         if (desk.Problem(Mission.DelayProgram) == null) op = Mission.DelayProgram;
         else if (op == Mission.Industry && desk.Problem(Mission.NuclearCommand) == null) op = Mission.NuclearCommand;
         if (desk.Problem(op) != null) op = Mission.Propaganda;
-        if (desk.Problem(op) == null) desk.Execute(op);
+        if (desk.Problem(op) == null)
+        {
+            desk.Execute(op);
+            sim.Ai.Record(n.Id, "Intelligence", op.ToString(), $"Network ready in {s.Nation(rival).Name}", priority);
+        }
     }
 
     private static void Movements(Simulation sim)

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 17.1 — Strategic AI framework (next)
+**Current phase:** Phase 17 — Strategic AI integration (verification)
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -42,16 +42,16 @@ _(none)_
 - The cloud dev container has no .NET or Godot preinstalled: `apt-get install dotnet-sdk-8.0`, and Godot from `github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_mono_linux_x86_64.zip`.
 
 ## Playtest checklist for the owner
-Checklists for Phases 0–16.2 are in the archive.
+Checklists for Phases 0–16.3 are in the archive.
+
+### Phase 17
+1. Start as observer and advance at least a month. Select a province and press F8 to inspect its owner.
+2. Change nations in the dropdown. Compare the dates and the gain, risk, preference and opportunity behind the latest choices.
+3. Switch to playing that nation and confirm the overlay shows player control. Press Escape to close.
+4. Reload a campaign and advance again. Explanations rebuild as new decisions occur.
 
 ### Phase 16.4
 1. Press N and open Climate. Compare global emissions with the annual rate above the tabs.
 2. Close Energy and press R twice. Hover a low coastal province and check its hazards against the Risk legend.
 3. Click a crisis warning. Check the duration in Climate, then change relief in Budget and advance a month.
 4. Switch to observer mode. Global figures should remain and national crisis warnings should clear.
-
-### Phase 16.3
-1. Open Budget (F) and hover Emergency relief. Check that peacetime months without emergencies cost nothing.
-2. During an emergency, compare the remaining months in the tooltip with the monthly relief expense.
-3. Toggle relief off, advance a month and check the expense disappears. Re-enable it during the same emergency.
-4. Save and reload during an emergency. Check the remaining duration and relief setting.

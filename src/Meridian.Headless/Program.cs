@@ -89,6 +89,8 @@ public static class Program
         var start = sim.State.Clock.Date;
         Console.WriteLine($"Observer: seed {sim.State.Seed}, {start} -> {until}");
 
+        var strategy = opt.LoadPath is null && start.Year == 1999 && until.Year >= content.Defines.GetInt("strategy.ranking_year")
+            ? new StrategyReport(sim) : null;
         var econ = new EconomyReport(sim);
         var trade = new TradeReport(sim);
         var tech = new TechReport(sim);
@@ -106,6 +108,7 @@ public static class Program
             var pulses = sim.Step();
             timing.Record(pulses, Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
 
+            if ((pulses & PulseKind.Monthly) != 0) strategy?.Observe();
             var date = sim.State.Clock.Date;
             if (nextSnapshot is { } ns && date >= ns)
             {
@@ -140,6 +143,7 @@ public static class Program
                 ["kind"] = "observer",
                 ["seed"] = sim.State.Seed,
                 ["start"] = start.ToString(),
+                ["strategy"] = strategy?.Finish(),
                 ["end"] = sim.State.Clock.Date.ToString(),
                 ["daysSimulated"] = timing.Days,
                 ["monthlyPulses"] = timing.Months,

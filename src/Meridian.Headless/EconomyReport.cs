@@ -147,11 +147,13 @@ internal static class Sanity
         var temperatures = new List<double>();
         var floodCounts = new List<int>();
         var workforce = new List<JsonObject>();
+        var strategyRows = new List<JsonObject>();
         var strategic = new List<JsonObject>();
         bool ok = true;
         foreach (var path in reports)
         {
             var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+            if (root["strategy"] is JsonObject ai) strategyRows.Add(ai);
             var econ = root["economy"]!.AsObject();
             if (root["trade"] is JsonObject tr) trades.Add(tr);
             if (root["tech"] is JsonObject te) techs.Add(te);
@@ -182,6 +184,8 @@ internal static class Sanity
             perSeed.Add(new JsonObject { ["report"] = path, ["populationPlausible"] = pop, ["tiersShiftUp"] = tiers,
                 ["populationFailing"] = s["populationPlausible"]!["failing"]!.DeepClone() });
         }
+        var world = StrategyReport.Check(strategyRows, d);
+        ok &= world["turnover"]!.GetValue<bool>() && world["concentration"]!.GetValue<bool>() && world["populationOfNations"]!.GetValue<bool>();
         var overShare = bankruptCounts.Where(kv => kv.Value > maxSeedShare * reports.Count).ToList();
         ok &= overShare.Count == 0;
         var (tradeOk, tradeResult) = TradeReport.CrossSeed(trades, d);
@@ -217,6 +221,7 @@ internal static class Sanity
         var result = new JsonObject
         {
             ["pass"] = ok,
+            ["strategy"] = world,
             ["seeds"] = reports.Count,
             ["perSeed"] = perSeed,
             ["bankruptTooOften"] = new JsonArray(overShare.Select(kv => (JsonNode?)new JsonObject

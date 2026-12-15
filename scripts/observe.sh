@@ -15,11 +15,17 @@ SCENARIO=()
 dotnet build src/Meridian.Headless -c Release --nologo -v q >/dev/null
 mkdir -p reports
 pids=()
+status=0
+jobs=${JOBS:-4}
+[[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2
 for s in $SEEDS; do
   dotnet run --project src/Meridian.Headless -c Release --no-build -- "${SCENARIO[@]}" --seed "$s" --until "$UNTIL" "${CONTENT_ARGS[@]}" --report "reports/observe_seed$s.json" > "reports/observe_seed$s.log" 2>&1 &
   pids+=($!)
+  if (( ${#pids[@]} >= jobs )); then
+    wait "${pids[0]}" || status=$?
+    pids=("${pids[@]:1}")
+  fi
 done
-status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=$?; done
 for s in $SEEDS; do
   if [ "$VERBOSE" = "1" ]; then

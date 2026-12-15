@@ -37,15 +37,18 @@ public sealed class CorporationAiSystem : ISimSystem
         {
             int best = 0;
             double bestMarket = 0;
+            Utility winner = default;
             foreach (var n in s.Nations)
             {
                 if (!n.Exists || c.Presence.ContainsKey(n.Id) || Corp.Banned(s, n.Id, c.Id) || Corp.Relation(p, c, n.Id) < 0) continue;
                 double m = Corp.Market(cat, s, n.Id, c.Sector);
-                if (m > bestMarket) { bestMarket = m; best = n.Id; }
+                var entry = new Utility(m, m * p.EntryCost * Math.Max(0, -n.Economy.Stability), 1 / need);
+                if (entry.Score > winner.Score) { winner = entry; bestMarket = m; best = n.Id; }
             }
             double cost = p.EntryCost * bestMarket;
             if (best == 0 || c.Wealth < need * cost) break;
             c.Wealth -= cost;
+            sim.Ai.Record(c.Home, "Enterprise", $"{c.Name} enters {s.Nation(best).Name}", "Market size less instability risk", winner);
             c.Presence[best] = new PresenceState { Share = p.EntryShare };
             Corp.Log(sim, "expanded", c.Id, best, $"{c.Name} enters the {s.Nation(best).Name} market.");
         }
@@ -93,7 +96,12 @@ public sealed class CorporationAiSystem : ISimSystem
         var rein = present.Where(c => c.Id != captor && !c.Presence[nation].Regulated
                                       && (c.Presence[nation].Influence >= p.AiRegulateAnyInfluence || c.Presence[nation].Influence >= p.AiRegulateInfluence && c.Home != nation))
             .OrderByDescending(c => c.Presence[nation].Influence).ThenBy(c => c.Id).FirstOrDefault();
-        if (rein is not null && s.Rng.Chance(reg)) Corp.Regulate(sim, nation, rein.Id, true);
+        var regulation = new Utility(reg, Weight: sim.Ai.Weight(n, n.Politics.Bias.Social, civic: true));
+        if (rein is not null && s.Rng.Chance(regulation.Score))
+        {
+            Corp.Regulate(sim, nation, rein.Id, true);
+            sim.Ai.Record(nation, "Regulation", rein.Name, "Limit corporate influence", regulation);
+        }
         else
         {
             var free = present.Where(c => c.Presence[nation].Regulated && c.Presence[nation].Influence < p.AiRegulateInfluence / 2)

@@ -156,7 +156,12 @@ public sealed class CrisisSystem : ISimSystem
         e.SpendRelief = e.CropLoss = e.CrisisLoss = e.CrisisUnrest = c.PharmaDemand = c.Tension = 0;
         if (c.Months.Count == 0) return;
         if (n.Id != s.PlayerNation)
-            c.Relief = e.DebtRatio < p.AiDebtLimit || c.Active(Emergency.Pandemic) || c.Active(Emergency.Refugees);
+        {
+            bool urgent = c.Active(Emergency.Pandemic) || c.Active(Emergency.Refugees);
+            var relief = new Utility(p.AiDebtLimit, e.DebtRatio, sim.Ai.Weight(n, n.Politics.Bias.Social));
+            c.Relief = urgent || relief.Score > 0;
+            sim.Ai.Record(n.Id, "Relief", c.Relief ? "Enable" : "Suspend", urgent ? "Urgent humanitarian need" : "Debt headroom", relief);
+        }
         bool funded = c.Relief && e.DefaultMonthsLeft == 0 && e.Gdp > 0;
         double residual = funded ? 1 - p.ReliefReduction : 1;
         if (funded)

@@ -119,7 +119,9 @@ public static class ClimateResponse
         var s = sim.State;
         var a = n.Climate;
         if (s.Clock.Date.Year < p.AccordYear || n.Economy.Gdp <= 0) return;
-        bool join = Support(n) + p.Urgency * s.Climate.Stage >= p.Join;
+        var accord = new Utility(Support(n) + p.Urgency * s.Climate.Stage, p.Join, sim.Ai.Weight(n, n.Politics.Bias.Green));
+        bool join = accord.Score >= 0;
+        sim.Ai.Record(n.Id, "Climate", join ? "Support accords" : "Stay outside", "Support and warming against participation cost", accord);
         if (join != a.Member) Change(sim, n, Response.Accord, join);
         a.Tax = join;
         a.Capture = join && Knows(sim, n, "e_carbon_capture");

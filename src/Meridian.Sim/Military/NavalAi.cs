@@ -30,6 +30,7 @@ public static class NavalAi
         int limit = instant ? 10000 : Math.Max(1, (int)(total * 0.1));
         double weights = cat.Ships.Sum(t => t.AiWeight);
         var added = new List<int>();
+        double preference = instant ? 1 : sim.Ai.Weight(n, n.Politics.Bias.Military);
         while (added.Count < limit)
         {
             int best = -1;
@@ -39,7 +40,7 @@ public static class NavalAi
                 if (cat.Ships[i].AiWeight <= 0) continue;
                 // A type only once the budget can carry it.
                 if (Naval.ShipUpkeep(p, cat.Ships[i], ci) > budget * p.AiNavalRecruitFill - upkeep) continue;
-                double want = cat.Ships[i].AiWeight / weights * (total + 1) - counts[i];
+                double want = new Utility(cat.Ships[i].AiWeight / weights * (total + 1), counts[i], preference).Score;
                 if (want > gap) { gap = want; best = i; }
             }
             if (best < 0) break;
@@ -50,6 +51,7 @@ public static class NavalAi
             counts[best]++;
             total++;
             added.Add(best);
+            if (!instant) sim.Ai.Record(n.Id, "Naval", t.Name, "Largest affordable gap in planned mix", new(gap));
             if (instant) m.Manpower -= t.Manpower;
             else Naval.Build(sim, n.Id, best, 1, ci);
         }

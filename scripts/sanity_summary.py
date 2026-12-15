@@ -38,6 +38,9 @@ def main():
     for b in report.get("bankruptTooOften", []):
         failed.append(f"bankrupt too often: {b.get('name')} ({b.get('seeds')} seeds)")
     seeds = report.get("seeds", "?")
+    world = report.get("strategy", {})
+    if world.get("checked"):
+        print("World in 2200: {checked} campaigns, {changed} top-three changes, {dominant} dominant economies, {min}–{max} nations".format(**world))
     if not failed and report.get("pass", True):
         print(f"Sanity PASS ({seeds} seeds)")
         return 0

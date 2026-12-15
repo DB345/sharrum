@@ -21,6 +21,7 @@ namespace Meridian.Sim;
 public sealed class Simulation
 {
     public GameState State { get; }
+    public StrategicAi Ai { get; }
     public ContentDatabase Content { get; }
     public MapData Map { get; }
     public EventBus Events { get; } = new();
@@ -37,6 +38,7 @@ public sealed class Simulation
     {
         State = state;
         Content = content;
+        Ai = new StrategicAi(this);
         Map = MapFor(content);
         if (state.Provinces.Count != Map.Provinces.Count)
             throw new InvalidOperationException($"State has {state.Provinces.Count} provinces but the map has {Map.Provinces.Count}; the save does not match this content.");

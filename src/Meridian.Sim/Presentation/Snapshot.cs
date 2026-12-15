@@ -252,6 +252,7 @@ public sealed record NationSnapshot(int Id, string Name, string Adjective, strin
 public sealed class WorldSnapshot
 {
     public required long Tick { get; init; }
+    public ImmutableDictionary<(int, string), Decision> Decisions { get; init; } = ImmutableDictionary<(int, string), Decision>.Empty;
     public required GameDate Date { get; init; }
     public required bool Paused { get; init; }
     public required int Speed { get; init; }

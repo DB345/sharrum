@@ -432,12 +432,13 @@ public static class Brakes
             {
                 if (t == n.Id) continue;
                 double op = DiplomacyModel.Opinion(sim, n.Id, t);
-                if (op > p.AiBrakesSanctionOpinion) continue;
                 string? kind = !Has(s, n.Id, t, "embargo") ? "embargo"
                     : !Has(s, n.Id, t, "freeze") && op <= p.AiBrakesFreezeOpinion ? "freeze"
                     : !Has(s, n.Id, t, "banking") && op <= p.AiBrakesBankingOpinion ? "banking" : null;
-                if (kind is null || ImposeProblem(sim, n.Id, t, kind) is not null || !s.Rng.Chance(p.AiBrakesSanctionChance)) continue;
+                var pressure = new Utility(-op, -p.AiBrakesSanctionOpinion);
+                if (kind is null || pressure.Score < 0 || ImposeProblem(sim, n.Id, t, kind) is not null || !s.Rng.Chance(p.AiBrakesSanctionChance)) continue;
                 Impose(sim, n.Id, t, kind);
+                sim.Ai.Record(n.Id, "Sanctions", $"{kind} against {s.Nation(t).Name}", "Hostility above sanctions threshold", pressure);
                 break;
             }
         }

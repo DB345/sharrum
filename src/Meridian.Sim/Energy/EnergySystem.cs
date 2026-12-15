@@ -213,7 +213,14 @@ public sealed class EnergyAiSystem : ISimSystem
         var e = n.Economy;
 
         // Subsidy moves a little each decision.
-        double target = TargetSubsidy(p, n);
+        // The policy target already includes leader preferences. Avoid compounding a faction
+        // concession with another discretionary rise while power is cheaper than at setup.
+        double desired = TargetSubsidy(p, n);
+        if (ne.Subsidy > ne.Subsidy1999 && EnergyModel.PriceIndex(ne) < 1)
+            desired = Math.Min(desired, ne.Subsidy);
+        var subsidy = new Utility(desired, ne.Subsidy);
+        double target = Math.Clamp(ne.Subsidy + subsidy.Score, 0, p.SubsidyMax);
+        sim.Ai.Record(n.Id, "Energy", $"Target subsidy {target:P1}", "Affordability target less current support", subsidy);
         ne.Subsidy += Math.Clamp(target - ne.Subsidy, -0.03, 0.03);
 
         // Policy: greener nations turn against coal and oil as the transition advances.

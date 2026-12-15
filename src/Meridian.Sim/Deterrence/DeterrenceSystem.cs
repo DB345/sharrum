@@ -96,7 +96,13 @@ public sealed class DeterrenceSystem : ISimSystem
         if (rival == null) return;
         if (rival.Strategic.Project == Project.Acquisition && Brakes.ImposeProblem(sim, n.Id, rival.Id, "embargo") == null)
             Brakes.Impose(sim, n.Id, rival.Id, "embargo");
-        if (st.Tier < rival.Strategic.Tier && Can(Policy.Expand)) Strategy.Apply(sim, n, Policy.Expand);
-        else if (st.Defense < rival.Strategic.Tier && Can(Policy.Defense)) Strategy.Apply(sim, n, Policy.Defense);
+        var expand = new Utility((int)rival.Strategic.Tier - (int)st.Tier, Weight: sim.Ai.Weight(n, n.Politics.Bias.Military));
+        var defend = new Utility((int)rival.Strategic.Tier - (int)st.Defense);
+        bool upgrade = expand.Score > 0 && Can(Policy.Expand);
+        if (defend.Score > 0 && (!upgrade || defend.Score > expand.Score) && Can(Policy.Defense)) upgrade = false;
+        else if (!upgrade) return;
+        var choice = upgrade ? Policy.Expand : Policy.Defense;
+        Strategy.Apply(sim, n, choice);
+        sim.Ai.Record(n.Id, "Deterrence", choice.ToString(), $"Capability gap with {rival.Name}", upgrade ? expand : defend);
     }
 }

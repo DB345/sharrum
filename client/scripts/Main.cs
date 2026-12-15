@@ -32,6 +32,7 @@ public partial class Main : Node2D
     private Camera2D _camera = null!;
     private TopBar _topBar = null!;
     private Outliner _outliner = null!;
+    private AiOverlay _ai = null!;
     private Ledger _ledger = null!;
     private BudgetPanel _budget = null!;
     private TradePanel _trade = null!;
@@ -85,6 +86,7 @@ public partial class Main : Node2D
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false;
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
+        int inspect = 0;
         bool aggressor = false;
         string? resource = null;
         Vector2? center = null;
@@ -143,6 +145,7 @@ public partial class Main : Node2D
                 case "--start-conflict": startConflict = NextInt(); break;
                 case "--aggressor": aggressor = true; break;
                 case "--resource": resource = Next(); break;
+                case "--ai": inspect = int.Parse(Next()); break;
                 case "--tooltip": _pinTooltip = Next(); break;
             }
         }
@@ -177,6 +180,7 @@ public partial class Main : Node2D
         BuildUi();
         UpdateLegend();
         if (select > 0) SelectProvince(select);
+        if (inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
         if (budget) ToggleBudget();
         if (resource is not null && _snap.Market?.Goods.FirstOrDefault(g => g.Id == resource) is { } rg) _map.SetResourceGood(rg.Index);
@@ -327,6 +331,8 @@ public partial class Main : Node2D
         _military.SetMap(_mapData);
         _military.ProvinceClicked += id => { var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
 
+        _ai = new AiOverlay { Visible = false, Position = new Vector2(Mathf.Max(0, (vp.X - 920) / 2), 60) };
+        layer.AddChild(_ai);
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
         modes.AddThemeConstantOverride("separation", 4);
         layer.AddChild(modes);
@@ -365,7 +371,7 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
+            Text = "F8: AI   Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
@@ -548,6 +554,7 @@ public partial class Main : Node2D
         _map.Update(snap);
         _topBar.Update(snap, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
+        if (_ai.Visible) _ai.Update(snap);
         _ledger.Update(snap);
         if (_budget.Visible) _budget.Update(snap);
         if (_tech.Visible) _tech.Update(snap);
@@ -774,8 +781,13 @@ public partial class Main : Node2D
                     case Key.K: ToggleTech(); break;
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
+                    case Key.F8:
+                        _ai.Visible = !_ai.Visible;
+                        if (_ai.Visible && _snap != null) _ai.Update(_snap, _selected > 0 ? _snap.ProvinceOwner[_selected - 1] : 0);
+                        break;
                     case Key.Escape:
-                        if (_military.Visible) ToggleMilitary();
+                        if (_ai.Visible) _ai.Hide();
+                        else if (_military.Visible) ToggleMilitary();
                         else if (_army != 0) SelectArmy(0);
                         else if (_fleet != 0) SelectFleet(0);
                         else if (_diplomacy.Visible) ToggleDiplomacy();

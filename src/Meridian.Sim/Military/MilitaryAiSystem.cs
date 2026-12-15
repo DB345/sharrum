@@ -80,6 +80,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         int limit = instant ? 10000 : Math.Max(2, (int)(total * 0.1));
         double weights = cat.Units.Sum(t => t.AiWeight);
         var added = new List<int>();
+        double preference = instant ? 1 : sim.Ai.Weight(n, n.Politics.Bias.Military);
         while (added.Count < limit)
         {
             // The type furthest below its share of the mix.
@@ -87,7 +88,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             double gap = double.MinValue;
             for (int i = 0; i < cat.Units.Count; i++)
             {
-                double want = cat.Units[i].AiWeight / weights * (total + 1) - counts[i];
+                double want = new Utility(cat.Units[i].AiWeight / weights * (total + 1), counts[i], preference).Score;
                 if (cat.Units[i].AiWeight > 0 && want > gap) { gap = want; best = i; }
             }
             if (best < 0) break;
@@ -100,6 +101,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             counts[best]++;
             total++;
             added.Add(best);
+            if (!instant) sim.Ai.Record(n.Id, "Land", t.Name, "Largest affordable gap in planned mix", new(gap));
             if (instant) m.Manpower -= t.Manpower;
             else MilitaryActions.Recruit(sim, n.Id, best, 1, ci);
         }
@@ -406,7 +408,9 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (dove) chance /= p.AiWarHawkFactor;
             // Fear of sanctions and coalitions.
             chance *= Brakes.WarRisk(sim, n.Id, just >= p.AiWarJustified);
-            if (!s.Rng.Chance(chance)) continue;
+            var value = sim.Ai.Foreign(n, o, chance);
+            if (!s.Rng.Chance(value.Score)) continue;
+            sim.Ai.Record(n.Id, "Conflict", $"War with {o.Name}", $"{cb} cause, relative power and coalition risk", value);
             MilitaryActions.DeclareWar(sim, n.Id, o.Id, cb);
             return;
         }
@@ -428,7 +432,9 @@ public sealed class MilitaryAiSystem : ISimSystem
             double chance = p.AiConflictChance;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
-            if (!s.Rng.Chance(chance)) continue;
+            var value = sim.Ai.Foreign(n, o, chance);
+            if (!s.Rng.Chance(value.Score)) continue;
+            sim.Ai.Record(n.Id, "Conflict", $"Dispute with {o.Name}", "Border friction and relative power", value);
             Conflicts.Start(sim, n.Id, o.Id);
             return;
         }
@@ -452,14 +458,17 @@ public sealed class MilitaryAiSystem : ISimSystem
                 double mine = c.A == n ? c.Score : -c.Score;
                 string cb = Conflicts.BestCb(sim, n, other);
                 bool justified = MilitaryModel.Justification(p, cb, DiplomacyModel.Opinion(sim, n, other)) >= p.AiWarJustified;
-                if (justified && !Deterrence.Strategy.Protected(s, other, n) && mine >= p.AiConflictEscalateScore && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
+                var escalation = new Utility(mine, p.AiConflictEscalateScore);
+                if (justified && !Deterrence.Strategy.Protected(s, other, n) && escalation.Score >= 0 && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
                     && Conflicts.EscalateProblem(sim, n, c) is null && s.Rng.Chance(p.AiConflictEscalateChance))
                 {
+                    sim.Ai.Record(n, "Conflict", $"Escalate against {s.Nation(other).Name}", "Advantage above escalation threshold", escalation);
                     Conflicts.Escalate(sim, c, n);
                     break;
                 }
                 if (mine <= p.AiConflictCeasefireScore && Conflicts.CeasefireAccepted(sim, c, other))
                 {
+                    sim.Ai.Record(n, "Conflict", $"Ceasefire with {s.Nation(other).Name}", "Losses above tolerance", new(-mine, -p.AiConflictCeasefireScore));
                     Conflicts.Ceasefire(sim, c);
                     break;
                 }
@@ -487,7 +496,8 @@ public sealed class MilitaryAiSystem : ISimSystem
                 int other = leader == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
                 double ws = MilitaryModel.WarscoreFor(w, leader);
                 List<PeaceTerm>? terms = null;
-                if (ws >= p.AiPeaceMinWarscore) terms = Demands(sim, w, leader, ws + p.PeaceExhaustionWeight * s.Nation(other).Military.WarExhaustion);
+                var settlement = new Utility(ws, p.AiPeaceMinWarscore);
+                if (settlement.Score >= 0) terms = Demands(sim, w, leader, ws + p.PeaceExhaustionWeight * s.Nation(other).Military.WarExhaustion);
                 else if (Math.Abs(ws) < p.WhitePeaceWarscore && (years * 12 >= p.WhitePeaceMonths || s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion))
                     terms = new List<PeaceTerm> { new() { Kind = "white" } };
                 else if (ws <= -p.AiPeaceMinWarscore && s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion)
@@ -501,6 +511,8 @@ public sealed class MilitaryAiSystem : ISimSystem
                 }
                 if (MilitaryModel.PeaceAcceptance(sim, w, leader, terms).Accept)
                 {
+                    sim.Ai.Record(leader, "Peace", $"Settle with {s.Nation(other).Name}",
+                        settlement.Score >= 0 ? "Enough leverage for terms" : "Exhaustion or stalemate", settlement);
                     MilitaryActions.MakePeace(sim, w, leader, terms);
                     done = true;
                 }

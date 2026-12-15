@@ -1,3 +1,4 @@
+using Meridian.Sim.Military;
 using Meridian.Sim.Politics;
 using Meridian.Sim.Systems;
 using Meridian.Sim.Trade;
@@ -183,21 +184,27 @@ public sealed class DiplomacyAiSystem : ISimSystem
         bool TryBest(string kind, IEnumerable<NationState> cands, Func<NationState, bool> wantPlayer)
         {
             if (!Afford(p, n, DiplomacyActions.Cost(p, kind))) return false;
-            var scored = new List<(double Score, int Id)>();
+            var scored = new List<(Utility Value, int Id)>();
             foreach (var o in cands)
             {
                 if (DiplomacyActions.TreatyProblem(sim, kind, me, o.Id) is not null) continue;
                 if (o.Id == s.PlayerNation && s.PlayerNation != 0)
                 {
-                    if (wantPlayer(o) && !s.Diplomacy.Offers.Any(x => x.From == me && x.To == o.Id)) scored.Add((0, o.Id));
+                    if (wantPlayer(o) && !s.Diplomacy.Offers.Any(x => x.From == me && x.To == o.Id)) scored.Add((default, o.Id));
                     continue;
                 }
                 double score = DiplomacyModel.Acceptance(sim, kind, me, o.Id).Sum(l => l.Value);
-                if (score > 0) scored.Add((score, o.Id));
+                if (score > 0)
+                {
+                    double risk = Brakes.UnderSanctions(s, o.Id) ? p.AiEnvoyMinScore : 0;
+                    scored.Add((new Utility(score, risk, sim.Ai.Weight(n, n.Politics.Bias.Agreements)), o.Id));
+                }
             }
             if (scored.Count == 0) return false;
-            var best = scored.OrderByDescending(x => x.Score).ThenBy(x => x.Id).First();
+            var best = scored.OrderByDescending(x => x.Value.Score).ThenBy(x => x.Id).First();
+            if (best.Value.Score < 0) return false;
             DiplomacyActions.Offer(sim, kind, me, best.Id);
+            sim.Ai.Record(me, "Diplomacy", $"{kind} with {s.Nation(best.Id).Name}", "Treaty acceptance less sanctions exposure", best.Value);
             return true;
         }
 

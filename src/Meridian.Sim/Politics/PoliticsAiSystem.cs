@@ -15,16 +15,11 @@ public sealed class PoliticsAiSystem : ISimSystem
 {
     public string Name => "politics_ai";
 
-    public void OnMonth(Simulation sim)
+    public void OnDay(Simulation sim)
     {
-        var s = sim.State;
         var p = PoliticsParams.For(sim.Content);
-        var d = s.Clock.Date;
-        int month = (d.Year - 1999) * 12 + d.Month;
-        foreach (var n in s.Nations)
+        foreach (var n in sim.Ai.Review(p.AiIntervalMonths))
         {
-            if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
-            if ((month + n.Id) % p.AiIntervalMonths != 0) continue;
             Decide(sim, n);
         }
     }
@@ -40,12 +35,17 @@ public sealed class PoliticsAiSystem : ISimSystem
         int today = PoliticsActions.Today(s);
 
         // Demands from factions that matter, most influential first.
-        foreach (var f in np.Factions.OrderByDescending(f => f.Influence).ThenBy(f => f.Faction))
+        Utility Support(double influence) => new(influence, p.AiAcceptInfluence, sim.Ai.Weight(n, np.Bias.Social, civic: true));
+        foreach (var f in np.Factions.OrderByDescending(f => Support(f.Influence).Score).ThenBy(f => f.Faction))
         {
-            if (f.Demand < 0 || f.Influence < p.AiAcceptInfluence) continue;
+            if (f.Demand < 0 || Support(f.Influence).Score < 0) continue;
             var dd = cat.Demands[f.Demand];
             if (np.Offsets.Any(o => o.Kind == dd.Kind && o.UntilDay >= f.DemandDeadline)) continue;
-            if (Accept(sim, n, dd, f.DemandDeadline + p.DemandEffectMonths * PoliticsModel.DaysPerMonth)) break; // one concession per decision
+            if (Accept(sim, n, dd, f.DemandDeadline + p.DemandEffectMonths * PoliticsModel.DaysPerMonth))
+            {
+                sim.Ai.Record(n.Id, "Politics", dd.Kind, "Faction influence against concession threshold", Support(f.Influence));
+                break;
+            }
         }
 
         // Modern democracies keep a free press.

@@ -33,6 +33,14 @@ Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Nav
 ## Order of a month
 Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Climate → Crises → Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.
 
+### Strategic AI
+
+`Simulation.Ai` owns the review calendar, personality and opportunity scoring, and the latest diagnostic decision per nation and area. Economy, Trade, Technology and Politics review eligible nations on staggered days before the monthly pulse. Other systems retain their existing daily orders or monthly reviews where they depend on shared world state. The final week is divided by nation ID after accounting for each system’s review interval.
+
+`Utility.Score` multiplies the gain by personality weight and opportunity, then subtracts risk. Each system supplies its own units, legal alternatives, thresholds and seeded chance rolls. Only compare scores within the same decision. Record decisions after choosing an action. The immutable diagnostic dictionary is shared with snapshots and read by the F8 overlay. It never feeds a decision or save hash and starts empty on load.
+
+`PowerRanking.Calculate` normalizes the six dimensions to their current leaders. The headless strategic report compares the opening and final top three and tracks monthly nation counts. Cross-seed checks run for full campaigns. Set `JOBS` for observer concurrency (default 4).
+
 ### Crises
 `CrisisSystem` runs after climate so that flood displacement is available before workforce totals are rebuilt. Annual rolls use a derived random stream and stable country ordering. Monthly spread reads a fixed set of affected countries before adding new ones. The system computes relief costs and temporary economic effects before the budget settles. Save version 6 persists world counters and national emergency durations. Earlier saves start with no emergencies. The Budget panel reads a snapshot and submits `ReliefCommand` for policy changes.
 

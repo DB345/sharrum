@@ -27,6 +27,7 @@ public static class AirAi
         int limit = instant ? 10000 : Math.Max(1, (int)(total * 0.1));
         double weights = cat.Air.Sum(t => t.AiWeight);
         var added = new List<int>();
+        double preference = instant ? 1 : sim.Ai.Weight(n, n.Politics.Bias.Military);
         while (added.Count < limit)
         {
             int best = -1;
@@ -37,7 +38,7 @@ public static class AirAi
                 // Unarmed reconnaissance drones are not worth a squadron.
                 if (cat.Air[i].Role == "drone" && Air.Generation(cat.Air[i], n) == 0) continue;
                 if (Air.WingUpkeep(p, cat.Air[i], ci) > budget * p.AiAirRecruitFill - upkeep) continue;
-                double want = cat.Air[i].AiWeight / weights * (total + 1) - counts[i];
+                double want = new Utility(cat.Air[i].AiWeight / weights * (total + 1), counts[i], preference).Score;
                 if (want > gap) { gap = want; best = i; }
             }
             if (best < 0) break;
@@ -48,6 +49,7 @@ public static class AirAi
             counts[best]++;
             total++;
             added.Add(best);
+            if (!instant) sim.Ai.Record(n.Id, "Air", t.Name, "Largest affordable gap in planned mix", new(gap));
             if (instant) { m.Manpower -= t.Manpower; Air.AddSquadron(sim, n, best); }
             else Air.Build(sim, n.Id, best, 1, ci);
         }

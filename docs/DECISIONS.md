@@ -109,3 +109,5 @@ Phase 14 decisions are in [the deterrence notes](archive/phase-14.md).
 Phase 15 decisions are in [the workforce notes](archive/phase-15.md).
 
 Phase 16 decisions cover [climate](archive/phase-16-1.md), [adaptation](archive/phase-16-2.md), [emergencies](archive/phase-16-3.md) and [crisis UI](archive/phase-16-4.md).
+
+Phase 17 decisions are in [the strategic AI notes](archive/phase-17.md).

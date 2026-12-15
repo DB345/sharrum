@@ -1,4 +1,22 @@
 {
+  "strategy": {
+    "review_days": 7,
+    "personality": 0.12,
+    "opportunity": 0.06,
+    "exhaustion": 0.5,
+    "gdp_weight": 0.35,
+    "military_weight": 0.2,
+    "technology_weight": 0.15,
+    "population_weight": 0.1,
+    "influence_weight": 0.1,
+    "strategic_weight": 0.1,
+    "ranking_year": 2200,
+    "min_churn": 0.5,
+    "gdp_limit": 0.35,
+    "max_dominance": 0.1,
+    "min_nations": 120,
+    "max_nations": 260
+  },
   "crises": {
     "$comment": "Annual event chances except monthly trade and travel checks. Losses are output shares. Relief cost is an annual GDP share per active emergency. Flight and hosting limits are annual population shares.",
     "pandemic_chance": 0.075,

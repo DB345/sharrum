@@ -12,20 +12,19 @@ public sealed class EconomyAiSystem : ISimSystem
 {
     public string Name => "economy_ai";
 
-    public void OnMonth(Simulation sim)
+    public void OnDay(Simulation sim)
     {
         var p = EconomyParams.For(sim.Content);
-        foreach (var n in sim.State.Nations)
+        foreach (var n in sim.Ai.Review(1))
         {
-            if (!n.Exists || n.Id == sim.State.PlayerNation || n.Economy.Gdp <= 0) continue;
-            Decide(p, n.Economy, n.Politics.Bias);
+            Decide(p, n.Economy, n.Politics.Bias, sim, n.Id);
         }
     }
 
     public static void Decide(EconomyParams p, NationEconomy e) => Decide(p, e, null);
 
     /// <param name="b">Leader traits and accepted faction demands (null = none).</param>
-    public static void Decide(EconomyParams p, NationEconomy e, Politics.AiBias? b)
+    public static void Decide(EconomyParams p, NationEconomy e, Politics.AiBias? b, Simulation? sim = null, int nation = 0)
     {
         b ??= NoBias;
         double m = e.Modernization;
@@ -43,8 +42,12 @@ public sealed class EconomyAiSystem : ISimSystem
         double taxCap = Math.Min(p.TaxMax, normalTax + 0.06 * e.AiThrift);
         double balanceShare = (e.Revenue - e.Expenses) * 12 / e.Gdp;
         double deficitAllowed = p.AiDeficitTarget / e.AiThrift;
-        bool tighten = e.DefaultMonthsLeft > 0 || -balanceShare > deficitAllowed || e.DebtRatio > debtTarget + 0.15;
-        bool loosen = balanceShare > 0 && e.DebtRatio < debtTarget;
+        var repair = new Utility(Math.Max(-balanceShare - deficitAllowed, e.DebtRatio - debtTarget - 0.15));
+        var growth = new Utility(Math.Min(balanceShare, debtTarget - e.DebtRatio));
+        bool tighten = e.DefaultMonthsLeft > 0 || repair.Score > 0;
+        bool loosen = growth.Score > 0;
+        sim?.Ai.Record(nation, "Budget", tighten ? "Consolidate" : loosen ? "Invest surplus" : "Hold",
+            $"Balance {balanceShare:P1}, debt {e.DebtRatio:P1}, target {debtTarget:P1}", tighten ? repair : growth);
 
         if (tighten)
         {

@@ -23,3 +23,9 @@
 | 5 | 4 | 3 | 0 | 206 | 308 |
 
 All 306 Release tests passed. The enforced ten-year benchmark passed every target, averaging 0.81 ms per day, 139.55 ms per monthly pulse and 17.54 ms per monthly snapshot.
+
+## Playtest checklist
+1. Open Budget (F) and hover Emergency relief. Check that peacetime months without emergencies cost nothing.
+2. During an emergency, compare the remaining months in the tooltip with the monthly relief expense.
+3. Toggle relief off, advance a month and check the expense disappears. Re-enable it during the same emergency.
+4. Save and reload during an emergency. Check the remaining duration and relief setting.

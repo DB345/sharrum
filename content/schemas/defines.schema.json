@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "strategy",
     "crises",
     "response",
     "climate",
@@ -50,6 +51,95 @@
     "ai_corporation"
   ],
   "properties": {
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review_days",
+        "personality",
+        "opportunity",
+        "exhaustion",
+        "gdp_weight",
+        "military_weight",
+        "technology_weight",
+        "population_weight",
+        "influence_weight",
+        "strategic_weight",
+        "ranking_year",
+        "min_churn",
+        "gdp_limit",
+        "max_dominance",
+        "min_nations",
+        "max_nations"
+      ],
+      "properties": {
+        "review_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "personality": {
+          "type": "number",
+          "minimum": 0
+        },
+        "opportunity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exhaustion": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gdp_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "military_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "technology_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "population_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "influence_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "strategic_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ranking_year": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_churn": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gdp_limit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_dominance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_nations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_nations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "crises": {
       "type": "object",
       "additionalProperties": false,
