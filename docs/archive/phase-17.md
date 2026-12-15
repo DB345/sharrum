@@ -14,3 +14,12 @@
 - The Release suite passed 310 of 311 tests on the first pass. The opening energy price check caught a 0.788 price ratio for Russia. The AI now avoids further discretionary subsidy increases when power is already below its starting price and the subsidy exceeds its starting level. All 14 energy tests then passed. A focused follow-up on strategy, conflict, sanctions and workforce passed 31 tests.
 - The enforced ten-year benchmark passed all targets. The average daily tick took 1.18 ms, monthly pulse 105.33 ms and monthly snapshot 16.97 ms.
 - Godot built without warnings. Checked the F8 overlay in observer mode with `--ai 183 --advance 390` at 1280×720.
+- Seeds 1–20 all reached 2200-01-01 without a simulation crash. An interrupted runner required resuming seeds 13–20. Combined all 20 reports with the headless sanity command and checked the summary with `python3 scripts/sanity_summary.py reports/sanity17.json`.
+
+| Phase 17 check | Observed | Target |
+|---|---|---|
+| Change in top-three membership | 20 of 20 | At least 10 |
+| Largest GDP share over 35% | 0 of 20 | At most 2 |
+| Living nations | 194–224 | 120–260 |
+
+The full sanity command returned 4. Oil demand peaked in the target window in 12 of 20 campaigns. Government changes did not consistently stay within 10–40 per decade, new nations within 0–10 by 2100, or wars within 3–25 per decade. All wars ended within 15 years. Carry these four balance checks into Phase 18. No acceptance thresholds were changed.

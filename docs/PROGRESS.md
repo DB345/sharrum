@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 17 — Strategic AI integration (verification)
+**Current phase:** Phase 18.1 — Balance report (next)
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -27,6 +27,9 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 14 Nuclear deterrence | 2026-12-14 | [status, programs, peace limits, treaties and timed gaps](archive/phase-14.md) |
 | 15 Offshoring & automation | 2026-12-14 | [factories, host investment, strategic exposure, reshoring and employment policies](archive/phase-15.md) |
 | 16 Global crises | 2026-12-15 | [climate](archive/phase-16-1.md), [response](archive/phase-16-2.md), [crises](archive/phase-16-3.md) and [UI and verification](archive/phase-16-4.md) |
+| 17 Strategic AI | 2026-12-15 | [utility scoring, staggered reviews, F8 overlay and 20-seed soak](archive/phase-17.md) |
+
+All Phase 17 world checks passed. Carry the oil peak, government changes, new nations and wars per decade checks into the balance pass.
 
 Phase 13 decisions and verification are in [the phase notes](archive/phase-13.md).
 
