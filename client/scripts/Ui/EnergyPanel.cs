@@ -25,6 +25,8 @@ public partial class EnergyPanel : PanelContainer
     private Label _title = null!, _summary = null!, _subsidyText = null!, _overviewNote = null!;
     private GridContainer _response = null!;
     private Label _responseNote = null!;
+    public const int ClimateTab = 5;
+    private Label _global = null!, _exposure = null!, _emergencies = null!;
     private Label _climate = null!;
     private TabContainer _tabs = null!;
     private GridContainer _mix = null!, _plants = null!, _building = null!, _links = null!;
@@ -105,6 +107,40 @@ public partial class EnergyPanel : PanelContainer
         row.AddChild(_subsidyApply);
         _response = Tab("Climate response", 5, out var box);
         _responseNote = Note(box);
+        Tab("Climate", 1, out var climate);
+        _emergencies = Section(climate, "EMERGENCIES");
+        _exposure = Section(climate, "NATIONAL EXPOSURE");
+        _global = Section(climate, "GLOBAL CLIMATE");
+    }
+
+    private static Label Section(VBoxContainer box, string heading)
+    {
+        var text = Note(box);
+        text.Modulate = Colors.White;
+        var title = new Label { Text = heading, Modulate = new Color(0.65f, 0.87f, 0.95f) };
+        box.AddChild(title);
+        box.MoveChild(title, 0);
+        return text;
+    }
+
+    private void UpdateClimate(WorldSnapshot snap)
+    {
+        var c = snap.EnergyWorld!.Climate;
+        _global.Text = $"Power {c.PowerMt:N0} Mt/yr     Industry {c.IndustryMt:N0} Mt/yr     Removed {c.RemovedMt:N0} Mt/yr\n" +
+            $"Since 1999    {c.Storms:N0} storms    {c.Floods:N0} flooded provinces    {c.Displaced:N0} displaced";
+        _exposure.Text = "Open the Risk map (R twice) to inspect provincial exposure.";
+        _emergencies.Text = "Choose a nation to see its emergencies.";
+        if (snap.Crises is not { } v) return;
+        var local = snap.ClimateRisks.Where((_, i) => snap.ProvinceOwner[i] == snap.PlayerNation).ToArray();
+        int Count(Exposure flag) => local.Count(r => r.Hazards.HasFlag(flag));
+        _exposure.Text = $"Low coast {Count(Exposure.Coast)}    With walls {Count(Exposure.Walls)}    Heat {Count(Exposure.Heat)}    Drought {Count(Exposure.Drought)}    Flooded {Count(Exposure.Flooded)}\n" +
+            "Risks overlap. Inspect the Risk map (R twice) or open Climate response to adapt.";
+        string active = v.Active.Length == 0 ? "No active emergencies" :
+            string.Join("    ", v.Active.Select(x => $"{x.Name} · {x.Months} mo"));
+        _emergencies.Text = $"{active}\nOutput loss {v.OutputLoss:P1}    Crop loss {v.CropLoss:P1}    Relief policy {(v.Relief ? "on" : "off")} · Change in Budget (F)";
+        if (v.Dispute != null) _emergencies.Text += $"\nWater dispute with {v.Dispute}";
+        if (v.Arrivals > 0) _emergencies.Text += $"\nRefugee arrivals this year    {v.Arrivals:N0}";
+        if (v.Departures > 0) _emergencies.Text += $"\n{v.Cause} displaced {v.Departures:N0} people to {v.Destination} this year.";
     }
 
     private static Label Note(VBoxContainer box)
@@ -201,6 +237,7 @@ public partial class EnergyPanel : PanelContainer
         Clear(_links);
         if (_w is null) return;
         UpdateResponse(snap.ClimateResponse);
+        UpdateClimate(snap);
         var c = _w.Climate;
         string next = c.NextStage is double limit ? $"Next stage +{limit:F1}°C" : "Highest stage";
         _climate.Text = $"World CO₂  {(c.PowerMt + c.IndustryMt - c.RemovedMt) / 1000:N1} Gt/yr     Warming +{c.Temperature:F2}°C     Stage +{c.Stage:F1}°C     {next}";

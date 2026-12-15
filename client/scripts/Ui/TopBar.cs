@@ -157,7 +157,7 @@ public partial class TopBar : PanelContainer
         }
 
         var visible = snap.Alerts.Where(a => !isDismissed(a)).ToList();
-        var signature = string.Join("|", visible.Select(a => a.Key));
+        var signature = string.Join("|", visible.Select(a => a.Key.StartsWith("crisis:", StringComparison.Ordinal) ? a.Key + a.Description : a.Key));
         if (signature != _alertSignature)
         {
             _alertSignature = signature;

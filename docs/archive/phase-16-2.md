@@ -23,3 +23,10 @@
 - The Godot 4.4.1 client built without warnings. Verified Energy → Climate response at 1280×720 with nation 183.
 - All 297 Release tests passed before and after the performance work. Early benchmarks exceeded monthly limits. Profiling identified repeated diplomacy and trade lookups. The revised loops skip full envoy slots and uncompetitive trade candidates and reuse indexed treaties and country data. Seed 1 retained its January 2010 state hash of `c0a12c2436c2702396720453efd35c7b`. The long campaigns preceded this optimization.
 - The final ten-year benchmark passed all seven enforced limits. Monthly pulses took 171.52 ms and monthly snapshots took 23.37 ms. Both exceeded their nominal targets but stayed within the 20% allowance.
+
+## Playtest checklist
+1. Open Energy → Climate response (`--nation 183 --energy 4`). Start sea walls and compare the monthly cost with Budget. Try cancelling and restarting.
+2. From 2025, sign the Accords and compare net emissions intensity with the target. Try a carbon tax and look for the change in a signatory’s opinion next month.
+3. Compare oil and green lobbying under different leaders. Do the AI’s membership decisions reflect the balance of pressure?
+4. After Direct air capture, compare removal with unilateral shading. Check the global meter and diplomatic incidents. Try a shared geoengineering project.
+5. Complete relocation. Check that coastal populations fall and the capital gains the same residents before normal demographic changes.

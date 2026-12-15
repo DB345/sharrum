@@ -125,6 +125,7 @@ public sealed class SnapshotBuilder
             EconomyRevision = rev,
             ProvinceEconomy = provinceEconomy,
             PlayerEconomy = playerEconomy,
+            ClimateRisks = econChanged || mapChanged ? EnvironmentModel.ClimateRisk.Build(_sim) : _last!.ClimateRisks,
             Crises = econChanged || mapChanged ? EnvironmentModel.CrisisView.Build(_sim, player) : _last!.Crises,
             Market = market,
             PlayerTrade = playerTrade,
@@ -261,6 +262,9 @@ internal sealed class CorePresentation : IPresentationSource
             yield break;
         }
         var n = sim.State.Nation(nation);
+        foreach (var (kind, months) in n.Crises.Months)
+            yield return new Alert($"crisis:{nation}:{kind}", AlertSeverity.Warning,
+                EnvironmentModel.CrisisView.Title(kind), $"{months} month{(months == 1 ? "" : "s")} remaining. Open Climate for impacts and relief options.");
         if (n.Agency.Group is { } group)
             yield return new Alert("movement", AlertSeverity.Warning, group.Kind,
                 $"{group.Units} units in {sim.Map.Province(group.Province).Name}. Respond in Diplomacy → Intelligence.",

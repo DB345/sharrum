@@ -172,4 +172,43 @@ public class CrisisTests
         Assert.True(sim.State.Crises.CountriesAffected > 0);
         Assert.Equal(sim.StateHash(), resumed.StateHash());
     }
+
+    [Fact]
+    public void CrisisAlertsFollowThePlayerAndExpire()
+    {
+        var (sim, n) = Game();
+        var builder = new SnapshotBuilder(sim);
+        n.Crises.Begin(Emergency.Pandemic, 2);
+        n.Crises.Begin(Emergency.WaterShortage, 1);
+        Alert[] Alerts() => builder.Build(true, 1).Alerts.Where(a => a.Key.StartsWith("crisis:")).ToArray();
+        Assert.Equal(2, Alerts().Length);
+        sim.State.PlayerNation = 0;
+        Assert.Empty(Alerts());
+        sim.State.PlayerNation = n.Id;
+        var pulse = new CrisisSystem();
+        pulse.OnMonth(sim);
+        var remaining = Assert.Single(Alerts());
+        Assert.Equal("Pandemic", remaining.Title);
+        Assert.Contains("1 month", remaining.Description);
+        pulse.OnMonth(sim);
+        Assert.Empty(Alerts());
+    }
+
+    [Fact]
+    public void ExposureTracksProtectionAndFloodingWithoutChangingEarlierSnapshots()
+    {
+        var (sim, n) = Game();
+        var builder = new SnapshotBuilder(sim);
+        var coast = sim.Map.Provinces.First(p => sim.State.Province(p.Id).Owner == n.Id && p.Coastal && p.Elevation == Meridian.Sim.Map.Elevation.Lowland);
+        var first = builder.Build(true, 1).ClimateRisks;
+        Assert.True(first[coast.Id - 1].Hazards.HasFlag(Exposure.Coast));
+        Assert.Equal(first, builder.Build(true, 1).ClimateRisks);
+        n.Climate.Completed.Add(Response.SeaWalls);
+        sim.State.EconomyRevision++;
+        Assert.True(builder.Build(true, 1).ClimateRisks[coast.Id - 1].Hazards.HasFlag(Exposure.Walls));
+        sim.State.Province(coast.Id).Flooded = true;
+        sim.State.EconomyRevision++;
+        Assert.Equal(Exposure.Flooded, builder.Build(true, 1).ClimateRisks[coast.Id - 1].Hazards);
+        Assert.False(first[coast.Id - 1].Hazards.HasFlag(Exposure.Walls));
+    }
 }

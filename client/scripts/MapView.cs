@@ -3,13 +3,14 @@ using System.Linq;
 using Godot;
 using Meridian.Sim;
 using Meridian.Sim.Content;
+using Meridian.Sim.EnvironmentModel;
 using Meridian.Sim.Map;
 using Meridian.Sim.Presentation;
 
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate }
+public enum MapMode { Political, Terrain, Climate, Risk, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -129,6 +130,7 @@ public partial class MapView : Node2D
         _snap = snap;
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
+        else if (Mode == MapMode.Risk && snap.ClimateRisks != old.ClimateRisks) Refresh();
         else if (Mode == MapMode.Political && !ReferenceEquals(old.Strategic, snap.Strategic)) _labels.Rebuild();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
@@ -210,6 +212,13 @@ public partial class MapView : Node2D
         {
             case MapMode.Terrain:
                 return DefColor("client.terrain_colors." + p.Terrain.ToString().ToLowerInvariant());
+            case MapMode.Risk:
+                var h = _snap.ClimateRisks[provinceId - 1].Hazards;
+                if (h == Exposure.Flooded) return new Color("69cdff");
+                if (h.HasFlag(Exposure.Walls)) return new Color("52cab4");
+                if (h.HasFlag(Exposure.Coast)) return new Color("da5371");
+                if (h.HasFlag(Exposure.Drought)) return new Color("e88941");
+                return new Color(h.HasFlag(Exposure.Heat) ? "f1ce72" : "556c72");
             case MapMode.Climate:
                 return DefColor("client.climate_colors." + p.Climate.ToString().ToLowerInvariant());
             case MapMode.Elevation:

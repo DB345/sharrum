@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 16.4 — Crisis UI (next)
+**Current phase:** Phase 17.1 — Strategic AI framework (next)
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -26,11 +26,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 13 Espionage | 2026-12-14 | intelligence agencies, covert operations, proxy support, domestic movements and PMCs |
 | 14 Nuclear deterrence | 2026-12-14 | [status, programs, peace limits, treaties and timed gaps](archive/phase-14.md) |
 | 15 Offshoring & automation | 2026-12-14 | [factories, host investment, strategic exposure, reshoring and employment policies](archive/phase-15.md) |
-| 16.1 Climate core | 2026-12-14 | [emissions, warming, weather, floods, harvests and Arctic routes](archive/phase-16-1.md) |
-| 16.2 Climate response | 2026-12-14 | [adaptation, Climate Accords, lobbying, carbon capture and shading](archive/phase-16-2.md) |
-| 16.3 Other crises | 2026-12-14 | [pandemics, crashes, water shortages, refugees and relief](archive/phase-16-3.md) |
-
-See [Phase 16.3 verification](archive/phase-16-3.md#verification) for the five observer campaigns.
+| 16 Global crises | 2026-12-15 | [climate](archive/phase-16-1.md), [response](archive/phase-16-2.md), [crises](archive/phase-16-3.md) and [UI and verification](archive/phase-16-4.md) |
 
 Phase 13 decisions and verification are in [the phase notes](archive/phase-13.md).
 
@@ -46,17 +42,16 @@ _(none)_
 - The cloud dev container has no .NET or Godot preinstalled: `apt-get install dotnet-sdk-8.0`, and Godot from `github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_mono_linux_x86_64.zip`.
 
 ## Playtest checklist for the owner
-Checklists for Phases 0–16.1 are in the archive.
+Checklists for Phases 0–16.2 are in the archive.
+
+### Phase 16.4
+1. Press N and open Climate. Compare global emissions with the annual rate above the tabs.
+2. Close Energy and press R twice. Hover a low coastal province and check its hazards against the Risk legend.
+3. Click a crisis warning. Check the duration in Climate, then change relief in Budget and advance a month.
+4. Switch to observer mode. Global figures should remain and national crisis warnings should clear.
 
 ### Phase 16.3
 1. Open Budget (F) and hover Emergency relief. Check that peacetime months without emergencies cost nothing.
 2. During an emergency, compare the remaining months in the tooltip with the monthly relief expense.
 3. Toggle relief off, advance a month and check the expense disappears. Re-enable it during the same emergency.
 4. Save and reload during an emergency. Check the remaining duration and relief setting.
-
-### Phase 16.2
-1. Open Energy → Climate response (`--nation 183 --energy 4`). Start sea walls and compare the monthly cost with Budget. Try cancelling and restarting.
-2. From 2025, sign the Accords and compare net emissions intensity with the target. Try a carbon tax and look for the change in a signatory’s opinion next month.
-3. Compare oil and green lobbying under different leaders. Do the AI’s membership decisions reflect the balance of pressure?
-4. After Direct air capture, compare removal with unilateral shading. Check the global meter and diplomatic incidents. Try a shared geoengineering project.
-5. Complete relocation. Check that coastal populations fall and the capital gains the same residents before normal demographic changes.

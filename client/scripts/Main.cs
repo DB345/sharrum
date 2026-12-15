@@ -20,7 +20,7 @@ namespace Meridian.Client;
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
-/// --mapmode political|terrain|climate|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
+/// --mapmode political|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
 /// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
@@ -175,6 +175,7 @@ public partial class Main : Node2D
         SetZoom(zoom ?? Mathf.Max(fit, _minZoom));
 
         BuildUi();
+        UpdateLegend();
         if (select > 0) SelectProvince(select);
         if (ledger) ToggleLedger();
         if (budget) ToggleBudget();
@@ -231,7 +232,12 @@ public partial class Main : Node2D
         _topBar.MilitaryToggled += ToggleMilitary;
         _topBar.AlertClicked += a =>
         {
-            if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
+            if (a.Key.StartsWith("crisis:", StringComparison.Ordinal))
+            {
+                if (!_energy.Visible) ToggleEnergy();
+                _energy.ShowTab(EnergyPanel.ClimateTab);
+            }
+            else if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
             else if (a.TargetNation > 0 && _snap is not null) FocusProvince(_snap.Nation(a.TargetNation).Capital);
         };
         _topBar.AlertDismissed += a =>
@@ -332,6 +338,7 @@ public partial class Main : Node2D
             b.Pressed += () => SetMapMode(mode);
             Tooltips.Attach(b, $"{mm} map mode ({key})" + mm switch
             {
+                MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
@@ -386,15 +393,17 @@ public partial class Main : Node2D
 
     private void UpdateLegend()
     {
-        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs;
-        _legend.Text = _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
+        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk;
+        _legend.Text = _map.Mode == MapMode.Risk
+            ? "Climate risk    Blue  flooded    Teal  sea walls    Red  low coast    Orange  drought + heat    Yellow  heat    Grey  lower exposure"
+            : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
         _legend.ResetSize();
         _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 72 - _legend.GetCombinedMinimumSize().Y);
     }
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
-        (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
+        (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Risk, "R twice"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
         (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"),
     };
@@ -701,6 +710,11 @@ public partial class Main : Node2D
         if (id == 0 || _snap is null) return null;
         var p = _mapData.Province(id);
         var owner = _snap.Nation(_snap.ProvinceOwner[id - 1]);
+        if (_map.Mode == MapMode.Risk)
+        {
+            var risk = _snap.ClimateRisks[id - 1];
+            return $"{p.Name} · {owner.Name}\nExposure  {risk.Hazards}\nHeat productivity  {risk.HeatFactor:P1}    Harvest  {risk.HarvestFactor:P1}";
+        }
         return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²";
     }
 
@@ -736,7 +750,7 @@ public partial class Main : Node2D
                     case Key.Minus or Key.KpSubtract: _runner.Speed--; break;
                     case Key.Q: SetMapMode(MapMode.Political); break;
                     case Key.E: SetMapMode(MapMode.Terrain); break;
-                    case Key.R: SetMapMode(MapMode.Climate); break;
+                    case Key.R: SetMapMode(_map.Mode == MapMode.Climate ? MapMode.Risk : MapMode.Climate); break;
                     case Key.T: SetMapMode(MapMode.Elevation); break;
                     case Key.G: ToggleMilitary(); break;
                     case Key.C: SetMapMode(_map.Mode == MapMode.Regions ? MapMode.Continents : MapMode.Regions); break;

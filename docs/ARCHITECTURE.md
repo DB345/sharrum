@@ -36,6 +36,8 @@ Systems run in the registration order in `Simulation.cs`. All AI systems run fir
 ### Crises
 `CrisisSystem` runs after climate so that flood displacement is available before workforce totals are rebuilt. Annual rolls use a derived random stream and stable country ordering. Monthly spread reads a fixed set of affected countries before adding new ones. The system computes relief costs and temporary economic effects before the budget settles. Save version 6 persists world counters and national emergency durations. Earlier saves start with no emergencies. The Budget panel reads a snapshot and submits `ReliefCommand` for policy changes.
 
+The snapshot caches province exposure flags and current heat and harvest multipliers until ownership, player or economy changes. Map colors prioritize flooding, protection and coastal exposure over heat and drought. Tooltips retain overlapping hazards. National crisis alerts open Energy → Climate.
+
 ### Climate
 `ClimateSystem` integrates the previous month’s annual power and manufacturing rates before economic production. `GameState.Climate` persists cumulative emissions, stage, disasters and the target-year reading. Stage changes rebuild provincial heat and harvest factors and invalidate trade routes. These factors are derived again on load. Permanent damage and `ProvinceState.Flooded` are saved. Weather draws use a dated stream derived from the simulation RNG. Energy snapshots carry the global meter for players and observers.
 
