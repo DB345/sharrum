@@ -111,3 +111,19 @@ Phase 15 decisions are in [the workforce notes](archive/phase-15.md).
 Phase 16 decisions cover [climate](archive/phase-16-1.md), [adaptation](archive/phase-16-2.md), [emergencies](archive/phase-16-3.md) and [crisis UI](archive/phase-16-4.md).
 
 Phase 17 decisions are in [the strategic AI notes](archive/phase-17.md).
+
+## Phase 18 — Balance
+
+Kept all sanity thresholds intact. The Phase 17 baseline passed every campaign check together in 2/20 seeds. The goal is 40/50 full campaigns. The report also shows each individual rate and checks the repeated-bankruptcy limit across seeds. Retained the original observer verdict separately because some of its checks require unanimity.
+
+| Setting | Previous | Revised | Reason |
+|---|---:|---:|---|
+| ai_energy.oil_retirement | absent | 0.95 | Reduce new oil plant investment as the energy transition matures. Late generation spikes pushed demand above the earlier peak. Existing assets keep operating. |
+| politics.backslide_yearly | 0.004 | 0.003 | Temper repeated switches from democracy to autocracy. |
+| ai_politics.reform_democracy_chance | 0.02 | 0.009 | Slow repeat reforms as the number of modern economies rises. |
+| politics.revolution_months | 6 | 10 | Require unrest to persist before a revolution can occur. |
+| separatism.rebellion_monthly_chance | 0.005 | 0.002 | Reduce secessions from prolonged rebellions. |
+| ai_military.war_target_decade | 14 | 12 | Lower the pressure to start new wars during quiet periods. |
+| climate.degrees_per_gt | 0.00048 | 0.00053 | The 2100 warming distribution clustered at the lower bound. Raise the simulated warming response while retaining the original target. |
+
+The combined trial used seeds 3, 14 and 20 through 2100. See [verification](archive/phase-18.md).

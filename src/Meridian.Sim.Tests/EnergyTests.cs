@@ -211,6 +211,23 @@ public class EnergyTests
     }
 
     [Fact]
+    public void OilInvestmentFallsWithTransitionEvenWithoutGreenPreferences()
+    {
+        var sim = NewSim();
+        var n = sim.State.Nation(Nation(sim, "USA"));
+        n.Energy.Green = 0;
+        int oil = Plant("oil");
+        double capacity = n.Energy.Capacity[oil];
+        n.Tech.Effects.Transition = n.Tech.Start.Transition;
+        EnergyAiSystem.Decide(sim, n, []);
+        Assert.Equal(1, n.Energy.Policy[oil]);
+        n.Tech.Effects.Transition++;
+        EnergyAiSystem.Decide(sim, n, []);
+        Assert.Equal(0, n.Energy.Policy[oil]);
+        Assert.Equal(capacity, n.Energy.Capacity[oil]);
+    }
+
+    [Fact]
     public void AiBuildsCleanPowerLinksAndSetsSubsidiesOverDecades()
     {
         var sim = NewSim(3);

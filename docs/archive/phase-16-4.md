@@ -22,3 +22,9 @@
 | 5 | 2.065 | 8 | 13 |
 
 Both longer sanity commands returned 4. The normal runs exceeded the new-nation ceiling in seeds 1, 3 and 4. The no-solutions runs missed the oil peak, technology eras, changes of government and new-nation checks. These categories also failed in Phase 16.2. No thresholds or simulation rules changed.
+
+## Playtest checklist
+1. Press N and open Climate. Compare global emissions with the annual rate above the tabs.
+2. Close Energy and press R twice. Hover a low coastal province and check its hazards against the Risk legend.
+3. Click a crisis warning. Check the duration in Climate, then change relief in Budget and advance a month.
+4. Switch to observer mode. Global figures should remain and national crisis warnings should clear.

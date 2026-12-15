@@ -68,6 +68,8 @@ def run(changes, until, seeds):
         env = dict(os.environ, CONTENT=content, SEEDS=seeds, VERBOSE="0")
         proc = subprocess.run(["bash", "scripts/observe.sh", until], cwd=ROOT, env=env,
                               capture_output=True, text=True)
+        if proc.returncode not in (0, 4):
+            sys.exit(proc.stderr or proc.stdout or "Observer failed before sanity checks")
         if any(w in proc.stdout for w in ("ERROR", "observer run failed")):
             return "ERROR", ["observer run crashed; see reports/observe_seed*.log"]
         summary = subprocess.run([sys.executable, "scripts/sanity_summary.py", "reports/sanity.json"],
@@ -83,6 +85,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--until", default="2100-01-01")
     ap.add_argument("--seeds", default="1 2 3 4 5")
+    ap.add_argument("--skip-baseline", action="store_true", help="reuse a previously measured baseline")
     ap.add_argument("--grid", action="store_true", help="try every combination instead of one key at a time")
     ap.add_argument("params", nargs="+", metavar="KEY=V1,V2")
     args = ap.parse_args()
@@ -94,7 +97,7 @@ def main():
         k, vals = p.split("=", 1)
         axes.append((k, [parse_value(v) for v in vals.split(",")]))
 
-    configs = [[]]
+    configs = [] if args.skip_baseline else [[]]
     if args.grid:
         configs += [list(zip([k for k, _ in axes], combo)) for combo in itertools.product(*[v for _, v in axes])]
     else:

@@ -224,13 +224,15 @@ public sealed class EnergyAiSystem : ISimSystem
         ne.Subsidy += Math.Clamp(target - ne.Subsidy, -0.03, 0.03);
 
         // Policy: greener nations turn against coal and oil as the transition advances.
-        double green = Math.Clamp(ne.Green * n.Politics.Bias.Green * p.AiGreenPerTransition * Technology.TechModel.Transition(n.Tech) * (0.5 + e.Modernization), 0, 1);
+        double transition = Technology.TechModel.Transition(n.Tech);
+        double green = Math.Clamp(ne.Green * n.Politics.Bias.Green * p.AiGreenPerTransition * transition * (0.5 + e.Modernization), 0, 1);
         foreach (var d in cat.Plants)
         {
             double w = d.Id switch
             {
                 "coal" => 1 - 1.0 * green,
-                "oil" => 1 - 0.9 * green,
+                // Mature grids prefer alternatives to new oil capacity even under fossil-friendly leaders.
+                "oil" => (1 - 0.9 * green) * (1 - p.AiOilRetirement * transition * transition),
                 "gas" => 1 - 0.4 * green,
                 "wind" or "solar" => 1 + 0.6 * green,
                 "nuclear" => 0.7 + 0.6 * (1 - Math.Abs(ne.Green - 0.5) * 2),

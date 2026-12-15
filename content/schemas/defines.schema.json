@@ -3340,6 +3340,7 @@
         "public_build_treasury_months",
         "green_spread",
         "green_per_transition",
+        "oil_retirement",
         "link_min_price_gap",
         "link_size_share",
         "links_max"
@@ -3373,6 +3374,11 @@
         },
         "green_spread": {
           "type": "number"
+        },
+        "oil_retirement": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "green_per_transition": {
           "type": "number"

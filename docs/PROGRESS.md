@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 18.1 — Balance report (next)
+**Current phase:** Phase 18 — Balance pass (verification)
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -45,16 +45,15 @@ _(none)_
 - The cloud dev container has no .NET or Godot preinstalled: `apt-get install dotnet-sdk-8.0`, and Godot from `github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_mono_linux_x86_64.zip`.
 
 ## Playtest checklist for the owner
-Checklists for Phases 0–16.3 are in the archive.
+Checklists for Phases 0–16.4 are in the archive.
+
+### Phase 18
+1. In observer mode, compare investment in oil plants before and after the energy transition. Existing capacity stays in service.
+2. Follow a modernizing nation in Politics. Check the pace of government reforms and the duration of severe unrest.
+3. Compare the 2100 climate figures and the final rankings with the distributions in [the balance report](../reports/balance.md).
 
 ### Phase 17
 1. Start as observer and advance at least a month. Select a province and press F8 to inspect its owner.
 2. Change nations in the dropdown. Compare the dates and the gain, risk, preference and opportunity behind the latest choices.
 3. Switch to playing that nation and confirm the overlay shows player control. Press Escape to close.
 4. Reload a campaign and advance again. Explanations rebuild as new decisions occur.
-
-### Phase 16.4
-1. Press N and open Climate. Compare global emissions with the annual rate above the tabs.
-2. Close Energy and press R twice. Hover a low coastal province and check its hazards against the Risk legend.
-3. Click a crisis warning. Check the duration in Climate, then change relief in Budget and advance a month.
-4. Switch to observer mode. Global figures should remain and national crisis warnings should clear.

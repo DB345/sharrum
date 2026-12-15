@@ -41,6 +41,10 @@ Systems run in the registration order in `Simulation.cs`. All AI systems run fir
 
 `PowerRanking.Calculate` normalizes the six dimensions to their current leaders. The headless strategic report compares the opening and final top three and tracks monthly nation counts. Cross-seed checks run for full campaigns. Set `JOBS` for observer concurrency (default 4).
 
+### Campaign balance
+
+`scripts/balance.py` reads observer JSON one campaign at a time. It summarizes distributions and the joint campaign pass rate in `reports/balance.md`. Only the summary is tracked. Use `scripts/sweep.py --skip-baseline` if a matching baseline has already been measured.
+
 ### Crises
 `CrisisSystem` runs after climate so that flood displacement is available before workforce totals are rebuilt. Annual rolls use a derived random stream and stable country ordering. Monthly spread reads a fixed set of affected countries before adding new ones. The system computes relief costs and temporary economic effects before the budget settles. Save version 6 persists world counters and national emergency durations. Earlier saves start with no emergencies. The Budget panel reads a snapshot and submits `ReliefCommand` for policy changes.
 
