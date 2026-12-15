@@ -27,3 +27,9 @@ The report rejects repeated seeds, incomplete campaigns, disabled climate soluti
 ### First confirmation
 
 All 50 campaigns finished. Every individual rate reached 88% or higher. The joint rate was 34/50 (68%). A further trial through 2100 with seeds 6, 21, 22 and 35 passed the earlier checks. These included three campaigns that had previously missed the lower bound on government changes. The second trial kept the original thresholds and the same verification cohort.
+
+### Final confirmation
+
+All 67 targeted tests passed after the second adjustment. All 50 campaigns reached January 2200. Interrupted batches resumed from incomplete seeds, and the final check verified seeds 1–50, the same content hash and the end date in every report. This was a repeat of the tuning cohort, so the results do not estimate performance on unseen seeds.
+
+The [balance report](../../reports/balance.md) shows 40/50 campaigns passing everything together, exactly the 80% target. Each individual measure passed in at least 90% of campaigns. The original cross-seed command returned 4 because it requires unanimity on population growth (seeds 13, 21 and 44 missed) and government changes (seeds 20, 46 and 49 missed). The other individual misses were unchanged top-three membership in five campaigns and a 2024 oil peak in one campaign. These categories overlap.
