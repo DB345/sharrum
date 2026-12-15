@@ -86,7 +86,7 @@
       4
     ],
     "industry_mt_per_bn": 0.32,
-    "degrees_per_gt": 0.00053,
+    "degrees_per_gt": 0.00055,
     "heat": 0.018,
     "drought": 0.06,
     "northern_yield": 0.07,
@@ -226,7 +226,7 @@
       0.04,
       0.0105
     ],
-    "birth_curve": 0.5,
+    "birth_curve": 0.46,
     "mortality_young": [
       0.012,
       0.0005
@@ -951,6 +951,8 @@
     "leader_death_a": 0.0004,
     "leader_death_b": 0.085,
     "autocrat_succession_stability": -0.5,
+    "upheaval_poor": 2.15,
+    "upheaval_rich": 0.67,
     "coup_elite_weight": 2.0,
     "coup_elite_floor": 0.3,
     "backslide_yearly": 0.003,
@@ -1023,7 +1025,7 @@
     "rebellion_months": 36,
     "rebellion_min_provinces": 2,
     "rebellion_max_share": 0.35,
-    "rebellion_monthly_chance": 0.002,
+    "rebellion_monthly_chance": 0.0013,
     "independence_stability": -0.6,
     "independence_cooldown_years": 15,
     "new_nation_separatism": 20
@@ -1242,7 +1244,7 @@
     "propose_sanction_condemnations": 2,
     "propose_window_years": 10,
     "propose_lift_years": 4,
-    "seat_reform_share": 0.08,
+    "seat_reform_share": 0.055,
     "seat_reform_years": 20,
     "recognize_years": 3,
     "recognize_parent_opinion": 0
@@ -1374,7 +1376,7 @@
     "war_chance": 0.4,
     "war_target_decade": 12,
     "war_justified": 1.0,
-    "war_justified_min_tension": 0.3,
+    "war_justified_min_tension": 0.23,
     "war_claim_justification": 1.5,
     "war_no_cause_justification": 0.5,
     "war_tension_min": 0.1,

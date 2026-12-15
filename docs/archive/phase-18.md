@@ -23,3 +23,7 @@ The report rejects repeated seeds, incomplete campaigns, disabled climate soluti
 - All 312 Release tests passed, including determinism, save/load and the new oil investment check. Both Python report tests passed.
 - The ten-year enforced benchmark passed every target. Daily ticks averaged 1.24 ms, monthly pulses 115.31 ms and monthly snapshots 19.78 ms.
 - Godot built without warnings. Checked the Energy overview at 1280×720 after advancing 40 days.
+
+### First confirmation
+
+All 50 campaigns finished. Every individual rate reached 88% or higher. The joint rate was 34/50 (68%). A further trial through 2100 with seeds 6, 21, 22 and 35 passed the earlier checks. These included three campaigns that had previously missed the lower bound on government changes. The second trial kept the original thresholds and the same verification cohort.

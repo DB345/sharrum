@@ -167,6 +167,9 @@ public static class PoliticsModel
         return d;
     }
 
+    private static double UpheavalFactor(PoliticsParams p, NationState n) =>
+        p.UpheavalPoor + (p.UpheavalRich - p.UpheavalPoor) * n.Economy.Modernization;
+
     /// <summary>Chance of a coup this month, with its factors.</summary>
     public static (double Chance, List<(string Label, double Value)> Lines) CoupRisk(PoliticsCatalog cat, PoliticsParams p, NationState n)
     {
@@ -177,7 +180,7 @@ public static class PoliticsModel
         double stab = 1 + p.CoupStabilityWeight * Math.Max(0, -n.Economy.Stability);
         double legit = 1 + p.CoupLegitimacyWeight * Math.Max(0, (50 - np.Legitimacy) / 50);
         double lead = TraitProduct(cat, np, t => t.Coup);
-        double wealth = 1.4 - 0.65 * n.Economy.Modernization; // armies rarely seize rich countries
+        double wealth = UpheavalFactor(p, n); // armies rarely seize rich countries
         double war = 1 + p.CoupWarExhaustion * n.Military.WarExhaustion; // draining wars topple governments
         var lines = new List<(string, double)> { ($"{g.Name} (yearly {g.CoupRisk:P1})", baseRisk), ("× Unhappy elites", elite), ("× Instability", stab), ("× Low legitimacy", legit), ("× Wealth", wealth) };
         if (lead != 1) lines.Add(("× Leader", lead));
@@ -194,7 +197,7 @@ public static class PoliticsModel
         if (cat.Governments[np.Government].Id != "democracy" || np.MonthsSinceChange < p.BackslideMinMonths) return 0;
         double weakness = Math.Max(0, (p.BackslideLegitimacy - np.Legitimacy) / p.BackslideLegitimacy) + 0.5 * Math.Max(0, -n.Economy.Stability);
         double lead = np.Leader.Traits.Any(t => p.BackslideLeaderTraits.Contains(cat.Traits[t].Id)) ? p.BackslideLeaderFactor : 1;
-        double wealth = 1.4 - 0.65 * n.Economy.Modernization;
+        double wealth = UpheavalFactor(p, n);
         return p.BackslideYearly / 12 * (1 + p.BackslideWeaknessWeight * weakness) * lead * wealth;
     }
 

@@ -127,3 +127,15 @@ Kept all sanity thresholds intact. The Phase 17 baseline passed every campaign c
 | climate.degrees_per_gt | 0.00048 | 0.00053 | The 2100 warming distribution clustered at the lower bound. Raise the simulated warming response while retaining the original target. |
 
 The combined trial used seeds 3, 14 and 20 through 2100. See [verification](archive/phase-18.md).
+
+The first 50 full runs cleared every individual rate, but only 34/50 passed jointly. Four early decades saw too few government changes and two late decades saw too many. The second trial exposed the existing linear modernization multiplier for coup and backslide risk in content. This lets the two ends of the development range vary independently.
+
+| Setting | First trial | Second trial | Reason |
+|---|---:|---:|---|
+| politics.upheaval_poor | 1.4 | 2.15 | Increase political volatility where modernization is low. |
+| politics.upheaval_rich | 0.75 | 0.67 | Reduce repeated turnover in mature economies. |
+| population.birth_curve | 0.5 | 0.46 | Start the fertility decline earlier. Two campaigns exceeded the population growth limit. |
+| separatism.rebellion_monthly_chance | 0.002 | 0.0013 | Two campaigns produced more than ten breakaways before 2100. |
+| ai_diplomacy.seat_reform_share | 0.08 | 0.055 | Allow more rising powers to propose Council reform during quiet periods. |
+| climate.degrees_per_gt | 0.00053 | 0.00055 | Account for lower population growth and a 2100 warming miss. |
+| ai_military.war_justified_min_tension | 0.30 | 0.23 | Make a busy world dampen further declarations more strongly. |

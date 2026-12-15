@@ -3437,6 +3437,8 @@
         "leader_death_a",
         "leader_death_b",
         "autocrat_succession_stability",
+        "upheaval_poor",
+        "upheaval_rich",
         "coup_elite_weight",
         "coup_stability_weight",
         "coup_legitimacy_weight",
@@ -3613,6 +3615,14 @@
         },
         "autocrat_succession_stability": {
           "type": "number"
+        },
+        "upheaval_poor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "upheaval_rich": {
+          "type": "number",
+          "minimum": 0
         },
         "coup_elite_weight": {
           "type": "number"

@@ -51,6 +51,8 @@ public sealed class PoliticsParams
     public double LeaderDeathA { get; }
     public double LeaderDeathB { get; }
     public double AutocratSuccessionStability { get; }
+    public double UpheavalPoor { get; }
+    public double UpheavalRich { get; }
     public double CoupEliteWeight { get; }
     public double CoupEliteFloor { get; }
     public double BackslideYearly { get; }
@@ -168,6 +170,8 @@ public sealed class PoliticsParams
         LeaderDeathA = d.GetDouble("politics.leader_death_a");
         LeaderDeathB = d.GetDouble("politics.leader_death_b");
         AutocratSuccessionStability = d.GetDouble("politics.autocrat_succession_stability");
+        UpheavalPoor = d.GetDouble("politics.upheaval_poor");
+        UpheavalRich = d.GetDouble("politics.upheaval_rich");
         CoupEliteWeight = d.GetDouble("politics.coup_elite_weight");
         CoupEliteFloor = d.GetDouble("politics.coup_elite_floor");
         BackslideYearly = d.GetDouble("politics.backslide_yearly");
