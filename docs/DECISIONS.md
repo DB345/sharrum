@@ -147,3 +147,7 @@ The owner requested 2–8 human players with room for 32 later. Keep eight as th
 ## 2026-12-16 · Phase 19.1
 
 Keep specialized panels together. Intelligence stays in Diplomacy, climate in Energy and wars in Army. Reuse validated offer commands for popup decisions. Keep the local campaign paused during a network game so a player can return to it on leaving.
+
+## 2026-12-16 · Phase 19.2–19.5
+
+Preserve a dedicated autosave slot so scheduled writes cannot replace manual saves. Keep UI preferences separate from campaign files. Reuse existing commands for event responses and preserve the simulation's facts when applying narrative text. Retain the final map after the report closes.

@@ -75,10 +75,10 @@ public sealed class PoliticsPresentation : IPresentationSource
             }
         foreach (var e in s.Politics.Events)
             if (e.Nation == n.Id && today - e.Day <= p.EventAlertDays && e.Kind is "coup" or "backslide" or "revolution" or "collapse" or "independence" or "reform" or "settled")
-                yield return new Alert($"event_{e.Kind}_{e.Day}", AlertSeverity.Info, Title(e.Kind), e.Text, TargetNation: n.Id);
+                yield return new Alert($"event_{e.Kind}_{e.Day}", AlertSeverity.Info, Title(e.Kind), CampaignReport.Narrative(sim.Content, e.Kind, e.Text), TargetNation: n.Id);
         foreach (var e in s.Politics.Events)
             if (e.Nation != n.Id && e.Kind == "independence" && today - e.Day <= p.EventAlertDays)
-                yield return new Alert($"event_{e.Kind}_{e.Day}_{e.Nation}", AlertSeverity.Info, "A new nation", e.Text, TargetNation: e.Nation);
+                yield return new Alert($"event_{e.Kind}_{e.Day}_{e.Nation}", AlertSeverity.Info, "A new nation", CampaignReport.Narrative(sim.Content, e.Kind, e.Text), TargetNation: e.Nation);
     }
 
     private static string Title(string kind) => kind switch
@@ -119,7 +119,7 @@ public sealed class PoliticsPresentation : IPresentationSource
             s.Nations.Select(n => n.Exists ? n.Politics.Approval : 0).Prepend(0).ToImmutableArray(),
             s.Nations.Select(n => n.Exists ? n.Politics.Legitimacy : 0).Prepend(0).ToImmutableArray(),
             s.Provinces.Select(x => x.Separatism).ToImmutableArray(),
-            s.Politics.Events.AsEnumerable().Reverse().Select(e => new PoliticalEventRow(Date(e.Day), e.Nation, e.Kind, e.Text)).ToImmutableArray(),
+            s.Politics.Events.AsEnumerable().Reverse().Select(e => new PoliticalEventRow(Date(e.Day), e.Nation, e.Kind, CampaignReport.Narrative(sim.Content, e.Kind, e.Text))).ToImmutableArray(),
             p.SepRebellionThreshold);
     }
 

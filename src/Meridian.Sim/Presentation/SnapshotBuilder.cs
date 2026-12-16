@@ -151,7 +151,9 @@ public sealed class SnapshotBuilder
             PlayerMilitary = playerMilitary,
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
-            TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
+            TopBar = _sources.SelectMany(src => src.TopBar(ctx)).Select(item =>
+                item.Key == "legitimacy" && playerPolitics != null
+                    ? item with { Breakdown = playerPolitics.LegitimacyBreakdown } : item).ToImmutableArray(),
             Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s, player)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
         };

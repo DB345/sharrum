@@ -111,6 +111,7 @@ public partial class TradePanel : PanelContainer
             if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
         }
         grid.AddChild(l);
+        if (tip is null && tipFn is null) Tooltips.AttachCell(l);
         return l;
     }
 
@@ -143,6 +144,7 @@ public partial class TradePanel : PanelContainer
         Header(_market, "Good", "Price", "vs 1999", "Supply", "Demand", "Traded", "Short");
         foreach (var g in _m.Goods)
         {
+            int first = _market.GetChildCount();
             Cell(_market, g.Name + (g.Strategic ? " ★" : ""), new Color(g.Color).Lightened(0.35f), g.Strategic ? "Strategic: depending on a rival for it is a vulnerability." : null);
             Cell(_market, UnitPrice(g.Price));
             Cell(_market, (g.PriceIndex * 100).ToString("N0", CultureInfo.InvariantCulture), g.PriceIndex > 1.2 ? bad : g.PriceIndex < 0.85 ? good : null,
@@ -151,6 +153,7 @@ public partial class TradePanel : PanelContainer
             Cell(_market, Units(g.Demand));
             Cell(_market, Units(g.Traded));
             Cell(_market, g.NationsShort > 0 ? $"{g.NationsShort} nations" : "-", g.NationsShort > 0 ? bad : null);
+            Tooltips.ExplainRow(_market, first, FigureDetails.Market(g), $"Price {UnitPrice(g.Price)}   ·   1999 {UnitPrice(g.BasePrice)}\nPrice index {g.PriceIndex * 100:N2}   ·   {g.NationsShort} nations short");
         }
 
         // Chokepoints.
@@ -190,6 +193,7 @@ public partial class TradePanel : PanelContainer
         foreach (var pg in t.Goods)
         {
             var g = _m.Goods[pg.Good];
+            int first = _goods.GetChildCount();
             Cell(_goods, g.Name, new Color(g.Color).Lightened(0.35f));
             Cell(_goods, Units(pg.Production), null, $"Capacity {Units(pg.Capacity)}");
             Cell(_goods, Units(pg.Demand));
@@ -200,6 +204,8 @@ public partial class TradePanel : PanelContainer
             Cell(_goods, pg.Shortage > 0.001 ? pg.Shortage.ToString("P1", CultureInfo.InvariantCulture) : "-", pg.Shortage > 0.001 ? bad : null);
             Cell(_goods, pg.TopSupplier > 0 ? $"{pg.TopSupplierName} {Pct(pg.TopSupplierShare)}" : "-", pg.RivalShare > 0.3 ? bad : null,
                 pg.RivalShare > 0 ? $"Rivals supply {Pct(pg.RivalShare)} of our use." : null);
+            Tooltips.ExplainRow(_goods, first, FigureDetails.Trade(pg, g.Name),
+                $"Capacity {pg.Capacity:N2}   ·   Demand {pg.Demand:N2}   ·   Shortage {pg.Shortage:P1}\nImports under agreements {pg.AgreementImports:N2}   ·   Rival share {pg.RivalShare:P1}");
             if (g.Mined)
             {
                 int nation = t.Nation;

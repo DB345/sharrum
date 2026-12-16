@@ -4,6 +4,8 @@ using System.Linq;
 using Godot;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.Diplomacy;
+using Meridian.Sim.Economy;
+using Meridian.Sim.EnvironmentModel;
 using static Meridian.Sim.Economy.EconomyPresentation;
 
 namespace Meridian.Client;
@@ -14,10 +16,51 @@ public partial class Main
     private int _overviewId;
     private AcceptDialog _proposal = null!;
     private int _offer, _recipient;
+    private AcceptDialog _briefing = null!;
+    private Alert? _decision;
+    private Button _yes = null!, _no = null!;
+
+    private void Briefing(Alert alert)
+    {
+        _decision = alert;
+        _recipient = _snap!.PlayerNation;
+        _briefing.Title = alert.Title;
+        bool crisis = alert.Key.StartsWith("crisis:");
+        bool investment = alert.Key == "econ_fund_idle";
+        _yes.Text = crisis ? "Fund relief" : investment ? "Auto-invest" : "Review politics";
+        _no.Text = crisis ? "Stop relief" : investment ? "Reserve funds" : "View nation";
+        _briefing.DialogText = CampaignReport.Narrative(_content, crisis ? "crisis" : alert.Key, alert.Description);
+        if (crisis && _snap.Crises is { } c)
+            _briefing.DialogText += $"\n\nAll emergencies · {EconomyPresentation.Money(c.MonthlyCost)} each per month · {c.Reduction:P0} reduction. Relief is {(c.Relief ? "on" : "off")}.";
+        _briefing.PopupCentered();
+    }
+
+    private void Respond(bool yes)
+    {
+        _briefing.Hide();
+        if (_decision is not { } a || _snap == null || _recipient != _snap.PlayerNation ||
+            !_snap.Alerts.Any(current => current.Key == a.Key)) return;
+        if (a.Key.StartsWith("crisis:"))
+            Issue(new ReliefCommand { Nation = _recipient, Enabled = yes });
+        else if (a.Key == "econ_fund_idle")
+            Issue(new SetAutoInvestCommand { Nation = _recipient, Enabled = yes });
+        else if (yes)
+        {
+            if (!_politics.Visible) TogglePolitics();
+            _politics.MoveToFront();
+            _politics.ShowTab(4);
+        }
+        else ShowNation(a.TargetNation);
+    }
 
     private void BuildProposal(CanvasLayer layer)
     {
-        _proposal = new AcceptDialog { OkButtonText = "Later", MinSize = new(480, 185), DialogAutowrap = true };
+        _briefing = new AcceptDialog { OkButtonText = "Close", DialogAutowrap = true, MinSize = new(540,290) };
+        layer.AddChild(_briefing);
+        _yes = _briefing.AddButton("Review", false, "yes");
+        _no = _briefing.AddButton("View nation", true, "no");
+        _briefing.CustomAction += action => Respond(action == "yes");
+        _proposal = new AcceptDialog { OkButtonText = "Later", MinSize = new(490, 245), DialogAutowrap = true };
         layer.AddChild(_proposal);
         _proposal.AddButton("Accept", false, "accept");
         _proposal.AddButton("Decline", true, "decline");
@@ -39,7 +82,7 @@ public partial class Main
             p.Offers.FirstOrDefault(o => o.Id == _offer) is not { } offer) return false;
         _recipient = p.Nation;
         _proposal.Title = $"Message from {offer.FromName}";
-        _proposal.DialogText = $"{offer.Text}\n\nReply by {offer.Expires}. Choose Later to keep this in Diplomacy → Offers.";
+        _proposal.DialogText = CampaignReport.Narrative(_content, "offer", offer.Text) + $"\n\nReply by {offer.Expires}. Choose Later to keep this in Diplomacy → Offers.";
         _proposal.PopupCentered();
         return true;
     }
@@ -94,6 +137,11 @@ public partial class Main
     private void OpenAlert(Alert alert)
     {
         if (ShowProposal(alert)) return;
+        if (alert.Key.StartsWith("event_") || alert.Key.StartsWith("crisis:") || alert.Key == "econ_fund_idle")
+        {
+            Briefing(alert);
+            return;
+        }
         var key = alert.Key.Split('_', ':', '.')[0];
         void Open(Control panel, Action toggle)
         {

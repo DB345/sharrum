@@ -13,13 +13,14 @@ public partial class Main
     private LineEdit _host = null!, _code = null!;
     private Button _network = null!;
     private Label _connection = null!;
+    private const string Shortcuts = "WASD  Pan    Wheel  Zoom    Esc  Close    Space  Pause / Ready    L  Ledger    F  Budget    H  Diplomacy    ;  Corporations";
     private string _hash = "";
     private PlayerView? _lastStatus;
 
     private void BuildNetwork(CanvasLayer layer)
     {
-        _network = new Button { Text = "Join game", FocusMode = Control.FocusModeEnum.None, Position = new(12, 82) };
-        layer.AddChild(_network);
+        _network = new Button { Text = "Join game  F9", FocusMode = Control.FocusModeEnum.None };
+        _footer.AddChild(_network);
         _join = new ConfirmationDialog { Title = "Private campaign", OkButtonText = "Join", MinSize = new(410, 205) };
         layer.AddChild(_join);
         var box = new VBoxContainer();
@@ -29,12 +30,12 @@ public partial class Main
         box.AddChild(_host);
         _code = new LineEdit { PlaceholderText = "Private seat code", Secret = true };
         box.AddChild(_code);
-        _connection = new Label { Position = new(145, 84), MouseFilter = Control.MouseFilterEnum.Ignore };
-        layer.AddChild(_connection);
+        _connection = new Label { Text = Shortcuts, Modulate = new Color(1, 1, 1, 0.78f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _footer.AddChild(_connection);
         _network.Pressed += NetworkMenu;
         _join.Confirmed += ConnectCampaign;
         _join.Canceled += () => _code.Clear();
-        if (OS.HasEnvironment("MERIDIAN_SEAT"))
+        if (!_checkCampaign && OS.HasEnvironment("MERIDIAN_SEAT"))
         {
             _code.Text = OS.GetEnvironment("MERIDIAN_SEAT");
             if (OS.HasEnvironment("MERIDIAN_HOST")) _host.Text = OS.GetEnvironment("MERIDIAN_HOST");
@@ -44,12 +45,14 @@ public partial class Main
 
     private void NetworkMenu()
     {
+        if (_busy) return;
         if (_link == null) { _join.PopupCentered(); return; }
         _link.Dispose();
         _link = null;
         _lastStatus = null;
-        _connection.Text = "";
-        _network.Text = "Join game";
+        _summaryShown = false;
+        _connection.Text = Shortcuts;
+        _network.Text = "Join game  F9";
         _playAs.Show();
         _topBar.Network(null);
         ApplySnapshot(_runner.Snapshot, true);
@@ -66,6 +69,7 @@ public partial class Main
             return;
         }
         _runner.Paused = true;
+        _summaryShown = false;
         _ai.Hide();
         _link = new CampaignLink(host, code.ToUpperInvariant(), _hash);
         _network.Text = "Cancel join";
@@ -77,7 +81,7 @@ public partial class Main
     {
         if (_link == null) { ApplySnapshot(_runner.Snapshot); return; }
         _link.Pump(delta);
-        _connection.Text = _link.Message ?? (_link.World == null ? "Joining…" : "");
+        _connection.Text = _link.Message ?? (_link.World == null ? "Joining…" : Shortcuts);
         if (_link.World == null) return;
         ApplySnapshot(_link.World);
         if (_lastStatus?.Revision == _link.Status!.Revision) return;
@@ -89,12 +93,14 @@ public partial class Main
 
     private void Issue(ICommand command)
     {
+        if (_snap?.Finished == true) return;
         if (_link == null) _runner.Enqueue(command);
         else _link.Send(command);
     }
 
     private void ToggleClock()
     {
+        if (_snap?.Finished == true) return;
         if (_link == null) _runner.Paused = !_runner.Paused;
         else _link.Send(null);
     }

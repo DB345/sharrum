@@ -104,6 +104,7 @@ public partial class CorporationPanel : PanelContainer
         if (color is { } c) l.AddThemeColorOverride("font_color", c);
         if (tip is not null) { l.MouseFilter = MouseFilterEnum.Stop; Tooltips.Attach(l, tip); }
         grid.AddChild(l);
+        if (tip is null) Tooltips.AttachCell(l);
         return l;
     }
 
@@ -142,6 +143,7 @@ public partial class CorporationPanel : PanelContainer
         Header(_world, "Corporation", "Sector", "Home", "Style", "Wealth", "Profit/yr", "Markets", "Captured states");
         foreach (var c in w.Corporations)
         {
+            int first = _world.GetChildCount();
             Cell(_world, c.Name + (c.Champion ? " ★" : "") + (c.Cartel ? " (cartel)" : ""), SectorColor(c.Sector),
                 $"{w.Sectors[c.Sector].Agenda}\nFounded {c.Founded}. Concessions: {c.Concessions}." + (c.Champion ? "\n★ A national champion." : ""));
             Cell(_world, w.Sectors[c.Sector].Name);
@@ -151,6 +153,7 @@ public partial class CorporationPanel : PanelContainer
             Cell(_world, Money(c.Profit), c.Profit < 0 ? bad : null);
             Cell(_world, c.Presences.ToString(CultureInfo.InvariantCulture));
             Cell(_world, c.Captured.Length == 0 ? "-" : string.Join(", ", c.Captured.Select(Nation)), c.Captured.Length > 0 ? bad : null);
+            Tooltips.ExplainRow(_world, first, FigureDetails.Company(c), $"{c.Presences} markets   ·   {c.Concessions} concessions");
         }
         foreach (var e in w.Events.Take(25))
         {

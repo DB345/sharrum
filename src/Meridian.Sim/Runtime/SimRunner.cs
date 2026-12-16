@@ -1,9 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Meridian.Sim.Commands;
+using Meridian.Sim.Core;
 using Meridian.Sim.Presentation;
 
 namespace Meridian.Sim.Runtime;
+
+public enum AutosaveInterval { Off, Monthly, Yearly }
+public sealed record AutosaveStatus(GameDate Date, string? Error);
 
 /// <summary>
 /// Runs a <see cref="Simulation"/> in real time on its own thread. The client never touches the simulation:
@@ -21,6 +25,17 @@ public sealed class SimRunner : IDisposable
     private readonly ConcurrentQueue<Request> _requests = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread _thread;
+    private sealed record SavePlan(AutosaveInterval Interval, string Path);
+    private volatile SavePlan? _plan;
+    private volatile AutosaveStatus? _lastSave;
+    public AutosaveStatus? LastAutosave => _lastSave;
+
+    public void ConfigureAutosave(AutosaveInterval interval, string path)
+    {
+        if (!Enum.IsDefined(interval)) throw new ArgumentOutOfRangeException(nameof(interval));
+        _plan = interval == AutosaveInterval.Off ? null : new(interval, Path.GetFullPath(path));
+    }
+
     private volatile bool _stop;
     private volatile bool _paused;
     private volatile int _speed;
@@ -182,7 +197,21 @@ public sealed class SimRunner : IDisposable
     private void TimedStep()
     {
         long t0 = Stopwatch.GetTimestamp();
-        _sim.Step();
+        var pulse = _sim.Step();
+        var plan = _plan;
+        if (plan != null && _sim.State.HumanNations.Length == 0 &&
+            (pulse & (plan.Interval == AutosaveInterval.Monthly ? PulseKind.Monthly : PulseKind.Yearly)) != 0)
+        {
+            try
+            {
+                _sim.Save(plan.Path);
+                _lastSave = new(_sim.State.Clock.Date, null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _lastSave = new(_sim.State.Clock.Date, ex.Message);
+            }
+        }
         double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         lock (_requests)
         {

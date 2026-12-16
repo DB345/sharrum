@@ -1,0 +1,283 @@
+using Meridian.Client.Ui;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Meridian.Sim;
+using Meridian.Sim.Commands;
+using Meridian.Sim.Content;
+using Meridian.Sim.Persistence;
+using Meridian.Sim.Presentation;
+using Meridian.Sim.Runtime;
+
+namespace Meridian.Client;
+
+public partial class Main
+{
+    private const string Preferences = "user://meridian.cfg";
+    private static readonly Vector2I[] Sizes = { new(1280,720), new(1440,810), new(1600,900), new(1920,1080), new(2560,1440) };
+    private static readonly int[] Scales = { 75, 90, 100, 110, 125, 150, 175, 200 };
+    private static Simulation? _loaded;
+    private ContentDatabase _content = null!;
+    private readonly ConfigFile _prefs = new();
+    private AcceptDialog _menu = null!, _ending = null!;
+    private ConfirmationDialog _confirm = null!;
+    private OptionButton _resolution = null!, _scale = null!, _autosave = null!, _slot = null!;
+    private HBoxContainer _footer = null!;
+    private Button _saveButton = null!, _loadButton = null!, _observe = null!, _report = null!;
+    private Label _saveStatus = null!, _details = null!;
+    private bool _busy, _resume, _summaryShown, _checkCampaign;
+    private int _follow;
+    private AutosaveStatus? _lastAuto;
+    private Action? _confirmed;
+    private string SavePath(int slot) => ProjectSettings.GlobalizePath(slot == 3 ? "user://saves/auto.meridian" : $"user://saves/slot-{slot + 1}.meridian");
+
+    private void ApplyDisplay(int size, int scale)
+    {
+        if (DisplayServer.GetName() == "headless") return;
+        var window = GetWindow();
+        var requested = Sizes[size];
+        if (window.Size != requested) window.Size = requested;
+        var factor = Math.Min(Scales[scale] / 100f, Math.Min(requested.X / 1280f, requested.Y / 720f));
+        window.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
+        window.ContentScaleAspect = Window.ContentScaleAspectEnum.Expand;
+        window.ContentScaleSize = new Vector2I((int)Math.Round(requested.X / factor), (int)Math.Round(requested.Y / factor));
+    }
+
+    private int Preference(string key, int defaultIndex, int length)
+        => Math.Clamp(_prefs.GetValue("game", key, defaultIndex).AsInt32(), 0, length - 1);
+
+    private void ReadPreferences()
+    {
+        if (_checkCampaign || _prefs.Load(Preferences) != Error.Ok) return;
+        ApplyDisplay(Preference("resolution", 0, Sizes.Length), Preference("scale", 2, Scales.Length));
+    }
+
+    private void BuildCampaignMenu(CanvasLayer layer)
+    {
+        var open = new Button { Text = "Game  F10", FocusMode = Control.FocusModeEnum.None };
+        _footer.AddChild(open);
+        open.Pressed += OpenMenu;
+        _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(560,480) };
+        layer.AddChild(_menu);
+        _menu.VisibilityChanged += () =>
+        {
+            if (!_menu.Visible && _resume && _link == null && !_busy && IsInsideTree()) _runner.Paused = false;
+        };
+        _ending = new AcceptDialog { Title = "Campaign complete", OkButtonText = "Explore final map", MinSize = new(560,460) };
+        layer.AddChild(_ending);
+        _confirm = new ConfirmationDialog { Title = "Confirm campaign change" };
+        _menu.AddChild(_confirm);
+        _confirm.Confirmed += () => _confirmed?.Invoke();
+        var body = new VBoxContainer();
+        _menu.AddChild(body);
+        body.AddThemeConstantOverride("separation", 9);
+        OptionButton Choice(string label, string[] choices, int index)
+        {
+            var row = new HBoxContainer();
+            body.AddChild(row);
+            row.AddChild(new Label { Text = label, CustomMinimumSize = new(155,0) });
+            var list = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            row.AddChild(list);
+            foreach (var name in choices) list.AddItem(name);
+            list.Select(index);
+            return list;
+        }
+        Button ActionButton(Node parent, string label, Action action)
+        {
+            var b = new Button { Text = label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            parent.AddChild(b);
+            b.Pressed += action;
+            return b;
+        }
+        _slot = Choice("Campaign", new[] { "Slot 1", "Slot 2", "Slot 3", "Autosave" }, 0);
+        _slot.ItemSelected += _ => RefreshMenu();
+        _details = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        body.AddChild(_details);
+        var buttons = new HBoxContainer();
+        body.AddChild(buttons);
+        _saveButton = ActionButton(buttons, "Save", () => RequestFile(false));
+        _loadButton = ActionButton(buttons, "Load", () => RequestFile(true));
+        _observe = ActionButton(buttons, "Observe", () =>
+        {
+            _follow = _snap!.PlayerNation;
+            Issue(new SetPlayerNationCommand { Nation = 0 });
+            _menu.Hide();
+        });
+        Tooltips.Attach(_observe, "Hand control to the AI. Select a province and choose Play as to resume control.");
+        _report = ActionButton(buttons, "Final report", ShowSummary);
+        body.AddChild(new HSeparator());
+        _resolution = Choice("Window", Sizes.Select(s => $"{s.X} × {s.Y}").ToArray(), Preference("resolution",0,Sizes.Length));
+        _scale = Choice("Interface scale", Scales.Select(s => $"{s}%").ToArray(), Preference("scale",2,Scales.Length));
+        _resolution.ItemSelected += _ => ScaleOptions();
+        ScaleOptions();
+        _autosave = Choice("Autosave", new[] { "Off", "Every month", "Every January" }, Preference("autosave", 0, 3));
+        if (!_checkCampaign) ConfigureSaving();
+        ActionButton(body, "Apply settings", ApplyPreferences);
+        _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        body.AddChild(_saveStatus);
+        GetViewport().SizeChanged += ArrangePanels;
+    }
+
+    private void ScaleOptions()
+    {
+        int max = Sizes[_resolution.Selected].X * 100 / 1280;
+        for (int i = 0; i < Scales.Length; i++) _scale.SetItemDisabled(i, Scales[i] > max);
+        if (Scales[_scale.Selected] > max) _scale.Select(Array.FindLastIndex(Scales, n => n <= max));
+    }
+
+    private void ArrangePanels()
+    {
+        var v = GetViewportRect().Size;
+        _outliner.Position = new(v.X - 232, 82);
+        _outliner.Size = new(220, Math.Max(140, v.Y - 165));
+        _ledger.Position = new((v.X - Ledger.Width) / 2, 80);
+        _tech.Position = new(Math.Max(12,(v.X - TechPanel.Width) / 2), 80);
+        _ai.Position = new(Math.Max(0,(v.X - 920) / 2), 80);
+        foreach (var panel in new Control[] { _budget, _trade, _energy, _corporations, _politics, _diplomacy, _military })
+            panel.Position = new(Math.Max(12,v.X - panel.GetCombinedMinimumSize().X - 240),82);
+        var modes = (Control)_modeButtons.Values.First().GetParent();
+        modes.Position = new(v.X - modes.GetCombinedMinimumSize().X - 12, v.Y - 42);
+        _footer.Position = new(12,v.Y - 77);
+        UpdateLegend();
+        _provincePanel.GetChild<Control>(0).CustomMinimumSize = new(350, Math.Max(180,v.Y - 204));
+        _provincePanel.ResetSize();
+    }
+
+    private void ConfigureSaving() => _runner.ConfigureAutosave((AutosaveInterval)_autosave.Selected, SavePath(3));
+
+    private void ApplyPreferences()
+    {
+        _prefs.SetValue("game","resolution",_resolution.Selected);
+        _prefs.SetValue("game","scale",_scale.Selected);
+        _prefs.SetValue("game","autosave",_autosave.Selected);
+        ApplyDisplay(_resolution.Selected,_scale.Selected);
+        ConfigureSaving();
+        var result = _prefs.Save(Preferences);
+        _saveStatus.Text = result == Error.Ok ? "Settings saved." : $"Settings applied for this session only ({result}).";
+    }
+
+    private void OpenMenu()
+    {
+        if (_menu.Visible || _busy || _ending.Visible) return;
+        _resume = _link == null && !_runner.Paused && !_snap!.Finished;
+        _runner.Paused = true;
+        _saveStatus.Text = _lastAuto is { } auto ? auto.Error ?? $"Last autosave  ·  {auto.Date}" : "";
+        RefreshMenu();
+        _menu.PopupCentered(new Vector2I(560, 480));
+    }
+
+    private void RefreshMenu()
+    {
+        var file = new FileInfo(SavePath(_slot.Selected));
+        bool locked = _link != null || _busy;
+        _details.Text = _link != null ? "Campaign files and observer mode are local only." :
+            file.Exists ? $"Saved {file.LastWriteTime:g}   ·   {file.Length / 1024:N0} KB" : "Empty slot";
+        _saveButton.Disabled = locked || _slot.Selected == 3;
+        _loadButton.Disabled = locked || !file.Exists;
+        _observe.Disabled = locked || _snap!.PlayerNation == 0 || _snap.Finished;
+        _autosave.Disabled = locked;
+        _slot.Disabled = locked;
+        _report.Visible = _snap!.Finished;
+    }
+
+
+    private void RequestFile(bool load)
+    {
+        if (_link != null || _busy || (!load && _slot.Selected == 3)) return;
+        var path = SavePath(_slot.Selected);
+        if (!load && !File.Exists(path)) { Transfer(path, false); return; }
+        _confirm.DialogText = load ? "Replace this campaign? Unsaved progress will be lost." : "Overwrite this saved campaign?";
+        _confirmed = () => Transfer(path, load);
+        _confirm.PopupCentered();
+    }
+
+    private async void Transfer(string path, bool load)
+    {
+        if (_link != null || _busy) return;
+        _busy = true;
+        RefreshMenu();
+        _menu.GetOkButton().Disabled = true;
+        _saveStatus.Text = load ? "Loading campaign…" : "Saving campaign…";
+        try
+        {
+            if (load)
+            {
+                var sim = await Task.Run(() =>
+                {
+                    var data = SaveGame.Read(path);
+                    if (data.State.HumanNations.Length != 0) throw new InvalidDataException("This file belongs to a multiplayer host.");
+                    return Simulation.FromState(data.State, _content);
+                });
+                if (!IsInsideTree()) return;
+                _loaded = sim;
+                _resume = false;
+                var err = GetTree().ReloadCurrentScene();
+                if (err == Error.Ok) return;
+                _loaded = null;
+                throw new InvalidOperationException(err.ToString());
+            }
+            await _runner.SaveAsync(path);
+            _saveStatus.Text = $"Saved {_runner.Snapshot.Date}.";
+        }
+        catch (Exception ex) { if (IsInsideTree()) _saveStatus.Text = ex.Message; }
+        finally
+        {
+            _busy = false;
+            if (IsInsideTree())
+            {
+                _menu.GetOkButton().Disabled = false;
+                RefreshMenu();
+            }
+        }
+    }
+
+    private void ShowSummary()
+    {
+        if (_menu.Visible) _menu.Hide();
+        _ending.DialogText = CampaignReport.Summary(_snap!, _follow);
+        _ending.PopupCentered();
+    }
+
+    private int _reportedYear;
+    private void CheckCampaign()
+    {
+        if (_runner.LastAutosave is { } saved && saved != _lastAuto)
+        {
+            _lastAuto = saved;
+            if (_menu.Visible)
+            {
+                RefreshMenu();
+                _saveStatus.Text = saved.Error ?? $"Last autosave  ·  {saved.Date}";
+            }
+            if (saved.Error != null)
+            {
+                _errorLabel.Text = $"Autosave failed · {saved.Error}";
+                _errorLabel.Show();
+            }
+        }
+        if (_checkCampaign && _runner.Error != null)
+        {
+            GD.PushError(_runner.Error.ToString());
+            GetTree().Quit(1);
+            return;
+        }
+        if (_checkCampaign && _snap!.Date.Year / 10 > _reportedYear)
+        {
+            _reportedYear = _snap.Date.Year / 10;
+            GD.Print($"Observer {_snap.Date} · speed {_snap.Speed} · {_runner.TicksRun} days");
+        }
+        if (!_snap!.Finished || _summaryShown || _menu.Visible || _overview.Visible ||
+            _join.Visible || _proposal.Visible || _briefing.Visible || _link is { World: null }) return;
+        _summaryShown = true;
+        _runner.Paused = true;
+        ShowSummary();
+        if (_checkCampaign)
+        {
+            GD.Print(_ending.DialogText);
+            GD.Print($"Campaign complete · {_runner.TicksRun} ticks · player {_snap.PlayerNation} · speed {_snap.Speed}");
+            GetTree().Quit(_snap.PlayerNation == 0 && _snap.Speed == 5 ? 0 : 1);
+        }
+    }
+}

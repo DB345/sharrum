@@ -51,6 +51,8 @@ public partial class BudgetPanel : PanelContainer
         head.AddChild(close);
 
         _summary = new Label();
+        Tooltips.Attach(_summary, () => _econ is { } e
+            ? new TooltipContent($"Debt / GDP {e.DebtRatio:P1}   ·   Interest {e.InterestRate:P1}\n{Tooltips.Describe(e.Income)}", FigureDetails.Accounts(e)) : null);
         _body.AddChild(_summary);
         _stability = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_stability, () => _econ is null ? null : new TooltipContent(null, _econ.StabilityBreakdown));
@@ -67,6 +69,7 @@ public partial class BudgetPanel : PanelContainer
         _expenses.AddChild(_lines);
         _body.AddChild(_expenses);
         _balance = new Label();
+        Tooltips.Attach(_balance, () => _econ == null ? null : new TooltipContent(null, FigureDetails.Budget(_econ)));
         _body.AddChild(_balance);
         _body.AddChild(new HSeparator());
 
@@ -84,6 +87,10 @@ public partial class BudgetPanel : PanelContainer
             slider.ValueChanged += _ => { ShowSliderValue(k); if (!_dragging && !_updating) Send(); };
             row.AddChild(slider);
             var value = new Label { CustomMinimumSize = new Vector2(150, 0) };
+            TooltipContent? Detail() => Find(k) is { } s
+                ? new TooltipContent($"{s.Tooltip}\nAllowed {s.Min:P1} to {s.Max:P1}\nOne percentage point ≈ {EconomyPresentation.Money(s.MonthlyAmount / 100)}/month") : null;
+            Tooltips.Attach(value, Detail);
+            Tooltips.Attach(slider, Detail);
             row.AddChild(value);
             _sliders[key] = (slider, value);
         }

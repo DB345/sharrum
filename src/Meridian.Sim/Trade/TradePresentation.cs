@@ -51,8 +51,9 @@ public sealed class TradePresentation : IPresentationSource
         var p = TradeParams.For(sim.Content);
         var missing = cat.Goods.Where(g => shortages[g.Index] > p.ShortageAlert)
             .Select(g => new BreakdownLine(g.Name, shortages[g.Index])).ToImmutableArray();
-        yield return new TopBarItem("shortages", "Shortages", missing.Length, null,
-            Hint: missing.Length == 0 ? "No major shortages." : string.Join("\n", missing.Select(x => $"{x.Label}  {x.Value:P1}")));
+        yield return new TopBarItem("shortages", "Shortages", missing.Length,
+            new Breakdown("Unmet share of demand", missing.Length, "P1", missing, false),
+            Hint: missing.Length == 0 ? "No major shortages." : "Open Trade to review suppliers and agreements.");
         yield return new TopBarItem("trade", "Trade", balance, TradeEffect(t, e), Text: (balance >= 0 ? "+" : "") + Money(balance),
             Hint: "Goods exports minus imports per year. Open the trade panel (X).");
     }

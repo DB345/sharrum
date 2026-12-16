@@ -159,6 +159,11 @@ public partial class Ledger : PanelContainer
             foreach (int c in new[] { 1, 2, 3, 5, 8, 9 }) item.SetTextAlignment(c, HorizontalAlignment.Right);
             item.SetTextAlignment(6, HorizontalAlignment.Center);
             item.SetMetadata(0, _capitals.GetValueOrDefault(r.Nation));
+            for (int i = 0; i < Columns.Length; i++)
+            {
+                var breakdown = FigureDetails.Nation(_snapshot!, r, i);
+                item.SetTooltipText(i, $"{r.Name}   ·   {Columns[i]}   {item.GetText(i)}\n{Tooltips.Describe(breakdown)}");
+            }
             if (r.Nation == _player)
                 for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, new Color(1f, 0.85f, 0.45f));
         }
@@ -171,15 +176,15 @@ public partial class Ledger : PanelContainer
             foreach (var c in world.Corporations)
                 rows.Add((_capitals.GetValueOrDefault(c.Home),
                     [c.Name, world.Sectors[c.Sector].Name, c.Home > 0 ? snap.Nation(c.Home).Name : "Independent",
-                        c.Revenue, c.Profit, c.Wealth, c.Presences, c.Concessions], c.Personality));
+                        c.Revenue, c.Profit, c.Wealth, c.Presences, c.Concessions], c.Personality + "\n" + Tooltips.Describe(FigureDetails.Company(c))));
         if (_page == 2 && snap.Market is { } market)
             foreach (var g in market.Goods)
                 rows.Add((0, [g.Name, g.PriceIndex * 100, g.Supply, g.Demand, g.Traded, g.Unmet, g.NationsShort],
-                    $"Price {g.Price:G4} bn per unit • 1999 base {g.BasePrice:G4} • annual volumes"));
+                    $"Price {g.Price:G4} bn per unit • 1999 base {g.BasePrice:G4} • annual volumes\n{Tooltips.Describe(FigureDetails.Market(g))}"));
         if (_page == 3 && snap.DiplomacyWorld is { } diplomacy)
             foreach (var b in diplomacy.Blocs)
                 rows.Add((_capitals.GetValueOrDefault(b.Leader), [b.Name, b.Kind, b.LeaderName, b.Members.Length,
-                    b.Founded.ToString(), b.Area], string.Join(", ", b.MemberNames)));
+                    b.Founded.ToString(), b.Area], Tooltips.Describe(FigureDetails.Bloc(b, snap))));
         var sorted = _descending ? rows.OrderByDescending(r => r.Cells[_sortColumn]) : rows.OrderBy(r => r.Cells[_sortColumn]);
         var root = _tree.CreateItem();
         foreach (var row in sorted.ThenBy(r => r.Cells[0]))

@@ -85,3 +85,7 @@ Save version 2 migrates older campaigns through `SaveGame.Migrations`. `Simulati
 Save format 7 records the ordered HumanNations array. Earlier saves default to an empty roster. GameState.IsHuman covers both solo control and the multiplayer roster. Credentials, readiness and revisions live only on the host. SnapshotBuilder can bind a viewer independently of control. The native campaign endpoint sends viewer snapshots to trusted players and excludes AI decision diagnostics. Only IPlayerCommand types matching the authenticated seat pass through to validation.
 
 The Godot client routes commands through Main.Issue to the local runner or CampaignLink. The link sends one request at a time and applies completed frames on the Godot thread. Native clients join through /campaign and check the content hash. SimJson.Campaign includes the coordinate fields used by trade routes. Main.Panels routes alerts and opens nation and proposal dialogs. The local runner stays paused while connected.
+
+## Campaign UI
+
+`FigureDetails` builds explanations from immutable snapshots. `CampaignReport` formats the final standings and resolves the narrative catalog. The client renders them without mutating game state. `Main.Campaign` handles preferences, slot selection and switching to a successfully decoded campaign. `SimRunner` owns autosave boundaries, publishes write failures to the client and uses the existing atomic save replacement. The separate multiplayer host owns network state.

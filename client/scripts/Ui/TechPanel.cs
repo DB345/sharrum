@@ -110,6 +110,7 @@ public partial class TechPanel : PanelContainer
         if (color is { } c) l.AddThemeColorOverride("font_color", c);
         if (tip is not null) { l.MouseFilter = MouseFilterEnum.Stop; Tooltips.Attach(l, tip); }
         parent.AddChild(l);
+        if (tip is null) Tooltips.AttachCell(l);
         return l;
     }
 
@@ -213,7 +214,7 @@ public partial class TechPanel : PanelContainer
                 if (ti == _selected) btn.AddThemeColorOverride("font_color", new Color(0.6f, 0.85f, 1f));
                 int index = ti;
                 btn.Pressed += () => { _selected = index; BuildDetails(tree, _p); BuildColumns(tree, _p); };
-                Tooltips.Attach(btn, () => new TooltipContent(TechText(tree, t, _p)));
+                Tooltips.Attach(btn, () => new TooltipContent(TechText(tree, t, _p), _p?.Options.FirstOrDefault(o => o.Tech == index)?.CostBreakdown));
                 col.AddChild(btn);
             }
         }
@@ -319,7 +320,8 @@ public partial class TechPanel : PanelContainer
                 _ => $"complete {row.CompletedYear}",
             };
             Cell(_projects, status, row.Status == "complete" ? Known : null);
-            Cell(_projects, row.Status == "unstarted" ? "-" : $"{Money(Math.Min(row.Invested, row.Cost))} of {Money(row.Cost)}");
+            Cell(_projects, row.Status == "unstarted" ? "-" : $"{Money(Math.Min(row.Invested, row.Cost))} of {Money(row.Cost)}",
+                tip: Tooltips.Describe(FigureDetails.Project(row)));
             Cell(_projects, row.Members.Length == 0 ? "-" : $"{row.Members.Length}" + (row.Member ? " (incl. us)" : ""), row.Member ? Target : null,
                 row.Members.Length == 0 ? null : "Founded by " + row.Founder + ". Members: " + string.Join(", ", row.Members));
             Cell(_projects, $"{(def.Contribution * 100).ToString("0.0#", CultureInfo.InvariantCulture)}% of GDP/yr" + (row.OurContribution > 0 ? $"\nus: {Money(row.OurContribution)}/yr" : ""));

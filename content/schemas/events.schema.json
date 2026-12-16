@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "election",
+    "death",
+    "coup",
+    "backslide",
+    "revolution",
+    "collapse",
+    "independence",
+    "reform",
+    "settled",
+    "crisis",
+    "econ_fund_idle",
+    "offer"
+  ],
+  "additionalProperties": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 420
+  }
+}

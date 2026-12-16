@@ -53,7 +53,10 @@ public partial class Tooltips : CanvasLayer
     /// <summary>Shows <paramref name="content"/> while the mouse is over <paramref name="control"/>.</summary>
     public static void Attach(Control control, Func<TooltipContent?> content)
     {
+        if (control is Label && control.MouseFilter == Control.MouseFilterEnum.Ignore)
+            control.MouseFilter = Control.MouseFilterEnum.Pass;
         control.MouseEntered += () => _instance?.Begin(content);
+        control.TreeExiting += () => _instance?.End(content);
         control.MouseExited += () => _instance?.End(content);
     }
 
@@ -71,6 +74,44 @@ public partial class Tooltips : CanvasLayer
         t._mapKey = key;
         t._mapSource = key == 0 ? null : content;
         if (t._mapSource is not null) t.Begin(t._mapSource);
+    }
+
+    // For raw table measurements the other columns supply their context. Never
+    // infer arithmetic from rounded UI strings or replace a model explanation.
+    public static void AttachCell(Label cell)
+    {
+        if (!cell.Text.Any(char.IsDigit) || cell.GetParent() is not GridContainer grid) return;
+        TooltipContent? cached = null;
+        Attach(cell, () =>
+        {
+            if (cached != null) return cached;
+            int n = grid.Columns;
+            int first = cell.GetIndex() / n * n;
+            if (first == 0) return null;
+            var lines = new List<string>();
+            for (int i = 0; i < n && first + i < grid.GetChildCount(); i++)
+            {
+                if (grid.GetChild(i) is not Label header || grid.GetChild(first + i) is not Label value ||
+                    string.IsNullOrWhiteSpace(header.Text) || string.IsNullOrWhiteSpace(value.Text)) continue;
+                lines.Add($"{header.Text}   {value.Text}");
+            }
+            return cached = lines.Count > 1 ? new TooltipContent(string.Join("\n", lines)) : null;
+        });
+    }
+
+    public static void ExplainRow(Node grid, int first, Breakdown breakdown, string? context = null)
+    {
+        var info = new TooltipContent(context, breakdown);
+        for (int i = first; i < grid.GetChildCount(); i++)
+            if (grid.GetChild(i) is Label label && label.Text.Any(char.IsDigit))
+                Attach(label, () => info);
+    }
+
+    public static string Describe(Breakdown breakdown)
+    {
+        var lines = breakdown.Lines.Select(l => $"{l.Label}    {breakdown.FormatValue(l.Value)}");
+        var text = breakdown.Title + "\n" + string.Join("\n", lines);
+        return breakdown.Additive ? text + $"\nTotal    {breakdown.FormatValue(breakdown.Total)}" : text;
     }
 
     private int _mapKey;
@@ -142,7 +183,7 @@ public partial class Tooltips : CanvasLayer
     private void Render(TooltipContent c)
     {
         _shown = c;
-        foreach (var child in _body.GetChildren()) child.QueueFree();
+        foreach (var child in _body.GetChildren()) { _body.RemoveChild(child); child.QueueFree(); }
         if (c.Breakdown is { } b)
         {
             var title = new Label { Text = b.Title };

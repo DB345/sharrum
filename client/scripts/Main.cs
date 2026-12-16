@@ -19,7 +19,7 @@ namespace Meridian.Client;
 /// Client entry point. Starts the simulation on its own thread (<see cref="SimRunner"/>), then each frame
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
-/// Command line (after "--"): --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
+/// Command line (after "--"): --observer, --campaign-check, --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
 /// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
@@ -61,7 +61,9 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        var args = OS.GetCmdlineUserArgs();
+        var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
+        _checkCampaign = args.Contains("--campaign-check");
+        ReadPreferences();
         var root = ProjectSettings.GlobalizePath("res://").TrimEnd('/');
         var contentDir = root + "/../content";
         ContentDatabase content;
@@ -79,6 +81,7 @@ public partial class Main : Node2D
             layer.AddChild(new Label { Text = ex.Message, Position = new Vector2(16, 16) });
             return;
         }
+        _content = content;
         _defs = content.Defines;
 
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
@@ -156,7 +159,10 @@ public partial class Main : Node2D
         _panSpeed = (float)_defs.GetDouble("client.map.pan_speed_px");
         _dismissDays = _defs.GetInt("ui.alert_dismiss_days");
 
-        var sim = Simulation.NewGame(content, seed);
+        if (_checkCampaign) { nation = 0; run = true; speed = 5; advance = 0; }
+        if (args.Contains("--observer")) { _follow = nation; nation = 0; }
+        var sim = _loaded ?? Simulation.NewGame(content, seed);
+        _loaded = null;
         _mapData = sim.Map;
         _runner = new SimRunner(sim, speed);
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
@@ -264,6 +270,8 @@ public partial class Main : Node2D
         _provinceTitle.AddThemeFontSizeOverride("font_size", 20);
         head.AddChild(_provinceTitle);
         _provinceBody = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300, 0) };
+        Tooltips.Attach(_provinceBody, () => _selected < 1 || _snap == null ? null :
+            new TooltipContent(ProvinceEconomyText(_snap, _selected), FigureDetails.Province(_snap.ProvinceEconomy, _selected, _mapData.Province(_selected).Name)));
         col.AddChild(_provinceBody);
         BuildOverview(layer, col);
         BuildProposal(layer);
@@ -367,15 +375,12 @@ public partial class Main : Node2D
         layer.AddChild(_legend);
         modes.Position = new Vector2(vp.X - modes.GetCombinedMinimumSize().X - 12, vp.Y - 42);
 
-        layer.AddChild(new Label
-        {
-            Text = "F9  Multiplayer     WASD  Pan     Wheel  Zoom     Esc  Close     Space  Pause / Ready     L  Ledger     F  Budget     H  Diplomacy     ;  Corporations",
-            Name = "Help",
-            Position = new Vector2(12, vp.Y - 66),
-            Modulate = new Color(1, 1, 1, 0.7f),
-        });
+        _footer = new HBoxContainer { Position = new Vector2(12, vp.Y - 77) };
+        _footer.AddThemeConstantOverride("separation", 12);
+        layer.AddChild(_footer);
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
         layer.AddChild(_errorLabel);
+        BuildCampaignMenu(layer);
         BuildNetwork(layer);
     }
 
@@ -403,7 +408,7 @@ public partial class Main : Node2D
             ? "Climate risk    Blue  flooded    Teal  sea walls    Red  low coast    Orange  drought + heat    Yellow  heat    Grey  lower exposure"
             : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
         _legend.ResetSize();
-        _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 72 - _legend.GetCombinedMinimumSize().Y);
+        _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 83 - _legend.GetCombinedMinimumSize().Y);
     }
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
@@ -679,6 +684,7 @@ public partial class Main : Node2D
             $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "") + "\n\n" +
             ProvinceEconomyText(snap, id) + DepositText(snap, id);
         BuildInvestButtons(snap, id);
+        _playAs.Disabled = snap.Finished;
         _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
     }
@@ -723,6 +729,8 @@ public partial class Main : Node2D
             var risk = _snap.ClimateRisks[id - 1];
             return $"{p.Name} · {owner.Name}\nExposure  {risk.Hazards}\nHeat productivity  {risk.HeatFactor:P1}    Harvest  {risk.HarvestFactor:P1}";
         }
+        if (_map.Mode is MapMode.Economy or MapMode.Development or MapMode.Population)
+            return new TooltipContent(ProvinceEconomyText(_snap, id), FigureDetails.Province(_snap.ProvinceEconomy, id, p.Name));
         return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²";
     }
 
@@ -746,13 +754,14 @@ public partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_runner is null) return;
+        if (_runner is null || _busy) return;
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } key:
                 if (_link != null && key.Keycode is >= Key.Key1 and <= Key.Key5 or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract) return;
                 switch (key.Keycode)
                 {
+                    case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;
                     case Key.Space: ToggleClock(); break;
                     case >= Key.Key1 and <= Key.Key5: _runner.Speed = (int)(key.Keycode - Key.Key1) + 1; break;
@@ -872,6 +881,7 @@ public partial class Main : Node2D
         Tooltips.Hover(hovered, () => MapTooltip(hovered));
 
         PumpCampaign(delta);
+        CheckCampaign();
 
         _frames++;
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))

@@ -436,6 +436,7 @@ public partial class MilitaryPanel : PanelContainer
             if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
         }
         grid.AddChild(l);
+        if (tip is null && tipFn is null) Tooltips.AttachCell(l);
         return l;
     }
 

@@ -1,0 +1,14 @@
+{
+  "election": "The count is in. Party organizers are turning vote shares into a list of promises they expect the next government to keep.",
+  "death": "The cabinet has convened to brief the incoming leader. The first question from the press concerns unfinished promises.",
+  "coup": "The doors of government have changed hands. The new leadership must now convince civil servants and the public that its orders carry weight.",
+  "backslide": "The government has suspended democratic rule. Local officials face a choice between following the new directives and defending existing institutions.",
+  "revolution": "Crowds have gathered outside public buildings to hear the first announcement from the new government. Their demands will outlast the celebrations.",
+  "collapse": "The old administration can no longer hold its coalition together. Regional officials are waiting to learn who will honor the government's commitments.",
+  "independence": "A new flag flies over the capital. The first task for the fledgling administration is to establish a place among its neighbors.",
+  "reform": "A change in the rules of government has moved power between factions. What matters now is how those factions respond.",
+  "settled": "The transition has ended. A permanent government now faces the work of restoring trust in public institutions.",
+  "crisis": "Local administrators are asking for emergency funds. Relief will reduce losses, but the treasury must cover each active emergency every month.",
+  "econ_fund_idle": "Development funds are waiting for a decision. The ministry can direct investment to the highest projected return, or reserve the money for projects you select.",
+  "offer": "An envoy has delivered a proposal. The diplomatic office can send a reply now or hold it for review until the deadline."
+}

@@ -111,6 +111,8 @@ public partial class EnergyPanel : PanelContainer
         _emergencies = Section(climate, "EMERGENCIES");
         _exposure = Section(climate, "NATIONAL EXPOSURE");
         _global = Section(climate, "GLOBAL CLIMATE");
+        Tooltips.Attach(_global, () => _w == null ? null : new TooltipContent("Annual rates. Counts below the totals cover the entire campaign.", FigureDetails.Emissions(_w.Climate)));
+        Tooltips.Attach(_overviewNote, () => _e == null ? null : new TooltipContent(null, _e.DemandBreakdown));
     }
 
     private static Label Section(VBoxContainer box, string heading)
@@ -180,6 +182,7 @@ public partial class EnergyPanel : PanelContainer
             if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
         }
         grid.AddChild(l);
+        if (tip is null && tipFn is null) Tooltips.AttachCell(l);
         return l;
     }
 
@@ -263,6 +266,7 @@ public partial class EnergyPanel : PanelContainer
         _overviewNote.Text = $"Demand follows GDP, falls with efficiency, rises with electrification and AI ({Twh(e.Demand)} TWh, hover the row below). " +
                              "Investors build what is cheapest; the state can build too (Plants tab).";
         Header(_mix, "Plant", "Capacity", "Output", "Share", "Build cost", "Cost of power", "Policy");
+        var generation = FigureDetails.Energy(e, _w);
         double total = Math.Max(1e-9, e.Plants.Sum(p => p.Generation));
         foreach (var p in e.Plants)
         {
@@ -270,14 +274,15 @@ public partial class EnergyPanel : PanelContainer
             if (p.Capacity < 0.01 && p.Building < 0.01 && p.BuildProblem is not null) continue;
             Cell(_mix, info.Name, new Color(info.Color).Lightened(0.35f), info.Description);
             Cell(_mix, $"{F(p.Capacity, "N1")} GW" + (p.Building > 0.01 ? $" (+{F(p.Building, "N1")})" : ""));
-            Cell(_mix, $"{Twh(p.Generation)} TWh");
-            Cell(_mix, Pct(p.Generation / total));
+            Cell(_mix, $"{Twh(p.Generation)} TWh", tipFn: () => new TooltipContent(info.Description, generation));
+            Cell(_mix, Pct(p.Generation / total), tipFn: () => new TooltipContent($"{info.Name} · {p.Generation:N2} of {total:N2} TWh", generation));
             Cell(_mix, $"{Money(p.CapexPerGw)}/GW", null, "Today's cost to build a GW: falls as the world builds more and as our technology improves.");
             Cell(_mix, $"${F(p.LcoePerMwh, "0")}/MWh", null, "Levelised cost: capital, upkeep and fuel per MWh over the plant's life at a typical load.");
             Cell(_mix, PolicyName(p.Policy), p.Policy <= 0 ? bad : p.Policy > 1 ? good : null);
         }
         Cell(_mix, "Demand", null, null, () => new TooltipContent(null, e.DemandBreakdown));
-        for (int i = 0; i < 6; i++) Cell(_mix, i == 0 ? $"{Twh(e.Demand)} TWh (hover)" : "");
+        Cell(_mix, $"{Twh(e.Demand)} TWh (hover)", tipFn: () => new TooltipContent(null, e.DemandBreakdown));
+        for (int i = 1; i < 6; i++) Cell(_mix, "");
 
         // Plants: build and policy.
         Header(_plants, "Plant", "Have", "Build cost", "Cost/MWh", "", "", "", "Ban", "Neutral", "Favour");

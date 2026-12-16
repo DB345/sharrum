@@ -52,7 +52,7 @@ public partial class PoliticsPanel : PanelContainer
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
-        Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.ApprovalBreakdown));
+        Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(Tooltips.Describe(_p.CoupBreakdown), _p.ApprovalBreakdown));
         body.AddChild(_summary);
 
         _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 440) };
@@ -60,6 +60,7 @@ public partial class PoliticsPanel : PanelContainer
 
         var ov = Box("Overview");
         _overview = Text(ov);
+        Tooltips.Attach(_overview, () => _p == null ? null : new TooltipContent(null, _p.LegitimacyBreakdown));
         ov.AddChild(new Label { Text = "Agenda (met goals raise legitimacy, approval and stability; missed ones cost them):" });
         _agenda = Grid(ov, 4);
 
@@ -131,6 +132,7 @@ public partial class PoliticsPanel : PanelContainer
             if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
         }
         grid.AddChild(l);
+        if (tip is null && tipFn is null) Tooltips.AttachCell(l);
         return l;
     }
 
@@ -190,11 +192,12 @@ public partial class PoliticsPanel : PanelContainer
         }
 
         Header(_factions, "Faction", "Influence", "Satisfaction", "Demand", "Due", "Party", "Role");
+        var influence = FigureDetails.Factions(p, false);
         foreach (var f in p.Factions.OrderByDescending(f => f.Influence))
         {
             var fr = f;
             Cell(_factions, f.Name + (f.Elite ? " (elite)" : ""), new Color(f.Color).Lightened(0.3f));
-            Cell(_factions, F(f.Influence, "0"));
+            Cell(_factions, F(f.Influence, "0"), tipFn: () => new TooltipContent(null, influence));
             Cell(_factions, F(f.Satisfaction, "0"), Mood(f.Satisfaction), null, () => new TooltipContent(null, fr.SatisfactionBreakdown));
             Cell(_factions, f.Demand ?? "-", f.Demand is null ? null : new Color(1f, 0.8f, 0.45f));
             Cell(_factions, f.Demand is null ? "" : f.DemandDeadline.ToString());
@@ -208,11 +211,12 @@ public partial class PoliticsPanel : PanelContainer
                               $"{p.Leader} has won {p.Terms} of at most {p.TermLimit} terms. Each faction runs a party: votes follow influence and satisfaction, " +
                               "and the governing party is judged on approval. Under half the vote means a coalition. Losing hands power to the winner's leader.";
             Header(_votes, "Party", "Faction", "Last vote", "");
+            var votes = FigureDetails.Factions(p, true);
             foreach (var f in p.Factions.OrderByDescending(f => f.VoteShare))
             {
                 Cell(_votes, f.Party, new Color(f.Color).Lightened(0.3f));
                 Cell(_votes, f.Name);
-                Cell(_votes, Pct(f.VoteShare));
+                Cell(_votes, Pct(f.VoteShare), tipFn: () => new TooltipContent(null, votes));
                 Cell(_votes, f.Ruling ? "governing" : f.Partner ? "coalition" : "");
             }
         }
