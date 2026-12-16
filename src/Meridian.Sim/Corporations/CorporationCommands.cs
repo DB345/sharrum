@@ -73,8 +73,9 @@ public sealed class HireContractorsCommand : IPlayerCommand
     public int Nation { get; set; }
     public int Corp { get; set; }
     public int Units { get; set; } = 3;
-    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Contractors.HireProblem(sim, Nation, Corp, Units);
-    public void Apply(Simulation sim) => Contractors.Hire(sim, Nation, Corp, Units);
+    public bool ByConcession { get; set; }
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? Contractors.HireProblem(sim, Nation, Corp, Units, ByConcession);
+    public void Apply(Simulation sim) => Contractors.Hire(sim, Nation, Corp, Units, ByConcession);
 }
 
 /// <summary>Ends a contractor contract: the contractors leave.</summary>

@@ -55,7 +55,8 @@ public class ContractorTests
         Assert.Equal(MilitaryActions.MoveProblem(sim, a, dest), new MoveArmyCommand { Nation = me, Army = a.Id, Province = dest }.Validate(sim));
         Assert.NotNull(new SplitArmyCommand { Nation = me, Army = a.Id }.Validate(sim));
         Assert.NotNull(new DisbandArmyCommand { Nation = me, Army = a.Id }.Validate(sim));
-        // Unpaid, they go home.
+        // Without cash or a free deposit, they go home.
+        foreach (var province in s.Provinces.Where(x => x.Owner == me)) province.Deposits.Clear();
         n.Economy.Treasury = 0;
         Contractors.Monthly(sim);
         Assert.DoesNotContain(s.Military.Armies, x => x.Contractor == c.Id);
@@ -177,7 +178,88 @@ public class ContractorTests
     }
 
     [Fact]
-    public void OutgunnedAiGovernmentsHireContractorsAndLetThemGoInPeace()
+    public void PoorStateGrantsItsMostValuableDepositAndGetsGuards()
+    {
+        var sim = Quiet();
+        var s = sim.State;
+        int me = Nation(sim, "ETH");
+        var n = s.Nation(me);
+        var c = Security(sim);
+        sim.Enqueue(new Commands.SetPlayerNationCommand { Nation = me });
+        sim.Step();
+        n.Economy.Treasury = 0;
+        n.Politics.Legitimacy = 50;
+        var best = Corp.OpenDeposits(sim, me, includeUndeveloped: true).OrderByDescending(d => Corp.ConcessionIncome(P(sim), s, d.Good, d.Capacity))
+            .ThenBy(d => d.Province).ThenBy(d => d.Good).First();
+        Assert.NotNull(Contractors.HireProblem(sim, me, c.Id, 3));
+        sim.Enqueue(new HireContractorsCommand { Nation = me, Corp = c.Id, ByConcession = true });
+        sim.Step();
+        var k = Assert.Single(s.Corporations.Concessions.Where(k => k.Nation == me));
+        Assert.Equal((best.Province, best.Good, c.Id), (k.Province, k.Good, k.Corp));
+        Assert.True(s.Province(k.Province).Deposits.Single(d => d.Good == k.Good).Capacity > 0);
+        Assert.Equal(0, n.Economy.Treasury);
+        Assert.Equal(50 - P(sim).ContractorConcessionLegitimacyLoss, n.Politics.Legitimacy);
+        n.Economy.Stability = -3;
+        new CorporationSystem().OnMonth(sim);
+        Assert.Contains(s.Military.Armies, a => a.Contractor == c.Id && a.Guard && a.Location == k.Province);
+    }
+
+    [Fact]
+    public void PoorStateWithoutDepositsCannotHire()
+    {
+        var sim = Quiet();
+        int me = Nation(sim, "POL");
+        sim.State.Nation(me).Economy.Treasury = 0;
+        foreach (var province in sim.State.Provinces.Where(x => x.Owner == me)) province.Deposits.Clear();
+        var cmd = new HireContractorsCommand { Nation = me, Corp = Security(sim).Id };
+        Assert.NotNull(cmd.Validate(sim));
+        cmd.ByConcession = true;
+        Assert.NotNull(cmd.Validate(sim));
+    }
+
+    [Fact]
+    public void CashShortfallBuysExactlyOneTermPerAvailableDeposit()
+    {
+        var sim = Quiet();
+        var s = sim.State;
+        int me = Nation(sim, "POL");
+        sim.Enqueue(new Commands.SetPlayerNationCommand { Nation = me });
+        sim.Step();
+        var n = s.Nation(me);
+        var d = Corp.OpenDeposits(sim, me).First();
+        foreach (var pr in s.Provinces.Where(x => x.Owner == me))
+            pr.Deposits.RemoveAll(x => pr.Id != d.Province || x.Good != d.Good);
+        n.Economy.Treasury = 50;
+        Contractors.Hire(sim, me, Security(sim).Id, 3);
+        n.Economy.Treasury = 0;
+        for (int remaining = P(sim).ContractorConcessionMonths - 1; remaining >= 0; remaining--)
+        {
+            Contractors.Monthly(sim);
+            Assert.Equal(remaining, Assert.Single(s.Corporations.Hires).CreditMonths);
+        }
+        Contractors.Monthly(sim);
+        Assert.Empty(s.Corporations.Hires);
+        Assert.Single(s.Corporations.Concessions.Where(k => k.Nation == me));
+    }
+
+    [Fact]
+    public void ConcessionAndCreditSurviveSaveAndLoad()
+    {
+        var sim = Quiet();
+        int me = Nation(sim, "POL");
+        sim.State.Nation(me).Economy.Treasury = 0;
+        Contractors.Hire(sim, me, Security(sim).Id, 3, byConcession: true);
+        var loaded = SaveGame.Deserialize(SaveGame.Serialize(sim.State, sim.Content.ContentHash));
+        var resumed = Simulation.FromState(loaded.State, TestContent.Load());
+        Assert.Equal(sim.StateHash(), resumed.StateHash());
+        Assert.Equal(P(sim).ContractorConcessionMonths - 1, Assert.Single(resumed.State.Corporations.Hires).CreditMonths);
+        Assert.Single(resumed.State.Corporations.Concessions.Where(k => k.Nation == me));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OutgunnedAiGovernmentsHireContractorsAndLetThemGoInPeace(bool poor)
     {
         var sim = Simulation.NewGame(TestContent.Load(), 1);
         var s = sim.State;
@@ -185,11 +267,23 @@ public class ContractorTests
         Assert.True(MilitaryModel.AtWar(s, eri, eth));
         int weak = s.Military.Armies.Where(a => a.Owner == eri).Sum(a => MilitaryModel.ArmyPower(sim, a))
                    < s.Military.Armies.Where(a => a.Owner == eth).Sum(a => MilitaryModel.ArmyPower(sim, a)) ? eri : eth;
-        s.Nation(weak).Economy.Treasury = 100;
+        s.Nation(weak).Economy.Treasury = poor ? 0 : 100;
+        if (poor && Corp.OpenDeposits(sim, weak).Count == 0)
+        {
+            var d = Corp.OpenDeposits(sim, Nation(sim, "POL")).First();
+            s.Province(s.Nation(weak).Capital).Deposits.Add(new Trade.DepositState { Good = d.Good, Capacity = d.Capacity });
+        }
         foreach (var c in s.Corporations.Corporations) c.Relations[weak] = 50;
         Contractors.Monthly(sim);
         var h = Assert.Single(s.Corporations.Hires.Where(x => x.Nation == weak));
         Assert.Contains(s.Military.Armies, a => a.Id == h.Army && a.Contractor == h.Corp);
+        if (poor)
+        {
+            Assert.Contains(s.Corporations.Concessions, k => k.Corp == h.Corp && k.Nation == weak);
+            Contractors.Monthly(sim);
+            Assert.Contains(h, s.Corporations.Hires);
+            Assert.Equal(P(sim).ContractorConcessionMonths - 2, h.CreditMonths);
+        }
         s.Military.Wars.Clear();
         MilitaryModel.Touch(s);
         Contractors.Monthly(sim);

@@ -79,6 +79,7 @@ public sealed class ContractorHire
     public int Army { get; set; }
     public int Units { get; set; }
     public int SinceDay { get; set; }
+    public int CreditMonths { get; set; }
     /// <summary>Monthly fee, billions.</summary>
     public double Fee { get; set; }
 }

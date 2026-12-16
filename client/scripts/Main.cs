@@ -6,6 +6,7 @@ using Godot;
 using Meridian.Client.Ui;
 using Meridian.Sim;
 using Meridian.Sim.Commands;
+using Meridian.Sim.Corporations;
 using Meridian.Sim.Content;
 using Meridian.Sim.Economy;
 using Meridian.Sim.Map;
@@ -214,9 +215,16 @@ public partial class Main : Node2D
         if (warTorn > 0) _runner.Enqueue(new Meridian.Sim.Military.WarTornScenarioCommand { Province = warTorn, ClosedBorders = closedBorders });
         if (clientState > 0) _runner.Enqueue(new Meridian.Sim.Corporations.CorporateClientScenarioCommand { Nation = clientState });
         // --hire N: the player hires N units from the richest security corporation that will take the job
-        if (hire > 0 && nation > 0 && sim.State.Corporations.Corporations.Where(c => Meridian.Sim.Corporations.Contractors.Security(sim, c))
-                .OrderByDescending(c => c.Wealth).FirstOrDefault(c => Meridian.Sim.Corporations.Contractors.HireProblem(sim, nation, c.Id, hire) is null) is { } firm)
-            _runner.Enqueue(new Meridian.Sim.Corporations.HireContractorsCommand { Nation = nation, Corp = firm.Id, Units = hire });
+        if (hire > 0 && nation > 0)
+        {
+            foreach (var firm in sim.State.Corporations.Corporations.OrderByDescending(c => c.Wealth).ThenBy(c => c.Id))
+            {
+                bool grant = Contractors.HireProblem(sim, nation, firm.Id, hire) is not null;
+                if (grant && Contractors.HireProblem(sim, nation, firm.Id, hire, byConcession: true) is not null) continue;
+                _runner.Enqueue(new HireContractorsCommand { Nation = nation, Corp = firm.Id, Units = hire, ByConcession = grant });
+                break;
+            }
+        }
         if (advance > 0) _runner.AdvanceAsync(advance).Wait();
         // --spy A,B,..: build a network in each target in turn (the last one left half built), for previews of the intelligence map
         for (int i = 0; i < spy.Count && nation > 0; i++)

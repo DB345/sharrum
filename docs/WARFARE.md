@@ -97,10 +97,12 @@ Ranks (shown as gold chevrons and in the army panel) are green, trained (5%), se
   - Guards (`ArmyState.Guard`) defend but take no orders.
   - They leave when the PMCs do, when the concession is lost, or when the corporation is nationalized, bankrupt or merged away. A merger hands them to the buyer.
 - **Hiring:** a government can hire 1 to `contractor_max_units` units from a security (defence-sector) corporation (Corporations panel, `HireContractorsCommand`).
-  - The fee is `contractor_fee` per unit a month. The first month is paid up front, and the fee goes from the treasury to the corporation.
+  - The fee is `contractor_fee` per unit a month. A cash hire requires three months in reserve and transfers the first fee to the firm immediately.
+  - **Sign over a deposit.** When cash is short, the hire button names the resource and province. The firm gets the most valuable unclaimed deposit in territory you own and control. A dormant site starts producing on a small scale. The firm receives normal concession income and can post PMC guards under the usual conditions.
+  - Each grant costs 2 legitimacy (`contractor_concession_legitimacy_loss`) and covers 12 months (`contractor_concession_months`), including the current month. Credit is spent first. Once it runs out, the treasury pays monthly. If it cannot cover a fee, even on a cash contract, the firm automatically takes another available concession. Without one, the troops leave. Ending the contract forfeits unused credit and leaves extraction rights with the firm.
   - The contractors arrive at the capital and take orders. They leave if the fee goes unpaid, if they are wiped out, or when the contract ends (`EndContractorsCommand`).
   - **Refusals:** a firm that dislikes us (`contractor_min_relation`) or one too small (`contractor_min_wealth`) will not work for us. Neither will one we have nationalized, or one whose home we are at war with.
-  - **AI:** a government at war whose army power is below `ai_hire_power` of its enemies', and which holds `ai_hire_months` of fees, hires `ai_hire_units` units from the friendliest firm. It lets them go at peace or when money runs short.
+  - **AI:** a government at war whose army power is below `ai_hire_power` of its enemies' hires `ai_hire_units` units from the friendliest willing firm. It pays cash if it has `ai_hire_months` of fees in reserve, otherwise it offers a concession. It releases the troops at peace.
 - **Capture veto:** a captured government (existing state capture) will not regulate or nationalize its captor.
 - **Client states:** each month, with chance `client_chance`, a corporation that has captured a failed state takes it over outright. A failed state here means stability below `client_stability` and legitimacy below `client_legitimacy`; the corporation also needs wealth of at least `client_wealth`.
   - It installs a government (legitimacy `client_install_legitimacy`, stability +`client_stability_boost`).
@@ -112,5 +114,7 @@ Ranks (shown as gold chevrons and in the army panel) are green, trained (5%), se
 
 
 [Hired contractors at Riyadh](screenshots/contractors-map.jpg) · [Hiring in the Corporations panel](screenshots/contractors-panel.jpg) · [A corporate garrison holds Asmara](screenshots/corporate-client-state.jpg)
+
+[Ethiopia offers gas rights in Gode](screenshots/ethiopia-concession.jpg) · [Contractors and guards in Ethiopia](screenshots/ethiopia-contractors.jpg)
 
 Screenshots: `--hire UNITS` (the player hires from the richest willing security firm) and `--client-state NATION_ID` (the richest security firm takes the nation over).

@@ -228,3 +228,9 @@ The political view shares the terrain and weather base. National tint defaults t
 
 - Country names are fitted to the land, not sized by area at the centroid. The search is client-side and deterministic (a raster mask plus a distance transform from the province meshes). It prefers level text, accepts a tilt only for at least ~25% more size, and wraps long names onto two lines. A name that doesn't fit at a readable size (`client.map.label_min_px`) is hidden until zoomed in rather than spilling over borders. Layouts are cached per country until its provinces change, so the startup cost (~0.3 s) is paid once.
 - (2026-12-17, later) Names may now tilt to vertical (read bottom to top, never upside down) and bend along a circular arc, drawn letter by letter on the curve. Readability costs keep compact countries level: a tilt must win ~1/6 more size, vertical ~1/2, a bend ~1/10. Each name is placed on its main landmass, with a mild pull toward the middle and extra room at its ends. Collision uses the true outlines of the labels. All names fade out from zoom 1.8 and are gone at 2.4.
+
+## Contractor fees paid in resource rights
+
+- A grant prepays a year including the current month and costs two legitimacy. Use credit first, then cash, then another grant. The firm keeps its rights after dismissal so cancelling cannot recover the deposit.
+- Rank sites by yearly concession income, then province and good ID. A security firm can take rights without a bid. It opens a dormant site at the initial mine expansion scale. Ordinary auctions still require production.
+- Ethiopia lacked any deposits. Added Ogaden gas reserves to the map generator with zero initial output. Normalizing reserve weights slightly adjusts other gas potential while keeping 1999 production unchanged.
