@@ -213,6 +213,46 @@ public static class UnitModels
         }
     }
 
+    // ---------------------------------------------------------------- movement
+
+    /// <summary>
+    /// Movement in map units at zoom z: dashes run ahead from the unit (at) to where it is going (to); on the ground,
+    /// boot prints or twin track marks lie behind it, fading back toward where it set out (from).
+    /// </summary>
+    public static void Trail(CanvasItem c, Vector2 from, Vector2 at, Vector2 to, bool tracks, Color col, bool ground, float z)
+    {
+            // ahead: short dashes in the side colour
+            float ahead = at.DistanceTo(to);
+            if (ahead > 1e-4f)
+            {
+                var d = (to - at) / ahead;
+                float dash = 4f / z, gap = 5f / z;
+                var faint = new Color(col, 0.55f);
+                for (float s = 14f / z; s < ahead; s += dash + gap)
+                    c.DrawLine(at + d * s, at + d * Mathf.Min(s + dash, ahead), faint, 1.4f / z);
+                c.DrawCircle(to, 2.2f / z, faint);
+            }
+            if (!ground) return;
+            float behind = from.DistanceTo(at);
+            if (behind < 1e-4f) return;
+            var b = (from - at) / behind;
+            var n = b.Orthogonal();
+            float step = (tracks ? 3f : 4.5f) / z, fadeLen = 60f / z;
+            int i = 0;
+            for (float s = 12f / z; s < Mathf.Min(behind, fadeLen); s += step, i++)
+            {
+                float a = 0.45f * (1 - s / fadeLen);
+                var p = at + b * s + new Vector2(0, 8f / z);
+                var mark = new Color(0.12f, 0.1f, 0.08f, a);
+                if (tracks)
+                {
+                    c.DrawLine(p + n * 3.5f / z, p + n * 3.5f / z + b * step * 0.6f, mark, 1.6f / z);
+                    c.DrawLine(p - n * 3.5f / z, p - n * 3.5f / z + b * step * 0.6f, mark, 1.6f / z);
+                }
+                else c.DrawCircle(p + n * ((i % 2 == 0 ? 1.5f : -1.5f) / z), 0.9f / z, mark);
+            }
+        }
+
     // ---------------------------------------------------------------- battle
 
     /// <summary>

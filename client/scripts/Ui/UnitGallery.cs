@@ -69,6 +69,18 @@ public partial class UnitGallery : Control
         }
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         DrawString(font, field.Position + new Vector2(8, 18), "battle", HorizontalAlignment.Left, -1, 13, Colors.White);
+        // trails: soldiers and a tank on the march, with their marks behind and their route ahead
+        var march = new Rect2(1140, 20, 140, 470);
+        DrawRect(march, new Color("6f7a52"));
+        foreach (var (y, type, tracks) in new[] { (140f, "infantry", false), (330f, "armor", true) })
+        {
+            var at = new Vector2(1225, y);
+            UnitModels.Trail(this, at + new Vector2(-80, 30), at, at + new Vector2(60, -20), tracks, side, true, 1f);
+            DrawSetTransform(at + new Vector2(0, 8), 0, new Vector2(1.6f, 1.6f));
+            UnitModels.Land(this, type, UnitModels.Pose.Moving, t, y, body, side);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+        DrawString(font, march.Position + new Vector2(8, 18), "march", HorizontalAlignment.Left, -1, 13, Colors.White);
         for (int p = 0; p < 2; p++)
             for (int i = 0; i < Ships.Length; i++)
             {

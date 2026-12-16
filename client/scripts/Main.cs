@@ -101,6 +101,7 @@ public partial class Main : Node2D
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false, night = false, gallery = false, perf = false, menu = false;
         bool followBattle = false;
+        var fxTests = new List<(bool, int)>();
         int overview = 0;
         var burn = new List<int>();
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
@@ -132,6 +133,8 @@ public partial class Main : Node2D
                 case "--perf": perf = true; break;
                 case "--menu": menu = true; break;
                 case "--follow-battle": followBattle = true; break;
+                case "--nuke-test": fxTests.Add((true, NextInt())); break;
+                case "--strike": fxTests.Add((false, NextInt())); break;
                 case "--burn": burn.Add(NextInt()); break;
                 case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
@@ -215,6 +218,7 @@ public partial class Main : Node2D
         if (night) _map.SetNight(true);
         if (perf) _perf.Visible = true;
         _followBattle = followBattle;
+        foreach (var (nuclear, prov) in fxTests) _map.PlayEffect(nuclear, prov);
         if (menu) CallDeferred(nameof(OpenMenu));
         if (gallery)
         {

@@ -69,6 +69,7 @@ public partial class MapView : Node2D
         AddChild(_labels);
         AddChild(_highlight);
         AddChild(_armies);
+        BuildFx();
         BuildSurface();
         BuildUrbanTexture();
         BuildPickGrid();
@@ -143,6 +144,7 @@ public partial class MapView : Node2D
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         UpdateUrban();
         UpdateFront();
+        DetectFx();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||
             (Mode == MapMode.Terrain && CoverChanged(old, snap)))) Refresh();
@@ -888,6 +890,16 @@ void fragment() {
             }
         }
 
+        /// <summary>
+        /// Movement: the ground behind a marching army shows its passage (boot prints for foot soldiers, twin track marks for
+        /// vehicles), fading back toward where it set out; a dotted line runs ahead to where it is going.
+        /// </summary>
+        private void Trail(Vector2 from, Vector2 at, Vector2 to, string lead, Color col, bool ground)
+        {
+            if (Mathf.Abs(from.X - at.X) > map._geo.Width / 2 || Mathf.Abs(to.X - at.X) > map._geo.Width / 2) return;
+            UnitModels.Trail(this, from, at, to, lead is "armor" or "mechanized" or "artillery" or "air_defense", col, ground, map.Zoom);
+        }
+
         /// <summary>Draws the "+N" badge (and a card edge behind the marker) on a nested stack.</summary>
         private void StackBadge(Vector2 pos, int n, Vector2 corner)
         {
@@ -1100,6 +1112,7 @@ void fragment() {
                 {
                     if (!view.HasPoint(pos)) continue;
                     var shown = Smooth(-f.Id, pos);
+                    if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
                     int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
                     DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
                         now, Seed(f.Id), col));
@@ -1167,6 +1180,7 @@ void fragment() {
                     }
                     int face = _battleFace.TryGetValue(a.Id, out int bf) ? bf : Facing(a.Id, dx);
                     var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
+                    if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
