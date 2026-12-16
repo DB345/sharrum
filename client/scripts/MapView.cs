@@ -68,6 +68,7 @@ public partial class MapView : Node2D
         MoveChild(_smoke, -1);
         AddChild(_labels);
         AddChild(_highlight);
+        BuildPlaces();
         AddChild(_armies);
         BuildFx();
         BuildSurface();
@@ -998,12 +999,12 @@ void fragment() {
             return r.Grow(map.DefFloat("client.unit_model_px") * 2 / map.Zoom);
         }
 
-        private void DrawModel(Vector2 pos, int face, System.Action draw)
+        private void DrawModel(Vector2 pos, int face, System.Action draw, float pitch = 0)
         {
             float s = map.DefFloat("client.unit_model_px") / 30f / map.Zoom;
             DrawSetTransform(pos + new Vector2(0, 8f / map.Zoom), 0, new Vector2(s, s));
             UnitModels.Shadow(this, 15);
-            DrawSetTransform(pos + new Vector2(0, 8f / map.Zoom), 0, new Vector2(face * s, s));
+            DrawSetTransform(pos + new Vector2(0, 8f / map.Zoom), pitch * face, new Vector2(face * s, s));
             draw();
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
@@ -1114,8 +1115,9 @@ void fragment() {
                     var shown = Smooth(-f.Id, pos);
                     if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
                     int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
+                    bool rough = map.RoughSea(f.Zone);
                     DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
-                        now, Seed(f.Id), col));
+                        now, Seed(f.Id), col, rough), UnitModels.ShipPitch(now, Seed(f.Id), rough));
                     Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating);
                     StackBadge(shown, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(14, -6));
                     continue;
@@ -1181,7 +1183,8 @@ void fragment() {
                     int face = _battleFace.TryGetValue(a.Id, out int bf) ? bf : Facing(a.Id, dx);
                     var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
-                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col));
+                    var sky = map.SkyAt(a.Location);
+                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col, sky));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
                     continue;

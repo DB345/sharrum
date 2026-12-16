@@ -116,6 +116,30 @@ public partial class MapView
         _surface.SetShaderParameter("drift", (float)(_snap.Date.DayNumber % 4096));
     }
 
+    /// <summary>What the sky is doing over a province for unit models: snow where it lies, rain where the ground is soaked.</summary>
+    public Ui.UnitModels.Sky SkyAt(int province)
+    {
+        if (!ShowWeather) return Ui.UnitModels.Sky.Clear;
+        var w = Weather.At(_mapData.Province(province));
+        return w.SnowCover > 0.3 ? Ui.UnitModels.Sky.Snow : w.Wetness > 0.65 ? Ui.UnitModels.Sky.Rain : Ui.UnitModels.Sky.Clear;
+    }
+
+    /// <summary>
+    /// Rough seas: a storm on any coast of the zone, winter gales at high latitudes, or the tropical cyclone season.
+    /// </summary>
+    public bool RoughSea(int zone)
+    {
+        if (!ShowWeather) return false;
+        var z = _mapData.SeaZone(zone);
+        foreach (int p in z.CoastalProvinces)
+            if (_snap.ClimateRisks[p - 1].Event is WeatherEvent.Storm or WeatherEvent.Hurricane) return true;
+        int m = _snap.Date.Month;
+        bool northWinter = m is 12 or 1 or 2, southWinter = m is 6 or 7 or 8;
+        double lat = z.Lat;
+        if (lat > 42 && northWinter || lat < -42 && southWinter) return true;
+        return lat is > 10 and < 30 && m is 8 or 9 or 10 && lat > 0 || lat is < -10 and > -30 && m is 1 or 2 or 3 && lat < 0;
+    }
+
     public override void _ExitTree()
     {
         _ocean?.Dispose();

@@ -1755,6 +1755,7 @@
     "trunk_casing": "#2d2b2880",
     "light_color": "#ffc46a",
     "coverage_scale": 2.5,
+    "port_min_population": 400000,
     "block_size": 0.55,
     "district_size": 14.0,
     "night_dim": 0.14,

@@ -100,7 +100,8 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false, night = false, gallery = false, perf = false, menu = false;
-        bool followBattle = false;
+        bool followBattle = false, liveNight = false;
+        double? sunHours = null;
         var fxTests = new List<(bool, int)>();
         int overview = 0;
         var burn = new List<int>();
@@ -129,7 +130,10 @@ public partial class Main : Node2D
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--ledger": ledger = true; break;
                 case "--night": night = true; break;
+                case "--live-night": liveNight = true; break;
+                case "--sun": sunHours = double.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--unit-gallery": gallery = true; break;
+                case "--gallery-sky": Ui.UnitGallery.Sky = System.Enum.Parse<Ui.UnitModels.Sky>(Next(), true); break;
                 case "--perf": perf = true; break;
                 case "--menu": menu = true; break;
                 case "--follow-battle": followBattle = true; break;
@@ -215,7 +219,9 @@ public partial class Main : Node2D
         if (select > 0) SelectProvince(select);
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
+        if (sunHours is double sh) _map.SetSunHours(sh);
         if (night) _map.SetNight(true);
+        if (liveNight) _map.SetNightMode(NightMode.Live);
         if (perf) _perf.Visible = true;
         _followBattle = followBattle;
         foreach (var (nuclear, prov) in fxTests) _map.PlayEffect(nuclear, prov);
@@ -394,7 +400,7 @@ public partial class Main : Node2D
             {
                 MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
-                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather and F6 night lights. Zoom in to see cities, industry and transport grow. Select a province for local conditions.",
+                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather. F6 cycles night: a live day-night line, the whole world at night, then off. Zoom in to see cities, industry and transport grow. Select a province for local conditions.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
@@ -824,7 +830,7 @@ public partial class Main : Node2D
                 switch (key.Keycode)
                 {
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
-                    case Key.F6: _map.SetNight(!_map.ShowNight); break;
+                    case Key.F6: _map.CycleNight(); break;
                     case Key.F3: _perf.Visible = !_perf.Visible; _perfChoice.Select(_perf.Visible ? 1 : 0); break;
                     case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;

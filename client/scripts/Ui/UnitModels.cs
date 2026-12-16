@@ -10,6 +10,16 @@ namespace Meridian.Client.Ui;
 public static class UnitModels
 {
     public enum Pose { Idle, Moving, Firing }
+    public enum Sky { Clear, Rain, Snow }
+
+    // Where snow settles on each land model: the upper edges of helmets, hulls, shields and cabs (design units).
+    private static readonly System.Collections.Generic.Dictionary<string, Vector2[][]> SnowLines = new()
+    {
+        ["armor"] = new[] { new Vector2[] { new(-13, -10), new(16, -9) } },
+        ["mechanized"] = new[] { new Vector2[] { new(-12, -12), new(12, -12) } },
+        ["artillery"] = new[] { new Vector2[] { new(0, -11), new(6, -10) } },
+        ["air_defense"] = new[] { new Vector2[] { new(6, -12), new(10, -12) }, new Vector2[] { new(-13, -7), new(6, -7) } },
+    };
 
     private static readonly Color Skin = new("c9a27e");
     private static readonly Color Dark = new("1d2117");
@@ -18,8 +28,15 @@ public static class UnitModels
     private static readonly Color Dust = new(0.62f, 0.56f, 0.46f, 0.5f);
 
     /// <summary>Draws a land unit model. Seed staggers the animation of neighbouring armies.</summary>
-    public static void Land(CanvasItem c, string type, Pose pose, float t, float seed, Color body, Color side)
+    public static void Land(CanvasItem c, string type, Pose pose, float t, float seed, Color body, Color side, Sky sky = Sky.Clear)
     {
+        if (sky == Sky.Snow)
+        {
+            // trampled snow around the unit
+            var pts = new Vector2[14];
+            for (int i = 0; i < 14; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 14) * 19, 0.6f + Mathf.Sin(i * Mathf.Tau / 14) * 4.2f);
+            c.DrawColoredPolygon(pts, new Color(0.95f, 0.97f, 1f, 0.3f));
+        }
         float tt = t + seed * 3.7f;
         Shadow(c, 15);
         switch (type)
@@ -29,23 +46,68 @@ public static class UnitModels
             case "artillery": Gun(c, pose, tt, body); break;
             case "air_defense": AirDefense(c, pose, tt, body); break;
             case "special_forces":
-                Soldier(c, new(-5, 0), pose, tt, body.Darkened(0.35f), 0.95f, true);
-                Soldier(c, new(6, 0.5f), pose, tt + 0.45f, body.Darkened(0.35f), 0.95f, true);
+                Soldier(c, new(-5, 0), pose, tt, body.Darkened(0.35f), 0.95f, true, sky == Sky.Snow);
+                Soldier(c, new(6, 0.5f), pose, tt + 0.45f, body.Darkened(0.35f), 0.95f, true, sky == Sky.Snow);
                 break;
             default:
-                Soldier(c, new(-9, -1), pose, tt + 0.3f, body, 0.9f, false);
-                Soldier(c, new(9, -0.5f), pose, tt + 0.6f, body, 0.9f, false);
-                Soldier(c, new(0, 1), pose, tt, body, 1f, false);
+                Soldier(c, new(-9, -1), pose, tt + 0.3f, body, 0.9f, false, sky == Sky.Snow);
+                Soldier(c, new(9, -0.5f), pose, tt + 0.6f, body, 0.9f, false, sky == Sky.Snow);
+                Soldier(c, new(0, 1), pose, tt, body, 1f, false, sky == Sky.Snow);
                 break;
         }
         Pennant(c, new(-13, -18), tt, side);
+        Weather(c, type, sky, tt);
     }
 
+    /// <summary>Snow settling on the model and falling past it, or rain streaking down.</summary>
+    private static void Weather(CanvasItem c, string type, Sky sky, float t)
+    {
+        if (sky == Sky.Clear) return;
+        if (sky == Sky.Snow)
+        {
+            var white = new Color(0.95f, 0.97f, 1f, 0.8f);
+            if (SnowLines.TryGetValue(type, out var lines))
+                foreach (var l in lines) c.DrawLine(l[0] + new Vector2(0.6f, 0.3f), l[1] + new Vector2(-0.6f, 0.3f), white, 0.9f);
+            for (int i = 0; i < 9; i++)
+            {
+                float k = Mathf.PosMod(t * 0.25f + i * 0.137f, 1f);
+                float x = -18 + Mathf.PosMod(i * 7.3f + Mathf.Sin(t + i) * 2, 36);
+                c.DrawCircle(new Vector2(x, -26 + k * 28), 0.7f, new Color(1, 1, 1, 0.9f * (1 - k * 0.5f)));
+            }
+        }
+        else
+        {
+            var rain = new Color(0.75f, 0.85f, 1f, 0.55f);
+            for (int i = 0; i < 10; i++)
+            {
+                float k = Mathf.PosMod(t * 1.6f + i * 0.17f, 1f);
+                float x = -18 + Mathf.PosMod(i * 6.1f, 36);
+                var p = new Vector2(x + k * 3, -26 + k * 28);
+                c.DrawLine(p, p + new Vector2(1.2f, 4), rain, 0.6f);
+            }
+        }
+    }
+
+    /// <summary>How far a ship rolls bow-to-stern now (radians): a slow sway, much larger in rough seas.</summary>
+    public static float ShipPitch(float t, float seed, bool rough) => Mathf.Sin(t * (rough ? 1.9f : 0.9f) + seed * 5.1f) * (rough ? 0.16f : 0.03f);
+
     /// <summary>Draws a ship model; moving ships push a bow wave and trail a wake, idle ones bob.</summary>
-    public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side)
+    public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side, bool rough = false)
     {
         float tt = t + seed * 2.9f;
-        float bob = Mathf.Sin(tt * 1.7f) * (pose == Pose.Moving ? 0.4f : 0.8f);
+        float bob = Mathf.Sin(tt * 1.7f) * (pose == Pose.Moving ? 0.4f : 0.8f) * (rough ? 2.2f : 1f);
+        if (rough)
+        {
+            // whitecaps around the hull and spray thrown off the bow as it digs in
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -22 + Mathf.PosMod(i * 9.7f - tt * 4f, 44);
+                c.DrawLine(new(x, 3 + (i % 3)), new(x + 3, 2.4f + (i % 3)), new Color(1, 1, 1, 0.55f), 0.9f);
+            }
+            float spray = Mathf.Max(0, Mathf.Sin(tt * 1.9f));
+            for (int i = 0; i < 4; i++)
+                c.DrawCircle(new Vector2(16 + i * 1.5f, -2 - spray * (3 + i * 2)), 0.9f + spray * 0.5f, new Color(1, 1, 1, 0.7f * spray));
+        }
         var hull = new Color("5d6670");
         var deck = new Color("8a9298");
         var foam = new Color(1, 1, 1, 0.55f);
@@ -303,7 +365,7 @@ public static class UnitModels
 
     // ---------------------------------------------------------------- land
 
-    private static void Soldier(CanvasItem c, Vector2 at, Pose pose, float t, Color body, float s, bool crouch)
+    private static void Soldier(CanvasItem c, Vector2 at, Pose pose, float t, Color body, float s, bool crouch, bool snow = false)
     {
         float swing = pose == Pose.Moving ? Mathf.Sin(t * 9f) * 0.55f : 0;
         float bob = pose == Pose.Moving ? Mathf.Abs(Mathf.Cos(t * 9f)) * 0.8f : Mathf.Sin(t * 2f) * 0.25f;
@@ -320,6 +382,11 @@ public static class UnitModels
         // head and helmet
         c.DrawCircle(neck + new Vector2(0.3f, -2.2f * s), 1.6f * s, Skin);
         c.DrawCircle(neck + new Vector2(0.2f, -2.9f * s), 1.9f * s, body.Darkened(0.25f));
+        if (snow)
+        {
+            c.DrawArc(neck + new Vector2(0.2f, -2.9f * s), 1.5f * s, Mathf.Pi * 1.1f, Mathf.Pi * 1.9f, 6, new Color(0.96f, 0.97f, 1f, 0.95f), 1f * s);
+            c.DrawLine(neck + new Vector2(-1.4f * s, 0.3f), neck + new Vector2(1.6f * s, 0.3f), new Color(0.96f, 0.97f, 1f, 0.8f), 0.8f * s);
+        }
         // rifle: at the shoulder when firing, carried across the chest otherwise
         var shoulder = neck + new Vector2(0.4f, 1.6f * s);
         if (pose == Pose.Firing)

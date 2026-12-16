@@ -25,14 +25,10 @@ public partial class MapView
     private Image? _urbanPixels;
     private byte[] _urbanData = [];
 
-    /// <summary>Night view (F6): darkens the map and lights the cities. Local to this viewer.</summary>
+    /// <summary>Night view (F6): darkens the map and lights the cities. Local to this viewer. See MapView.Night.cs.</summary>
     public bool ShowNight { get; private set; }
 
-    public void SetNight(bool on)
-    {
-        ShowNight = on;
-        UpdateUrbanVisibility();
-    }
+    public void SetNight(bool on) => SetNightMode(on ? NightMode.Full : NightMode.Off);
 
     private void BuildUrban()
     {
@@ -190,11 +186,13 @@ public partial class MapView
     {
         if (_trunks == null) return;
         bool night = ShowNight && UrbanMode;
-        _trunks.Visible = ShowCities && UrbanMode && !night && Zoom >= DefFloat("urban.min_zoom");
+        bool full = night && Night == NightMode.Full;
+        _trunks.Visible = ShowCities && UrbanMode && !full && Zoom >= DefFloat("urban.min_zoom");
         if (_trunks.Visible) _trunks.QueueRedraw();
         _lights.Visible = night && ShowCities;
         _smoke.Visible = UrbanMode && ShowWarEffects && ShowCities;
-        _smokeMaterial?.SetShaderParameter("night", night);
+        _smokeMaterial?.SetShaderParameter("night", full);
+        if (night) _lights.QueueRedraw();
         _surface?.SetShaderParameter("night", night);
         _ocean?.SetShaderParameter("night", night);
     }
@@ -251,7 +249,9 @@ public partial class MapView
                 if (light <= 0) continue;
                 int id = i + 1;
                 float r = Mathf.Max(min, map.UrbanRadius(id, u.FootprintKm2[i]) * glow);
-                float t = (float)light;
+                var p = map._mapData.Province(id);
+                float t = (float)light * map.Darkness(p.Lon, p.Lat);
+                if (t < 0.01f) continue;
                 var c = map.ProvinceCentre(id);
                 DrawCircle(c, r * 2.0f, warm with { A = 0.03f * t });
                 DrawCircle(c, r * 1.0f, warm with { A = 0.05f * t });

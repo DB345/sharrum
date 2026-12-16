@@ -14,6 +14,21 @@ uniform float district_size = 14.0;
 uniform bool night;
 uniform bool cities = true;
 uniform float night_dim = 0.14;
+uniform bool live_sun;
+uniform vec3 sun = vec3(1.0, 0.0, 0.0);
+uniform float miller_top = 2.0;
+
+// 0 in daylight .. 1 at night. With live_sun, from the sun's direction and this point's latitude and longitude
+// (inverting the Miller projection), through a soft twilight band.
+float darkness(vec2 p) {
+    if (!night) return 0.0;
+    if (!live_sun) return 1.0;
+    float lon = radians(p.x / extent.x * 360.0 - 180.0);
+    float m = miller_top - p.y / (extent.x / 6.28318530718);
+    float lat = (atan(exp(m / 1.25)) - 0.785398163) / 0.4;
+    vec3 n = vec3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat));
+    return smoothstep(0.08, -0.12, dot(n, sun));
+}
 varying vec2 position;
 
 void vertex() {
@@ -221,7 +236,8 @@ void fragment() {
     float river = bicubic(water, uv).r;
     vec3 blue = mix(vec3(0.29,0.63,0.76), vec3(0.10,0.31,0.47), smoothstep(0.79,1.0,river));
     vec3 lit = mix(base, blue, smoothstep(0.05,0.6,river) * (0.96 - 0.18 * opacity));
-    if (night)
-        lit = lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15 + fire_glow * fires;
+    float dark = darkness(position);
+    if (dark > 0.0)
+        lit = mix(lit, lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15 + fire_glow * fires, dark);
     COLOR.rgb = lit;
 }

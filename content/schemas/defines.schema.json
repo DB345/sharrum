@@ -6476,7 +6476,7 @@
     "urban": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["development_range", "density_range", "industry_range", "infrastructure_range", "light_range", "share_min", "share_max", "development_weight", "light_floor", "industrial_share_max", "road_threshold", "trunk_threshold", "core_density", "sprawl_density", "min_city_population", "map_scale", "min_zoom", "trunk_width", "glow_scale", "glow_min", "war_occupied", "war_siege", "war_battle", "war_bomb_scale", "smoke_length", "smoke_min", "coverage_scale", "coverage_cap", "spill_rings", "block_size", "district_size", "night_dim", "trunk_color", "trunk_casing", "light_color"],
+      "required": ["development_range", "density_range", "industry_range", "infrastructure_range", "light_range", "share_min", "share_max", "development_weight", "light_floor", "industrial_share_max", "road_threshold", "trunk_threshold", "core_density", "sprawl_density", "min_city_population", "map_scale", "min_zoom", "trunk_width", "glow_scale", "glow_min", "war_occupied", "war_siege", "war_battle", "war_bomb_scale", "smoke_length", "smoke_min", "coverage_scale", "port_min_population", "coverage_cap", "spill_rings", "block_size", "district_size", "night_dim", "trunk_color", "trunk_casing", "light_color"],
       "properties": {
         "$comment": { "type": "string" },
         "development_range": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 },
@@ -6500,6 +6500,7 @@
         "war_bomb_scale": { "type": "number", "minimum": 0 },
         "smoke_length": { "type": "number", "minimum": 0 },
         "smoke_min": { "type": "number", "minimum": 0 },
+        "port_min_population": { "type": "number", "minimum": 0, "description": "Coastal provinces with at least this urban population show a port when zoomed in." },
         "coverage_scale": { "type": "number", "minimum": 0 },
         "coverage_cap": { "type": "number", "minimum": 0, "maximum": 1 },
         "spill_rings": { "type": "integer", "minimum": 0 },
