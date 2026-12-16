@@ -1,4 +1,5 @@
 using Godot;
+using Meridian.Sim.EnvironmentModel;
 using Meridian.Sim.Map;
 using Meridian.Sim.Presentation;
 
@@ -10,6 +11,7 @@ public partial class MapView
     private ShaderMaterial? _surface, _ocean;
     private ImageTexture? _forecast, _relief, _water;
     private Image? _pixels;
+    private Color[] _palette = [];
     private byte[] _readings = [];
     public bool ShowWeather { get; private set; } = true;
     private SeasonalWeather Weather => new(_snap.Date, _snap.EnergyWorld?.Climate.Temperature ?? 1);
@@ -46,6 +48,13 @@ public partial class MapView
         _relief = Atlas("relief.jpg");
         _water = Atlas("water.png");
         int rows = (_mapData.Provinces.Count + ForecastWidth - 1) / ForecastWidth;
+        // Upper half stores daily weather. Lower half stores current terrain RGB
+        // and a monthly hazard code at the same column, half a texture below.
+        rows *= 2;
+        var kinds = System.Enum.GetValues<Terrain>();
+        _palette = new Color[kinds.Length];
+        foreach (var kind in kinds)
+            _palette[(int)kind] = DefColor("client.terrain_colors." + kind.ToString().ToLowerInvariant());
         _readings = new byte[ForecastWidth * rows * 4];
         _pixels = Image.CreateEmpty(ForecastWidth, rows, false, Image.Format.Rgba8);
         _forecast = ImageTexture.CreateFromImage(_pixels);
@@ -61,6 +70,9 @@ public partial class MapView
         _ocean.SetShaderParameter("extent", new Vector2(_geo.Width, _geo.Height));
         _ocean.SetShaderParameter("relief", _relief);
     }
+
+    public void SetPoliticalOpacity(int percent)
+        => _surface?.SetShaderParameter("political_opacity", percent / 100f);
 
     public void SetWeather(bool visible)
     {
@@ -79,7 +91,20 @@ public partial class MapView
             _readings[i] = (byte)(255 * reading.SnowCover);
             _readings[i + 1] = (byte)(255 * reading.Wetness);
             _readings[i + 2] = (byte)(255 * reading.Autumn);
-            _readings[i + 3] = (_snap.ClimateRisks[p.Id - 1].Cover ?? p.Terrain) switch
+            var risk = _snap.ClimateRisks[p.Id - 1];
+            var terrain = risk.Cover ?? p.Terrain;
+            int j = i + _readings.Length / 2;
+            var tint = _palette[(int)terrain];
+            _readings[j] = (byte)tint.R8;
+            _readings[j + 1] = (byte)tint.G8;
+            _readings[j + 2] = (byte)tint.B8;
+            _readings[j + 3] = risk.Hazards == Exposure.Flooded ? (byte)255 : risk.Event switch
+            {
+                WeatherEvent.FlashFlood => (byte)192,
+                WeatherEvent.Hurricane or WeatherEvent.Storm => (byte)128,
+                _ => risk.DroughtLoss > 0 ? (byte)64 : (byte)0
+            };
+            _readings[i + 3] = terrain switch
             {
                 Terrain.Forest or Terrain.Jungle => 100,
                 Terrain.Desert => 255,

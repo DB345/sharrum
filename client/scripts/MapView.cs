@@ -132,7 +132,7 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
-        if (snap.Date != old.Date) UpdateSurface();
+        if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||

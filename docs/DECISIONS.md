@@ -168,3 +168,7 @@ Political and terrain modes show Natural Earth relief and daily regional weather
 - Weather now affects production, electricity demand and infrastructure. F7 controls only the local rendering. The monthly simulation samples the same weather function as the daily view.
 - Storms use a connected regional footprint in place of the original single random strike. A flash flood can be repaired through infrastructure investment. Permanent sea-level inundation remains separate.
 - Land cover changes slowly and affects harvests. Original terrain remains the basis for pathfinding and construction. Weather damage does not reroll on load.
+
+## 2026-12-16 · Political overlay
+
+The political view shares the terrain and weather base. National tint defaults to 55% opacity. Local settings control the blend without affecting peers or the simulation. Borders, labels, waterways and city markers stay independent of the national tint.

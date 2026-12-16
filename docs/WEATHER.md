@@ -2,6 +2,12 @@
 
 Press **E** for terrain or **Q** for political colours over the relief. Press **F7** to hide or show the seasonal overlay. Open **Game → Map weather → Apply settings** to save your preference. Hover over a province or select it to see conditions even when the overlay is hidden.
 
+Open **Game (F10) → Political opacity**, choose a percentage and click **Apply settings**. The default 55% lets the terrain show through. At 0% the country tint disappears while borders, labels and city markers remain. At 100% national colours dominate, with relief shading and waterways still visible.
+
+[Winter in Europe](screenshots/political-winter.jpg) · [Summer in the Himalayas](screenshots/political-relief.jpg)
+
+Gold rings mark capital provinces and ivory dots mark selected cities. City dots have fixed locations and sizes. They do not represent population or construction.
+
 [January in Europe](screenshots/weather-january.jpg) · [July at the same location](screenshots/weather-july.jpg) · [Great Lakes political map](screenshots/weather-lakes.jpg)
 
 ## How to read the map
@@ -9,7 +15,7 @@ Press **E** for terrain or **Q** for political colours over the relief. Press **
 - Pale snow retreats as the local temperature rises. Snow cover is an estimate of the share of a province under snow, not accumulated depth.
 - Clouds, rain streaks and snow speckles change with campaign days. Zoom in to see individual marks. The seasons reverse across the equator. Forests gain amber tones in autumn.
 - Weather is estimated from the date, location, elevation class, terrain, climate, coastal exposure and global warming. Monthly gameplay uses the same local weather model. Rivers and lakes provide geographic context without introducing new borders or crossings.
-- Other map modes retain their original data colours. F7 affects only seasonal tint and precipitation.
+- Other map modes retain their original data colours. F7 also hides the monthly effects on the political and terrain views. Drought adds ochre, storm damage darkens the ground and flash flooding adds a blue wash. Permanent inundation remains visible as water. The Risk map retains its detailed hazard colours.
 
 ## Monthly gameplay
 

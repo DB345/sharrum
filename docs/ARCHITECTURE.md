@@ -101,4 +101,4 @@ Save version 8 initializes older campaigns with empty weather history. Each mont
 
 ## Seasonal map
 
-`SeasonalWeather` derives display conditions from static province data and the current snapshot. `MapView.Weather.cs` uploads one forecast texel per province when the campaign date advances. Land mesh UVs index that texture. The land and ocean shaders sample geographic textures using projected vertex positions. Changes to the weather leave the mesh intact. Headless campaigns skip GPU allocation. See [terrain asset preparation](WEATHER.md).
+`SeasonalWeather` derives display conditions from static province data and the current snapshot. `MapView.Weather.cs` uploads paired forecast and land-cover texels per province when the campaign date or risk data changes. Land mesh UVs index that texture. The land and ocean shaders sample geographic textures using projected vertex positions. The political view blends the national tint over the weather and terrain with a local opacity preference. Changing opacity leaves the mesh intact. Headless campaigns skip GPU allocation. See [terrain asset preparation](WEATHER.md).

@@ -23,6 +23,8 @@ public partial class Main
     private readonly ConfigFile _prefs = new();
     private AcceptDialog _menu = null!, _ending = null!;
     private ConfirmationDialog _confirm = null!;
+    private static readonly int[] TintLevels = { 0, 25, 40, 55, 70, 85, 100 };
+    private OptionButton _opacity = null!;
     private OptionButton _weather = null!;
     private OptionButton _resolution = null!, _scale = null!, _autosave = null!, _slot = null!;
     private HBoxContainer _footer = null!;
@@ -116,6 +118,9 @@ public partial class Main
         _autosave = Choice("Autosave", new[] { "Off", "Every month", "Every January" }, Preference("autosave", 0, 3));
         _weather = Choice("Map weather (F7)", new[] { "Hidden", "Visible" }, Preference("weather", 1, 2));
         _map.SetWeather(_weather.Selected == 1);
+        _opacity = Choice("Political opacity", TintLevels.Select(t => $"{t}%").ToArray(),
+            Preference("political_opacity", 3, TintLevels.Length));
+        _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
         if (!_checkCampaign) ConfigureSaving();
         ActionButton(body, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -153,6 +158,8 @@ public partial class Main
     private void ApplyPreferences()
     {
         _map.SetWeather(_weather.Selected == 1);
+        _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
+        _prefs.SetValue("game","political_opacity",_opacity.Selected);
         _prefs.SetValue("game","weather",_weather.Selected);
         _prefs.SetValue("game","resolution",_resolution.Selected);
         _prefs.SetValue("game","scale",_scale.Selected);
