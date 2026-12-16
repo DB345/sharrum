@@ -43,11 +43,11 @@ internal sealed class CampaignLink : IDisposable
 
     private async Task<CampaignFrame> Fetch(PlayerOrder order)
     {
-        using var response = await _http.PostAsJsonAsync("/campaign", order, SimJson.Options).ConfigureAwait(false);
+        using var response = await _http.PostAsJsonAsync("/campaign", order, SimJson.Campaign).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.Unauthorized) throw new InvalidOperationException("Check your seat code.");
         if (response.StatusCode == HttpStatusCode.Conflict) throw new InvalidOperationException("Host and client content must match.");
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<CampaignFrame>(SimJson.Options).ConfigureAwait(false)
+        return await response.Content.ReadFromJsonAsync<CampaignFrame>(SimJson.Campaign).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Empty host response.");
     }
 

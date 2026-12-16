@@ -1,0 +1,136 @@
+using Meridian.Client.Ui;
+using System;
+using System.Linq;
+using Godot;
+using Meridian.Sim.Presentation;
+using Meridian.Sim.Diplomacy;
+using static Meridian.Sim.Economy.EconomyPresentation;
+
+namespace Meridian.Client;
+
+public partial class Main
+{
+    private AcceptDialog _overview = null!;
+    private int _overviewId;
+    private AcceptDialog _proposal = null!;
+    private int _offer, _recipient;
+
+    private void BuildProposal(CanvasLayer layer)
+    {
+        _proposal = new AcceptDialog { OkButtonText = "Later", MinSize = new(480, 185), DialogAutowrap = true };
+        layer.AddChild(_proposal);
+        _proposal.AddButton("Accept", false, "accept");
+        _proposal.AddButton("Decline", true, "decline");
+        _proposal.CustomAction += action =>
+        {
+            _proposal.Hide();
+            if (OfferAvailable(_snap!))
+                Issue(new AnswerOfferCommand { Nation = _recipient, Offer = _offer, Accept = action == "accept" });
+        };
+    }
+
+    private bool OfferAvailable(WorldSnapshot snapshot) =>
+        snapshot.PlayerDiplomacy is { } p && p.Nation == _recipient && p.Offers.Any(o => o.Id == _offer);
+
+    private bool ShowProposal(Alert alert)
+    {
+        if (!alert.Key.StartsWith("offer_", StringComparison.Ordinal) ||
+            !int.TryParse(alert.Key.AsSpan(6), out _offer) || _snap?.PlayerDiplomacy is not { } p ||
+            p.Offers.FirstOrDefault(o => o.Id == _offer) is not { } offer) return false;
+        _recipient = p.Nation;
+        _proposal.Title = $"Message from {offer.FromName}";
+        _proposal.DialogText = $"{offer.Text}\n\nReply by {offer.Expires}. Choose Later to keep this in Diplomacy → Offers.";
+        _proposal.PopupCentered();
+        return true;
+    }
+
+    private void BuildOverview(CanvasLayer layer, VBoxContainer province)
+    {
+        _overview = new AcceptDialog { Title = "Nation overview", OkButtonText = "Close", MinSize = new(510, 340) };
+        layer.AddChild(_overview);
+        _overview.AddButton("Capital", false, "capital");
+        _overview.AddButton("Diplomacy", true, "relations");
+        _overview.CustomAction += action =>
+        {
+            _overview.Hide();
+            if (action == "capital") FocusProvince(_snap!.Nation(_overviewId).Capital);
+            else
+            {
+                _diplomacy.Focus(_overviewId);
+                _diplomacy.Show();
+                _diplomacy.Update(_snap!);
+            }
+        };
+        var button = new Button { Text = "Nation overview", FocusMode = Control.FocusModeEnum.None };
+        button.Pressed += () => ShowNation(_snap!.ProvinceOwner[_selected - 1]);
+        province.AddChild(button);
+        _topBar.NationClicked += () => ShowNation(_snap!.PlayerNation);
+    }
+
+    private void ShowNation(int id)
+    {
+        if (id <= 0 || _snap == null) return;
+        _overviewId = id;
+        RefreshNation(_snap);
+        _overview.PopupCentered();
+    }
+
+    private void RefreshNation(WorldSnapshot snap)
+    {
+        var r = snap.Ledger.FirstOrDefault(x => x.Nation == _overviewId);
+        if (r == null) { _overview.Hide(); return; }
+        _overview.Title = r.Name;
+        string leadership = "";
+        if (snap.PoliticsWorld is { } w && w.Government[r.Nation] >= 0)
+            leadership = $"{w.Governments[w.Government[r.Nation]].Name}   ·   {w.Leader[r.Nation]}\n" +
+                $"Approval {w.Approval[r.Nation]:N0}%    Legitimacy {w.Legitimacy[r.Nation]:N0}\n\n";
+        _overview.DialogText = $"{r.Continent}    ·    Capital {r.Capital}    ·    {r.Provinces} provinces\n\n" +
+            leadership + $"Population {People(r.Population)}    ·    GDP {Money(r.Gdp)}\n" +
+            $"GDP per person ${r.GdpPerCapita:N0}    ·    {r.TierName}\n" +
+            $"Credit rating {r.Rating}    ·    Stability {r.Stability:+0.00;-0.00;0.00}\n" +
+            $"{r.EraName}    ·    {r.Techs} technologies\n\n" + DiplomacyText(snap, r.Nation);
+    }
+
+    private void OpenAlert(Alert alert)
+    {
+        if (ShowProposal(alert)) return;
+        var key = alert.Key.Split('_', ':', '.')[0];
+        void Open(Control panel, Action toggle)
+        {
+            if (!panel.Visible) toggle();
+            panel.MoveToFront();
+        }
+        switch (key)
+        {
+            case "corp": Open(_corporations, ToggleCorporations); break;
+            case "econ": Open(_budget, ToggleBudget); break;
+            case "trade": case "factory": Open(_trade, ToggleTrade); break;
+            case "tech": case "research": case "project": case "era": Open(_tech, ToggleTech); break;
+            case "crisis": case "power":
+                Open(_energy, ToggleEnergy);
+                _energy.ShowTab(key == "crisis" ? EnergyPanel.ClimateTab : 0);
+                break;
+            case "demand": case "protest": case "election": case "coup": case "revolution":
+            case "separatism": case "agenda": case "event": case "transitional":
+                Open(_politics, TogglePolitics);
+                _politics.ShowTab(key switch { "election" => 2, "demand" or "protest" => 1, "event" => 4, _ => 0 });
+                break;
+            case "movement": case "gap": case "loose": case "offer": case "resolution": case "council":
+            case "sanctioned": case "unrecognized": case "bloc": case "dip":
+                Open(_diplomacy, ToggleDiplomacy);
+                _diplomacy.ShowTab(key switch { "offer" => 2, "bloc" => 3, "resolution" or "council" => 4,
+                    "movement" => 6, "gap" or "loose" => 7, _ => 5 });
+                break;
+            case "peace": case "war": case "conflict": case "sanctions": case "coalition": case "insurgency":
+            case "supply": case "underfunded": case "blockade": case "bombed": case "air": case "navy": case "mil":
+                Open(_military, ToggleMilitary);
+                _military.ShowTab(key switch { "sanctions" or "coalition" => 8, "air" or "bombed" => 7,
+                    "navy" or "blockade" => 6, "supply" or "underfunded" => 0, _ => 3 });
+                break;
+            default:
+                if (alert.TargetProvince > 0) FocusProvince(alert.TargetProvince);
+                else ShowNation(alert.TargetNation);
+                break;
+        }
+    }
+}

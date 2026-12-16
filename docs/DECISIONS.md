@@ -143,3 +143,7 @@ The first 50 full runs cleared every individual rate, but only 34/50 passed join
 ## 2026-12-16 · Private multiplayer branch
 
 The owner requested 2–8 human players with room for 32 later. Keep eight as the tested default. Start with a single authoritative simulation and a browser pilot. Monthly readiness is provisional pending playtesting.
+
+## 2026-12-16 · Phase 19.1
+
+Keep specialized panels together. Intelligence stays in Diplomacy, climate in Energy and wars in Army. Reuse validated offer commands for popup decisions. Keep the local campaign paused during a network game so a player can return to it on leaving.

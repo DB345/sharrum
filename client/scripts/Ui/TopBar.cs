@@ -12,6 +12,7 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public partial class TopBar : PanelContainer
 {
+    public event Action? NationClicked;
     public event Action? PauseToggled;
     public event Action<int>? SpeedChanged;
     public event Action<Alert>? AlertClicked;
@@ -45,6 +46,14 @@ public partial class TopBar : PanelContainer
     private HBoxContainer _items = null!, _alerts = null!;
     private readonly Dictionary<string, Label> _itemLabels = new();
     private WorldSnapshot? _snap;
+    private static readonly string[] Priority = { "treasury", "stability", "legitimacy", "manpower", "influence", "shortages" };
+
+    private static int Rank(TopBarItem item)
+    {
+        int rank = Array.IndexOf(Priority, item.Key);
+        return rank < 0 ? Priority.Length : rank;
+    }
+
     private string _alertSignature = "";
 
     public override void _Ready()
@@ -52,27 +61,37 @@ public partial class TopBar : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
-        AddChild(row);
+        var stack = new VBoxContainer();
+        AddChild(stack);
+        stack.AddThemeConstantOverride("separation", 0);
+        stack.AddChild(row);
 
         _flag = new FlagView { CustomMinimumSize = new Vector2(42, 28) };
         row.AddChild(_flag);
         _nation = new Label { CustomMinimumSize = new Vector2(110, 0) };
         _nation.AddThemeFontSizeOverride("font_size", 18);
         row.AddChild(_nation);
+        _nation.MouseFilter = MouseFilterEnum.Stop;
+        _nation.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) NationClicked?.Invoke();
+        };
         Tooltips.Attach(_nation, () => _snap is null ? null : _snap.PlayerNation == 0
             ? "Observing. Select a province and press \"Play as\" to lead its nation."
-            : $"You lead {_snap.Nation(_snap.PlayerNation).Name}.");
+            : $"You lead {_snap.Nation(_snap.PlayerNation).Name}. Click for the nation overview.");
 
-        // Values sit in a clipping strip that takes the free width, so the date and speed controls never get pushed off screen.
-        var strip = new Control { ClipContents = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
-        row.AddChild(strip);
+        var strip = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, CustomMinimumSize = new Vector2(0, 33) };
+        stack.AddChild(strip);
         _items = new HBoxContainer();
-        _items.SetAnchorsPreset(LayoutPreset.LeftWide);
-        _items.AddThemeConstantOverride("separation", 14);
+        _items.AddThemeConstantOverride("separation", 17);
         strip.AddChild(_items);
+        var notices = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, HorizontalScrollMode = ScrollContainer.ScrollMode.Auto };
+        row.AddChild(notices);
         _alerts = new HBoxContainer();
         _alerts.AddThemeConstantOverride("separation", 4);
-        row.AddChild(_alerts);
+        notices.AddChild(_alerts);
 
         var budget = SmallButton("Budget", "Budget and finances (F).");
         budget.Pressed += () => BudgetToggled?.Invoke();
@@ -95,11 +114,11 @@ public partial class TopBar : PanelContainer
         var army = SmallButton("Army", "Army and wars (G): armies, recruitment, generals, wars and peace deals, war declarations.");
         army.Pressed += () => MilitaryToggled?.Invoke();
         row.AddChild(army);
-        var ledger = SmallButton("Ledger", "Nations ledger (L): every nation side by side. Click a column to sort.");
+        var ledger = SmallButton("Ledger", "Compare nations, corporations, resources and blocs (L). Click a column to sort.");
         ledger.Pressed += () => LedgerToggled?.Invoke();
         row.AddChild(ledger);
 
-        _date = new Label { CustomMinimumSize = new Vector2(104, 0), HorizontalAlignment = HorizontalAlignment.Center };
+        _date = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(104, 0), HorizontalAlignment = HorizontalAlignment.Center };
         _date.AddThemeFontSizeOverride("font_size", 18);
         row.AddChild(_date);
         Tooltips.Attach(_date, () => _snap is null ? null : $"{LongDate(_snap)}\nTick {_snap.Tick}");
@@ -115,7 +134,7 @@ public partial class TopBar : PanelContainer
         var faster = _faster = SmallButton("+", "Faster (+)");
         faster.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) + 1);
         row.AddChild(faster);
-        _speedPips = new Label { CustomMinimumSize = new Vector2(64, 0) };
+        _speedPips = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(64, 0) };
         row.AddChild(_speedPips);
         Tooltips.Attach(_speedPips, () => _session != null ? string.Join("\n", _session.Seats.Select(s => s.Name + (s.Active ? s.Ready ? " · Ready" : " · Waiting" : " · Out"))) : _snap is null ? null : $"Speed {_snap.Speed} of 5 (keys 1-5)");
         row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
@@ -153,7 +172,10 @@ public partial class TopBar : PanelContainer
         _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
         if (_session != null) Network(_session);
 
-        foreach (var item in snap.TopBar)
+        foreach (var (key, label) in _itemLabels)
+            if (!snap.TopBar.Any(item => item.Key == key)) label.Hide();
+        int index = 0;
+        foreach (var item in snap.TopBar.OrderBy(Rank))
         {
             if (!_itemLabels.TryGetValue(item.Key, out var label))
             {
@@ -168,12 +190,15 @@ public partial class TopBar : PanelContainer
                 _items.AddChild(label);
                 _itemLabels[item.Key] = label;
             }
+            label.Show();
+            if (label.GetIndex() != index) _items.MoveChild(label, index);
+            index++;
             label.Text = $"{item.Label}: {item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—")}";
             label.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
         }
 
         var visible = snap.Alerts.Where(a => !isDismissed(a)).ToList();
-        var signature = string.Join("|", visible.Select(a => a.Key.StartsWith("crisis:", StringComparison.Ordinal) ? a.Key + a.Description : a.Key));
+        var signature = string.Join("|", visible.Select(a => a.Key + a.Title + a.Description));
         if (signature != _alertSignature)
         {
             _alertSignature = signature;

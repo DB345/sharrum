@@ -225,6 +225,17 @@ internal sealed class CorePresentation : IPresentationSource
 
     public IEnumerable<TopBarItem> TopBar(PresentationContext ctx)
     {
+        if (ctx.Nation > 0)
+        {
+            var n = ctx.Sim.State.Nation(ctx.Nation);
+            var reserves = n.Military;
+            return new TopBarItem[]
+            {
+                new("legitimacy", "Legitimacy", n.Politics.Legitimacy, null, Hint: "Government legitimacy out of 100. Open Politics for leadership and factions."),
+                new("manpower", "Manpower", reserves.Manpower, new Breakdown("Manpower available", reserves.Manpower, "N0",
+                    [new("Capacity", reserves.ManpowerMax), new("Below capacity", reserves.Manpower - reserves.ManpowerMax)]))
+            };
+        }
         if (_cachedFor != (ctx.Nation, ctx.MapVersion))
         {
             _cached = BuildTopBar(ctx.Sim, ctx.Nation).ToArray();
@@ -288,11 +299,19 @@ internal sealed class CorePresentation : IPresentationSource
             if (n.Capital > 0) entries = entries.Add(new OutlinerEntry("Capital", sim.Map.Province(n.Capital).Name, n.Capital));
         }
         yield return new OutlinerSection("nation", "Nation", entries);
-        // Empty skeleton sections; later phases fill them.
-        yield return new OutlinerSection("armies", "Armies", ImmutableArray<OutlinerEntry>.Empty);
-        yield return new OutlinerSection("fleets", "Fleets", ImmutableArray<OutlinerEntry>.Empty);
-        yield return new OutlinerSection("wars", "Wars", ImmutableArray<OutlinerEntry>.Empty);
-        yield return new OutlinerSection("construction", "Construction", ImmutableArray<OutlinerEntry>.Empty);
+        if (nation > 0)
+        {
+            var agency = sim.State.Nation(nation).Agency;
+            var operations = ImmutableArray.CreateBuilder<OutlinerEntry>();
+            if (agency.Focus > 0)
+            {
+                var target = sim.State.Nation(agency.Focus);
+                operations.Add(new("Network", target.Name, target.Capital));
+            }
+            if (agency.Group is { } group)
+                operations.Add(new(group.Kind, sim.Map.Province(group.Province).Name, group.Province));
+            yield return new("operations", "Intelligence", operations.ToImmutable());
+        }
     }
 
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

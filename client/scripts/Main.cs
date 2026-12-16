@@ -235,31 +235,26 @@ public partial class Main : Node2D
         _topBar.PoliticsToggled += TogglePolitics;
         _topBar.DiplomacyToggled += ToggleDiplomacy;
         _topBar.MilitaryToggled += ToggleMilitary;
-        _topBar.AlertClicked += a =>
-        {
-            if (a.Key.StartsWith("crisis:", StringComparison.Ordinal))
-            {
-                if (!_energy.Visible) ToggleEnergy();
-                _energy.ShowTab(EnergyPanel.ClimateTab);
-            }
-            else if (a.TargetProvince > 0) FocusProvince(a.TargetProvince);
-            else if (a.TargetNation > 0 && _snap is not null) FocusProvince(_snap.Nation(a.TargetNation).Capital);
-        };
+        _topBar.AlertClicked += OpenAlert;
         _topBar.AlertDismissed += a =>
         {
             if (_snap is not null) _dismissedUntil[a.Key] = _snap.Date.DayNumber + _dismissDays;
             ApplySnapshot(_snap!, force: true);
         };
 
-        _outliner = new Outliner { Position = new Vector2(vp.X - 232, 56) };
+        _outliner = new Outliner { Position = new Vector2(vp.X - 232, 82) };
         layer.AddChild(_outliner);
         _outliner.ProvinceClicked += FocusProvince;
 
-        _provincePanel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(320, 0), Position = new Vector2(12, 56) };
+        _provincePanel = new PanelContainer { Visible = false, CustomMinimumSize = new Vector2(320, 0), Position = new Vector2(12, 122) };
         layer.AddChild(_provincePanel);
         var col = new VBoxContainer();
         col.AddThemeConstantOverride("separation", 8);
-        _provincePanel.AddChild(col);
+        var provinceScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            CustomMinimumSize = new Vector2(350, Mathf.Max(180, vp.Y - 204)) };
+        _provincePanel.AddChild(provinceScroll);
+        provinceScroll.AddChild(col);
+        col.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 10);
         col.AddChild(head);
@@ -270,6 +265,8 @@ public partial class Main : Node2D
         head.AddChild(_provinceTitle);
         _provinceBody = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300, 0) };
         col.AddChild(_provinceBody);
+        BuildOverview(layer, col);
+        BuildProposal(layer);
         _playAs = new Button { FocusMode = Control.FocusModeEnum.None };
         _playAs.Pressed += () =>
         {
@@ -287,42 +284,42 @@ public partial class Main : Node2D
         _ledger.ProvinceClicked += FocusProvince;
         _ledger.CloseRequested += ToggleLedger;
 
-        _budget = new BudgetPanel { Visible = false, Position = new Vector2(vp.X - BudgetPanel.Width - 240, 56) };
+        _budget = new BudgetPanel { Visible = false, Position = new Vector2(vp.X - BudgetPanel.Width - 240, 82) };
         layer.AddChild(_budget);
         _budget.CommandIssued += c => Issue(c);
         _budget.CloseRequested += ToggleBudget;
 
-        _trade = new TradePanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - TradePanel.Width - 240), 56) };
+        _trade = new TradePanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - TradePanel.Width - 240), 80) };
         layer.AddChild(_trade);
         _trade.CommandIssued += c => Issue(c);
         _trade.CloseRequested += ToggleTrade;
 
         _tech = new TechPanel { Visible = false, ColumnWidth = _defs.GetInt("client.tech_panel_column_px") };
-        _tech.Position = new Vector2(Mathf.Max(12, (vp.X - TechPanel.Width) / 2), 56);
+        _tech.Position = new Vector2(Mathf.Max(12, (vp.X - TechPanel.Width) / 2), 80);
         layer.AddChild(_tech);
         _tech.CommandIssued += c => Issue(c);
         _tech.CloseRequested += ToggleTech;
 
-        _energy = new EnergyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - EnergyPanel.Width - 240), 56) };
+        _energy = new EnergyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - EnergyPanel.Width - 240), 80) };
         layer.AddChild(_energy);
         _energy.CommandIssued += c => Issue(c);
         _energy.CloseRequested += ToggleEnergy;
-        _corporations = new CorporationPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - CorporationPanel.Width - 240), 56) };
+        _corporations = new CorporationPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - CorporationPanel.Width - 240), 80) };
         layer.AddChild(_corporations);
         _corporations.CommandIssued += c => Issue(c);
         _corporations.CloseRequested += ToggleCorporations;
 
-        _politics = new PoliticsPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - PoliticsPanel.Width - 240), 56) };
+        _politics = new PoliticsPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - PoliticsPanel.Width - 240), 80) };
         layer.AddChild(_politics);
         _politics.CommandIssued += c => Issue(c);
         _politics.CloseRequested += TogglePolitics;
 
-        _diplomacy = new DiplomacyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - DiplomacyPanel.Width - 240), 56) };
+        _diplomacy = new DiplomacyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - DiplomacyPanel.Width - 240), 80) };
         layer.AddChild(_diplomacy);
         _diplomacy.CommandIssued += c => Issue(c);
         _diplomacy.CloseRequested += ToggleDiplomacy;
 
-        _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 56) };
+        _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 80) };
         layer.AddChild(_military);
         _military.CommandIssued += c => Issue(c);
         _military.CloseRequested += ToggleMilitary;
@@ -372,9 +369,9 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "F9: Multiplayer   Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
+            Text = "F9  Multiplayer     WASD  Pan     Wheel  Zoom     Esc  Close     Space  Pause / Ready     L  Ledger     F  Budget     H  Diplomacy     ;  Corporations",
             Name = "Help",
-            Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
+            Position = new Vector2(12, vp.Y - 66),
             Modulate = new Color(1, 1, 1, 0.7f),
         });
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
@@ -556,6 +553,8 @@ public partial class Main : Node2D
         _map.Update(snap);
         _topBar.Update(snap, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
+        if (_proposal.Visible && !OfferAvailable(snap)) _proposal.Hide();
+        if (_overview.Visible) RefreshNation(snap);
         if (_ai.Visible) _ai.Update(snap);
         _ledger.Update(snap);
         if (_budget.Visible) _budget.Update(snap);

@@ -18,7 +18,7 @@ public partial class Main
 
     private void BuildNetwork(CanvasLayer layer)
     {
-        _network = new Button { Text = "Join game", FocusMode = Control.FocusModeEnum.None, Position = new(12, 44) };
+        _network = new Button { Text = "Join game", FocusMode = Control.FocusModeEnum.None, Position = new(12, 82) };
         layer.AddChild(_network);
         _join = new ConfirmationDialog { Title = "Private campaign", OkButtonText = "Join", MinSize = new(410, 205) };
         layer.AddChild(_join);
@@ -29,7 +29,7 @@ public partial class Main
         box.AddChild(_host);
         _code = new LineEdit { PlaceholderText = "Private seat code", Secret = true };
         box.AddChild(_code);
-        _connection = new Label { Position = new(12, 80), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _connection = new Label { Position = new(145, 84), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(_connection);
         _network.Pressed += NetworkMenu;
         _join.Confirmed += ConnectCampaign;

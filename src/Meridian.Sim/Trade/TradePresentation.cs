@@ -47,6 +47,12 @@ public sealed class TradePresentation : IPresentationSource
         var t = sim.State.Nation(nation).Trade;
         var e = sim.State.Nation(nation).Economy;
         double balance = t.ExportValue - t.ImportValue;
+        var shortages = t.Shortage;
+        var p = TradeParams.For(sim.Content);
+        var missing = cat.Goods.Where(g => shortages[g.Index] > p.ShortageAlert)
+            .Select(g => new BreakdownLine(g.Name, shortages[g.Index])).ToImmutableArray();
+        yield return new TopBarItem("shortages", "Shortages", missing.Length, null,
+            Hint: missing.Length == 0 ? "No major shortages." : string.Join("\n", missing.Select(x => $"{x.Label}  {x.Value:P1}")));
         yield return new TopBarItem("trade", "Trade", balance, TradeEffect(t, e), Text: (balance >= 0 ? "+" : "") + Money(balance),
             Hint: "Goods exports minus imports per year. Open the trade panel (X).");
     }

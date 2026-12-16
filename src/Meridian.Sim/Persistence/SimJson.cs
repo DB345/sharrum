@@ -8,6 +8,8 @@ namespace Meridian.Sim.Persistence;
 public static class SimJson
 {
     public static readonly JsonSerializerOptions Options = Create(indented: false);
+    // Trade map paths use ValueTuple fields. Keep the persistence contract unchanged.
+    public static readonly JsonSerializerOptions Campaign = new(Options) { IncludeFields = true };
     public static readonly JsonSerializerOptions Indented = Create(indented: true);
 
     private static JsonSerializerOptions Create(bool indented)

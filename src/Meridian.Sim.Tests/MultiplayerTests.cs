@@ -66,10 +66,16 @@ public class CampaignFrameTests
         var sim = Simulation.NewGame(TestContent.Load(), 1);
         var game = new MultiplayerSession(sim, 183, 1);
         var frame = game.Exchange(183, new("view", -1));
-        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(frame, SimJson.Options);
-        var view = System.Text.Json.JsonSerializer.Deserialize<CampaignFrame>(bytes, SimJson.Options)!;
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(frame, SimJson.Campaign);
+        var view = System.Text.Json.JsonSerializer.Deserialize<CampaignFrame>(bytes, SimJson.Campaign)!;
         Assert.Equal(183, view.World!.PlayerNation);
         Assert.Empty(view.World.Decisions);
+        var route = new PlayerPartner(1, "Test", 0, 0, true, false, 12, [(12.5, -42.1)]);
+        var encoded = System.Text.Json.JsonSerializer.Serialize(route, SimJson.Campaign);
+        Assert.Equal(route.Route[0], System.Text.Json.JsonSerializer.Deserialize<PlayerPartner>(encoded, SimJson.Campaign)!.Route[0]);
+        foreach (var key in new[] { "legitimacy", "manpower", "shortages", "influence", "treasury", "stability" })
+            Assert.Single(view.World.TopBar.Where(item => item.Key == key));
+        Assert.Single(view.World.Outliner.Where(section => section.Key == "operations"));
         Assert.Null(game.Exchange(183, new("view", 0)).World);
         Assert.NotNull(game.Exchange(183, new("command", 0, Command: new SetPlayerNationCommand())).Status.Error);
         var order = new Meridian.Sim.Diplomacy.OfferTreatyCommand { Nation = 183, Target = 1, Kind = "non_aggression" };

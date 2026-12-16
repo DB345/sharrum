@@ -23,7 +23,11 @@ public partial class Outliner : PanelContainer
         AddThemeStyleboxOverride("panel", style);
         _col = new VBoxContainer();
         _col.AddThemeConstantOverride("separation", 2);
-        AddChild(_col);
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        AddChild(scroll);
+        scroll.AddChild(_col);
+        _col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Size = new Vector2(220, Math.Max(140, GetViewportRect().Size.Y - 165));
     }
 
     public void Update(WorldSnapshot snap)
@@ -56,13 +60,13 @@ public partial class Outliner : PanelContainer
             }
             foreach (var e in section.Entries)
             {
-                var b = new Button { Text = $"    {e.Label}: {e.Detail}", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+                var b = new Button { ClipText = true, Text = $"    {e.Label}: {e.Detail}", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
                 int target = e.TargetProvince;
                 if (target > 0) b.Pressed += () => ProvinceClicked?.Invoke(target);
-                Tooltips.Attach(b, target > 0 ? "Click to view on the map." : e.Detail);
+                Tooltips.Attach(b, e.Label + " · " + e.Detail + (target > 0 ? "\nClick to view on the map." : ""));
                 _col.AddChild(b);
             }
         }
-        ResetSize();
+
     }
 }

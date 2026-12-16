@@ -55,9 +55,9 @@ internal static class MultiplayerHost
             if (ctx.Request.Headers["X-Content"].ToString() != sim.Content.ContentHash) return Results.Conflict();
             try
             {
-                var order = await ctx.Request.ReadFromJsonAsync<PlayerOrder>(SimJson.Options);
+                var order = await ctx.Request.ReadFromJsonAsync<PlayerOrder>(SimJson.Campaign);
                 if (order == null) return Results.BadRequest();
-                return Results.Json(session.Exchange(id, order), SimJson.Options);
+                return Results.Json(session.Exchange(id, order), SimJson.Campaign);
             }
             catch (JsonException) { return Results.BadRequest(); }
         });
