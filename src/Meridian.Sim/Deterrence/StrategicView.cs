@@ -51,13 +51,13 @@ public sealed record StrategicView(ImmutableArray<StrategicRow> Rows, ImmutableA
         return new(rows.ToImmutable(), options.ToImmutable(), summary);
     }
 
-    public static IEnumerable<Alert> Alerts(GameState s)
+    public static IEnumerable<Alert> Alerts(GameState s, int? viewer = null)
     {
         foreach (var n in s.Nations)
         {
             if (!n.Exists) continue;
             if (Strategy.Gap(s, n))
-                yield return new Alert($"gap.{n.Id}", n.Id == s.PlayerNation ? AlertSeverity.Danger : AlertSeverity.Warning,
+                yield return new Alert($"gap.{n.Id}", n.Id == (viewer ?? s.PlayerNation) ? AlertSeverity.Danger : AlertSeverity.Warning,
                     $"Deterrence gap • {n.Name}", $"Protection suspended until {GameDate.FromDayNumber(n.Agency.GapUntil)}.",
                     TargetProvince: n.Capital, TargetNation: n.Id);
             if (n.Strategic.LastEventUntil > s.Clock.Date.DayNumber)

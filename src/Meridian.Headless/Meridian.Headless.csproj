@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <EmbeddedResource Include="Lobby.html" />
     <ProjectReference Include="..\Meridian.Sim\Meridian.Sim.csproj" />
   </ItemGroup>
 

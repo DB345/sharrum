@@ -184,7 +184,7 @@ public sealed class EnergyAiSystem : ISimSystem
         List<(int A, int B, bool Sea)>? neighbours = null;
         foreach (var n in s.Nations)
         {
-            if (!EnergySystem.Active(n) || n.Id == s.PlayerNation) continue;
+            if (!EnergySystem.Active(n) || s.IsHuman(n.Id)) continue;
             if ((month + n.Id + 1) % p.AiInterval != 0) continue;
             neighbours ??= EnergyModel.Neighbours(sim);
             Decide(sim, n, neighbours);
@@ -265,7 +265,7 @@ public sealed class EnergyAiSystem : ISimSystem
         {
             if (a != n.Id && b != n.Id) continue;
             int o = a == n.Id ? b : a;
-            if (o == s.PlayerNation) continue; // no diplomacy inbox for the player yet
+            if (s.IsHuman(o)) continue; // no diplomacy inbox for the player yet
             var on = s.Nation(o);
             if (!EnergySystem.Active(on) || EnergyActions.LinkProblem(sim, n.Id, o, out _) is not null) continue;
             var link = EnergyModel.Link(s.Energy, n.Id, o);

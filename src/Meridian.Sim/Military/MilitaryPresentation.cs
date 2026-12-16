@@ -275,7 +275,7 @@ namespace Meridian.Sim.Military
             return ImmutableArray.Create(arr);
         }
 
-        public static MilitaryWorldSnapshot World(Simulation sim, ImmutableArray<double> supply)
+        public static MilitaryWorldSnapshot World(Simulation sim, ImmutableArray<double> supply, int? viewer = null)
         {
             var s = sim.State;
             var cat = MilitaryCatalog.For(sim.Content);
@@ -320,13 +320,13 @@ namespace Meridian.Sim.Military
                 Date(h.StartDay), Date(h.EndDay), h.Outcome, h.Score)).ToImmutableArray();
             return new MilitaryWorldSnapshot(armies, battles, wars, recent, history, events, supply, ImmutableArray.Create(occ),
                 s.Military.WarYears.Count(y => y > year - 10), fleets, s.Military.Blockaded.ToImmutableArray(), held, wings, bombed, conflicts, conflictHistory,
-                s.Military.ConflictYears.Count(y => y > year - 10), BrakesView(sim));
+                s.Military.ConflictYears.Count(y => y > year - 10), BrakesView(sim, viewer));
         }
 
-        public static BrakesSnapshot BrakesView(Simulation sim)
+        public static BrakesSnapshot BrakesView(Simulation sim, int? viewer = null)
         {
             var s = sim.State;
-            int me = s.PlayerNation;
+            int me = viewer ?? s.PlayerNation;
             double world = Brakes.WorldGdp(s);
             int reserve = Brakes.ReserveHolder(s);
             var sanctions = s.Military.Sanctions.Select(x => new NationSanctionRow(x.By, x.Target, x.Kind, Brakes.KindName(x.Kind), Date(x.StartDay),

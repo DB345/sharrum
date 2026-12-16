@@ -103,7 +103,7 @@ public sealed class TradeAiSystem : ISimSystem
         foreach (var b in s.Nations)
         {
             // The player answers proposals themselves.
-            if (b.Id == nation || b.Id == s.PlayerNation || !b.Exists || b.Economy.Gdp <= 0) continue;
+            if (b.Id == nation || s.IsHuman(b.Id) || !b.Exists || b.Economy.Gdp <= 0) continue;
             if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
             double surplus = TradeActions.Surplus(b.Trade, good);
             if (surplus <= 0) continue;

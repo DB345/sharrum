@@ -77,3 +77,9 @@ Save version 2 migrates older campaigns through `SaveGame.Migrations`. `Simulati
 4. Add `XReport.cs` to Headless with a `CrossSeed` check, and wire it into `Program.Observe` and `Sanity.Run`.
 5. Add `XTests.cs` covering the rules, determinism and save/load round-trip. Add a client panel in `client/scripts/Ui/`.
 6. Run `python3 scripts/codemap.py` and update this file if the pattern changed.
+
+## Private multiplayer prototype
+
+[Launch instructions](MULTIPLAYER.md). Meridian.Headless maps random seat credentials to nation IDs. MultiplayerSession serializes access to one simulation, builds validated commands for the authenticated nation and returns a limited PlayerView. The global revision orders responses. Each seat has a minimum acceptable revision so unrelated players can submit concurrently. A month boundary invalidates all prior orders.
+
+Save format 7 records the ordered HumanNations array. Earlier saves default to an empty roster. GameState.IsHuman covers both solo control and the multiplayer roster. Credentials, readiness and revisions live only on the host. SnapshotBuilder can bind a viewer independently of control. Its full snapshot is for trusted local use only.

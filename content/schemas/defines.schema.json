@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "multiplayer_player_limit",
     "strategy",
     "crises",
     "response",
@@ -51,6 +52,7 @@
     "ai_corporation"
   ],
   "properties": {
+    "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
     "strategy": {
       "type": "object",
       "additionalProperties": false,

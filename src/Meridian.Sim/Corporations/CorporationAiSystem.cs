@@ -21,7 +21,7 @@ public sealed class CorporationAiSystem : ISimSystem
         foreach (var c in s.Corporations.Corporations.ToList())
             if ((month + c.Id) % p.AiIntervalMonths == 0) Corporation(sim, c);
         foreach (var n in s.Nations)
-            if (n.Exists && n.Id != s.PlayerNation && (month + n.Id) % p.AiIntervalMonths == 0) Government(sim, n.Id);
+            if (n.Exists && !s.IsHuman(n.Id) && (month + n.Id) % p.AiIntervalMonths == 0) Government(sim, n.Id);
     }
 
     private static void Corporation(Simulation sim, CorporationState c)

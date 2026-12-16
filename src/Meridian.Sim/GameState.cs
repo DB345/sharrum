@@ -51,6 +51,10 @@ public sealed class GameState
     /// <summary>The nation the human plays (0 = observer). AI systems skip it.</summary>
     public int PlayerNation { get; set; }
 
+    // Stable seat order. Connection secrets and readiness belong to the running host.
+    public int[] HumanNations { get; set; } = [];
+    public bool IsHuman(int id) => id > 0 && (id == PlayerNation || HumanNations.Contains(id));
+
     /// <summary>Bumped whenever economic figures change (monthly pulse, budget or investment commands); the UI rebuilds economy views on change.</summary>
     public long EconomyRevision { get; set; }
 

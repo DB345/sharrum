@@ -117,7 +117,7 @@ public static class DiplomacyActions
         var p = DiplomacyParams.For(sim.Content);
         var problem = TreatyProblem(sim, kind, from, to);
         if (problem is not null) return problem;
-        if (to == s.PlayerNation && s.PlayerNation != 0)
+        if (s.IsHuman(to))
         {
             s.Diplomacy.Offers.Add(new DiplomaticOffer { Id = s.Diplomacy.NextId++, Kind = kind, From = from, To = to, Expires = Today(s) + p.OfferDays });
             DiplomacyModel.Touch(s);
@@ -435,7 +435,7 @@ public static class DiplomacyActions
     {
         var s = sim.State;
         var p = DiplomacyParams.For(sim.Content);
-        return b.Members.Select(m => (m, m == s.PlayerNation && s.PlayerNation != 0
+        return b.Members.Select(m => (m, s.IsHuman(m)
             ? true // the player is asked through the UI before applying to a bloc it belongs to; as a member it never blocks by default
             : DiplomacyModel.Opinion(sim, m, nation) >= p.BlocJoinOpinion)).ToList();
     }

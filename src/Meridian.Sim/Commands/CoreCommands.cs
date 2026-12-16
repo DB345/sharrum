@@ -53,6 +53,7 @@ public sealed class SetPlayerNationCommand : ICommand
     public string? Validate(Simulation sim)
     {
         var state = sim.State;
+        if (state.HumanNations.Length > 0) return "Multiplayer seats are fixed.";
         if (Nation == 0) return null;
         if (Nation < 0 || Nation > state.Nations.Count) return $"Nation {Nation} does not exist.";
         if (!state.Nation(Nation).Exists) return $"{state.Nation(Nation).Name} no longer exists.";

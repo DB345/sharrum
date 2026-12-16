@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 19.1 — Panel audit (next)
+**Current phase:** [Private multiplayer prototype](MULTIPLAYER.md) in progress. Phase 19.1 panel audit remains next on the main roadmap.
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 

@@ -404,7 +404,7 @@ public static class MilitaryActions
             if (DiplomacyModel.Allied(s, x, enemy) || DiplomacyModel.HasTreaty(s, "non_aggression", x, enemy) || MilitaryModel.HasTruce(s, x, enemy)) continue;
             bool guarantor = s.Diplomacy.Treaties.Any(t => t.Kind == "guarantee" && t.A == x && t.B == leader);
             bool accept;
-            if (x == s.PlayerNation && s.PlayerNation != 0) accept = defensive; // the player honours defensive calls automatically
+            if (s.IsHuman(x)) accept = defensive; // the player honours defensive calls automatically
             else if (defensive) accept = guarantor || DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallAcceptOpinion;
             else accept = DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= ap.AiCallOffensiveTargetOpinion;
             if (accept)
@@ -592,7 +592,7 @@ public static class MilitaryActions
         if (provinces.Count > 0) Cede(sim, loser, winner, provinces);
         Log(sim, "peace", winner, loser, $"The {w.Name} ends: {ln.Name} agrees to {text}.");
         // A lost war can bring the government down (never the player's: the player is the government).
-        if (loser != s.PlayerNation && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
+        if (!s.IsHuman(loser) && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
         {
             var pc = PoliticsCatalog.For(sim.Content);
             PoliticsActions.ChangeGovernment(sim, ln, pc.Government("transitional"), -1, "defeat",

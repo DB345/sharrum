@@ -54,7 +54,7 @@ public sealed class DiplomacySystem : ISimSystem
         foreach (var t in lapsed)
         {
             w.Treaties.Remove(t);
-            if (t.Involves(s.PlayerNation) && s.PlayerNation != 0) // the world log would drown in routine lapses
+            if (s.IsHuman(t.A) || s.IsHuman(t.B)) // the world log would drown in routine lapses
                 DiplomacyActions.Log(sim, "lapse", t.A, t.B, $"The {DiplomacyActions.Label(t.Kind)} between {s.Nation(t.A).Name} and {s.Nation(t.B).Name} lapses.");
         }
         if (lapsed.Count > 0) { DiplomacyModel.Touch(s); s.EconomyRevision++; }

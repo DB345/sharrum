@@ -1,4 +1,5 @@
 {
+  "multiplayer_player_limit": 8,
   "strategy": {
     "review_days": 7,
     "personality": 0.12,

@@ -155,7 +155,7 @@ public sealed class FoundBlocCommand : ICommand
     public int Partner { get; set; }
     public string Kind { get; set; } = "";
 
-    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? DiplomacyActions.FoundProblem(sim, Nation, Partner, Kind);
+    public string? Validate(Simulation sim) => PoliticsCommands.Nation(sim, Nation) ?? (sim.State.HumanNations.Contains(Partner) ? "Human partner approval required." : DiplomacyActions.FoundProblem(sim, Nation, Partner, Kind));
 
     public void Apply(Simulation sim)
     {

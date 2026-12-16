@@ -155,7 +155,7 @@ public sealed class CrisisSystem : ISimSystem
         var c = n.Crises;
         e.SpendRelief = e.CropLoss = e.CrisisLoss = e.CrisisUnrest = c.PharmaDemand = c.Tension = 0;
         if (c.Months.Count == 0) return;
-        if (n.Id != s.PlayerNation)
+        if (!s.IsHuman(n.Id))
         {
             bool urgent = c.Active(Emergency.Pandemic) || c.Active(Emergency.Refugees);
             var relief = new Utility(p.AiDebtLimit, e.DebtRatio, sim.Ai.Weight(n, n.Politics.Bias.Social));

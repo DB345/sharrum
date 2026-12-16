@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian · Private campaign</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:5vw 20px;background:#0c1923;color:#eaf2f3;font:16px/1.55 system-ui}
+header{color:#8fdac4;letter-spacing:.16em;font-size:.78rem;font-weight:700}
+h1{font:2.4rem Georgia;margin:.55em 0}h2{font-size:1rem;margin:0 0 12px}
+section{background:#142939;padding:20px;margin:15px 0;border:1px solid #284151;border-radius:12px}
+input,button{font:inherit;border:0;border-radius:6px;padding:9px 13px;margin:4px;max-width:95%}
+button{background:#9fe3cc;color:#09202c;cursor:pointer;font-weight:600}
+input{background:#081922;color:white}#message{color:#ffce89}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #284151;padding:9px 0}
+small{color:#aed0db}
+</style>
+<header>MERIDIAN &nbsp; / &nbsp; PRIVATE CAMPAIGN</header>
+<form id="login"><h1>Take your seat</h1>
+<label>Seat code <input id="secret" required type="password" autocomplete="off"></label><button>Join</button></form>
+<div id="message" role="status"></div>
+<main hidden>
+<h1 id="country"></h1><small id="date"></small>
+<section><h2>National accounts</h2><p id="economy"></p>
+<form id="budget"><label>Tax rate (%) <input type="number" required step="any" min="0" max="100" id="tax"></label><button>Apply</button></form></section>
+<section><h2>Diplomatic inbox</h2><div id="offers"></div></section>
+<section><h2>Players</h2><div id="players"></div>
+<p>When all active players are ready, the campaign advances to next month.</p>
+<button id="ready">Ready</button></section>
+<button onclick="location.reload()">Leave seat</button> <small>Use the same code to return.</small>
+</main>
+<script>
+const el = id => document.getElementById(id)
+let key, revision = -1, busy = false
+el('login').onsubmit = event => {
+  event.preventDefault()
+  key = el('secret').value.trim()
+  visit('view')
+}
+el('budget').onsubmit = event => {
+  event.preventDefault()
+  visit('tax',0,el('tax').valueAsNumber / 100)
+}
+el('ready').onclick = () => visit('ready')
+function row(parent,label,actions) {
+  const line = document.createElement('div')
+  line.className = 'row'
+  line.textContent = label
+  for (const [title, action, target] of actions) {
+    const button = document.createElement('button')
+    button.textContent = title
+    button.onclick = () => visit(action,target)
+    line.append(button)
+  }
+  el(parent).append(line)
+}
+async function visit(action,target=0,rate=0) {
+  if (busy) return
+  busy = true
+  try {
+    const response = await fetch('/play',{method:'POST',headers:{'Content-Type':'application/json','X-Seat':key},
+      body:JSON.stringify({action,revision,target,rate}),signal:AbortSignal.timeout(30000)})
+    if (response.status === 401) {
+      key = null
+      el('login').hidden = false
+      document.querySelector('main').hidden = true
+      revision = -1
+      throw Error('Check your seat code.')
+    }
+    if (!response.ok) throw Error('Host unavailable. Retry shortly.')
+    const v = await response.json()
+    if (action !== 'view' || revision !== v.revision || el('message').dataset.offline)
+      el('message').textContent = v.error || ''
+    delete el('message').dataset.offline
+    if (revision === v.revision) return
+    revision = v.revision
+    el('login').hidden = true
+    document.querySelector('main').hidden = false
+    const me = v.seats.find(s => s.id === v.nation)
+    el('country').textContent = me.name
+    el('date').textContent = v.date + (v.finished ? ' · Campaign ended' : '')
+    el('economy').textContent = 'GDP ' + v.gdp.toLocaleString() + ' · Treasury ' + v.treasury.toLocaleString() + ' · Tax ' + (v.taxRate*100).toFixed(2) + '%'
+    if (!el('tax').value || action === 'tax') el('tax').value = +(v.taxRate*100).toFixed(2)
+    el('ready').textContent = me.ready ? 'Withdraw readiness' : 'Ready'
+    el('offers').textContent = v.offers.length ? '' : 'No pending offers'
+    for (const o of v.offers) row('offers',o.from + ' · ' + o.kind.replaceAll('_',' '),[['Accept','accept',o.id],['Decline','decline',o.id]])
+    el('players').replaceChildren()
+    for (const s of v.seats) row('players',s.name + (s.id === me.id ? ' (you)' : '') + (!s.active ? ' · Out' : s.ready ? ' · Ready' : ' · Waiting'),
+      s.active && s.id !== me.id ? [['Offer non-aggression pact','pact',s.id]] : [])
+  } catch (error) {
+    el('message').dataset.offline = '1'
+    el('message').textContent = key ? 'Connection interrupted. Retrying…' : error.message
+  } finally { busy = false }
+}
+setInterval(() => { if (key) visit('view') },2000)
+</script>
+</html>

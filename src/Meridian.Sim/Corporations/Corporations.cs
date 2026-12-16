@@ -310,7 +310,7 @@ public static class Corp
             double v = x == c.Home ? p.NationalizeOpinion : p.NationalizeOpinion * inf / 100;
             if (Math.Abs(v) >= 1) Military.MilitaryActions.AddOrMerge(s, x, nation, "nationalized", v, p.PatronDecay);
         }
-        if (Alive(s, c.Home) && c.Home != s.PlayerNation && Military.Brakes.ImposeProblem(sim, c.Home, nation, "embargo") is null
+        if (Alive(s, c.Home) && !s.IsHuman(c.Home) && Military.Brakes.ImposeProblem(sim, c.Home, nation, "embargo") is null
             && s.Rng.Chance(Math.Min(p.NationalizeSanction, 2 * influence.GetValueOrDefault(c.Home) / 100 + 0.2)))
             Military.Brakes.Impose(sim, c.Home, nation, "embargo");
     }

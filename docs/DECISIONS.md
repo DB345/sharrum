@@ -139,3 +139,7 @@ The first 50 full runs cleared every individual rate, but only 34/50 passed join
 | ai_diplomacy.seat_reform_share | 0.08 | 0.055 | Allow more rising powers to propose Council reform during quiet periods. |
 | climate.degrees_per_gt | 0.00053 | 0.00055 | Account for lower population growth and a 2100 warming miss. |
 | ai_military.war_justified_min_tension | 0.30 | 0.23 | Make a busy world dampen further declarations more strongly. |
+
+## 2026-12-16 · Private multiplayer branch
+
+The owner requested 2–8 human players with room for 32 later. Keep eight as the tested default. Start with a single authoritative simulation and a browser pilot. Monthly readiness is provisional pending playtesting.

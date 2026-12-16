@@ -30,6 +30,7 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--host") return MultiplayerHost.Run(args, FindContentDir());
         Options opt;
         try { opt = Options.Parse(args); }
         catch (ArgumentException ex)

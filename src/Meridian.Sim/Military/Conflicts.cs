@@ -191,7 +191,7 @@ public static class Conflicts
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
-        if (by == s.PlayerNation && s.PlayerNation != 0) return false;
+        if (s.IsHuman(by)) return false;
         double mine = c.A == by ? c.Score : -c.Score;
         return mine <= p.AiConflictAcceptScore || c.Months >= p.AiConflictAcceptMonths;
     }

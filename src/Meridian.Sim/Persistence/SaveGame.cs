@@ -15,7 +15,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -28,6 +28,7 @@ public static class SaveGame
             if (state["climate"] is JsonObject c) c["peakStage"] ??= c["stage"]?.DeepClone();
         },
         [5] = _ => { }, // Older campaigns start with no ongoing emergencies.
+        [6] = _ => { }, // Existing games have no multiplayer seats.
     };
 
     public static byte[] Serialize(GameState state, string contentHash)

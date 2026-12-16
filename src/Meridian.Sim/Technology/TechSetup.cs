@@ -49,7 +49,7 @@ public static class TechSetup
                 if (w.EraReached[e] == 0) w.EraReached[e] = (int)startYear;
         TechModel.RefreshAdoption(cat, s);
         foreach (var n in s.Nations)
-            if (n.Exists && n.Id != s.PlayerNation) TechAiSystem.SetFocus(sim, n.Id);
+            if (n.Exists && !s.IsHuman(n.Id)) TechAiSystem.SetFocus(sim, n.Id);
     }
 
     public static TechModifiers Copy(TechModifiers m) => new()

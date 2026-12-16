@@ -41,8 +41,11 @@ public sealed class SnapshotBuilder
     private long _mapVersion;
     private long _tick;
 
-    public SnapshotBuilder(Simulation sim)
+    private readonly int? _viewer;
+
+    public SnapshotBuilder(Simulation sim, int? viewer = null)
     {
+        _viewer = viewer;
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
         _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
@@ -68,7 +71,7 @@ public sealed class SnapshotBuilder
 
         var nations = mapChanged || NationsChanged() ? BuildNations(owner) : _last!.Nations;
         long rev = s.EconomyRevision;
-        int player = s.PlayerNation;
+        int player = _viewer ?? s.PlayerNation;
         bool econChanged = _last is null || rev != _last.EconomyRevision || player != _last.PlayerNation;
         var ledger = mapChanged || econChanged || nations != _last!.Nations ? BuildLedger(owner, nations) : _last.Ledger;
         var provinceEconomy = _last is null || rev != _last.EconomyRevision ? Economy.EconomyPresentation.Provinces(_sim) : _last.ProvinceEconomy;
@@ -97,7 +100,7 @@ public sealed class SnapshotBuilder
         if (targetsChanged) _targets = Military.MilitaryPresentation.Targets(_sim, player);
         bool milChanged = targetsChanged || econChanged || mapChanged || _milRevision != mw.Revision || mw.Battles.Count > 0 || mw.Armies.Any(a => a.Path.Count > 0) || mw.Fleets.Any(f => f.Path.Count > 0);
         _milRevision = mw.Revision;
-        var militaryWorld = milChanged || _last!.MilitaryWorld is null ? Military.MilitaryPresentation.World(_sim, supply) : _last.MilitaryWorld;
+        var militaryWorld = milChanged || _last!.MilitaryWorld is null ? Military.MilitaryPresentation.World(_sim, supply, player) : _last.MilitaryWorld;
         var playerMilitary = milChanged ? Military.MilitaryPresentation.Player(_sim, player, _targets) : _last!.PlayerMilitary;
 
         bool corpChanged = econChanged || mapChanged || _corpRevision != s.Corporations.Revision || _last!.CorporationsWorld is null;
@@ -149,7 +152,7 @@ public sealed class SnapshotBuilder
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).ToImmutableArray(),
-            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s)).Concat(RejectionAlerts()).ToImmutableArray(),
+            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s, player)).Concat(RejectionAlerts()).ToImmutableArray(),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
         };
         _last = snap;

@@ -128,7 +128,7 @@ public static class Council
     public static int CastVote(Simulation sim, int voter, CouncilResolution r)
     {
         var s = sim.State;
-        if (voter == s.PlayerNation && s.PlayerNation != 0)
+        if (s.IsHuman(voter))
             return voter == r.Proposer ? 1 : s.Nation(voter).Diplomacy.Votes.GetValueOrDefault(r.Id);
         return Vote(sim, voter, r).Vote;
     }
@@ -137,7 +137,7 @@ public static class Council
     public static bool Vetoes(Simulation sim, int voter, CouncilResolution r)
     {
         var s = sim.State;
-        if (voter == s.PlayerNation && s.PlayerNation != 0) return true;
+        if (s.IsHuman(voter)) return true;
         if (voter == r.Target) return true;
         return Vote(sim, voter, r).Lines.Sum(l => l.Value) < -DiplomacyParams.For(sim.Content).VoteVetoThreshold;
     }

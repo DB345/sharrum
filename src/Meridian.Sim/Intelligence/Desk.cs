@@ -111,7 +111,7 @@ public sealed class Desk(Simulation sim, int nation, int target)
         double severity = m == Mission.NuclearCommand ? sim.Content.Defines.GetDouble("deterrence.incident_factor") : 1;
         MilitaryActions.AddOrMerge(s, target, nation, "espionage", rules.Opinion * severity, rules.Decay);
         MilitaryActions.Log(sim, "espionage", nation, target, $"{foreign.Name} exposed a {home.Adjective} operation ({m}).");
-        if (target != s.PlayerNation && s.Rng.Chance(rules.Sanction) && Brakes.ImposeProblem(sim, target, nation, "embargo") == null)
+        if (!s.IsHuman(target) && s.Rng.Chance(rules.Sanction) && Brakes.ImposeProblem(sim, target, nation, "embargo") == null)
             Brakes.Impose(sim, target, nation, "embargo");
     }
 

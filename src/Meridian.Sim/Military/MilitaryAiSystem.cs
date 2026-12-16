@@ -17,7 +17,7 @@ public sealed class MilitaryAiSystem : ISimSystem
 
     private static int Today(GameState s) => s.Clock.Date.DayNumber;
 
-    private static bool Ai(GameState s, NationState n) => n.Exists && n.Id != s.PlayerNation;
+    private static bool Ai(GameState s, NationState n) => n.Exists && !s.IsHuman(n.Id);
 
     public void OnDay(Simulation sim)
     {
@@ -484,7 +484,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         {
             if (!s.Military.Wars.Contains(w)) continue;
             double years = (Today(s) - w.StartDay) / 365.25;
-            if (years >= p.WarMaxYears && w.AttackerLeader != s.PlayerNation && w.DefenderLeader != s.PlayerNation)
+            if (years >= p.WarMaxYears && !s.IsHuman(w.AttackerLeader) && !s.IsHuman(w.DefenderLeader))
             {
                 MilitaryActions.MakePeace(sim, w, w.AttackerLeader, new[] { new PeaceTerm { Kind = "white" } });
                 continue;
@@ -492,7 +492,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             bool done = false;
             foreach (int leader in new[] { w.AttackerLeader, w.DefenderLeader })
             {
-                if (done || leader == s.PlayerNation) continue;
+                if (done || s.IsHuman(leader)) continue;
                 int other = leader == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
                 double ws = MilitaryModel.WarscoreFor(w, leader);
                 List<PeaceTerm>? terms = null;
@@ -503,7 +503,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 else if (ws <= -p.AiPeaceMinWarscore && s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion)
                     terms = new List<PeaceTerm> { new() { Kind = "white" } };
                 if (terms is null || terms.Count == 0) continue;
-                if (other == s.PlayerNation && s.PlayerNation != 0)
+                if (s.IsHuman(other))
                 {
                     if (!s.Military.Offers.Any(o => o.War == w.Id && o.From == leader))
                         s.Military.Offers.Add(new PeaceOffer { Id = s.Military.NextOffer++, War = w.Id, From = leader, To = other, Terms = terms, ExpiresDay = Today(s) + p.PeaceOfferDays });
@@ -519,7 +519,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             }
             if (done || !s.Military.Wars.Contains(w)) continue;
             foreach (var x in w.Attackers.Skip(1).Concat(w.Defenders.Skip(1)).ToList())
-                if (x != s.PlayerNation && s.Nation(x).Military.WarExhaustion >= p.AiSeparatePeaceExhaustion) MilitaryActions.SeparatePeace(sim, w, x);
+                if (!s.IsHuman(x) && s.Nation(x).Military.WarExhaustion >= p.AiSeparatePeaceExhaustion) MilitaryActions.SeparatePeace(sim, w, x);
         }
     }
 

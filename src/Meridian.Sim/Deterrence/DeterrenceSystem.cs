@@ -34,7 +34,7 @@ public sealed class DeterrenceSystem : ISimSystem
         {
             if (!n.Exists) continue;
             if (n.Strategic.Tier != Tier.None) Maintain(sim, n);
-            if (n.Id != s.PlayerNation) Decide(sim, n, (month + n.Id) % interval == 0);
+            if (!s.IsHuman(n.Id)) Decide(sim, n, (month + n.Id) % interval == 0);
             var st = n.Strategic;
             if (st.Project == Project.None || st.FundedProject != st.Project) continue;
             if (++st.Months < Strategy.Duration(sim, st.Project)) continue;

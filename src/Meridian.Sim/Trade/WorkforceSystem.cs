@@ -148,7 +148,7 @@ public sealed class WorkforceSystem : ISimSystem
                 w.AutomationYear = s.Clock.Date.Year;
                 w.Unemployment = D("displacement");
             }
-            if (n.Id != s.PlayerNation) Review(sim, n);
+            if (!s.IsHuman(n.Id)) Review(sim, n);
         }
         // All orders settle before either side accounts for employment, independent of nation order.
         foreach (var n in s.Nations)

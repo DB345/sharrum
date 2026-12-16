@@ -26,7 +26,7 @@ public sealed class DiplomacyAiSystem : ISimSystem
         using var cache = DiplomacyModel.CacheOpinions(s);
         foreach (var n in s.Nations)
         {
-            if (!n.Exists || n.Id == s.PlayerNation || n.Economy.Gdp <= 0) continue;
+            if (!n.Exists || s.IsHuman(n.Id) || n.Economy.Gdp <= 0) continue;
             if ((month + n.Id) % p.AiIntervalMonths != 0) continue;
             Decide(sim, n);
         }
@@ -188,7 +188,7 @@ public sealed class DiplomacyAiSystem : ISimSystem
             foreach (var o in cands)
             {
                 if (DiplomacyActions.TreatyProblem(sim, kind, me, o.Id) is not null) continue;
-                if (o.Id == s.PlayerNation && s.PlayerNation != 0)
+                if (s.IsHuman(o.Id))
                 {
                     if (wantPlayer(o) && !s.Diplomacy.Offers.Any(x => x.From == me && x.To == o.Id)) scored.Add((default, o.Id));
                     continue;
@@ -278,7 +278,7 @@ public sealed class DiplomacyAiSystem : ISimSystem
                 return;
             }
         foreach (var b in mine.Where(b => b.Leader == me))
-            foreach (var m in b.Members.Where(m => m != me && m != s.PlayerNation).ToList())
+            foreach (var m in b.Members.Where(m => m != me && !s.IsHuman(m)).ToList())
                 if (AverageOpinion(sim, me, new[] { m }) < p.AiExpelOpinion && DiplomacyActions.ExpelVote(sim, b, m, me))
                 {
                     DiplomacyActions.Leave(sim, b, m, expelled: true);
@@ -293,21 +293,22 @@ public sealed class DiplomacyAiSystem : ISimSystem
             return;
         }
         // Leaders invite the player when they like it.
-        if (s.PlayerNation != 0)
-            foreach (var b in mine.Where(b => b.Leader == me))
-                if (DiplomacyActions.JoinProblem(sim, b, s.PlayerNation, invited: true) is null && DiplomacyActions.InArea(sim, b, s.PlayerNation)
-                    && DiplomacyModel.Opinion(sim, me, s.PlayerNation) >= p.AiJoinOpinion + p.AiAllianceOpinion / 2
-                    && !s.Diplomacy.Offers.Any(o => o.Kind == "bloc_invite" && o.Bloc == b.Id))
-                {
-                    s.Diplomacy.Offers.Add(new DiplomaticOffer { Id = s.Diplomacy.NextId++, Kind = "bloc_invite", From = me, To = s.PlayerNation, Bloc = b.Id, Expires = Today(s) + p.OfferDays });
-                    DiplomacyModel.Touch(s);
-                    return;
-                }
+        foreach (int player in s.PlayerNation == 0 ? s.HumanNations : new[] { s.PlayerNation })
+            if (s.Nation(player).Exists)
+                foreach (var b in mine.Where(b => b.Leader == me))
+                    if (DiplomacyActions.JoinProblem(sim, b, player, invited: true) is null && DiplomacyActions.InArea(sim, b, player)
+                        && DiplomacyModel.Opinion(sim, me, player) >= p.AiJoinOpinion + p.AiAllianceOpinion / 2
+                        && !s.Diplomacy.Offers.Any(o => o.Kind == "bloc_invite" && o.To == player && o.Bloc == b.Id))
+                    {
+                        s.Diplomacy.Offers.Add(new DiplomaticOffer { Id = s.Diplomacy.NextId++, Kind = "bloc_invite", From = me, To = player, Bloc = b.Id, Expires = Today(s) + p.OfferDays });
+                        DiplomacyModel.Touch(s);
+                        return;
+                    }
         // Now and then, found an economic union with a friendly neighbour outside any.
         if (!mine.Any(b => b.Kind == "economic") && Afford(p, n, p.CostFoundBloc) && s.Rng.Chance(p.AiFoundChance))
         {
             var (continent, _) = DiplomacyActions.CountryOf(sim, me);
-            var friends = s.Nations.Where(o => o.Exists && o.Id != me && o.Id != s.PlayerNation && o.Diplomacy.Recognized
+            var friends = s.Nations.Where(o => o.Exists && o.Id != me && !s.IsHuman(o.Id) && o.Diplomacy.Recognized
                     && DiplomacyActions.CountryOf(sim, o.Id).Continent == continent
                     && !DiplomacyModel.BlocsOf(s, o.Id).Any(b => b.Kind == "economic")
                     && DiplomacyModel.Opinion(sim, me, o.Id) >= p.AiJoinOpinion)

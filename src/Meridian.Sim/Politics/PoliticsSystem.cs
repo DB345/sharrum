@@ -341,7 +341,7 @@ public sealed class PoliticsSystem : ISimSystem
             return;
         }
 
-        if (n.Id != s.PlayerNation && s.Rng.Chance(PoliticsModel.BackslideRisk(cat, p, n))) // the player is the leader: never forced
+        if (!s.IsHuman(n.Id) && s.Rng.Chance(PoliticsModel.BackslideRisk(cat, p, n))) // the player is the leader: never forced
         {
             int lf = LeaderFactionFor(cat, np, "nationalist", "security", "military");
             string old = np.Leader.Name;

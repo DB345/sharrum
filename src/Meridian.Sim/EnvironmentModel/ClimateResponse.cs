@@ -162,7 +162,7 @@ public static class ClimateResponse
             var a = n.Climate;
             var ids = owned[n.Id];
             var e = n.Economy;
-            if (n.Id != s.PlayerNation && s.Clock.Date.Month == n.Id % 12 + 1) Review(sim, n, ids, p);
+            if (!s.IsHuman(n.Id) && s.Clock.Date.Month == n.Id % 12 + 1) Review(sim, n, ids, p);
             if (joint) a.Shading = false;
             e.SpendClimate = 0;
             if (e.DefaultMonthsLeft > 0 || e.Gdp <= 0) continue;

@@ -40,7 +40,7 @@ public sealed class StrategicAi
         if (left >= _days) yield break;
         int month = (d.Year - 1999) * 12 + d.Month + 1;
         foreach (var n in s.Nations)
-            if (n.Exists && n.Id != s.PlayerNation && n.Economy.Gdp > 0 &&
+            if (n.Exists && !s.IsHuman(n.Id) && n.Economy.Gdp > 0 &&
                 (month + n.Id + offset) % interval == 0 && (n.Id / interval) % _days == left)
                 yield return n;
     }
@@ -64,7 +64,7 @@ public sealed class StrategicAi
 
     public void Record(int nation, string area, string action, string reason, Utility value)
     {
-        if (nation <= 0 || nation == _sim.State.PlayerNation) return;
+        if (nation <= 0 || _sim.State.IsHuman(nation)) return;
         _latest = _latest.SetItem((nation, area), new(nation, _sim.State.Clock.Date, area, action, reason, value));
     }
 

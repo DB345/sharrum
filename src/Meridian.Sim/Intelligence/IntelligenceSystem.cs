@@ -25,7 +25,7 @@ public sealed class IntelligenceSystem : ISimSystem
             foreach (var id in a.Claims.Where(k => k.Value <= today).Select(k => k.Key).ToArray()) a.Claims.Remove(id);
             if (a.GapUntil <= today) a.GapUntil = 0;
             if (a.Focus != 0 && !s.Nation(a.Focus).Exists) a.Focus = 0;
-            if (n.Id != s.PlayerNation && (month + n.Id) % interval == 0) Decide(sim, n);
+            if (!s.IsHuman(n.Id) && (month + n.Id) % interval == 0) Decide(sim, n);
             bool Pay(double share)
             {
                 double cost = n.Economy.Gdp * share;

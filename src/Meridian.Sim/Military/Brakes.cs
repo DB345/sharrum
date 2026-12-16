@@ -311,7 +311,7 @@ public static class Brakes
         var alarmed = new SortedDictionary<int, SortedSet<int>>();
         foreach (var m in s.Diplomacy.Modifiers)
         {
-            if (m.Kind != "aggression" || m.Value > p.AiBrakesCoalitionAggression || m.From == s.PlayerNation) continue;
+            if (m.Kind != "aggression" || m.Value > p.AiBrakesCoalitionAggression || s.IsHuman(m.From)) continue;
             if (!s.Nation(m.From).Exists || !s.Nation(m.To).Exists) continue;
             if (!alarmed.TryGetValue(m.To, out var set)) alarmed[m.To] = set = new SortedSet<int>();
             set.Add(m.From);
@@ -323,7 +323,7 @@ public static class Brakes
         // Members whose alarm has faded leave (the player leaves only by choice).
         foreach (var c in w.Coalitions)
             foreach (var x in c.Members.ToList())
-                if (x != s.PlayerNation && (Aggression(s, x, c.Target) > p.AiBrakesCoalitionLeave || DiplomacyModel.Allied(s, x, c.Target)))
+                if (!s.IsHuman(x) && (Aggression(s, x, c.Target) > p.AiBrakesCoalitionLeave || DiplomacyModel.Allied(s, x, c.Target)))
                     Leave(sim, x, c);
         foreach (var (target, set) in alarmed)
         {
@@ -419,7 +419,7 @@ public static class Brakes
         using var _ = DiplomacyModel.CacheOpinions(s);
         foreach (var n in s.Nations)
         {
-            if (!n.Exists || n.Id == s.PlayerNation || (n.Id + month) % p.AiBrakesIntervalMonths != 0) continue;
+            if (!n.Exists || s.IsHuman(n.Id) || (n.Id + month) % p.AiBrakesIntervalMonths != 0) continue;
             // Lift first.
             foreach (var x in s.Military.Sanctions.Where(x => x.By == n.Id).ToList())
             {
