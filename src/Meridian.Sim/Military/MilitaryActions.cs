@@ -65,7 +65,7 @@ public static class MilitaryActions
     {
         var s = sim.State;
         int cap = n.Capital > 0 && s.Province(n.Capital).Owner == n.Id ? n.Capital : s.Provinces.FirstOrDefault(x => x.Owner == n.Id)?.Id ?? n.Capital;
-        var a = s.Military.Armies.FirstOrDefault(x => x.Owner == n.Id && x.Location == cap && x.Path.Count == 0 && !x.Retreating && !InBattle(s, x.Id));
+        var a = s.Military.Armies.FirstOrDefault(x => x.Owner == n.Id && x.Contractor == 0 && x.Location == cap && x.Path.Count == 0 && !x.Retreating && !InBattle(s, x.Id));
         return a ?? NewArmy(sim, n.Id, cap);
     }
 

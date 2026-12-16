@@ -34,9 +34,10 @@ public static class Scenarios
     /// War-torn: the province and its owner's provinces within two steps are ruined (worst at the centre), the centre is held by an
     /// enemy if the owner is at war, and two months of flight follow. The owner pays to rebuild. For screenshots of ruins and refugees.
     /// </summary>
-    public static void WarTorn(Simulation sim, int province)
+    public static void WarTorn(Simulation sim, int province, bool closedBorders = false)
     {
         var s = sim.State;
+        if (closedBorders) foreach (var n in s.Nations) if (n.Id != s.Province(province).Owner) n.Politics.ImmigrationPolicy = 2;
         var centre = s.Province(province);
         int owner = centre.Owner;
         var depth = new Dictionary<int, int> { [province] = 0 };
@@ -45,7 +46,7 @@ public static class Scenarios
         while (q.Count > 0)
         {
             int cur = q.Dequeue();
-            if (depth[cur] >= 2) continue;
+            if (depth[cur] >= (closedBorders ? MilitaryParams.For(sim.Content).RefugeeSearch : 2)) continue;
             foreach (int nb in sim.Map.Province(cur).Neighbors)
                 if (!depth.ContainsKey(nb) && s.Province(nb).Owner == owner) { depth[nb] = depth[cur] + 1; q.Enqueue(nb); }
         }
@@ -65,10 +66,12 @@ public static class Scenarios
 public sealed class WarTornScenarioCommand : Commands.ICommand
 {
     public int Province { get; set; }
+    /// <summary>Every other nation closes its borders, so the refugees are turned back.</summary>
+    public bool ClosedBorders { get; set; }
 
     public string? Validate(Simulation sim) => Province >= 1 && Province <= sim.State.Provinces.Count && sim.State.Province(Province).Owner > 0 ? null : "No such province.";
 
-    public void Apply(Simulation sim) => Scenarios.WarTorn(sim, Province);
+    public void Apply(Simulation sim) => Scenarios.WarTorn(sim, Province, ClosedBorders);
 }
 
 /// <summary>Scripted scenario for screenshots and playtests: a nation (0 = the scenario's choice) annexes most of three neighbours.</summary>

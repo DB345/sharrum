@@ -514,7 +514,9 @@ public partial class MilitaryPanel : PanelContainer
         _rebuild.SetPressedNoSignal(p.Reconstruction);
         _homeFront.Text = $"War damage {F(p.Damaged * 100, "0.0")}% of output" +
                           (p.Reconstruction ? p.ReconstructionCost > 0 ? $", rebuilding for {EconomyPresentation.Money(p.ReconstructionCost)}/mo" : ", reconstruction unfunded" : "") +
-                          $"   Refugees: {F(p.Fled / 1000, "N0")}k of our people displaced, {F(p.Sheltered / 1000, "N0")}k sheltering here";
+                          $"   Refugees: {F(p.Fled / 1000, "N0")}k of our people displaced, {F(p.Sheltered / 1000, "N0")}k sheltering here" +
+                          (p.HostedAbroad > 0 ? $" ({F(p.HostedAbroad / 1000, "N0")}k from abroad, {EconomyPresentation.Money(p.RefugeeCost)}/mo)" : "") +
+                          $"; borders {(p.ImmigrationPolicy switch { 0 => "open", 1 => "restricted", _ => "closed" })} (Politics, I)";
         UpdateArmies(p);
         UpdateRecruit(p);
         UpdateGenerals(p);
@@ -562,6 +564,7 @@ public partial class MilitaryPanel : PanelContainer
                          $"\nSupply {(sel.AtSea ? "carried by sea" : sel.SupplyCut ? "CUT OFF" : sel.Supply >= 0.999 ? "at home" : $"{F(sel.Supply * 100, "0")}% over {sel.SupplySteps} steps" + (sel.SupplyRaids > 0 ? $", raided at {sel.SupplyRaids}" : ""))}" +
                          $", veterancy {Veterancy(sel.Experience)} ({F(sel.Experience * 100, "0")}%)." +
                          (sel.Destination > 0 ? $" Marching to {sel.DestinationName} ({sel.Path.Length} provinces)." : "") +
+                         (sel.Contractor.Length > 0 ? (sel.Guard ? $"\n{sel.Contractor} contractors guarding its concession: they defend it but take no orders." : $"\nHired from {sel.Contractor}: no manpower or upkeep, the corporation reinforces them. End the contract in Corporations (;).") : "") +
                          "\nComposition: " + string.Join(", ", sel.Groups.Select(g => $"{g.Count} {g.Type} ({F(g.Strength * 100, "0")}%)"));
         _armyText.MouseFilter = MouseFilterEnum.Stop;
         Tooltips.Attach(_armyText, () => _p?.Armies.FirstOrDefault(a => a.Id == _army) is { } x ? new TooltipContent(null, x.Attrition) : null);

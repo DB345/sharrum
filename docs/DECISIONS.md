@@ -206,3 +206,20 @@ The political view shares the terrain and weather base. National tint defaults t
 - The tutorial is client-only and data-free: a list of steps with lambda checks against client state, so it can't drift out of sync with the sim, and it's simple to extend. It doesn't pause or script the game. The player can ignore it, and every step can be skipped.
 - Audio is synthesised instead of shipped as files. That keeps the repository free of binary assets and licence questions, and keeps the Windows build small. The cost is a simple ambient style. Proper composed music can replace the loops later without touching the hooks: the `Sfx` events and the mood flag.
 
+## 2026-12-16 · Refugees and immigration policy
+- The existing immigration policy now also governs war refugees, so there is one lever rather than a new one. Closed means none, restricted means a small quota, open means a large quota from further away.
+- Refused refugees stay home instead of vanishing, so the population is still conserved. The cost is diplomatic (the source's opinion) rather than demographic.
+- The nationalist satisfaction line is how the AI reacts. It already ties immigration policy to nationalist satisfaction, so no separate AI rule is needed.
+
+## 2026-12-16 · Corporate contractors and client states
+- Contractors are real armies owned by the host nation and tagged with the corporation, not a separate side. They then use combat, movement, supply and rendering unchanged, and an invader fights them like any defender.
+- The corporation, not the host, pays and reinforces them, so hiring trades money for manpower. That suits rich but small or exhausted nations.
+- Client states are rare (a captured, failed state; monthly chance) and loud (world opinion, corporate relations). They end by force (the garrison falls) or by time plus recovery, so the player always has a way out.
+
+
+## 2026-12-16 · National ideas
+
+- Ideas are tech-effect lists (the same parser and `TechModifiers` as technologies), not a new modifier system. Every existing figure and tooltip picks them up, and heritage applies from 1999 because it is added on top of the starting techs.
+- Reform tiers unlock on technologies *gained* during the campaign, not known ones, so rich starters get no head start. Choices are permanent; the AI scores options by measurable needs (stability, power, war, mortality).
+- Authoring is tiered: 40 hand-written majors, all 26 formations hand-written, and regional templates (region × economic profile) for the rest. A content check ensures that every country resolves to a set.
+- Formation swaps the set instead of stacking: the founder's heritage stays as a half-strength legacy, and the number of adopted reforms carries over as filled slots. A nation never holds two full sets.

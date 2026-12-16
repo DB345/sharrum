@@ -36,7 +36,8 @@ public sealed class MoveArmyCommand : IPlayerCommand
     public int Army { get; set; }
     public int Province { get; set; }
 
-    public string? Validate(Simulation sim) => MilChecks.OwnArmy(sim, Nation, Army, out var a) ?? MilitaryActions.MoveProblem(sim, a!, Province);
+    public string? Validate(Simulation sim) => MilChecks.OwnArmy(sim, Nation, Army, out var a)
+        ?? (a!.Guard ? "Contractors on guard duty hold their post." : null) ?? MilitaryActions.MoveProblem(sim, a!, Province);
 
     public void Apply(Simulation sim)
     {
@@ -177,7 +178,8 @@ public sealed class SplitArmyCommand : IPlayerCommand
     public string? Validate(Simulation sim)
     {
         if (MilChecks.OwnArmy(sim, Nation, Army, out var a) is { } e) return e;
-        if (a!.Units.Count < 2) return "Too few units to split.";
+        if (a!.Contractor != 0) return "Contractors stay together.";
+        if (a.Units.Count < 2) return "Too few units to split.";
         if (a.AtSea) return "The army is at sea.";
         return MilitaryActions.InBattle(sim.State, Army) ? "The army is in battle." : null;
     }
@@ -198,6 +200,7 @@ public sealed class MergeArmiesCommand : IPlayerCommand
         if (MilChecks.OwnArmy(sim, Nation, Army, out var a) is { } e) return e;
         if (MilChecks.OwnArmy(sim, Nation, Other, out var b) is { } e2) return e2;
         if (Army == Other) return "Same army.";
+        if (a!.Contractor != 0 || b!.Contractor != 0) return "Contractors do not merge with other armies.";
         if (a!.Location != b!.Location) return "The armies are not in the same province.";
         if (a.AtSea || b.AtSea) return "An army is at sea.";
         return MilitaryActions.InBattle(sim.State, Army) || MilitaryActions.InBattle(sim.State, Other) ? "An army is in battle." : null;
@@ -213,7 +216,8 @@ public sealed class DisbandArmyCommand : IPlayerCommand
     public int Nation { get; set; }
     public int Army { get; set; }
 
-    public string? Validate(Simulation sim) => MilChecks.OwnArmy(sim, Nation, Army, out _)
+    public string? Validate(Simulation sim) => MilChecks.OwnArmy(sim, Nation, Army, out var a)
+        ?? (a!.Contractor != 0 ? "Contractors leave when their contract ends (Corporations panel)." : null)
         ?? (MilitaryActions.InBattle(sim.State, Army) ? "The army is in battle." : null);
 
     public void Apply(Simulation sim) => MilitaryActions.DisbandArmy(sim, MilitaryModel.Army(sim.State, Army)!);

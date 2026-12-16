@@ -225,7 +225,7 @@ public static class Corp
         if (Basic(s, nation, corp) is { } b) return b;
         if (!Get(s, corp)!.Presence.TryGetValue(nation, out var x)) return "It does not operate here.";
         if (x.Regulated == on) return on ? "Already regulated." : "Not regulated.";
-        return null;
+        return on ? Veto(s, nation, corp) : null;
     }
 
     /// <summary>Regulation: less influence and market share, more stability and legitimacy; the corporation resents it.</summary>
@@ -250,6 +250,12 @@ public static class Corp
         }
     }
 
+    /// <summary>A captured government will not move against its captor.</summary>
+    public static string? Veto(GameState s, int nation, int corp)
+        => CapturedBy(s, nation) == corp
+            ? $"{Get(s, corp)!.Name} has captured the state{(s.Corporations.Captures.Any(k => k.Nation == nation && k.Client) ? " and garrisons the capital" : "")}: the government will not move against it."
+            : null;
+
     public static string? NationalizeProblem(Simulation sim, int nation, int corp)
     {
         var s = sim.State;
@@ -257,7 +263,7 @@ public static class Corp
         var c = Get(s, corp)!;
         if (!c.Presence.ContainsKey(nation) && !s.Corporations.Concessions.Any(x => x.Corp == corp && s.Province(x.Province).Owner == nation))
             return "It owns nothing here.";
-        return null;
+        return Veto(s, nation, corp);
     }
 
     /// <summary>What nationalizing would bring into the treasury: the local business and its concessions.</summary>
@@ -290,6 +296,7 @@ public static class Corp
         c.Presence.Remove(nation);
         w.Concessions.RemoveAll(k => k.Corp == corp && s.Province(k.Province).Owner == nation);
         w.Captures.RemoveAll(k => k.Corp == corp && k.Nation == nation);
+        Contractors.Withdraw(sim, corp, nation);
         int today = Today(s);
         w.Nationalizations.Add(new NationalizationState
         {
@@ -376,6 +383,7 @@ public static class Corp
         w.Corporations.Remove(c);
         w.Concessions.RemoveAll(k => k.Corp == c.Id);
         w.Captures.RemoveAll(k => k.Corp == c.Id);
+        Contractors.Withdraw(sim, c.Id);
         foreach (var k in w.Cartels) k.Members.Remove(c.Id);
         w.Cartels.RemoveAll(k => k.Members.Count < 2);
         foreach (var n in w.Champions.Where(kv => kv.Value == c.Id).Select(kv => kv.Key).ToList()) w.Champions.Remove(n);

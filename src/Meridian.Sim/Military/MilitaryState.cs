@@ -46,6 +46,10 @@ public sealed class ArmyState
     public List<int> SupplyRoute { get; set; } = new();
     /// <summary>Steps of the supply route raided by the enemy, set daily (same indexing as the route).</summary>
     public List<int> SupplyRaided { get; set; } = new();
+    /// <summary>Corporation whose contractors these are (0 = national troops). Contractors cost no manpower or upkeep: the corporation reinforces them.</summary>
+    public int Contractor { get; set; }
+    /// <summary>Contractors guarding a concession or a client government: they hold their post and take no orders.</summary>
+    public bool Guard { get; set; }
 }
 
 /// <summary>One ship in a fleet.</summary>
@@ -196,6 +200,9 @@ public sealed class NationMilitary
     public bool Reconstruction { get; set; }
     /// <summary>What reconstruction cost last month, billions (0 when off or unaffordable).</summary>
     public double ReconstructionCost { get; set; }
+    /// <summary>Refugees from other nations sheltering in our provinces, and what sheltering them cost last month (billions).</summary>
+    public double RefugeesHosted { get; set; }
+    public double RefugeeCost { get; set; }
     public int NextWingNumber { get; set; } = 1;
 }
 
@@ -447,6 +454,8 @@ public sealed class MilitaryWorld
     public List<AirWingState> AirWings { get; set; } = new();
     /// <summary>People displaced by war, by source and host province (sorted by From then To).</summary>
     public List<RefugeeFlow> Refugees { get; set; } = new();
+    /// <summary>Refugees turned back last month: source province, the border province that refused them, how many.</summary>
+    public List<RefugeeFlow> Refused { get; set; } = new();
     /// <summary>Air contests in regions with an air war, sorted by region then nation, as of the last daily step.</summary>
     public List<AirContest> AirContests { get; set; } = new();
     public int NextWing { get; set; } = 1;

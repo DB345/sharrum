@@ -26,6 +26,9 @@ public partial class PoliticsPanel : PanelContainer
     private TabContainer _tabs = null!;
     private GridContainer _agenda = null!, _factions = null!, _votes = null!, _govs = null!, _models = null!, _media = null!, _immigration = null!, _plan = null!, _worldGovs = null!;
     private PlayerPolitics? _p;
+    private Meridian.Sim.Ideas.PlayerIdeas? _i;
+    private Label _ideasText = null!, _projectText = null!;
+    private GridContainer _ideas = null!;
     private PoliticsWorldSnapshot? _w;
     private readonly HashSet<string> _planPick = new();
 
@@ -89,6 +92,12 @@ public partial class PoliticsPanel : PanelContainer
         var wo = Box("World");
         _world = Text(wo);
         _worldGovs = Grid(wo, 2);
+
+        var ib = Box("Ideas");
+        _ideasText = Text(ib);
+        ib.AddChild(new Label { Text = "Reforms (each tier unlocks with technologies gained this campaign; choices are permanent):" });
+        _ideas = Grid(ib, 4);
+        _projectText = Text(ib);
     }
 
     private VBoxContainer Box(string name)
@@ -154,10 +163,12 @@ public partial class PoliticsPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
-        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && _w is not null) return;
+        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && _w is not null) return;
         _p = snap.PlayerPolitics;
         _w = snap.PoliticsWorld;
-        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs }) Clear(g);
+        _i = snap.PlayerIdeas;
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas }) Clear(g);
+        UpdateIdeas(_i, snap.PlayerNation);
         if (_w is null) return;
         UpdateWorld(snap, _w);
         if (_p is not { } p)
@@ -239,7 +250,9 @@ public partial class PoliticsPanel : PanelContainer
             int level = i, nation = p.Nation;
             Choice(_media, MediaNames[i], p.MediaControl == i, null, i == 0 ? "No approval bonus, full legitimacy." : "More approval, less legitimacy; religious and security factions like it, technologists do not.",
                 () => new SetMediaCommand { Nation = nation, Level = level });
-            Choice(_immigration, ImmigrationNames[i], p.ImmigrationPolicy == i, null, i == 0 ? "All migrants welcome." : i == 1 ? "Half as many arrive." : "Almost none arrive.",
+            Choice(_immigration, ImmigrationNames[i], p.ImmigrationPolicy == i, null, i == 0 ? "All migrants welcome. War refugees are taken in from further away (up to 5% of our population); more of them settle for good. Hosts pay to shelter them, win the source's goodwill and anger nationalists."
+                : i == 1 ? "Half as many migrants arrive. War refugees are taken in up to 1.5% of our population."
+                : "Almost no migrants arrive. War refugees are turned back at the border: their country remembers.",
                 () => new SetImmigrationCommand { Nation = nation, Level = level });
         }
         if (!p.Plans)
@@ -284,6 +297,37 @@ public partial class PoliticsPanel : PanelContainer
             Cell(_worldGovs, g.Name, new Color(g.Color).Lightened(0.3f), g.Description);
             Cell(_worldGovs, $"{count} of {alive}");
         }
+    }
+
+    /// <summary>The Ideas tab: heritage (and a legacy from a founder), the three reform tiers and the national project.</summary>
+    private void UpdateIdeas(Meridian.Sim.Ideas.PlayerIdeas? x, int nation)
+    {
+        if (x is null)
+        {
+            _ideasText.Text = "No national ideas.";
+            _projectText.Text = "";
+            return;
+        }
+        _ideasText.Text = $"{x.SetName.ToUpperInvariant()}\nHeritage — {x.Heritage.Name}: {x.Heritage.Effects}." +
+                          (x.Legacy is { } l ? $"\nLegacy — {l.Name}: {l.Effects} (kept from the nation we formed from)." : "") +
+                          $"\nTechnologies gained this campaign: {x.Gained}.";
+        var dim = new Color(0.6f, 0.6f, 0.6f);
+        foreach (var t in x.Tiers)
+        {
+            Cell(_ideas, $"Tier {t.Tier + 1} ({t.UnlockTechs} techs)", t.Unlocked ? null : dim);
+            for (int o = 0; o < 2; o++)
+            {
+                var opt = t.Options[o];
+                int tier = t.Tier, option = o;
+                if (t.Chosen >= 0 || !t.Unlocked)
+                    Cell(_ideas, opt.Active ? $"[{opt.Name}]" : opt.Name, opt.Active ? new Color(0.6f, 0.95f, 0.55f) : dim, opt.Effects);
+                else
+                    Choice(_ideas, opt.Name, false, t.Problem, opt.Effects + ". Permanent.", () => new Meridian.Sim.Ideas.ChooseReformCommand { Nation = nation, Tier = tier, Option = option });
+            }
+            Cell(_ideas, t.Chosen >= 0 ? "adopted" : t.Unlocked ? "CHOOSE" : "locked", t.Chosen < 0 && t.Unlocked ? new Color(1f, 0.85f, 0.4f) : dim);
+        }
+        _projectText.Text = $"National project — {x.ProjectName}: {x.ProjectGoal}. Reward: {x.ProjectReward.Effects}.\n" +
+                            (x.ProjectDone ? "COMPLETE: the reward is permanent." : x.ProjectStarted ? $"Progress {F(x.ProjectProgress * 100, "0")}%." : "Begins once all three reforms are adopted.");
     }
 
     public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);

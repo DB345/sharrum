@@ -105,6 +105,47 @@ public sealed class TechCatalog
     private sealed record ProjectJson(string Id, string Name, string Unlock, double Cost, double MinYears, double Contribution, Dictionary<string, double> Effects, string[] Grants, string? Flag, string Description);
     private sealed record ProjectFile(ProjectJson[] Projects);
 
+    /// <summary>Parses effect keys (technologies, world projects, national ideas); unknown keys are reported to <paramref name="errors"/>.</summary>
+    public TechEffect[] ParseEffects(IReadOnlyDictionary<string, double> fx, string file, string where, List<ContentError> errors)
+    {
+        var list = new List<TechEffect>();
+        foreach (var (key, v) in fx.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            var parts = key.Split('.', 2);
+            string rest = parts.Length > 1 ? parts[1] : "";
+            TechEffect? e = parts[0] switch
+            {
+                "output" when Array.IndexOf(Sectors, rest) >= 0 => new TechEffect(EffectKind.Output, Array.IndexOf(Sectors, rest), v, key),
+                "research" => new TechEffect(EffectKind.Research, 0, v, key),
+                "extraction" => new TechEffect(EffectKind.Extraction, 0, v, key),
+                "transition" => new TechEffect(EffectKind.Transition, 0, v, key),
+                "efficiency" when _goods.IndexOf(rest) >= 0 => new TechEffect(EffectKind.Efficiency, _goods.IndexOf(rest), v, key),
+                "mortality" => new TechEffect(EffectKind.Mortality, 0, v, key),
+                "stability" => new TechEffect(EffectKind.Stability, 0, v, key),
+                "tax_efficiency" => new TechEffect(EffectKind.TaxEfficiency, 0, v, key),
+                "military" => new TechEffect(EffectKind.Military, MilitaryKinds.ToList().IndexOf(rest), v, key),
+                "unlock" when rest == "automation" => new TechEffect(EffectKind.UnlockAutomation, 0, v, key),
+                "unlock" when rest.StartsWith("project.", StringComparison.Ordinal) && _project.ContainsKey(rest["project.".Length..])
+                    => new TechEffect(EffectKind.UnlockProject, _project[rest["project.".Length..]], v, key),
+                "power_demand" => new TechEffect(EffectKind.PowerDemand, 0, v, key),
+                "grid_flex" => new TechEffect(EffectKind.GridFlex, 0, v, key),
+                "transmission" => new TechEffect(EffectKind.Transmission, 0, v, key),
+                "plant_cost" when PlantIdIndex(rest) >= 0 => new TechEffect(EffectKind.PlantCost, PlantIdIndex(rest), v, key),
+                "unlock" when rest.StartsWith("plant.", StringComparison.Ordinal) && PlantIdIndex(rest["plant.".Length..]) >= 0
+                    => new TechEffect(EffectKind.UnlockPlant, PlantIdIndex(rest["plant.".Length..]), v, key),
+                _ => null,
+            };
+            if (e is null) errors.Add(new(file, where, $"Unknown effect '{key}'."));
+            else list.Add(e.Value);
+        }
+        return list.ToArray();
+    }
+
+    private readonly GoodsCatalog _goods;
+    private int PlantIdIndex(string id) { for (int i = 0; i < PlantIds.Count; i++) if (PlantIds[i] == id) return i; return -1; }
+    /// <summary>The content this catalog was built from (national ideas add their effects through it).</summary>
+    public ContentDatabase Content { get; }
+
     private TechCatalog(ContentDatabase content)
     {
         var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -114,6 +155,8 @@ public sealed class TechCatalog
         var tf = tdoc.Deserialize<TechFile>(opts)!;
         var pf = content.Documents.TryGetValue("world_projects.json", out var pdoc) ? pdoc.Deserialize<ProjectFile>(opts)! : new ProjectFile(Array.Empty<ProjectJson>());
         var goods = GoodsCatalog.For(content);
+        _goods = goods;
+        Content = content;
 
         var branchIndex = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < tf.Branches.Length; i++)
@@ -143,40 +186,7 @@ public sealed class TechCatalog
             foreach (var pl in plants.EnumerateArray()) plantIds.Add(pl.GetProperty("id").GetString() ?? "");
         PlantIds = plantIds;
 
-        TechEffect[] Effects(Dictionary<string, double> fx, string file, string where)
-        {
-            var list = new List<TechEffect>();
-            foreach (var (key, v) in fx.OrderBy(x => x.Key, StringComparer.Ordinal))
-            {
-                var parts = key.Split('.', 2);
-                string rest = parts.Length > 1 ? parts[1] : "";
-                TechEffect? e = parts[0] switch
-                {
-                    "output" when Array.IndexOf(Sectors, rest) >= 0 => new TechEffect(EffectKind.Output, Array.IndexOf(Sectors, rest), v, key),
-                    "research" => new TechEffect(EffectKind.Research, 0, v, key),
-                    "extraction" => new TechEffect(EffectKind.Extraction, 0, v, key),
-                    "transition" => new TechEffect(EffectKind.Transition, 0, v, key),
-                    "efficiency" when goods.IndexOf(rest) >= 0 => new TechEffect(EffectKind.Efficiency, goods.IndexOf(rest), v, key),
-                    "mortality" => new TechEffect(EffectKind.Mortality, 0, v, key),
-                    "stability" => new TechEffect(EffectKind.Stability, 0, v, key),
-                    "tax_efficiency" => new TechEffect(EffectKind.TaxEfficiency, 0, v, key),
-                    "military" => new TechEffect(EffectKind.Military, MilitaryKinds.ToList().IndexOf(rest), v, key),
-                    "unlock" when rest == "automation" => new TechEffect(EffectKind.UnlockAutomation, 0, v, key),
-                    "unlock" when rest.StartsWith("project.", StringComparison.Ordinal) && _project.ContainsKey(rest["project.".Length..])
-                        => new TechEffect(EffectKind.UnlockProject, _project[rest["project.".Length..]], v, key),
-                    "power_demand" => new TechEffect(EffectKind.PowerDemand, 0, v, key),
-                    "grid_flex" => new TechEffect(EffectKind.GridFlex, 0, v, key),
-                    "transmission" => new TechEffect(EffectKind.Transmission, 0, v, key),
-                    "plant_cost" when plantIds.IndexOf(rest) >= 0 => new TechEffect(EffectKind.PlantCost, plantIds.IndexOf(rest), v, key),
-                    "unlock" when rest.StartsWith("plant.", StringComparison.Ordinal) && plantIds.IndexOf(rest["plant.".Length..]) >= 0
-                        => new TechEffect(EffectKind.UnlockPlant, plantIds.IndexOf(rest["plant.".Length..]), v, key),
-                    _ => null,
-                };
-                if (e is null) errors.Add(new(file, where, $"Unknown effect '{key}'."));
-                else list.Add(e.Value);
-            }
-            return list.ToArray();
-        }
+        TechEffect[] Effects(Dictionary<string, double> fx, string file, string where) => ParseEffects(fx, file, where, errors);
 
         var techs = new List<TechDef>();
         for (int i = 0; i < tf.Technologies.Length; i++)

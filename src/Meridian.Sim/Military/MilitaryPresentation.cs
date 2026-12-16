@@ -18,6 +18,9 @@ namespace Meridian.Sim.Presentation
         public ImmutableArray<int> SupplyRoute { get; init; } = ImmutableArray<int>.Empty;
         /// <summary>Indexes into SupplyRoute of raided steps.</summary>
         public ImmutableArray<int> SupplyRaided { get; init; } = ImmutableArray<int>.Empty;
+        /// <summary>Corporate contractors: the corporation's id (0 = national troops), and whether they stand guard.</summary>
+        public int Contractor { get; init; }
+        public bool Guard { get; init; }
     }
 
     /// <summary>A fleet on the map: its sea zone, the next zone and how far along (0..1).</summary>
@@ -52,6 +55,8 @@ namespace Meridian.Sim.Presentation
         /// <summary>Ground war damage (0..max) by province index (id − 1), with whether its owner is paying to rebuild.</summary>
         public ImmutableArray<float> WarDamage { get; init; } = ImmutableArray<float>.Empty;
         public ImmutableArray<bool> Rebuilding { get; init; } = ImmutableArray<bool>.Empty;
+        /// <summary>Refugees turned back last month at a closed or full border (source province, border province, people).</summary>
+        public ImmutableArray<RefugeeMark> Refused { get; init; } = ImmutableArray<RefugeeMark>.Empty;
     }
 
     public sealed record RefugeeMark(int From, int To, double People, bool Abroad, bool Returning);
@@ -114,6 +119,9 @@ namespace Meridian.Sim.Presentation
         public int SupplySteps { get; init; }
         public int SupplyRaids { get; init; }
         public double Experience { get; init; }
+        /// <summary>Contractors: the corporation's name (empty = national troops), and whether they stand guard.</summary>
+        public string Contractor { get; init; } = "";
+        public bool Guard { get; init; }
     }
 
     public sealed record GeneralRow(int Id, string Name, int Attack, int Defense, string Trait, int Army);
@@ -144,6 +152,10 @@ namespace Meridian.Sim.Presentation
         public double Damaged { get; init; }
         public double Fled { get; init; }
         public double Sheltered { get; init; }
+        /// <summary>Refugees from abroad we shelter, and their monthly cost.</summary>
+        public double HostedAbroad { get; init; }
+        public double RefugeeCost { get; init; }
+        public int ImmigrationPolicy { get; init; }
     }
 }
 
@@ -332,6 +344,7 @@ namespace Meridian.Sim.Military
             {
                 Supply = a.SupplyQuality, Experience = a.Units.Count > 0 ? a.Units.Average(u => u.Experience) : 0,
                 SupplyRoute = a.SupplyRoute.ToImmutableArray(), SupplyRaided = a.SupplyRaided.ToImmutableArray(),
+                Contractor = a.Contractor, Guard = a.Guard,
             }).ToImmutableArray();
             var mcat = cat;
             var fleets = s.Military.Fleets.Select(f => new FleetMarker(f.Id, f.Owner, f.Name, f.Location, f.Path.Count > 0 ? f.Path[0] : 0,
@@ -375,6 +388,7 @@ namespace Meridian.Sim.Military
                 Refugees = s.Military.Refugees.Select(f => new RefugeeMark(f.From, f.To, f.People, s.Province(f.From).Owner != s.Province(f.To).Owner,
                     ReturnSafe(sim, f.From))).ToImmutableArray(),
                 WarDamage = s.Provinces.Select(pr => (float)pr.WarDamage).ToImmutableArray(),
+                Refused = s.Military.Refused.Select(f => new RefugeeMark(f.From, f.To, f.People, true, false)).ToImmutableArray(),
                 Rebuilding = s.Provinces.Select(pr => pr.WarDamage > 0 && pr.Owner > 0 && pr.Controller == pr.Owner && s.Nation(pr.Owner).Military.ReconstructionCost > 0).ToImmutableArray(),
             };
         }
@@ -456,6 +470,7 @@ namespace Meridian.Sim.Military
                 {
                     Supply = a.SupplyQuality, SupplyCut = !a.AtSea && a.SupplyQuality <= 0, SupplySteps = Math.Max(0, a.SupplyRoute.Count - 1),
                     SupplyRaids = a.SupplyRaided.Count, Experience = a.Units.Count > 0 ? a.Units.Average(u => u.Experience) : 0,
+                    Contractor = a.Contractor != 0 ? Corporations.Corp.Get(s, a.Contractor)?.Name ?? "" : "", Guard = a.Guard,
                 };
             }).ToImmutableArray();
             var generals = s.Military.Generals.Where(g => g.Owner == player).OrderBy(g => g.Id).Select(g => new GeneralRow(g.Id, g.Name, g.Attack, g.Defense,
@@ -473,6 +488,7 @@ namespace Meridian.Sim.Military
             {
                 Reconstruction = m.Reconstruction, ReconstructionCost = m.ReconstructionCost, Damaged = DamagedShare(s, player),
                 Fled = WarDamage.Totals(s, player).Fled, Sheltered = WarDamage.Totals(s, player).Sheltered,
+                HostedAbroad = m.RefugeesHosted, RefugeeCost = m.RefugeeCost, ImmigrationPolicy = n.Politics.ImmigrationPolicy,
             };
         }
 

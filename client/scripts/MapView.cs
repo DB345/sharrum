@@ -324,6 +324,7 @@ public partial class MapView : Node2D
                 var row = cw.Corporations.FirstOrDefault(c => c.Id == corp);
                 if (row is null) return empty;
                 var col = empty.Lerp(new Color(cw.Sectors[row.Sector].Color), (float)System.Math.Clamp(0.25 + cw.TopInfluence[holder] / 80, 0, 1));
+                if (!cw.ClientOf.IsDefaultOrEmpty && holder < cw.ClientOf.Length && cw.ClientOf[holder] != 0) return col.Lerp(DefColor("client.corporate_client_color"), 0.7f);
                 return cw.CapturedBy[holder] != 0 ? col.Lerp(DefColor("client.corporate_capture_color"), 0.45f) : col;
             }
             case MapMode.Separatism:
@@ -1019,6 +1020,29 @@ void fragment() {
         }
 
         /// <summary>The count tag under a model: number, strength bar, and outlines for selection and battle.</summary>
+        private static readonly Color ContractorBody = new("2a2c2e");
+
+        /// <summary>Corporate contractors: a black-and-gold PMC tag under the marker (a shield when on guard duty).</summary>
+        private void ContractorTag(Vector2 pos, Vector2 offset, bool guard)
+        {
+            var font = ThemeDB.FallbackFont;
+            DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
+            const string text = "PMC";
+            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 9);
+            float extra = guard ? 9 : 0;
+            var box = new Rect2(offset.X - (w.X + extra) / 2 - 3, offset.Y - 6, w.X + extra + 6, 12);
+            var gold = new Color("d8b45a");
+            DrawRect(box, new Color("111214ee"));
+            DrawRect(box, gold, false, 1f);
+            DrawString(font, new Vector2(box.Position.X + 3, offset.Y + 3.5f), text, HorizontalAlignment.Left, -1, 9, gold);
+            if (guard)
+            {
+                var c = new Vector2(box.End.X - 7, offset.Y);
+                DrawColoredPolygon(new[] { c + new Vector2(-3.5f, -4), c + new Vector2(3.5f, -4), c + new Vector2(3.5f, 0), c + new Vector2(0, 4.5f), c + new Vector2(-3.5f, 0) }, gold);
+            }
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+
         private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating, int rank = 0, double supply = 1, float now = 0)
         {
             var font = ThemeDB.FallbackFont;
@@ -1222,8 +1246,10 @@ void fragment() {
                     var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     var sky = map.SkyAt(a.Location);
-                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col, sky));
+                    var dress = a.Contractor != 0 ? ContractorBody : body;
+                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), dress, col, sky));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating, UnitModels.Rank(a.Experience), a.AtSea ? 1 : a.Supply, now);
+                    if (a.Contractor != 0) ContractorTag(shown, new Vector2(0, 35), a.Guard);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
                     continue;
                 }
@@ -1246,6 +1272,7 @@ void fragment() {
                 if (!a.AtSea && a.Supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(-P - 5, -6), a.Supply, now);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 StackBadge(pos, StackSize(a.Id), new Vector2(P - 2, -12));
+                if (a.Contractor != 0) ContractorTag(pos, new Vector2(0, 20), a.Guard);
             }
             if (models && !mw.AirWings.IsDefault) AirModels(mw, true, now, showAll, view);
         }

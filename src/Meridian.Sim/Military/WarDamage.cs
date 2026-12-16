@@ -9,6 +9,8 @@ namespace Meridian.Sim.Military;
 /// otherwise across the border to a neighbour at peace with both sides. They go home once their province is safe again.
 /// Damage is rebuilt every month a province is held by its owner and quiet. A nation can pay for reconstruction to
 /// rebuild faster; the AI does so when enough of its economy lies in ruins.
+/// A host's immigration policy decides whether refugees get in (closed borders turn them back, at a cost in opinion) and how many
+/// it takes; hosts pay to shelter them, win opinion with the source, and some refugees settle for good as immigrants.
 /// </summary>
 public static class WarDamage
 {
@@ -46,6 +48,11 @@ public static class WarDamage
             if (pr.WarDamage > 0 || hostile || battle) changed = true;
         }
 
+        // Hosting room this month: what each nation shelters already, against what its immigration policy allows.
+        var hosted = new double[s.Nations.Count + 1];
+        foreach (var f in s.Military.Refugees) if (s.Province(f.From).Owner != s.Province(f.To).Owner) hosted[s.Province(f.To).Owner] += f.People;
+        s.Military.Refused.Clear();
+
         // Flight, in province order.
         foreach (var pr in s.Provinces)
         {
@@ -55,12 +62,52 @@ public static class WarDamage
             double share = (hostile ? p.RefugeeOccupied : 0) + (battle ? p.RefugeeBattle : 0) + p.RefugeeBombed * pr.BombDamage + p.RefugeeDamage * pr.WarDamage;
             if (share <= 0 || pr.Population < 1000) continue;
             share = Math.Min(p.RefugeeMax, share);
-            int to = Shelter(sim, pr, p.RefugeeSearch);
-            if (to == 0) continue;
-            double moved = Move(pr, s.Province(to), share * pr.Population);
+            double want = share * pr.Population;
+            var (to, refused) = Shelter(sim, pr, p, hosted, want);
+            if (to == 0)
+            {
+                // Turned back at a closed or full border: they stay, and the source remembers who shut the door.
+                if (refused != 0)
+                {
+                    int host = s.Province(refused).Owner;
+                    AddRefusal(s, pr.Id, refused, want);
+                    MilitaryActions.AddOrMerge(s, pr.Owner, host, "refused_refugees", p.RefugeeRejectOpinion * Math.Min(1, want / 100000), 1);
+                    changed = true;
+                }
+                continue;
+            }
+            double moved = Move(pr, s.Province(to), want);
             if (moved <= 0) continue;
             Add(s, pr.Id, to, moved);
+            int dest = s.Province(to).Owner;
+            if (dest != pr.Owner)
+            {
+                hosted[dest] += moved;
+                MilitaryActions.AddOrMerge(s, pr.Owner, dest, "sheltered_refugees", p.RefugeeShelterOpinion * Math.Min(1, moved / 100000), 0.5);
+            }
             changed = true;
+        }
+
+        // Hosts pay to shelter refugees abroad, and some settle for good (more where borders are open): they become immigrants.
+        foreach (var n in s.Nations) n.Military.RefugeesHosted = 0;
+        foreach (var f in s.Military.Refugees)
+        {
+            var host = s.Province(f.To);
+            if (host.Owner <= 0 || host.Owner == s.Province(f.From).Owner) continue;
+            var hn = s.Nation(host.Owner);
+            int policy = Math.Clamp(hn.Politics.ImmigrationPolicy, 0, 2);
+            double settle = f.People * p.RefugeeSettle * (policy == 0 ? 2 : 1);
+            f.People -= settle;
+            double pop = Math.Max(1, hn.Economy.Population);
+            hn.Politics.ImmigrantShare = Math.Clamp(hn.Politics.ImmigrantShare + settle / pop, 0, 0.6);
+            hn.Military.RefugeesHosted += f.People;
+        }
+        foreach (var n in s.Nations)
+        {
+            if (!n.Exists || n.Military.RefugeesHosted <= 0) continue;
+            double cost = p.RefugeeCost * n.Military.RefugeesHosted / 1e6;
+            n.Economy.Treasury -= cost;
+            n.Military.RefugeeCost = cost;
         }
 
         // Return: a share goes home each month once the province is safe.
@@ -79,16 +126,18 @@ public static class WarDamage
     private static bool Hostile(GameState s, ProvinceState pr) => pr.Controller != pr.Owner && pr.Controller != 0 && MilitaryModel.AtWar(s, pr.Owner, pr.Controller);
 
     /// <summary>
-    /// The nearest safe province within reach: quiet and held by its owner, at home if one is as near as any abroad
-    /// (abroad means a nation at war with neither the owner nor the occupier). 0 if none.
+    /// The nearest safe province (held by its owner, undamaged, no armies), and the nearest border that turned them away.
+    /// Home wins ties. Abroad means a nation at war with neither side whose immigration policy admits them: closed borders admit none,
+    /// restricted and open ones up to military.refugee_host_limit of their population; open nations take people from further away.
     /// </summary>
-    private static int Shelter(Simulation sim, ProvinceState from, int reach)
+    private static (int To, int Refused) Shelter(Simulation sim, ProvinceState from, MilitaryParams p, double[] hosted, double people)
     {
         var s = sim.State;
+        int reach = p.RefugeeSearch + p.RefugeeOpenReach;
         var depth = new Dictionary<int, int> { [from.Id] = 0 };
         var q = new Queue<int>();
         q.Enqueue(from.Id);
-        int best = 0, bestDepth = int.MaxValue;
+        int best = 0, bestDepth = int.MaxValue, refused = 0, refusedDepth = int.MaxValue;
         bool bestAbroad = true;
         double bestPop = 0;
         while (q.Count > 0)
@@ -102,20 +151,36 @@ public static class WarDamage
                 depth[nb] = d + 1;
                 var pr = s.Province(nb);
                 if (pr.Owner <= 0) continue;
-                bool safe = pr.Controller == pr.Owner && pr.WarDamage < 0.05 && pr.BombDamage < 0.05 && MilitaryModel.ArmiesIn(s, nb).Count == 0;
+                int dd = d + 1;
                 bool abroad = pr.Owner != from.Owner;
-                bool welcome = !abroad || !MilitaryModel.AtWar(s, pr.Owner, from.Owner) && !MilitaryModel.AtWar(s, pr.Owner, from.Controller);
-                if (safe && welcome && pr.Population > 0)
+                bool peaceful = !abroad || !MilitaryModel.AtWar(s, pr.Owner, from.Owner) && !MilitaryModel.AtWar(s, pr.Owner, from.Controller);
+                bool admits = true;
+                if (abroad && peaceful)
                 {
-                    int dd = d + 1;
+                    var host = s.Nation(pr.Owner);
+                    int policy = Math.Clamp(host.Politics.ImmigrationPolicy, 0, 2);
+                    admits = hosted[pr.Owner] + people <= p.RefugeeHostLimit[policy] * Math.Max(0, host.Economy.Population)
+                             && (dd <= p.RefugeeSearch || policy == 0);
+                    if (!admits && dd < refusedDepth && dd <= p.RefugeeSearch) { refused = nb; refusedDepth = dd; }
+                }
+                else if (!abroad && dd > p.RefugeeSearch) admits = false;
+                bool safe = pr.Controller == pr.Owner && pr.WarDamage < 0.05 && pr.BombDamage < 0.05 && MilitaryModel.ArmiesIn(s, nb).Count == 0;
+                if (safe && peaceful && admits && pr.Population > 0)
+                {
                     bool better = dd < bestDepth || dd == bestDepth && (bestAbroad && !abroad || bestAbroad == abroad && pr.Population > bestPop);
                     if (better) { best = nb; bestDepth = dd; bestAbroad = abroad; bestPop = pr.Population; }
                 }
-                // People walk through their own country and friendly land; front lines and enemy-held land stop them.
-                if (welcome && pr.Controller == pr.Owner) q.Enqueue(nb);
+                // People walk through their own country and friendly land that lets them in; front lines, enemy land and shut borders stop them.
+                if (peaceful && admits && pr.Controller == pr.Owner) q.Enqueue(nb);
             }
         }
-        return best;
+        return (best, best == 0 ? refused : 0);
+    }
+
+    private static void AddRefusal(GameState s, int from, int border, double people)
+    {
+        foreach (var f in s.Military.Refused) if (f.From == from && f.To == border) { f.People += people; return; }
+        s.Military.Refused.Add(new RefugeeFlow { From = from, To = border, People = people });
     }
 
     /// <summary>Moves up to <paramref name="people"/> from one province to another, keeping the source's age mix; returns how many moved.</summary>

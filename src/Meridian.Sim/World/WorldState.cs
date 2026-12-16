@@ -84,6 +84,8 @@ public sealed class NationState
     public Deterrence.StrategicState Strategic { get; set; } = new();
     public Intelligence.Agency Agency { get; set; } = new();
     public Military.NationMilitary Military { get; set; } = new();
+    /// <summary>National ideas: heritage, reforms and the national project.</summary>
+    public Ideas.NationIdeas Ideas { get; set; } = new();
     /// <summary>Up to three rival nations, sorted by id (set at game start; diplomacy can change them later).</summary>
     public List<int> Rivals { get; set; } = new();
 }

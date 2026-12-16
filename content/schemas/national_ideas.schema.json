@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "required": ["reforms", "regions", "sets"], "additionalProperties": false,
+  "$defs": {
+    "id": {"type":"string","pattern":"^[a-z0-9_]+$"},
+    "effects": {"type":"object","minProperties":1,"additionalProperties":{"type":"number"},
+      "propertyNames":{"pattern":"^(output\\.(agriculture|manufacturing|services|tech)|research|extraction|transition|efficiency\\.[a-z_]+|mortality|stability|tax_efficiency|military\\.[a-z_]+|power_demand|grid_flex|transmission|plant_cost\\.[a-z_]+)$"}},
+    "named": {"type":"object","required":["name","effects"],"additionalProperties":false,
+      "properties":{"name":{"type":"string","minLength":1},"effects":{"$ref":"#/$defs/effects"}}}
+  },
+  "properties": {
+    "$comment": {"type":"string"},
+    "reforms": {"type":"array","minItems":2,"items":{
+      "type":"object","required":["id","name","effects"],"additionalProperties":false,
+      "properties":{"id":{"$ref":"#/$defs/id"},"name":{"type":"string","minLength":1},"effects":{"$ref":"#/$defs/effects"}}
+    }},
+    "regions": {"type":"object","additionalProperties":{"$ref":"#/$defs/id"}},
+    "sets": {"type":"array","minItems":1,"items":{
+      "type":"object","required":["id","name","heritage","reforms","project"],"additionalProperties":false,
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},
+        "nation":{"type":"string","pattern":"^[A-Z]{3}$"},
+        "formation":{"$ref":"#/$defs/id"},
+        "region":{"$ref":"#/$defs/id"},
+        "profile":{"enum":["resources","agrarian","industry","services"]},
+        "name":{"type":"string","minLength":1},
+        "heritage":{"$ref":"#/$defs/named"},
+        "reforms":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/id"}}},
+        "project":{"type":"object","required":["name","goal","amount","effects"],"additionalProperties":false,
+          "properties":{
+            "name":{"type":"string","minLength":1},
+            "goal":{"enum":["gdp","gdp_per_capita","development","research","stability_years","transition","debt","military"]},
+            "amount":{"type":"number","exclusiveMinimum":0},
+            "effects":{"$ref":"#/$defs/effects"}
+          }}
+      }
+    }}
+  }
+}

@@ -21,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --observer, --campaign-check, --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|deterrence|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --night, --overview NATION, --burn PROVINCE (repeatable; client-only war effects preview), --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --night, --overview NATION, --burn PROVINCE (repeatable; client-only war effects preview), --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --war-torn PROVINCE [--closed-borders], --client-state NATION_ID, --hire UNITS, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -104,6 +104,8 @@ public partial class Main : Node2D
         double? sunHours = null;
         var fxTests = new List<(bool, int)>();
         int intelFlash = 0, warTorn = 0;
+        bool closedBorders = false;
+        int clientState = 0, hire = 0;
         var spy = new List<int>();
         int overview = 0;
         var burn = new List<int>();
@@ -144,6 +146,9 @@ public partial class Main : Node2D
                 case "--strike": fxTests.Add((false, NextInt())); break;
                 case "--intel-flash": intelFlash = NextInt(); break;
                 case "--war-torn": warTorn = NextInt(); break;
+                case "--closed-borders": closedBorders = true; break;
+                case "--client-state": clientState = NextInt(); break;
+                case "--hire": hire = NextInt(); break;
                 case "--tutorial": _tutorialForced = true; break;
                 case "--tutorial-step": _tutorialForced = true; _tutorialStep = NextInt() - 1; break;
                 case "--spy": spy.AddRange(Next().Split(',').Select(x => int.Parse(x, CultureInfo.InvariantCulture))); break;
@@ -206,7 +211,12 @@ public partial class Main : Node2D
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
         if (nation > 0 && startConflict > 0) _runner.Enqueue(new StartConflictCommand { Nation = nation, Target = startConflict });
         if (aggressor) _runner.Enqueue(new Meridian.Sim.Military.AggressorScenarioCommand { Nation = nation });
-        if (warTorn > 0) _runner.Enqueue(new Meridian.Sim.Military.WarTornScenarioCommand { Province = warTorn });
+        if (warTorn > 0) _runner.Enqueue(new Meridian.Sim.Military.WarTornScenarioCommand { Province = warTorn, ClosedBorders = closedBorders });
+        if (clientState > 0) _runner.Enqueue(new Meridian.Sim.Corporations.CorporateClientScenarioCommand { Nation = clientState });
+        // --hire N: the player hires N units from the richest security corporation that will take the job
+        if (hire > 0 && nation > 0 && sim.State.Corporations.Corporations.Where(c => Meridian.Sim.Corporations.Contractors.Security(sim, c))
+                .OrderByDescending(c => c.Wealth).FirstOrDefault(c => Meridian.Sim.Corporations.Contractors.HireProblem(sim, nation, c.Id, hire) is null) is { } firm)
+            _runner.Enqueue(new Meridian.Sim.Corporations.HireContractorsCommand { Nation = nation, Corp = firm.Id, Units = hire });
         if (advance > 0) _runner.AdvanceAsync(advance).Wait();
         // --spy A,B,..: build a network in each target in turn (the last one left half built), for previews of the intelligence map
         for (int i = 0; i < spy.Count && nation > 0; i++)
@@ -423,7 +433,7 @@ public partial class Main : Node2D
                 MapMode.Technology => "\nTechnologies known, relative to the world leader.",
                 MapMode.Power => "\nElectricity price against each nation's 1999 price: green cheaper, red dearer; dark red: blackouts.",
                 MapMode.Government => "\nForm of government.",
-                MapMode.Corporate => "\nThe corporation with the most influence in each nation, in its sector's colour (brighter: more influence); red-tinted: a state it has captured. Open the corporations panel with ;.",
+                MapMode.Corporate => "\nThe corporation with the most influence in each nation, in its sector's colour (brighter: more influence); red-tinted: a state it has captured; dark gold: a client state it took over outright. Open the corporations panel with ;.",
                 MapMode.Separatism => "\nSupport for independence by province: dark red provinces are in open rebellion.",
                 MapMode.Opinion => "\nWhat each nation thinks of us: red hostile, blue friendly. Press Z again for relations.",
                 MapMode.Relations => "\nOur relations: blue allies, red our rivals, orange nations that rival us, cyan guarantees, green same bloc, khaki non-aggression; darker: unrecognized or sanctioned.",

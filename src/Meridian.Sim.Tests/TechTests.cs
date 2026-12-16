@@ -52,9 +52,13 @@ public class TechTests
         var poor = s.Nations.Where(n => n.Exists && n.Economy.Gdp > 0).OrderBy(n => n.Economy.Modernization).First();
         Assert.True(usa.Tech.KnownCount > poor.Tech.KnownCount);
         Assert.True(poor.Tech.KnownCount > 0);
-        // Effects are measured against each nation's 1999 techs, so the start economy is untouched.
+        // Effects are measured against each nation's 1999 techs, so techs leave the start economy untouched; only the
+        // national heritage (a few percent at most) moves output on day one.
         foreach (var n in s.Nations.Where(n => n.Exists))
         {
+            for (int k = 0; k < 4; k++) Assert.InRange(TechModel.OutputFactor(n.Tech, k), 1.0, 1.06);
+            n.Ideas = new Meridian.Sim.Ideas.NationIdeas();
+            TechModel.Recompute(Cat, GoodsCatalog.For(sim.Content).Count, s, n);
             for (int k = 0; k < 4; k++) Assert.Equal(1, TechModel.OutputFactor(n.Tech, k), 9);
             Assert.Equal(0, TechModel.Transition(n.Tech), 9);
             Assert.Equal(1, TechModel.Extraction(n.Tech), 9);

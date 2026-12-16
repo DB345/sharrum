@@ -54,6 +54,28 @@ public sealed class CorporationParams
     public double PmcStability { get; }
     public double PmcCost { get; }
     public double PmcSuppress { get; }
+    public double ContractorMinWealth { get; }
+    public double ContractorMinRelation { get; }
+    public double ContractorFee { get; }
+    public int ContractorMaxUnits { get; }
+    public double ContractorExperience { get; }
+    public double ContractorReinforce { get; }
+    public int ContractorGuardMax { get; }
+    public double ClientStability { get; }
+    public double ClientLegitimacy { get; }
+    public double ClientWealth { get; }
+    public double ClientChance { get; }
+    public double ClientInstallLegitimacy { get; }
+    public double ClientStabilityBoost { get; }
+    public int ClientGarrison { get; }
+    public double ClientTribute { get; }
+    public double ClientOpinion { get; }
+    public double ClientHomeOpinion { get; }
+    public double ClientRelation { get; }
+    public int ClientMinYears { get; }
+    public double AiHirePower { get; }
+    public int AiHireMonths { get; }
+    public int AiHireUnits { get; }
     public double InsurgentRelation { get; }
     public double InsurgentSeparatism { get; }
     public int InsurgentYears { get; }
@@ -162,6 +184,28 @@ public sealed class CorporationParams
         PmcStability = d.GetDouble("corporation.pmc_stability");
         PmcCost = d.GetDouble("corporation.pmc_cost");
         PmcSuppress = d.GetDouble("corporation.pmc_suppress");
+        ContractorMinWealth = d.GetDouble("corporation.contractor_min_wealth");
+        ContractorMinRelation = d.GetDouble("corporation.contractor_min_relation");
+        ContractorFee = d.GetDouble("corporation.contractor_fee");
+        ContractorMaxUnits = d.GetInt("corporation.contractor_max_units");
+        ContractorExperience = d.GetDouble("corporation.contractor_experience");
+        ContractorReinforce = d.GetDouble("corporation.contractor_reinforce");
+        ContractorGuardMax = d.GetInt("corporation.contractor_guard_max");
+        ClientStability = d.GetDouble("corporation.client_stability");
+        ClientLegitimacy = d.GetDouble("corporation.client_legitimacy");
+        ClientWealth = d.GetDouble("corporation.client_wealth");
+        ClientChance = d.GetDouble("corporation.client_chance");
+        ClientInstallLegitimacy = d.GetDouble("corporation.client_install_legitimacy");
+        ClientStabilityBoost = d.GetDouble("corporation.client_stability_boost");
+        ClientGarrison = d.GetInt("corporation.client_garrison");
+        ClientTribute = d.GetDouble("corporation.client_tribute");
+        ClientOpinion = d.GetDouble("corporation.client_opinion");
+        ClientHomeOpinion = d.GetDouble("corporation.client_home_opinion");
+        ClientRelation = d.GetDouble("corporation.client_relation");
+        ClientMinYears = d.GetInt("corporation.client_min_years");
+        AiHirePower = d.GetDouble("corporation.ai_hire_power");
+        AiHireMonths = d.GetInt("corporation.ai_hire_months");
+        AiHireUnits = d.GetInt("corporation.ai_hire_units");
         InsurgentRelation = d.GetDouble("corporation.insurgent_relation");
         InsurgentSeparatism = d.GetDouble("corporation.insurgent_separatism");
         InsurgentYears = d.GetInt("corporation.insurgent_years");

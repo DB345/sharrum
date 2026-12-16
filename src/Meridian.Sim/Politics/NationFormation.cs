@@ -102,5 +102,6 @@ public sealed class FormNationCommand : IPlayerCommand
         n.Adjective = rule.Adjective;
         n.Color = rule.Color;
         n.Flag = new FlagDef { Pattern = rule.Pattern, Colors = rule.Colors, Emblem = rule.Emblem, EmblemColor = "#ffdf83" };
+        Ideas.NationalIdeas.OnFormation(sim, n, rule.Id);
     }
 }

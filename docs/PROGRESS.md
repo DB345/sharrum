@@ -31,7 +31,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 18 Balance | 2026-12-15 | [50-seed report](../reports/balance.md) and [verification](archive/phase-18.md) |
 | 19 UI completeness and polish | 2026-12-16 | [Panels, tooltips, narrative events, campaign controls and full observer verification](archive/phase-19.md) |
 | 19b Art pass | 2026-12-16 | [Political map, city markers and unit badges](archive/phase-19b.md) |
-| National identity | 2026-12-16 | [194 starting flags and 26 formations](FORMATIONS.md) · [National ideas proposal](NATIONAL_IDEAS.md) |
+| National identity | 2026-12-16 | [194 starting flags and 26 formations](FORMATIONS.md) · [National ideas](NATIONAL_IDEAS.md) |
 | Seasonal map | 2026-12-16 | [Relief, inland water and daily seasonal weather](WEATHER.md) · 20 focused release tests passed |
 | Weather gameplay | 2026-12-16 | [Drought, infrastructure damage, heating, changing vegetation and regional storms](WEATHER.md) · save version 8 |
 | Political overlay | 2026-12-16 | [Adjustable national tint over relief, weather and monthly impacts](WEATHER.md) |
@@ -67,5 +67,9 @@ Checklists for Phases 0–16.4 are in the archive.
 2. Cut a line by taking the depot. Check the red crate, the attrition reason, and the AI falling back.
 3. After a few battles, check the chevrons and the veterancy rank. Look at ruins, cranes and refugee streams, and toggle Pay for reconstruction.
 4. Press \ and build a network in Diplomacy (H). Check the threads, the eye, and the operation flash.
-5. Delete `user://meridian.cfg` (or use Game → Tutorial) and play through the tour. Check the Music and Effects volumes and the war music.
+5. Run `--war-torn 1442 --closed-borders`. Check the barriers on the Sudanese border and Eritrea's opinion of Sudan. Then open your borders as a host: check the cost and nationalist anger.
+6. At war and outgunned, hire contractors in Corporations (;). Check the PMC tag, that they cannot merge or disband, the monthly fee, and that unpaid ones leave. Watch for guard posts at concessions in unstable states.
+7. Run long games and look for a corporate client state (dark gold on the corporate map; the event log). Check the world's opinion and that a captured government cannot nationalize its captor.
+8. Open Politics (I) → Ideas. Check the heritage, then choose the first reform when it unlocks (3 techs gained; `--advance 2200`). Form a nation (Overview) and check that the legacy line is at half strength and the earlier reforms stay as slots.
+9. Delete `user://meridian.cfg` (or use Game → Tutorial) and play through the tour. Check the Music and Effects volumes and the war music.
 

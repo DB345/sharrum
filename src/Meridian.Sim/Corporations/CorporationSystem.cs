@@ -23,6 +23,7 @@ public sealed class CorporationSystem : ISimSystem
         Influence(sim);
         Effects(sim);
         Captures(sim);
+        Contractors.Monthly(sim);
         Defections(sim);
         Bankruptcies(sim);
     }
@@ -262,6 +263,8 @@ public sealed class CorporationSystem : ISimSystem
             var c = Corp.Get(s, k.Corp);
             var n = s.Nation(k.Nation);
             double inf = c?.Presence.TryGetValue(k.Nation, out var x) == true ? x.Influence : 0;
+            // A client state is held for some years whatever happens; afterwards it breaks free like any captured state.
+            if (c is not null && n.Exists && Contractors.HeldAsClient(s, p, k)) continue;
             if (c is null || !n.Exists || inf < p.ReleaseInfluence || (n.Politics.Legitimacy >= p.ReleaseLegitimacy && n.Economy.Stability > p.CaptureStability))
             {
                 w.Captures.Remove(k);
@@ -358,6 +361,8 @@ public sealed class CorporationSystem : ISimSystem
         }
         foreach (var k in w.Concessions.Where(k => k.Corp == b.Id)) k.Corp = a.Id;
         foreach (var k in w.Captures.Where(k => k.Corp == b.Id)) k.Corp = a.Id;
+        foreach (var h in w.Hires.Where(h => h.Corp == b.Id)) h.Corp = a.Id;
+        foreach (var x in s.Military.Armies.Where(x => x.Contractor == b.Id)) x.Contractor = a.Id;
         foreach (var k in w.Nationalizations.Where(k => k.Corp == b.Id)) k.Corp = a.Id;
         Corp.Log(sim, "merger", a.Id, b.Home, $"{a.Name} acquires {b.Name}.");
         Corp.Remove(sim, b, $"acquired by {a.Name}");

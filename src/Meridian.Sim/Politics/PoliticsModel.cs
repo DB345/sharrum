@@ -108,6 +108,8 @@ public static class PoliticsModel
             case "nationalist":
                 L("Immigration", -150 * np.ImmigrantShare);
                 L("Immigration policy", 6 * (np.ImmigrationPolicy - 1));
+                if (n.Military.RefugeesHosted > 0)
+                    L("Refugees sheltered", -150 * n.Military.RefugeesHosted / Math.Max(1, e.Population), -15, 0);
                 L("Military spending", 600 * (e.Military - 0.02), -10, 10);
                 break;
             case "environment":

@@ -390,6 +390,8 @@ public static class DiplomacyModel
         "coalition" => "In a coalition against us",
         "corporate_lobby" => "Corporate lobbying",
         "nationalized" => "Nationalized our corporation",
+        "corporate_client" => "Corporate client state",
+        "corporate_client_home" => "Home of a corporation that took over a state",
         "recognized_us" => "Recognized our independence",
         "secession" => "Secession",
         "expelled_us" => "Expelled us from a bloc",
@@ -399,6 +401,8 @@ public static class DiplomacyModel
         "unjust_war" => "War without a cause",
         "aggression" => "Aggressive expansion",
         "declined_call" => "Refused our call to arms",
+        "refused_refugees" => "Turned our refugees away",
+        "sheltered_refugees" => "Sheltered our refugees",
         _ => kind,
     };
 

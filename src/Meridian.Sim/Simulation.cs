@@ -67,6 +67,7 @@ public sealed class Simulation
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
         yield return new Technology.TechSystem();
+        yield return new Ideas.IdeasSystem();
         yield return new Politics.PoliticsSystem();
         yield return new Diplomacy.DiplomacySystem();
         yield return new Military.MilitarySystem();
@@ -98,6 +99,7 @@ public sealed class Simulation
         Diplomacy.DiplomacySetup.Initialize(sim);
         Military.MilitarySetup.Initialize(sim);
         Corporations.Corp.Initialize(sim);
+        Ideas.NationalIdeas.Initialize(sim);
         return sim;
     }
 

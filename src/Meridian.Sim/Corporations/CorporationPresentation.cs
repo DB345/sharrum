@@ -15,7 +15,13 @@ namespace Meridian.Sim.Presentation
     public sealed record CorporationsWorldSnapshot(ImmutableArray<SectorInfo> Sectors, ImmutableArray<CorporationRow> Corporations,
         ImmutableArray<int> TopCorp, ImmutableArray<double> TopInfluence, ImmutableArray<int> CapturedBy, ImmutableArray<int> Champion,
         ImmutableArray<CorporateEventRow> Events, ImmutableArray<DefunctRow> Defunct, ImmutableArray<CartelRow> Cartels,
-        int Mergers, int Bankruptcies, int Founded, int Nationalizations, int Captures);
+        int Mergers, int Bankruptcies, int Founded, int Nationalizations, int Captures)
+    {
+        /// <summary>Client states: the corporation that took the nation over (indexed by nation id; 0 = none).</summary>
+        public ImmutableArray<int> ClientOf { get; init; } = ImmutableArray<int>.Empty;
+        public int Clients { get; init; }
+        public int Hires { get; init; }
+    }
 
     public sealed record CorporateEventRow(GameDate Date, string Kind, int Corp, int Nation, string Text);
     public sealed record DefunctRow(string Name, int Sector, int Home, GameDate Founded, GameDate End, string Outcome);
@@ -25,7 +31,17 @@ namespace Meridian.Sim.Presentation
     public sealed record PlayerCorpRow(int Corp, double Share, double Influence, double Relation, bool Present, bool Regulated, GameDate? CourtedUntil,
         GameDate? PatronUntil, GameDate? WithholdUntil, bool Pmc, bool Captor, bool Champion, bool Banned,
         string? CourtProblem, string? RegulateProblem, string? DeregulateProblem, string? NationalizeProblem, double NationalizeValue,
-        string? ContractProblem, string? ChampionProblem);
+        string? ContractProblem, string? ChampionProblem)
+    {
+        /// <summary>Security corporations: contractor units we hire from it (0 = none), their monthly fee, and why we may not hire.</summary>
+        public bool Security { get; init; }
+        public int Hired { get; init; }
+        public double HireFee { get; init; }
+        public double UnitFee { get; init; }
+        public string? HireProblem { get; init; }
+        /// <summary>Its soldiers guarding concessions here.</summary>
+        public int Guards { get; init; }
+    }
 
     public sealed record ConcessionRow(int Province, string ProvinceName, int Good, string GoodName, int Corp, GameDate Since, double Paid, double Income);
     public sealed record BidRow(int Corp, string Name, double Amount, double Score);
@@ -33,7 +49,13 @@ namespace Meridian.Sim.Presentation
 
     public sealed record PlayerCorporations(int Nation, ImmutableArray<PlayerCorpRow> Rows, ImmutableArray<ConcessionRow> Concessions,
         ImmutableArray<ConcessionOffer> Offers, Breakdown Lobby, double CourtCost, double ContractCost, int Champion, int CapturedBy,
-        double CorporateOutput, double CorporateStability, double CaptureThreshold);
+        double CorporateOutput, double CorporateStability, double CaptureThreshold)
+    {
+        public bool Client { get; init; }
+        public GameDate? ClientUntil { get; init; }
+        public int HireUnits { get; init; } = 3;
+        public int HireMax { get; init; }
+    }
 }
 
 namespace Meridian.Sim.Corporations
@@ -72,7 +94,11 @@ namespace Meridian.Sim.Corporations
             var defunct = w.Defunct.AsEnumerable().Reverse().Take(40).Select(d => new DefunctRow(d.Name, d.Sector, d.Home, Date(d.FoundedDay), Date(d.EndDay), d.Outcome)).ToImmutableArray();
             var cartels = w.Cartels.Select(k => new CartelRow(k.Sector, k.Members.ToImmutableArray(), Date(k.SinceDay))).ToImmutableArray();
             return new CorporationsWorldSnapshot(sectors, rows, ImmutableArray.Create(top), ImmutableArray.Create(topInf), ImmutableArray.Create(captured),
-                ImmutableArray.Create(champ), events, defunct, cartels, w.MergerYears.Count, w.BankruptcyYears.Count, w.Founded, w.NationalizationsTotal, w.CapturesTotal);
+                ImmutableArray.Create(champ), events, defunct, cartels, w.MergerYears.Count, w.BankruptcyYears.Count, w.Founded, w.NationalizationsTotal, w.CapturesTotal)
+            {
+                ClientOf = Enumerable.Range(0, count).Select(i => w.Captures.FirstOrDefault(k => k.Nation == i && k.Client)?.Corp ?? 0).ToImmutableArray(),
+                Clients = w.ClientsTotal, Hires = w.HiresTotal,
+            };
         }
 
         public static PlayerCorporations? Player(Simulation sim, int me)
@@ -90,12 +116,18 @@ namespace Meridian.Sim.Corporations
                 .Select(c =>
                 {
                     bool present = c.Presence.TryGetValue(me, out var x);
+                    var hire = Contractors.HireOf(s, me, c.Id);
                     return new PlayerCorpRow(c.Id, present ? x!.Share : 0, present ? x!.Influence : 0, Corp.Relation(p, c, me), present, present && x!.Regulated,
                         present ? Until(x!.CourtedUntil) : null, present ? Until(x!.PatronUntil) : null, present ? Until(x!.WithholdUntil) : null, present && x!.Pmc,
                         captor == c.Id, champion == c.Id, Corp.Banned(s, me, c.Id),
                         Corp.CourtProblem(sim, me, c.Id), Corp.RegulateProblem(sim, me, c.Id, true), Corp.RegulateProblem(sim, me, c.Id, false),
                         Corp.NationalizeProblem(sim, me, c.Id), Corp.NationalizeProblem(sim, me, c.Id) is null ? Corp.NationalizeValue(sim, me, c.Id) : 0,
-                        Corp.ContractProblem(sim, me, c.Id), Corp.ChampionProblem(sim, me, c.Id));
+                        Corp.ContractProblem(sim, me, c.Id), Corp.ChampionProblem(sim, me, c.Id))
+                    {
+                        Security = Contractors.Security(sim, c), Hired = hire?.Units ?? 0, HireFee = hire?.Fee ?? 0, UnitFee = Contractors.Fee(p, 1),
+                        HireProblem = Contractors.HireProblem(sim, me, c.Id, 3),
+                        Guards = s.Military.Armies.Where(a => a.Guard && a.Contractor == c.Id && a.Owner == me).Sum(a => a.Units.Count),
+                    };
                 }).ToImmutableArray();
             var held = w.Concessions.Where(k => k.Nation == me).Select(k =>
             {
@@ -111,7 +143,12 @@ namespace Meridian.Sim.Corporations
             var lobby = new Breakdown("Corporate lobbying (shifts our AI's priorities)", np.Lobby.Values.Sum(), "+0.###;-0.###;0",
                 np.Lobby.Select(kv => new BreakdownLine(kv.Key, kv.Value)).ToImmutableArray());
             return new PlayerCorporations(me, rows, held, offers, lobby, Corp.CourtCost(p, s, me), Corp.ContractCost(p, s, me), champion, captor,
-                s.Nation(me).Economy.CorporateOutput, s.Nation(me).Economy.CorporateStability, p.CaptureInfluence);
+                s.Nation(me).Economy.CorporateOutput, s.Nation(me).Economy.CorporateStability, p.CaptureInfluence)
+            {
+                Client = w.Captures.Any(k => k.Nation == me && k.Client),
+                ClientUntil = w.Captures.FirstOrDefault(k => k.Nation == me && k.Client) is { } cl ? Date(cl.ClientSinceDay + p.ClientMinYears * 365) : null,
+                HireMax = p.ContractorMaxUnits,
+            };
         }
 
         public IEnumerable<Alert> Alerts(PresentationContext ctx)
@@ -124,8 +161,11 @@ namespace Meridian.Sim.Corporations
             int today = Corp.Today(s);
             var n = s.Nation(me);
             if (Corp.CapturedBy(s, me) is { } cap && Corp.Get(s, cap) is { } captor)
-                yield return new Alert("corp_captured", AlertSeverity.Danger, "State capture",
-                    $"{captor.Name} has captured our government: its lobbying is doubled and it wins our concessions. Regulate or nationalize it in the corporations panel (;), or restore legitimacy above {F(p.ReleaseLegitimacy, "0")}.");
+                yield return s.Corporations.Captures.Any(k => k.Nation == me && k.Client)
+                    ? new Alert("corp_client", AlertSeverity.Danger, "Corporate client state",
+                        $"{captor.Name} has taken over our state: its contractors hold the capital, it draws tribute and the world shuns us. Destroying the garrison ends it; otherwise it holds for {p.ClientMinYears} years and then until legitimacy passes {F(p.ReleaseLegitimacy, "0")}.")
+                    : new Alert("corp_captured", AlertSeverity.Danger, "State capture",
+                        $"{captor.Name} has captured our government: its lobbying is doubled, it wins our concessions and the government will not regulate or nationalize it. Restore legitimacy above {F(p.ReleaseLegitimacy, "0")} and stability to break free, or wait for its influence to fade.");
             foreach (var c in s.Corporations.Corporations)
             {
                 if (!c.Presence.TryGetValue(me, out var x)) continue;

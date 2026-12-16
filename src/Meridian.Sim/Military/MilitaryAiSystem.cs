@@ -130,16 +130,16 @@ public sealed class MilitaryAiSystem : ISimSystem
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
-        var mine = s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).OrderBy(a => a.Id).ToList();
+        var mine = s.Military.Armies.Where(a => a.Owner == n.Id && a.Contractor == 0 && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).OrderBy(a => a.Id).ToList();
         foreach (var g in mine.Where(a => a.Path.Count == 0).GroupBy(a => a.Location))
         {
             var list = g.OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList();
             for (int i = 1; i < list.Count; i++)
                 if (list[0].Units.Count + list[i].Units.Count <= p.AiStackSize) MilitaryActions.Merge(sim, list[0], list[i]);
         }
-        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.Units.Count > p.AiStackSize && a.Path.Count == 0 && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).ToList())
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.Contractor == 0 && a.Units.Count > p.AiStackSize && a.Path.Count == 0 && !a.Retreating && !MilitaryActions.InBattle(s, a.Id)).ToList())
             while (a.Units.Count > p.AiStackSize && MilitaryActions.Split(sim, a) is not null) { }
-        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.General == 0 && a.Units.Count >= p.AiGeneralMinUnits).OrderBy(a => a.Id).ToList())
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && a.Contractor == 0 && a.General == 0 && a.Units.Count >= p.AiGeneralMinUnits).OrderBy(a => a.Id).ToList())
         {
             var free = s.Military.Generals.FirstOrDefault(g => g.Owner == n.Id && !s.Military.Armies.Any(x => x.General == g.Id));
             if (free is null)
@@ -224,7 +224,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             return memo[prov] = MilitaryModel.CanEnter(s, n.Id, prov);
         }
         var claimed = new HashSet<int>();
-        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
+        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Guard && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
         {
             if (MilitaryActions.InBattle(s, a.Id)) continue;
             // Starved at the end of a long or raided supply line: fall back toward the depot to shorten it.

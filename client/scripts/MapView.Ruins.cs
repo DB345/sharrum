@@ -28,7 +28,7 @@ public partial class MapView
         public override void _Process(double delta)
         {
             if (Visible != map.ShowWarEffects) Visible = map.ShowWarEffects;
-            if (Visible && map.Zoom >= 1.2f && map._snap.MilitaryWorld is { } mw && (mw.Refugees.Length > 0 || mw.Rebuilding.Contains(true))) QueueRedraw();
+            if (Visible && map.Zoom >= 1.2f && map._snap.MilitaryWorld is { } mw && (mw.Refugees.Length > 0 || mw.Refused.Length > 0 || mw.Rebuilding.Contains(true))) QueueRedraw();
         }
 
         public override void _Draw()
@@ -60,6 +60,18 @@ public partial class MapView
                 var col = f.Returning ? new Color("8fe09a") : f.Abroad ? new Color("f2b45a") : new Color("e8e4da");
                 Stream(a, b, f.People, col, now, f.From * 7 + f.To, z);
                 if (!f.Returning) camps[f.To] = camps.GetValueOrDefault(f.To) + f.People;
+            }
+            // turned back at a closed border: a barrier, with the crowd stopped before it
+            foreach (var f in mw.Refused)
+            {
+                var b = map.ProvinceCentre(f.To);
+                var a = map.ProvinceCentre(f.From);
+                if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2 || !view.HasPoint(b)) continue;
+                var at = a.Lerp(b, 0.5f);
+                Stream(a, at, f.People, new Color("f28a5a"), now, f.From * 3 + f.To, z);
+                DrawSetTransform(at, (b - a).Angle() + Mathf.Pi / 2, Vector2.One * K / z);
+                Barrier();
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
             foreach (var (prov, people) in camps)
             {
@@ -131,6 +143,15 @@ public partial class MapView
                 DrawRect(new Rect2(-2.8f, -6.8f, 1.8f, 2.2f), new Color("8a6a3e"));
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
+        }
+
+        /// <summary>A closed border: a striped barrier across the path.</summary>
+        private void Barrier()
+        {
+            DrawRect(new Rect2(-11, -2, 22, 4), new Color(0.95f, 0.95f, 0.95f));
+            for (int k = 0; k < 4; k++) DrawRect(new Rect2(-11 + k * 6, -2, 3, 4), new Color("d23a2a"));
+            DrawRect(new Rect2(-12, -2, 1.5f, 7), new Color(0.3f, 0.3f, 0.3f));
+            DrawRect(new Rect2(10.5f, -2, 1.5f, 7), new Color(0.3f, 0.3f, 0.3f));
         }
 
         /// <summary>A refugee camp: rows of tents with the number sheltering.</summary>

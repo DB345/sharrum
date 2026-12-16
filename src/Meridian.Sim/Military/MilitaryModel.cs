@@ -217,7 +217,7 @@ public static class MilitaryModel
     {
         double sum = 0;
         foreach (var a in s.Military.Armies)
-            if (a.Owner == n.Id) foreach (var u in a.Units) sum += UnitUpkeep(p, cat.Units[u.Type], costIndex);
+            if (a.Owner == n.Id && a.Contractor == 0) foreach (var u in a.Units) sum += UnitUpkeep(p, cat.Units[u.Type], costIndex);
         foreach (var r in n.Military.Training) sum += UnitUpkeep(p, cat.Units[r.Type], costIndex);
         return sum;
     }

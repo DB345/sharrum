@@ -1,0 +1,4232 @@
+{
+ "$comment": "National ideas (docs/NATIONAL_IDEAS.md). Every nation has a set: a heritage from day one, three reform tiers of two options each (unlocked by technologies gained during the campaign, military/ideas defines) and a national project once all three are adopted. Major nations and every formation have their own set; the rest draw a regional template by their 1999 economic profile (resources, agrarian, industry, services). Effects use the technology effect keys. {adj} is the nation's adjective.",
+ "reforms": [
+  {
+   "id": "efficient_industry",
+   "name": "Energy-efficient industry",
+   "effects": {
+    "power_demand": -0.04,
+    "output.manufacturing": 0.01
+   }
+  },
+  {
+   "id": "grid_expansion",
+   "name": "Grid expansion",
+   "effects": {
+    "transmission": 0.15,
+    "grid_flex": 0.03
+   }
+  },
+  {
+   "id": "tax_reform",
+   "name": "Modern tax administration",
+   "effects": {
+    "tax_efficiency": 0.015
+   }
+  },
+  {
+   "id": "civil_service",
+   "name": "Professional civil service",
+   "effects": {
+    "stability": 0.05,
+    "tax_efficiency": 0.008
+   }
+  },
+  {
+   "id": "research_councils",
+   "name": "Research councils",
+   "effects": {
+    "research": 0.05
+   }
+  },
+  {
+   "id": "universities",
+   "name": "University expansion",
+   "effects": {
+    "research": 0.03,
+    "output.tech": 0.02
+   }
+  },
+  {
+   "id": "public_health",
+   "name": "Public health drive",
+   "effects": {
+    "mortality": 0.04
+   }
+  },
+  {
+   "id": "land_reform",
+   "name": "Land reform",
+   "effects": {
+    "output.agriculture": 0.04,
+    "stability": 0.03
+   }
+  },
+  {
+   "id": "farm_modernisation",
+   "name": "Farm modernisation",
+   "effects": {
+    "output.agriculture": 0.06
+   }
+  },
+  {
+   "id": "export_zones",
+   "name": "Export manufacturing zones",
+   "effects": {
+    "output.manufacturing": 0.04
+   }
+  },
+  {
+   "id": "heavy_industry",
+   "name": "Heavy industry drive",
+   "effects": {
+    "output.manufacturing": 0.03,
+    "extraction": 0.03
+   }
+  },
+  {
+   "id": "financial_hub",
+   "name": "Financial hub",
+   "effects": {
+    "output.services": 0.04
+   }
+  },
+  {
+   "id": "tourism",
+   "name": "Tourism promotion",
+   "effects": {
+    "output.services": 0.03,
+    "stability": 0.02
+   }
+  },
+  {
+   "id": "tech_parks",
+   "name": "Technology parks",
+   "effects": {
+    "output.tech": 0.05
+   }
+  },
+  {
+   "id": "resource_recovery",
+   "name": "Resource recovery",
+   "effects": {
+    "extraction": 0.08
+   }
+  },
+  {
+   "id": "sovereign_fund",
+   "name": "Sovereign wealth fund",
+   "effects": {
+    "stability": 0.04,
+    "output.services": 0.02
+   }
+  },
+  {
+   "id": "nuclear_programme",
+   "name": "Civil nuclear programme",
+   "effects": {
+    "plant_cost.nuclear": 0.15
+   }
+  },
+  {
+   "id": "renewables_push",
+   "name": "Renewables push",
+   "effects": {
+    "plant_cost.solar": 0.12,
+    "plant_cost.wind": 0.12,
+    "transition": 0.03
+   }
+  },
+  {
+   "id": "hydro_works",
+   "name": "Hydropower works",
+   "effects": {
+    "plant_cost.hydro": 0.2
+   }
+  },
+  {
+   "id": "gas_networks",
+   "name": "Gas networks",
+   "effects": {
+    "plant_cost.gas": 0.15,
+    "efficiency.gas": 0.03
+   }
+  },
+  {
+   "id": "efficiency_standards",
+   "name": "Efficiency standards",
+   "effects": {
+    "efficiency.oil": 0.04,
+    "efficiency.gas": 0.04
+   }
+  },
+  {
+   "id": "national_service",
+   "name": "National service",
+   "effects": {
+    "military.quality": 0.05
+   }
+  },
+  {
+   "id": "professional_army",
+   "name": "Professional army",
+   "effects": {
+    "military.quality": 0.07
+   }
+  },
+  {
+   "id": "air_power",
+   "name": "Air power doctrine",
+   "effects": {
+    "military.air": 0.08
+   }
+  },
+  {
+   "id": "missile_shield",
+   "name": "Missile defence",
+   "effects": {
+    "military.missile_defense": 0.1
+   }
+  },
+  {
+   "id": "cyber_command",
+   "name": "Cyber command",
+   "effects": {
+    "military.cyber": 0.1
+   }
+  },
+  {
+   "id": "drone_programme",
+   "name": "Drone programme",
+   "effects": {
+    "military.drones": 0.1
+   }
+  },
+  {
+   "id": "space_agency",
+   "name": "Space agency",
+   "effects": {
+    "military.space": 0.08,
+    "research": 0.02
+   }
+  },
+  {
+   "id": "deep_strike",
+   "name": "Deep strike doctrine",
+   "effects": {
+    "military.strike": 0.08
+   }
+  },
+  {
+   "id": "federal_compact",
+   "name": "Federal compact",
+   "effects": {
+    "stability": 0.06
+   }
+  },
+  {
+   "id": "regional_autonomy",
+   "name": "Regional autonomy",
+   "effects": {
+    "stability": 0.04,
+    "output.services": 0.01
+   }
+  },
+  {
+   "id": "anti_corruption",
+   "name": "Anti-corruption commission",
+   "effects": {
+    "tax_efficiency": 0.01,
+    "stability": 0.03
+   }
+  },
+  {
+   "id": "infrastructure",
+   "name": "Infrastructure programme",
+   "effects": {
+    "output.manufacturing": 0.02,
+    "output.services": 0.02
+   }
+  },
+  {
+   "id": "automation",
+   "name": "Automation incentives",
+   "effects": {
+    "output.manufacturing": 0.02,
+    "output.tech": 0.02
+   }
+  },
+  {
+   "id": "digital_state",
+   "name": "Digital government",
+   "effects": {
+    "tax_efficiency": 0.01,
+    "output.tech": 0.02
+   }
+  },
+  {
+   "id": "mining_code",
+   "name": "Mining code",
+   "effects": {
+    "extraction": 0.06,
+    "tax_efficiency": 0.005
+   }
+  },
+  {
+   "id": "strategic_minerals",
+   "name": "Strategic minerals",
+   "effects": {
+    "efficiency.rare_earths": 0.05,
+    "extraction": 0.04
+   }
+  },
+  {
+   "id": "battery_metals",
+   "name": "Battery metals",
+   "effects": {
+    "efficiency.lithium": 0.05,
+    "efficiency.cobalt": 0.05
+   }
+  },
+  {
+   "id": "water_management",
+   "name": "Water management",
+   "effects": {
+    "output.agriculture": 0.03,
+    "mortality": 0.02
+   }
+  },
+  {
+   "id": "climate_adaptation",
+   "name": "Climate adaptation",
+   "effects": {
+    "output.agriculture": 0.02,
+    "mortality": 0.02,
+    "stability": 0.02
+   }
+  },
+  {
+   "id": "trade_corridors",
+   "name": "Trade corridors",
+   "effects": {
+    "output.services": 0.02,
+    "output.manufacturing": 0.02
+   }
+  },
+  {
+   "id": "shipbuilding",
+   "name": "Shipbuilding",
+   "effects": {
+    "output.manufacturing": 0.03,
+    "military.quality": 0.02
+   }
+  },
+  {
+   "id": "arms_industry",
+   "name": "Arms industry",
+   "effects": {
+    "military.quality": 0.04,
+    "output.manufacturing": 0.015
+   }
+  },
+  {
+   "id": "diversification",
+   "name": "Diversification fund",
+   "effects": {
+    "output.services": 0.03,
+    "output.manufacturing": 0.02
+   }
+  },
+  {
+   "id": "clean_coal",
+   "name": "Cleaner coal",
+   "effects": {
+    "plant_cost.coal": 0.1,
+    "efficiency.coal": 0.03
+   }
+  },
+  {
+   "id": "storage",
+   "name": "Grid storage",
+   "effects": {
+    "grid_flex": 0.06
+   }
+  },
+  {
+   "id": "imported_efficiency",
+   "name": "Imported resource efficiency",
+   "effects": {
+    "efficiency.oil": 0.03,
+    "efficiency.iron_ore": 0.03,
+    "efficiency.bauxite": 0.03
+   }
+  },
+  {
+   "id": "human_capital",
+   "name": "Human capital investment",
+   "effects": {
+    "research": 0.02,
+    "mortality": 0.02,
+    "output.services": 0.01
+   }
+  }
+ ],
+ "regions": {
+  "Northern Europe": "europe",
+  "Western Europe": "europe",
+  "Southern Europe": "europe",
+  "Eastern Europe": "eastern_europe",
+  "South America": "south_america",
+  "Central America": "caribbean",
+  "Caribbean": "caribbean",
+  "Northern Africa": "north_africa",
+  "Western Asia": "west_asia",
+  "Eastern Africa": "africa",
+  "Western Africa": "africa",
+  "Middle Africa": "africa",
+  "Southern Africa": "africa",
+  "Central Asia": "central_asia",
+  "Southern Asia": "south_asia",
+  "Eastern Asia": "east_asia",
+  "South-Eastern Asia": "east_asia",
+  "Australia and New Zealand": "pacific",
+  "Melanesia": "pacific",
+  "Micronesia": "pacific",
+  "Polynesia": "pacific",
+  "Northern America": "europe"
+ },
+ "sets": [
+  {
+   "id": "usa",
+   "nation": "USA",
+   "name": "American Century",
+   "heritage": {
+    "name": "Frontier of innovation",
+    "effects": {
+     "research": 0.04,
+     "output.tech": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "research_councils",
+     "financial_hub"
+    ],
+    [
+     "missile_shield",
+     "space_agency"
+    ],
+    [
+     "automation",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "Moonshot economy",
+    "goal": "research",
+    "amount": 12,
+    "effects": {
+     "research": 0.05,
+     "output.tech": 0.03
+    }
+   }
+  },
+  {
+   "id": "can",
+   "nation": "CAN",
+   "name": "True North",
+   "heritage": {
+    "name": "Northern resource economy",
+    "effects": {
+     "extraction": 0.08,
+     "transmission": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "resource_recovery",
+     "hydro_works"
+    ],
+    [
+     "federal_compact",
+     "universities"
+    ],
+    [
+     "grid_expansion",
+     "battery_metals"
+    ]
+   ],
+   "project": {
+    "name": "Connect the North",
+    "goal": "development",
+    "amount": 0.08,
+    "effects": {
+     "transmission": 0.2,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "mex",
+   "nation": "MEX",
+   "name": "Mexican Renewal",
+   "heritage": {
+    "name": "Manufacturing corridor",
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "anti_corruption"
+    ],
+    [
+     "gas_networks",
+     "renewables_push"
+    ],
+    [
+     "public_health",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Northern industrial belt",
+    "goal": "gdp",
+    "amount": 1.25,
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   }
+  },
+  {
+   "id": "bra",
+   "nation": "BRA",
+   "name": "Brazilian Giant",
+   "heritage": {
+    "name": "Agricultural superpower",
+    "effects": {
+     "output.agriculture": 0.06,
+     "plant_cost.hydro": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "farm_modernisation",
+     "hydro_works"
+    ],
+    [
+     "anti_corruption",
+     "regional_autonomy"
+    ],
+    [
+     "resource_recovery",
+     "climate_adaptation"
+    ]
+   ],
+   "project": {
+    "name": "Belo Monte and beyond",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.hydro": 0.15,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "arg",
+   "nation": "ARG",
+   "name": "Argentine Pampas",
+   "heritage": {
+    "name": "Pampas breadbasket",
+    "effects": {
+     "output.agriculture": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "farm_modernisation",
+     "tax_reform"
+    ],
+    [
+     "battery_metals",
+     "gas_networks"
+    ],
+    [
+     "universities",
+     "sovereign_fund"
+    ]
+   ],
+   "project": {
+    "name": "Escape the debt trap",
+    "goal": "debt",
+    "amount": 0.4,
+    "effects": {
+     "stability": 0.05,
+     "tax_efficiency": 0.015
+    }
+   }
+  },
+  {
+   "id": "chl",
+   "nation": "CHL",
+   "name": "Chilean Model",
+   "heritage": {
+    "name": "Copper and lithium",
+    "effects": {
+     "extraction": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "battery_metals"
+    ],
+    [
+     "renewables_push",
+     "water_management"
+    ],
+    [
+     "sovereign_fund",
+     "universities"
+    ]
+   ],
+   "project": {
+    "name": "Solar Atacama",
+    "goal": "transition",
+    "amount": 0.25,
+    "effects": {
+     "plant_cost.solar": 0.2,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "col",
+   "nation": "COL",
+   "name": "Colombian Resilience",
+   "heritage": {
+    "name": "Andean resilience",
+    "effects": {
+     "stability": 0.05,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "regional_autonomy"
+    ],
+    [
+     "farm_modernisation",
+     "tourism"
+    ],
+    [
+     "hydro_works",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Lasting peace",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "stability": 0.08,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "ven",
+   "nation": "VEN",
+   "name": "Bolivarian Oil",
+   "heritage": {
+    "name": "Oil wealth",
+    "effects": {
+     "extraction": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "resource_recovery",
+     "sovereign_fund"
+    ],
+    [
+     "diversification",
+     "land_reform"
+    ],
+    [
+     "gas_networks",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Sow the oil",
+    "goal": "gdp_per_capita",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.services": 0.03
+    }
+   }
+  },
+  {
+   "id": "gbr",
+   "nation": "GBR",
+   "name": "British Isles",
+   "heritage": {
+    "name": "City of London",
+    "effects": {
+     "output.services": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "financial_hub",
+     "universities"
+    ],
+    [
+     "cyber_command",
+     "shipbuilding"
+    ],
+    [
+     "renewables_push",
+     "nuclear_programme"
+    ]
+   ],
+   "project": {
+    "name": "Offshore wind powerhouse",
+    "goal": "transition",
+    "amount": 0.3,
+    "effects": {
+     "plant_cost.wind": 0.2,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "fra",
+   "nation": "FRA",
+   "name": "French Republic",
+   "heritage": {
+    "name": "Nuclear fleet",
+    "effects": {
+     "plant_cost.nuclear": 0.2,
+     "transition": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "nuclear_programme",
+     "grid_expansion"
+    ],
+    [
+     "arms_industry",
+     "space_agency"
+    ],
+    [
+     "tourism",
+     "civil_service"
+    ]
+   ],
+   "project": {
+    "name": "Grande puissance",
+    "goal": "military",
+    "amount": 1.3,
+    "effects": {
+     "military.quality": 0.05,
+     "research": 0.03
+    }
+   }
+  },
+  {
+   "id": "deu",
+   "nation": "DEU",
+   "name": "German Engineering",
+   "heritage": {
+    "name": "Mittelstand",
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "automation",
+     "export_zones"
+    ],
+    [
+     "renewables_push",
+     "efficient_industry"
+    ],
+    [
+     "federal_compact",
+     "universities"
+    ]
+   ],
+   "project": {
+    "name": "Energiewende",
+    "goal": "transition",
+    "amount": 0.35,
+    "effects": {
+     "grid_flex": 0.06,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "ita",
+   "nation": "ITA",
+   "name": "Italian Craft",
+   "heritage": {
+    "name": "Industrial districts",
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.services": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "efficient_industry",
+     "grid_expansion"
+    ],
+    [
+     "tourism",
+     "tax_reform"
+    ],
+    [
+     "regional_autonomy",
+     "infrastructure"
+    ]
+   ],
+   "project": {
+    "name": "Close the regional gap",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "esp",
+   "nation": "ESP",
+   "name": "Spanish Sun",
+   "heritage": {
+    "name": "Sun and sea",
+    "effects": {
+     "output.services": 0.02,
+     "plant_cost.solar": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "renewables_push"
+    ],
+    [
+     "regional_autonomy",
+     "civil_service"
+    ],
+    [
+     "infrastructure",
+     "water_management"
+    ]
+   ],
+   "project": {
+    "name": "Solar Iberia",
+    "goal": "transition",
+    "amount": 0.3,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "nld",
+   "nation": "NLD",
+   "name": "Dutch Gateway",
+   "heritage": {
+    "name": "Gateway to Europe",
+    "effects": {
+     "output.services": 0.03,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "financial_hub"
+    ],
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "tech_parks",
+     "storage"
+    ]
+   ],
+   "project": {
+    "name": "Delta works",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "mortality": 0.03,
+     "output.agriculture": 0.03
+    }
+   }
+  },
+  {
+   "id": "swe",
+   "nation": "SWE",
+   "name": "Swedish Model",
+   "heritage": {
+    "name": "Folkhemmet",
+    "effects": {
+     "stability": 0.04,
+     "research": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "human_capital",
+     "civil_service"
+    ],
+    [
+     "hydro_works",
+     "nuclear_programme"
+    ],
+    [
+     "arms_industry",
+     "tech_parks"
+    ]
+   ],
+   "project": {
+    "name": "Fossil-free welfare state",
+    "goal": "transition",
+    "amount": 0.4,
+    "effects": {
+     "stability": 0.04,
+     "research": 0.03
+    }
+   }
+  },
+  {
+   "id": "nor",
+   "nation": "NOR",
+   "name": "Norwegian Fjords",
+   "heritage": {
+    "name": "Petroleum fund",
+    "effects": {
+     "stability": 0.05,
+     "extraction": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "resource_recovery"
+    ],
+    [
+     "hydro_works",
+     "shipbuilding"
+    ],
+    [
+     "human_capital",
+     "battery_metals"
+    ]
+   ],
+   "project": {
+    "name": "Beyond oil",
+    "goal": "transition",
+    "amount": 0.45,
+    "effects": {
+     "output.services": 0.03,
+     "plant_cost.wind": 0.15
+    }
+   }
+  },
+  {
+   "id": "pol",
+   "nation": "POL",
+   "name": "Polish Solidarity",
+   "heritage": {
+    "name": "Solidarity",
+    "effects": {
+     "stability": 0.04,
+     "output.manufacturing": 0.015
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "clean_coal"
+    ],
+    [
+     "national_service",
+     "civil_service"
+    ],
+    [
+     "nuclear_programme",
+     "infrastructure"
+    ]
+   ],
+   "project": {
+    "name": "Catch up with the West",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "ukr",
+   "nation": "UKR",
+   "name": "Ukrainian Steppe",
+   "heritage": {
+    "name": "Black earth",
+    "effects": {
+     "output.agriculture": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "farm_modernisation",
+     "heavy_industry"
+    ],
+    [
+     "anti_corruption",
+     "civil_service"
+    ],
+    [
+     "national_service",
+     "drone_programme"
+    ]
+   ],
+   "project": {
+    "name": "Breadbasket of Europe",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.agriculture": 0.05,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "rus",
+   "nation": "RUS",
+   "name": "Russian Expanse",
+   "heritage": {
+    "name": "Long-distance grids",
+    "effects": {
+     "transmission": 0.15,
+     "extraction": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "resource_recovery",
+     "efficient_industry"
+    ],
+    [
+     "deep_strike",
+     "space_agency"
+    ],
+    [
+     "gas_networks",
+     "arms_industry"
+    ]
+   ],
+   "project": {
+    "name": "Modernise remote provinces",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "tur",
+   "nation": "TUR",
+   "name": "Anatolian Bridge",
+   "heritage": {
+    "name": "Bridge of continents",
+    "effects": {
+     "output.services": 0.02,
+     "output.manufacturing": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "export_zones"
+    ],
+    [
+     "drone_programme",
+     "national_service"
+    ],
+    [
+     "hydro_works",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Middle corridor",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.03,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "irn",
+   "nation": "IRN",
+   "name": "Persian Resilience",
+   "heritage": {
+    "name": "Resistance economy",
+    "effects": {
+     "stability": 0.03,
+     "extraction": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "heavy_industry"
+    ],
+    [
+     "deep_strike",
+     "drone_programme"
+    ],
+    [
+     "universities",
+     "diversification"
+    ]
+   ],
+   "project": {
+    "name": "Self-sufficiency",
+    "goal": "gdp",
+    "amount": 1.25,
+    "effects": {
+     "output.manufacturing": 0.04,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "sau",
+   "nation": "SAU",
+   "name": "Arabian Kingdom",
+   "heritage": {
+    "name": "Swing producer",
+    "effects": {
+     "extraction": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "resource_recovery"
+    ],
+    [
+     "diversification",
+     "renewables_push"
+    ],
+    [
+     "air_power",
+     "missile_shield"
+    ]
+   ],
+   "project": {
+    "name": "Vision of diversification",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.04,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "isr",
+   "nation": "ISR",
+   "name": "Start-up Nation",
+   "heritage": {
+    "name": "Start-up nation",
+    "effects": {
+     "output.tech": 0.05,
+     "military.cyber": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "tech_parks",
+     "research_councils"
+    ],
+    [
+     "missile_shield",
+     "cyber_command"
+    ],
+    [
+     "water_management",
+     "gas_networks"
+    ]
+   ],
+   "project": {
+    "name": "Silicon Wadi",
+    "goal": "research",
+    "amount": 10,
+    "effects": {
+     "output.tech": 0.05,
+     "research": 0.03
+    }
+   }
+  },
+  {
+   "id": "egy",
+   "nation": "EGY",
+   "name": "Nile and Canal",
+   "heritage": {
+    "name": "Nile and canal",
+    "effects": {
+     "output.agriculture": 0.03,
+     "output.services": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "water_management",
+     "trade_corridors"
+    ],
+    [
+     "gas_networks",
+     "renewables_push"
+    ],
+    [
+     "professional_army",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "New capital",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "stability": 0.05,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "nga",
+   "nation": "NGA",
+   "name": "Nigerian Giant",
+   "heritage": {
+    "name": "Nollywood and oil",
+    "effects": {
+     "output.services": 0.02,
+     "extraction": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "diversification",
+     "resource_recovery"
+    ],
+    [
+     "anti_corruption",
+     "federal_compact"
+    ],
+    [
+     "public_health",
+     "farm_modernisation"
+    ]
+   ],
+   "project": {
+    "name": "Power for all",
+    "goal": "transition",
+    "amount": 0.15,
+    "effects": {
+     "grid_flex": 0.05,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "zaf",
+   "nation": "ZAF",
+   "name": "Rainbow Nation",
+   "heritage": {
+    "name": "Mineral wealth",
+    "effects": {
+     "extraction": 0.08
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "clean_coal"
+    ],
+    [
+     "public_health",
+     "human_capital"
+    ],
+    [
+     "financial_hub",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "Keep the lights on",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "grid_flex": 0.05,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "eth",
+   "nation": "ETH",
+   "name": "Ethiopian Highlands",
+   "heritage": {
+    "name": "Highland hydropower",
+    "effects": {
+     "plant_cost.hydro": 0.15
+    }
+   },
+   "reforms": [
+    [
+     "hydro_works",
+     "farm_modernisation"
+    ],
+    [
+     "federal_compact",
+     "national_service"
+    ],
+    [
+     "export_zones",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Grand Renaissance Dam",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.hydro": 0.15,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "ken",
+   "nation": "KEN",
+   "name": "Silicon Savannah",
+   "heritage": {
+    "name": "Mobile money",
+    "effects": {
+     "output.services": 0.03,
+     "output.tech": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "grid_expansion",
+     "human_capital"
+    ],
+    [
+     "digital_state",
+     "tourism"
+    ],
+    [
+     "renewables_push",
+     "farm_modernisation"
+    ]
+   ],
+   "project": {
+    "name": "Export clean electricity",
+    "goal": "transition",
+    "amount": 0.25,
+    "effects": {
+     "transmission": 0.2,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "ind",
+   "nation": "IND",
+   "name": "Indian Republic",
+   "heritage": {
+    "name": "IT services",
+    "effects": {
+     "output.services": 0.02,
+     "output.tech": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "digital_state",
+     "export_zones"
+    ],
+    [
+     "space_agency",
+     "nuclear_programme"
+    ],
+    [
+     "public_health",
+     "farm_modernisation"
+    ]
+   ],
+   "project": {
+    "name": "Make in India",
+    "goal": "gdp",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.04,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "pak",
+   "nation": "PAK",
+   "name": "Pakistani Frontier",
+   "heritage": {
+    "name": "Martial tradition",
+    "effects": {
+     "military.quality": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "professional_army",
+     "national_service"
+    ],
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "gas_networks",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Indus water security",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.02
+    }
+   }
+  },
+  {
+   "id": "bgd",
+   "nation": "BGD",
+   "name": "Bengal Delta",
+   "heritage": {
+    "name": "Garment workshops",
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "human_capital"
+    ],
+    [
+     "climate_adaptation",
+     "public_health"
+    ],
+    [
+     "gas_networks",
+     "infrastructure"
+    ]
+   ],
+   "project": {
+    "name": "Delta plan",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "mortality": 0.03,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "chn",
+   "nation": "CHN",
+   "name": "Middle Kingdom",
+   "heritage": {
+    "name": "World's factory",
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "infrastructure"
+    ],
+    [
+     "space_agency",
+     "deep_strike"
+    ],
+    [
+     "renewables_push",
+     "automation"
+    ]
+   ],
+   "project": {
+    "name": "Belt and road",
+    "goal": "gdp",
+    "amount": 1.5,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "transmission": 0.2
+    }
+   }
+  },
+  {
+   "id": "jpn",
+   "nation": "JPN",
+   "name": "Rising Sun",
+   "heritage": {
+    "name": "Efficient production",
+    "effects": {
+     "power_demand": -0.03,
+     "output.manufacturing": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "storage",
+     "imported_efficiency"
+    ],
+    [
+     "automation",
+     "public_health"
+    ],
+    [
+     "missile_shield",
+     "shipbuilding"
+    ]
+   ],
+   "project": {
+    "name": "Weather the supply shock",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "power_demand": -0.03,
+     "output.tech": 0.03
+    }
+   }
+  },
+  {
+   "id": "kor",
+   "nation": "KOR",
+   "name": "Korean Miracle",
+   "heritage": {
+    "name": "Chaebol",
+    "effects": {
+     "output.tech": 0.03,
+     "output.manufacturing": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "tech_parks",
+     "shipbuilding"
+    ],
+    [
+     "national_service",
+     "missile_shield"
+    ],
+    [
+     "nuclear_programme",
+     "automation"
+    ]
+   ],
+   "project": {
+    "name": "Semiconductor superpower",
+    "goal": "research",
+    "amount": 10,
+    "effects": {
+     "output.tech": 0.05
+    }
+   }
+  },
+  {
+   "id": "prk",
+   "nation": "PRK",
+   "name": "Hermit Kingdom",
+   "heritage": {
+    "name": "Songun",
+    "effects": {
+     "military.quality": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "national_service",
+     "deep_strike"
+    ],
+    [
+     "heavy_industry",
+     "farm_modernisation"
+    ],
+    [
+     "cyber_command",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Juche self-reliance",
+    "goal": "military",
+    "amount": 1.4,
+    "effects": {
+     "military.strike": 0.08,
+     "stability": 0.05
+    }
+   }
+  },
+  {
+   "id": "idn",
+   "nation": "IDN",
+   "name": "Archipelago",
+   "heritage": {
+    "name": "Archipelago commodities",
+    "effects": {
+     "extraction": 0.05,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "farm_modernisation"
+    ],
+    [
+     "regional_autonomy",
+     "infrastructure"
+    ],
+    [
+     "battery_metals",
+     "climate_adaptation"
+    ]
+   ],
+   "project": {
+    "name": "Downstream nickel",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.manufacturing": 0.04,
+     "efficiency.cobalt": 0.05
+    }
+   }
+  },
+  {
+   "id": "vnm",
+   "nation": "VNM",
+   "name": "Doi Moi",
+   "heritage": {
+    "name": "Doi Moi",
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "farm_modernisation"
+    ],
+    [
+     "climate_adaptation",
+     "human_capital"
+    ],
+    [
+     "infrastructure",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Tiger economy",
+    "goal": "gdp_per_capita",
+    "amount": 1.5,
+    "effects": {
+     "output.manufacturing": 0.04
+    }
+   }
+  },
+  {
+   "id": "tha",
+   "nation": "THA",
+   "name": "Land of Smiles",
+   "heritage": {
+    "name": "Kitchen of the world",
+    "effects": {
+     "output.agriculture": 0.03,
+     "output.services": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "farm_modernisation"
+    ],
+    [
+     "export_zones",
+     "automation"
+    ],
+    [
+     "water_management",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Eastern economic corridor",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "phl",
+   "nation": "PHL",
+   "name": "Philippine Islands",
+   "heritage": {
+    "name": "Business process outsourcing",
+    "effects": {
+     "output.services": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "digital_state",
+     "financial_hub"
+    ],
+    [
+     "climate_adaptation",
+     "infrastructure"
+    ],
+    [
+     "shipbuilding",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Build, build, build",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "output.services": 0.02,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "aus",
+   "nation": "AUS",
+   "name": "Lucky Country",
+   "heritage": {
+    "name": "Lucky country",
+    "effects": {
+     "extraction": 0.08
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "battery_metals"
+    ],
+    [
+     "renewables_push",
+     "water_management"
+    ],
+    [
+     "universities",
+     "shipbuilding"
+    ]
+   ],
+   "project": {
+    "name": "Renewable superpower",
+    "goal": "transition",
+    "amount": 0.35,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_ussr",
+   "formation": "ussr",
+   "name": "Union of Republics",
+   "heritage": {
+    "name": "Shared institutes",
+    "effects": {
+     "research": 0.04,
+     "transmission": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "research_councils",
+     "grid_expansion"
+    ],
+    [
+     "heavy_industry",
+     "farm_modernisation"
+    ],
+    [
+     "space_agency",
+     "deep_strike"
+    ]
+   ],
+   "project": {
+    "name": "Raise the weakest republic",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "research": 0.03,
+     "stability": 0.05
+    }
+   }
+  },
+  {
+   "id": "f_rome",
+   "formation": "rome",
+   "name": "Roman Renewal",
+   "heritage": {
+    "name": "Provincial administration",
+    "effects": {
+     "tax_efficiency": 0.015,
+     "output.services": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "infrastructure"
+    ],
+    [
+     "tourism",
+     "trade_corridors"
+    ],
+    [
+     "professional_army",
+     "regional_autonomy"
+    ]
+   ],
+   "project": {
+    "name": "Connect the founding regions",
+    "goal": "development",
+    "amount": 0.05,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.05
+    }
+   }
+  },
+  {
+   "id": "f_iberia",
+   "formation": "iberia",
+   "name": "Iberian Union",
+   "heritage": {
+    "name": "Two crowns",
+    "effects": {
+     "output.services": 0.02,
+     "plant_cost.solar": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "renewables_push",
+     "tourism"
+    ],
+    [
+     "trade_corridors",
+     "regional_autonomy"
+    ],
+    [
+     "water_management",
+     "infrastructure"
+    ]
+   ],
+   "project": {
+    "name": "Atlantic gateway",
+    "goal": "gdp",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "f_scandinavia",
+   "formation": "scandinavia",
+   "name": "Kalmar Union",
+   "heritage": {
+    "name": "Nordic consensus",
+    "effects": {
+     "stability": 0.05,
+     "research": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "hydro_works",
+     "grid_expansion"
+    ],
+    [
+     "human_capital",
+     "civil_service"
+    ],
+    [
+     "shipbuilding",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "Nordic grid",
+    "goal": "transition",
+    "amount": 0.45,
+    "effects": {
+     "grid_flex": 0.06,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_benelux",
+   "formation": "benelux",
+   "name": "United Netherlands",
+   "heritage": {
+    "name": "Low Countries trade",
+    "effects": {
+     "output.services": 0.03,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "financial_hub",
+     "trade_corridors"
+    ],
+    [
+     "water_management",
+     "storage"
+    ],
+    [
+     "tech_parks",
+     "federal_compact"
+    ]
+   ],
+   "project": {
+    "name": "Delta metropolis",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_baltic",
+   "formation": "baltic",
+   "name": "Baltic Federation",
+   "heritage": {
+    "name": "Digital Baltics",
+    "effects": {
+     "output.tech": 0.03,
+     "tax_efficiency": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "digital_state",
+     "cyber_command"
+    ],
+    [
+     "grid_expansion",
+     "national_service"
+    ],
+    [
+     "shipbuilding",
+     "tech_parks"
+    ]
+   ],
+   "project": {
+    "name": "E-federation",
+    "goal": "research",
+    "amount": 8,
+    "effects": {
+     "output.tech": 0.04,
+     "tax_efficiency": 0.01
+    }
+   }
+  },
+  {
+   "id": "f_commonwealth",
+   "formation": "commonwealth",
+   "name": "Polish-Lithuanian Commonwealth",
+   "heritage": {
+    "name": "Golden liberty",
+    "effects": {
+     "stability": 0.04,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "federal_compact",
+     "national_service"
+    ],
+    [
+     "farm_modernisation",
+     "export_zones"
+    ],
+    [
+     "nuclear_programme",
+     "grid_expansion"
+    ]
+   ],
+   "project": {
+    "name": "Intermarium",
+    "goal": "military",
+    "amount": 1.3,
+    "effects": {
+     "military.quality": 0.05,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_danube",
+   "formation": "danube",
+   "name": "Danubian Monarchy",
+   "heritage": {
+    "name": "Danube commerce",
+    "effects": {
+     "output.services": 0.02,
+     "output.manufacturing": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "federal_compact",
+     "civil_service"
+    ],
+    [
+     "trade_corridors",
+     "hydro_works"
+    ],
+    [
+     "universities",
+     "automation"
+    ]
+   ],
+   "project": {
+    "name": "Danube corridor",
+    "goal": "gdp",
+    "amount": 1.25,
+    "effects": {
+     "transmission": 0.15,
+     "output.services": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_germany",
+   "formation": "germany",
+   "name": "German Reich",
+   "heritage": {
+    "name": "Greater Mittelstand",
+    "effects": {
+     "output.manufacturing": 0.045
+    }
+   },
+   "reforms": [
+    [
+     "automation",
+     "export_zones"
+    ],
+    [
+     "federal_compact",
+     "universities"
+    ],
+    [
+     "renewables_push",
+     "storage"
+    ]
+   ],
+   "project": {
+    "name": "Unite the industrial heartland",
+    "goal": "gdp",
+    "amount": 1.2,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "research": 0.02
+    }
+   }
+  },
+  {
+   "id": "f_francia",
+   "formation": "francia",
+   "name": "Frankish Empire",
+   "heritage": {
+    "name": "Carolingian heartland",
+    "effects": {
+     "output.agriculture": 0.02,
+     "output.manufacturing": 0.02,
+     "plant_cost.nuclear": 0.1
+    }
+   },
+   "reforms": [
+    [
+     "nuclear_programme",
+     "farm_modernisation"
+    ],
+    [
+     "civil_service",
+     "federal_compact"
+    ],
+    [
+     "arms_industry",
+     "space_agency"
+    ]
+   ],
+   "project": {
+    "name": "Heartland of Europe",
+    "goal": "gdp_per_capita",
+    "amount": 1.2,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_byzantium",
+   "formation": "byzantium",
+   "name": "Byzantine Empire",
+   "heritage": {
+    "name": "Queen of cities",
+    "effects": {
+     "output.services": 0.03,
+     "tax_efficiency": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "tourism"
+    ],
+    [
+     "civil_service",
+     "shipbuilding"
+    ],
+    [
+     "gas_networks",
+     "professional_army"
+    ]
+   ],
+   "project": {
+    "name": "Straits of commerce",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_ottoman",
+   "formation": "ottoman",
+   "name": "Sublime State",
+   "heritage": {
+    "name": "Millet system",
+    "effects": {
+     "stability": 0.05,
+     "output.services": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "regional_autonomy",
+     "trade_corridors"
+    ],
+    [
+     "drone_programme",
+     "professional_army"
+    ],
+    [
+     "water_management",
+     "hydro_works"
+    ]
+   ],
+   "project": {
+    "name": "Pacify the frontier",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "stability": 0.05,
+     "military.quality": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_arabia",
+   "formation": "arabia",
+   "name": "Arabian Federation",
+   "heritage": {
+    "name": "Federated petroleum",
+    "effects": {
+     "extraction": 0.1,
+     "stability": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "diversification"
+    ],
+    [
+     "air_power",
+     "missile_shield"
+    ],
+    [
+     "renewables_push",
+     "water_management"
+    ]
+   ],
+   "project": {
+    "name": "Gulf after oil",
+    "goal": "gdp_per_capita",
+    "amount": 1.2,
+    "effects": {
+     "output.services": 0.04,
+     "transition": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_maghreb",
+   "formation": "maghreb",
+   "name": "Maghreb Union",
+   "heritage": {
+    "name": "Saharan sun",
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.agriculture": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "renewables_push",
+     "gas_networks"
+    ],
+    [
+     "trade_corridors",
+     "tourism"
+    ],
+    [
+     "water_management",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Power across the Mediterranean",
+    "goal": "transition",
+    "amount": 0.25,
+    "effects": {
+     "transmission": 0.25,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "f_east_africa",
+   "formation": "east_africa",
+   "name": "East African Federation",
+   "heritage": {
+    "name": "Common market",
+    "effects": {
+     "output.services": 0.02,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "grid_expansion"
+    ],
+    [
+     "federal_compact",
+     "public_health"
+    ],
+    [
+     "farm_modernisation",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Lake Victoria basin",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_mali",
+   "formation": "mali",
+   "name": "Mali Empire",
+   "heritage": {
+    "name": "Gold of Mali",
+    "effects": {
+     "extraction": 0.07,
+     "stability": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "trade_corridors"
+    ],
+    [
+     "farm_modernisation",
+     "climate_adaptation"
+    ],
+    [
+     "regional_autonomy",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Pilgrimage of prosperity",
+    "goal": "gdp",
+    "amount": 1.4,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_persia",
+   "formation": "persia",
+   "name": "Persian Empire",
+   "heritage": {
+    "name": "Royal road",
+    "effects": {
+     "stability": 0.03,
+     "transmission": 0.12
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "infrastructure"
+    ],
+    [
+     "deep_strike",
+     "professional_army"
+    ],
+    [
+     "universities",
+     "water_management"
+    ]
+   ],
+   "project": {
+    "name": "Satrapies united",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "stability": 0.05,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "f_india",
+   "formation": "india",
+   "name": "Maurya Empire",
+   "heritage": {
+    "name": "Arthashastra",
+    "effects": {
+     "tax_efficiency": 0.015,
+     "output.services": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "digital_state"
+    ],
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "professional_army",
+     "space_agency"
+    ]
+   ],
+   "project": {
+    "name": "Subcontinental grid",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "transmission": 0.25,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "f_korea",
+   "formation": "korea",
+   "name": "United Korea",
+   "heritage": {
+    "name": "One people",
+    "effects": {
+     "output.tech": 0.02,
+     "stability": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "infrastructure",
+     "research_councils"
+    ],
+    [
+     "national_service",
+     "civil_service"
+    ],
+    [
+     "tech_parks",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Bring both halves together",
+    "goal": "development",
+    "amount": 0.08,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "stability": 0.05
+    }
+   }
+  },
+  {
+   "id": "f_mongol",
+   "formation": "mongol",
+   "name": "Mongol Empire",
+   "heritage": {
+    "name": "Steppe horsemen",
+    "effects": {
+     "military.quality": 0.05,
+     "transmission": 0.08
+    }
+   },
+   "reforms": [
+    [
+     "professional_army",
+     "deep_strike"
+    ],
+    [
+     "mining_code",
+     "trade_corridors"
+    ],
+    [
+     "civil_service",
+     "grid_expansion"
+    ]
+   ],
+   "project": {
+    "name": "Pax Mongolica",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.05
+    }
+   }
+  },
+  {
+   "id": "f_malaya",
+   "formation": "malaya",
+   "name": "Nusantara",
+   "heritage": {
+    "name": "Spice routes",
+    "effects": {
+     "output.services": 0.02,
+     "extraction": 0.04
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "shipbuilding"
+    ],
+    [
+     "farm_modernisation",
+     "battery_metals"
+    ],
+    [
+     "regional_autonomy",
+     "climate_adaptation"
+    ]
+   ],
+   "project": {
+    "name": "Archipelagic state",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.03,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "f_oceania",
+   "formation": "oceania",
+   "name": "Australasian Federation",
+   "heritage": {
+    "name": "Southern cross",
+    "effects": {
+     "extraction": 0.06,
+     "output.agriculture": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "farm_modernisation"
+    ],
+    [
+     "renewables_push",
+     "shipbuilding"
+    ],
+    [
+     "universities",
+     "federal_compact"
+    ]
+   ],
+   "project": {
+    "name": "Pacific steward",
+    "goal": "transition",
+    "amount": 0.35,
+    "effects": {
+     "plant_cost.wind": 0.15,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_colombia",
+   "formation": "colombia",
+   "name": "Gran Colombia",
+   "heritage": {
+    "name": "Bolívar's dream",
+    "effects": {
+     "stability": 0.03,
+     "extraction": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "federal_compact",
+     "resource_recovery"
+    ],
+    [
+     "trade_corridors",
+     "farm_modernisation"
+    ],
+    [
+     "hydro_works",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Unite the Andes and the Caribbean",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "f_andes",
+   "formation": "andes",
+   "name": "Peru-Bolivian Confederation",
+   "heritage": {
+    "name": "Highland mining",
+    "effects": {
+     "extraction": 0.08
+    }
+   },
+   "reforms": [
+    [
+     "mining_code",
+     "battery_metals"
+    ],
+    [
+     "water_management",
+     "regional_autonomy"
+    ],
+    [
+     "hydro_works",
+     "public_health"
+    ]
+   ],
+   "project": {
+    "name": "Lithium triangle",
+    "goal": "gdp",
+    "amount": 1.4,
+    "effects": {
+     "efficiency.lithium": 0.05,
+     "output.manufacturing": 0.03
+    }
+   }
+  },
+  {
+   "id": "f_central_america",
+   "formation": "central_america",
+   "name": "Federal Republic of Central America",
+   "heritage": {
+    "name": "Isthmus federation",
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "tourism"
+    ],
+    [
+     "federal_compact",
+     "anti_corruption"
+    ],
+    [
+     "farm_modernisation",
+     "climate_adaptation"
+    ]
+   ],
+   "project": {
+    "name": "Interoceanic corridor",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.04
+    }
+   }
+  },
+  {
+   "id": "f_north_america",
+   "formation": "north_america",
+   "name": "North American Union",
+   "heritage": {
+    "name": "Continental market",
+    "effects": {
+     "output.manufacturing": 0.02,
+     "output.services": 0.02,
+     "research": 0.02
+    }
+   },
+   "reforms": [
+    [
+     "trade_corridors",
+     "federal_compact"
+    ],
+    [
+     "grid_expansion",
+     "resource_recovery"
+    ],
+    [
+     "space_agency",
+     "missile_shield"
+    ]
+   ],
+   "project": {
+    "name": "Continental grid",
+    "goal": "transition",
+    "amount": 0.3,
+    "effects": {
+     "transmission": 0.25,
+     "grid_flex": 0.04
+    }
+   }
+  },
+  {
+   "id": "t_europe_resources",
+   "region": "europe",
+   "profile": "resources",
+   "name": "{adj} tradition",
+   "heritage": {
+    "name": "{adj} mines and wells",
+    "effects": {
+     "extraction": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "tax_reform"
+    ],
+    [
+     "renewables_push",
+     "efficient_industry"
+    ],
+    [
+     "universities",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Converge with Europe's core",
+    "goal": "gdp_per_capita",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_europe_agrarian",
+   "region": "europe",
+   "profile": "agrarian",
+   "name": "{adj} tradition",
+   "heritage": {
+    "name": "{adj} family farms",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "tax_reform"
+    ],
+    [
+     "renewables_push",
+     "efficient_industry"
+    ],
+    [
+     "universities",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Converge with Europe's core",
+    "goal": "gdp_per_capita",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_europe_industry",
+   "region": "europe",
+   "profile": "industry",
+   "name": "{adj} tradition",
+   "heritage": {
+    "name": "{adj} workshops",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "tax_reform"
+    ],
+    [
+     "renewables_push",
+     "efficient_industry"
+    ],
+    [
+     "universities",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Converge with Europe's core",
+    "goal": "gdp_per_capita",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_europe_services",
+   "region": "europe",
+   "profile": "services",
+   "name": "{adj} tradition",
+   "heritage": {
+    "name": "{adj} market towns",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "civil_service",
+     "tax_reform"
+    ],
+    [
+     "renewables_push",
+     "efficient_industry"
+    ],
+    [
+     "universities",
+     "tourism"
+    ]
+   ],
+   "project": {
+    "name": "Converge with Europe's core",
+    "goal": "gdp_per_capita",
+    "amount": 1.3,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_eastern_europe_resources",
+   "region": "eastern_europe",
+   "profile": "resources",
+   "name": "{adj} transition",
+   "heritage": {
+    "name": "{adj} coalfields",
+    "effects": {
+     "extraction": 0.06,
+     "plant_cost.coal": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "civil_service"
+    ],
+    [
+     "gas_networks",
+     "nuclear_programme"
+    ],
+    [
+     "export_zones",
+     "national_service"
+    ]
+   ],
+   "project": {
+    "name": "Finish the transition",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "stability": 0.05,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_eastern_europe_agrarian",
+   "region": "eastern_europe",
+   "profile": "agrarian",
+   "name": "{adj} transition",
+   "heritage": {
+    "name": "{adj} black soil",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "civil_service"
+    ],
+    [
+     "gas_networks",
+     "nuclear_programme"
+    ],
+    [
+     "export_zones",
+     "national_service"
+    ]
+   ],
+   "project": {
+    "name": "Finish the transition",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "stability": 0.05,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_eastern_europe_industry",
+   "region": "eastern_europe",
+   "profile": "industry",
+   "name": "{adj} transition",
+   "heritage": {
+    "name": "{adj} heavy industry",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "civil_service"
+    ],
+    [
+     "gas_networks",
+     "nuclear_programme"
+    ],
+    [
+     "export_zones",
+     "national_service"
+    ]
+   ],
+   "project": {
+    "name": "Finish the transition",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "stability": 0.05,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_eastern_europe_services",
+   "region": "eastern_europe",
+   "profile": "services",
+   "name": "{adj} transition",
+   "heritage": {
+    "name": "{adj} reformers",
+    "effects": {
+     "output.services": 0.02,
+     "tax_efficiency": 0.005
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "civil_service"
+    ],
+    [
+     "gas_networks",
+     "nuclear_programme"
+    ],
+    [
+     "export_zones",
+     "national_service"
+    ]
+   ],
+   "project": {
+    "name": "Finish the transition",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "stability": 0.05,
+     "output.manufacturing": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_south_america_resources",
+   "region": "south_america",
+   "profile": "resources",
+   "name": "{adj} frontier",
+   "heritage": {
+    "name": "{adj} mineral belt",
+    "effects": {
+     "extraction": 0.07
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "land_reform"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Break the commodity cycle",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_south_america_agrarian",
+   "region": "south_america",
+   "profile": "agrarian",
+   "name": "{adj} frontier",
+   "heritage": {
+    "name": "{adj} plantations",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "land_reform"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Break the commodity cycle",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_south_america_industry",
+   "region": "south_america",
+   "profile": "industry",
+   "name": "{adj} frontier",
+   "heritage": {
+    "name": "{adj} import substitution",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "land_reform"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Break the commodity cycle",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_south_america_services",
+   "region": "south_america",
+   "profile": "services",
+   "name": "{adj} frontier",
+   "heritage": {
+    "name": "{adj} urban middle class",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "anti_corruption",
+     "land_reform"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Break the commodity cycle",
+    "goal": "gdp",
+    "amount": 1.3,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_caribbean_resources",
+   "region": "caribbean",
+   "profile": "resources",
+   "name": "{adj} islands",
+   "heritage": {
+    "name": "{adj} bauxite and oil",
+    "effects": {
+     "extraction": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "financial_hub"
+    ],
+    [
+     "climate_adaptation",
+     "renewables_push"
+    ],
+    [
+     "public_health",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Weather the storms",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_caribbean_agrarian",
+   "region": "caribbean",
+   "profile": "agrarian",
+   "name": "{adj} islands",
+   "heritage": {
+    "name": "{adj} sugar and coffee",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "financial_hub"
+    ],
+    [
+     "climate_adaptation",
+     "renewables_push"
+    ],
+    [
+     "public_health",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Weather the storms",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_caribbean_industry",
+   "region": "caribbean",
+   "profile": "industry",
+   "name": "{adj} islands",
+   "heritage": {
+    "name": "{adj} maquilas",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "financial_hub"
+    ],
+    [
+     "climate_adaptation",
+     "renewables_push"
+    ],
+    [
+     "public_health",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Weather the storms",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_caribbean_services",
+   "region": "caribbean",
+   "profile": "services",
+   "name": "{adj} islands",
+   "heritage": {
+    "name": "{adj} beaches",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "tourism",
+     "financial_hub"
+    ],
+    [
+     "climate_adaptation",
+     "renewables_push"
+    ],
+    [
+     "public_health",
+     "anti_corruption"
+    ]
+   ],
+   "project": {
+    "name": "Weather the storms",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_north_africa_resources",
+   "region": "north_africa",
+   "profile": "resources",
+   "name": "{adj} Maghreb",
+   "heritage": {
+    "name": "{adj} hydrocarbons",
+    "effects": {
+     "extraction": 0.07
+    }
+   },
+   "reforms": [
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "renewables_push",
+     "gas_networks"
+    ],
+    [
+     "tourism",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Desert power",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_north_africa_agrarian",
+   "region": "north_africa",
+   "profile": "agrarian",
+   "name": "{adj} Maghreb",
+   "heritage": {
+    "name": "{adj} oases",
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "renewables_push",
+     "gas_networks"
+    ],
+    [
+     "tourism",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Desert power",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_north_africa_industry",
+   "region": "north_africa",
+   "profile": "industry",
+   "name": "{adj} Maghreb",
+   "heritage": {
+    "name": "{adj} phosphate works",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "renewables_push",
+     "gas_networks"
+    ],
+    [
+     "tourism",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Desert power",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_north_africa_services",
+   "region": "north_africa",
+   "profile": "services",
+   "name": "{adj} Maghreb",
+   "heritage": {
+    "name": "{adj} medinas",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "water_management",
+     "farm_modernisation"
+    ],
+    [
+     "renewables_push",
+     "gas_networks"
+    ],
+    [
+     "tourism",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Desert power",
+    "goal": "transition",
+    "amount": 0.2,
+    "effects": {
+     "plant_cost.solar": 0.15,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_west_asia_resources",
+   "region": "west_asia",
+   "profile": "resources",
+   "name": "{adj} crossroads",
+   "heritage": {
+    "name": "{adj} oil fields",
+    "effects": {
+     "extraction": 0.08
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "water_management"
+    ],
+    [
+     "professional_army",
+     "missile_shield"
+    ],
+    [
+     "diversification",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "After the oil age",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_west_asia_agrarian",
+   "region": "west_asia",
+   "profile": "agrarian",
+   "name": "{adj} crossroads",
+   "heritage": {
+    "name": "{adj} fertile valleys",
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.01
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "water_management"
+    ],
+    [
+     "professional_army",
+     "missile_shield"
+    ],
+    [
+     "diversification",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "After the oil age",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_west_asia_industry",
+   "region": "west_asia",
+   "profile": "industry",
+   "name": "{adj} crossroads",
+   "heritage": {
+    "name": "{adj} bazaar workshops",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "water_management"
+    ],
+    [
+     "professional_army",
+     "missile_shield"
+    ],
+    [
+     "diversification",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "After the oil age",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_west_asia_services",
+   "region": "west_asia",
+   "profile": "services",
+   "name": "{adj} crossroads",
+   "heritage": {
+    "name": "{adj} trading houses",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "sovereign_fund",
+     "water_management"
+    ],
+    [
+     "professional_army",
+     "missile_shield"
+    ],
+    [
+     "diversification",
+     "renewables_push"
+    ]
+   ],
+   "project": {
+    "name": "After the oil age",
+    "goal": "gdp_per_capita",
+    "amount": 1.25,
+    "effects": {
+     "output.services": 0.03,
+     "stability": 0.03
+    }
+   }
+  },
+  {
+   "id": "t_africa_resources",
+   "region": "africa",
+   "profile": "resources",
+   "name": "{adj} rising",
+   "heritage": {
+    "name": "{adj} mining towns",
+    "effects": {
+     "extraction": 0.07
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "farm_modernisation"
+    ],
+    [
+     "grid_expansion",
+     "hydro_works"
+    ],
+    [
+     "anti_corruption",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Lights on, children in school",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_africa_agrarian",
+   "region": "africa",
+   "profile": "agrarian",
+   "name": "{adj} rising",
+   "heritage": {
+    "name": "{adj} smallholders",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "farm_modernisation"
+    ],
+    [
+     "grid_expansion",
+     "hydro_works"
+    ],
+    [
+     "anti_corruption",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Lights on, children in school",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_africa_industry",
+   "region": "africa",
+   "profile": "industry",
+   "name": "{adj} rising",
+   "heritage": {
+    "name": "{adj} light industry",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "farm_modernisation"
+    ],
+    [
+     "grid_expansion",
+     "hydro_works"
+    ],
+    [
+     "anti_corruption",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Lights on, children in school",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_africa_services",
+   "region": "africa",
+   "profile": "services",
+   "name": "{adj} rising",
+   "heritage": {
+    "name": "{adj} traders",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "farm_modernisation"
+    ],
+    [
+     "grid_expansion",
+     "hydro_works"
+    ],
+    [
+     "anti_corruption",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Lights on, children in school",
+    "goal": "development",
+    "amount": 0.06,
+    "effects": {
+     "mortality": 0.03,
+     "output.services": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_central_asia_resources",
+   "region": "central_asia",
+   "profile": "resources",
+   "name": "{adj} Silk Road",
+   "heritage": {
+    "name": "{adj} steppe gas",
+    "effects": {
+     "extraction": 0.07
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "water_management"
+    ],
+    [
+     "trade_corridors",
+     "civil_service"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Revive the Silk Road",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "t_central_asia_agrarian",
+   "region": "central_asia",
+   "profile": "agrarian",
+   "name": "{adj} Silk Road",
+   "heritage": {
+    "name": "{adj} cotton valleys",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "water_management"
+    ],
+    [
+     "trade_corridors",
+     "civil_service"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Revive the Silk Road",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "t_central_asia_industry",
+   "region": "central_asia",
+   "profile": "industry",
+   "name": "{adj} Silk Road",
+   "heritage": {
+    "name": "{adj} Soviet factories",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "water_management"
+    ],
+    [
+     "trade_corridors",
+     "civil_service"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Revive the Silk Road",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "t_central_asia_services",
+   "region": "central_asia",
+   "profile": "services",
+   "name": "{adj} Silk Road",
+   "heritage": {
+    "name": "{adj} caravanserai",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "gas_networks",
+     "water_management"
+    ],
+    [
+     "trade_corridors",
+     "civil_service"
+    ],
+    [
+     "hydro_works",
+     "mining_code"
+    ]
+   ],
+   "project": {
+    "name": "Revive the Silk Road",
+    "goal": "gdp",
+    "amount": 1.35,
+    "effects": {
+     "output.services": 0.03,
+     "transmission": 0.15
+    }
+   }
+  },
+  {
+   "id": "t_south_asia_resources",
+   "region": "south_asia",
+   "profile": "resources",
+   "name": "{adj} monsoon",
+   "heritage": {
+    "name": "{adj} hill mines",
+    "effects": {
+     "extraction": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "water_management"
+    ],
+    [
+     "climate_adaptation",
+     "hydro_works"
+    ],
+    [
+     "export_zones",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Beat the monsoon",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_south_asia_agrarian",
+   "region": "south_asia",
+   "profile": "agrarian",
+   "name": "{adj} monsoon",
+   "heritage": {
+    "name": "{adj} rice paddies",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "water_management"
+    ],
+    [
+     "climate_adaptation",
+     "hydro_works"
+    ],
+    [
+     "export_zones",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Beat the monsoon",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_south_asia_industry",
+   "region": "south_asia",
+   "profile": "industry",
+   "name": "{adj} monsoon",
+   "heritage": {
+    "name": "{adj} textile mills",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "water_management"
+    ],
+    [
+     "climate_adaptation",
+     "hydro_works"
+    ],
+    [
+     "export_zones",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Beat the monsoon",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_south_asia_services",
+   "region": "south_asia",
+   "profile": "services",
+   "name": "{adj} monsoon",
+   "heritage": {
+    "name": "{adj} remittances",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "public_health",
+     "water_management"
+    ],
+    [
+     "climate_adaptation",
+     "hydro_works"
+    ],
+    [
+     "export_zones",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Beat the monsoon",
+    "goal": "stability_years",
+    "amount": 5,
+    "effects": {
+     "output.agriculture": 0.04,
+     "mortality": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_east_asia_resources",
+   "region": "east_asia",
+   "profile": "resources",
+   "name": "{adj} dragon",
+   "heritage": {
+    "name": "{adj} tin and timber",
+    "effects": {
+     "extraction": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "farm_modernisation"
+    ],
+    [
+     "infrastructure",
+     "climate_adaptation"
+    ],
+    [
+     "tech_parks",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Join the tigers",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_east_asia_agrarian",
+   "region": "east_asia",
+   "profile": "agrarian",
+   "name": "{adj} dragon",
+   "heritage": {
+    "name": "{adj} terraces",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "farm_modernisation"
+    ],
+    [
+     "infrastructure",
+     "climate_adaptation"
+    ],
+    [
+     "tech_parks",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Join the tigers",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_east_asia_industry",
+   "region": "east_asia",
+   "profile": "industry",
+   "name": "{adj} dragon",
+   "heritage": {
+    "name": "{adj} assembly lines",
+    "effects": {
+     "output.manufacturing": 0.035
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "farm_modernisation"
+    ],
+    [
+     "infrastructure",
+     "climate_adaptation"
+    ],
+    [
+     "tech_parks",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Join the tigers",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_east_asia_services",
+   "region": "east_asia",
+   "profile": "services",
+   "name": "{adj} dragon",
+   "heritage": {
+    "name": "{adj} entrepôt",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "export_zones",
+     "farm_modernisation"
+    ],
+    [
+     "infrastructure",
+     "climate_adaptation"
+    ],
+    [
+     "tech_parks",
+     "human_capital"
+    ]
+   ],
+   "project": {
+    "name": "Join the tigers",
+    "goal": "gdp_per_capita",
+    "amount": 1.4,
+    "effects": {
+     "output.manufacturing": 0.03,
+     "output.tech": 0.02
+    }
+   }
+  },
+  {
+   "id": "t_pacific_resources",
+   "region": "pacific",
+   "profile": "resources",
+   "name": "{adj} ocean",
+   "heritage": {
+    "name": "{adj} nickel and gold",
+    "effects": {
+     "extraction": 0.06
+    }
+   },
+   "reforms": [
+    [
+     "climate_adaptation",
+     "tourism"
+    ],
+    [
+     "renewables_push",
+     "storage"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Hold back the sea",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "mortality": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "t_pacific_agrarian",
+   "region": "pacific",
+   "profile": "agrarian",
+   "name": "{adj} ocean",
+   "heritage": {
+    "name": "{adj} fisheries",
+    "effects": {
+     "output.agriculture": 0.05
+    }
+   },
+   "reforms": [
+    [
+     "climate_adaptation",
+     "tourism"
+    ],
+    [
+     "renewables_push",
+     "storage"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Hold back the sea",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "mortality": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "t_pacific_industry",
+   "region": "pacific",
+   "profile": "industry",
+   "name": "{adj} ocean",
+   "heritage": {
+    "name": "{adj} canneries",
+    "effects": {
+     "output.manufacturing": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "climate_adaptation",
+     "tourism"
+    ],
+    [
+     "renewables_push",
+     "storage"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Hold back the sea",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "mortality": 0.03,
+     "stability": 0.04
+    }
+   }
+  },
+  {
+   "id": "t_pacific_services",
+   "region": "pacific",
+   "profile": "services",
+   "name": "{adj} ocean",
+   "heritage": {
+    "name": "{adj} lagoons",
+    "effects": {
+     "output.services": 0.03
+    }
+   },
+   "reforms": [
+    [
+     "climate_adaptation",
+     "tourism"
+    ],
+    [
+     "renewables_push",
+     "storage"
+    ],
+    [
+     "public_health",
+     "trade_corridors"
+    ]
+   ],
+   "project": {
+    "name": "Hold back the sea",
+    "goal": "stability_years",
+    "amount": 6,
+    "effects": {
+     "mortality": 0.03,
+     "stability": 0.04
+    }
+   }
+  }
+ ]
+}

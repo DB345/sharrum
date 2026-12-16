@@ -48,7 +48,7 @@ public sealed class SnapshotBuilder
         _viewer = viewer;
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new Ideas.IdeasSystem(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -160,6 +160,7 @@ public sealed class SnapshotBuilder
             PlayerMilitary = playerMilitary,
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
+            PlayerIdeas = econChanged || mapChanged || _last!.PlayerIdeas is null || player != _last.PlayerNation ? Ideas.PlayerIdeas.Build(_sim, player) : _last.PlayerIdeas,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).Select(item =>
                 item.Key == "legitimacy" && playerPolitics != null
                     ? item with { Breakdown = playerPolitics.LegitimacyBreakdown } : item).ToImmutableArray(),

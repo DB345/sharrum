@@ -50,7 +50,8 @@
     "ai_brakes",
     "corporation",
     "ai_corporation",
-    "urban"
+    "urban",
+    "ideas"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -1909,7 +1910,8 @@
         "unrecognized_color",
         "insurgency_color",
         "corporate_empty_color",
-        "corporate_capture_color"
+        "corporate_capture_color",
+        "corporate_client_color"
       ],
       "properties": {
         "$comment": {
@@ -2445,6 +2447,11 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
           "description": "Corporate influence map: outline colour for captured states (blended into the fill)."
+        },
+        "corporate_client_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Corporate influence map: fill for corporate client states (taken over outright)."
         }
       }
     },
@@ -4838,6 +4845,12 @@
         "refugee_search",
         "refugee_return",
         "refugee_return_damage",
+        "refugee_open_reach",
+        "refugee_settle",
+        "refugee_cost",
+        "refugee_reject_opinion",
+        "refugee_shelter_opinion",
+        "refugee_host_limit",
         "backline_damage",
         "retreat_morale",
         "min_unit_strength",
@@ -5037,6 +5050,12 @@
         "refugee_search": {"type": "integer", "minimum": 0, "description": "How many provinces away refugees look for shelter."},
         "refugee_return": {"type": "number", "minimum": 0, "description": "Share of refugees who go home each month once their province is safe."},
         "refugee_return_damage": {"type": "number", "minimum": 0, "description": "Refugees wait until war and bomb damage at home fall below this."},
+        "refugee_open_reach": {"type": "integer", "minimum": 0, "description": "Extra provinces refugees will walk to reach a nation with open borders."},
+        "refugee_settle": {"type": "number", "minimum": 0, "description": "Share of refugees abroad who settle for good each month (doubled where borders are open); they count as immigrants."},
+        "refugee_cost": {"type": "number", "minimum": 0, "description": "Billions per month a host pays per million refugees it shelters."},
+        "refugee_reject_opinion": {"type": "number", "description": "Opinion the source nation loses of a host that turns back 100,000 of its refugees (scaled)."},
+        "refugee_shelter_opinion": {"type": "number", "minimum": 0, "description": "Opinion the source nation gains of a host that shelters 100,000 of its refugees (scaled)."},
+        "refugee_host_limit": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 3, "maxItems": 3, "description": "Most refugees a nation shelters, as a share of its population, by immigration policy: open, restricted, closed."},
         "backline_damage": {
           "type": "number"
         },
@@ -6132,6 +6151,28 @@
         "pmc_stability",
         "pmc_cost",
         "pmc_suppress",
+        "contractor_min_wealth",
+        "contractor_min_relation",
+        "contractor_fee",
+        "contractor_max_units",
+        "contractor_experience",
+        "contractor_reinforce",
+        "contractor_guard_max",
+        "client_stability",
+        "client_legitimacy",
+        "client_wealth",
+        "client_chance",
+        "client_install_legitimacy",
+        "client_stability_boost",
+        "client_garrison",
+        "client_tribute",
+        "client_opinion",
+        "client_home_opinion",
+        "client_relation",
+        "client_min_years",
+        "ai_hire_power",
+        "ai_hire_months",
+        "ai_hire_units",
         "insurgent_relation",
         "insurgent_separatism",
         "insurgent_years",
@@ -6312,6 +6353,72 @@
         },
         "pmc_suppress": {
           "type": "number"
+        },
+        "contractor_min_wealth": {
+          "type": "number"
+        },
+        "contractor_min_relation": {
+          "type": "number"
+        },
+        "contractor_fee": {
+          "type": "number"
+        },
+        "contractor_max_units": {
+          "type": "integer"
+        },
+        "contractor_experience": {
+          "type": "number"
+        },
+        "contractor_reinforce": {
+          "type": "number"
+        },
+        "contractor_guard_max": {
+          "type": "integer"
+        },
+        "client_stability": {
+          "type": "number"
+        },
+        "client_legitimacy": {
+          "type": "number"
+        },
+        "client_wealth": {
+          "type": "number"
+        },
+        "client_chance": {
+          "type": "number"
+        },
+        "client_install_legitimacy": {
+          "type": "number"
+        },
+        "client_stability_boost": {
+          "type": "number"
+        },
+        "client_garrison": {
+          "type": "integer"
+        },
+        "client_tribute": {
+          "type": "number"
+        },
+        "client_opinion": {
+          "type": "number"
+        },
+        "client_home_opinion": {
+          "type": "number"
+        },
+        "client_relation": {
+          "type": "number"
+        },
+        "client_min_years": {
+          "type": "integer"
+        },
+        "ai_hire_power": {
+          "type": "number"
+        },
+        "ai_hire_months": {
+          "type": "integer"
+        },
+        "ai_hire_units": {
+          "type": "integer"
         },
         "insurgent_relation": {
           "type": "number"
@@ -6571,6 +6678,18 @@
         "trunk_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
         "trunk_casing": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
         "light_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" }
+      }
+    },
+    "ideas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reform_techs", "legacy_scale", "stable_level", "ai_need_weight"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "reform_techs": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 1 }, "description": "Technologies gained during the campaign that unlock each reform tier." },
+        "legacy_scale": { "type": "number", "minimum": 0, "maximum": 1, "description": "Strength of a founder's heritage kept after forming a new nation." },
+        "stable_level": { "type": "number", "description": "Stability counted as stable for stability_years projects." },
+        "ai_need_weight": { "type": "number", "minimum": 0, "description": "How strongly AI reform choices follow pressing needs over plain output." }
       }
     }
   },

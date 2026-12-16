@@ -144,6 +144,7 @@ public static class TechModel
         foreach (var wp in s.Tech.Projects)
             if (wp.Completed && wp.Members.Contains(n.Id))
                 foreach (var e in cat.Projects[wp.Project].Effects) m.Add(e);
+        Ideas.NationalIdeas.AddEffects(Ideas.IdeasCatalog.For(cat.Content), n, m);
         nt.Effects = m;
         nt.KnownCount = count;
         Push(nt, n.Economy);

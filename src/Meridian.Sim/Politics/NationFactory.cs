@@ -83,6 +83,7 @@ public static class NationFactory
 
         n.Tech.Recent.Clear();
         Technology.TechModel.Recompute(Technology.TechCatalog.For(sim.Content), Trade.GoodsCatalog.For(sim.Content).Count, s, n);
+        Ideas.NationalIdeas.OnSecession(sim, parent, n);
 
         var ne = n.Energy;
         var pn = parent.Energy;

@@ -58,6 +58,12 @@ public sealed class MilitaryParams
     public int RefugeeSearch { get; }
     public double RefugeeReturn { get; }
     public double RefugeeReturnDamage { get; }
+    public int RefugeeOpenReach { get; }
+    public double RefugeeSettle { get; }
+    public double RefugeeCost { get; }
+    public double RefugeeRejectOpinion { get; }
+    public double RefugeeShelterOpinion { get; }
+    public double[] RefugeeHostLimit { get; }
     public int SupplyLineSteps { get; }
     public double SupplyStepLoss { get; }
     public double SupplyRaidLand { get; }
@@ -371,6 +377,12 @@ public sealed class MilitaryParams
         RefugeeSearch = d.GetInt("military.refugee_search");
         RefugeeReturn = d.GetDouble("military.refugee_return");
         RefugeeReturnDamage = d.GetDouble("military.refugee_return_damage");
+        RefugeeOpenReach = d.GetInt("military.refugee_open_reach");
+        RefugeeSettle = d.GetDouble("military.refugee_settle");
+        RefugeeCost = d.GetDouble("military.refugee_cost");
+        RefugeeRejectOpinion = d.GetDouble("military.refugee_reject_opinion");
+        RefugeeShelterOpinion = d.GetDouble("military.refugee_shelter_opinion");
+        RefugeeHostLimit = d.GetDoubleList("military.refugee_host_limit").ToArray();
         SupplyLineSteps = d.GetInt("military.supply_line_steps");
         SupplyStepLoss = d.GetDouble("military.supply_step_loss");
         SupplyRaidLand = d.GetDouble("military.supply_raid_land");

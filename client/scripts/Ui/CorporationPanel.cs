@@ -22,6 +22,7 @@ public partial class CorporationPanel : PanelContainer
     public const int Width = 1080;
     private Label _title = null!, _summary = null!, _corpNote = null!, _concNote = null!, _worldNote = null!;
     private TabContainer _tabs = null!;
+    private HFlowContainer _security = null!;
     private GridContainer _corps = null!, _offers = null!, _held = null!, _world = null!, _events = null!;
     private PlayerCorporations? _p;
     private CorporationsWorldSnapshot? _w;
@@ -53,8 +54,12 @@ public partial class CorporationPanel : PanelContainer
         body.AddChild(_summary);
         _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 460) };
         body.AddChild(_tabs);
-        _corps = Tab("Corporations", 12, out var corpBox);
+        _corps = Tab("Corporations", 11, out var corpBox);
         _corpNote = Note(corpBox);
+        _security = new HFlowContainer();
+        _security.AddThemeConstantOverride("h_separation", 8);
+        corpBox.AddChild(_security);
+        corpBox.MoveChild(_security, _corpNote.GetIndex() + 1);
         _offers = Tab("Concessions", 7, out var concBox);
         _concNote = Note(concBox);
         concBox.AddChild(new HSeparator());
@@ -126,7 +131,7 @@ public partial class CorporationPanel : PanelContainer
         if (ReferenceEquals(snap.PlayerCorporations, _p) && ReferenceEquals(snap.CorporationsWorld, _w) && _w is not null) return;
         _p = snap.PlayerCorporations;
         _w = snap.CorporationsWorld;
-        Clear(_corps); Clear(_offers); Clear(_held); Clear(_world); Clear(_events);
+        Clear(_corps); Clear(_security); Clear(_offers); Clear(_held); Clear(_world); Clear(_events);
         if (_w is null) return;
         var w = _w;
         var bad = new Color(1f, 0.5f, 0.45f);
@@ -171,25 +176,27 @@ public partial class CorporationPanel : PanelContainer
         }
         _title.Text = $"CORPORATIONS — {snap.Nation(p.Nation).Name}";
         double lobby = p.Lobby.Lines.Sum(l => Math.Abs(l.Value));
-        _summary.Text = (p.CapturedBy != 0 ? $"CAPTURED by {Name(p.CapturedBy)}.   " : "") +
+        _summary.Text = (p.Client ? $"CLIENT STATE of {Name(p.CapturedBy)} (its garrison holds the capital; no escape before {p.ClientUntil?.Year}).   " : p.CapturedBy != 0 ? $"CAPTURED by {Name(p.CapturedBy)} (it vetoes regulation and nationalization).   " : "") +
                         $"Corporate effect on output {F((p.CorporateOutput - 1) * 100, "+0.0;-0.0;0")}%   Regulation stability +{F(p.CorporateStability, "0.00")}   " +
                         $"National champion: {(p.Champion == 0 ? "none" : Name(p.Champion))}   Lobbying pressure {F(lobby, "0.000")} (hover)" +
                         $"\nCourting costs {Money(p.CourtCost)}, a contract {Money(p.ContractCost)}. Influence above {F(p.CaptureThreshold, "0")} in a weak state means capture.";
 
         _corpNote.Text = "Corporations win market share, then influence: they lobby our AI's priorities, fund the faction that shares their agenda at elections, and sway the media. " +
                          "Court one (tax breaks) to bring investment and its lobbying abroad on our behalf; regulate to cut its influence (it resents it); nationalize to seize its local business " +
-                         "(cash now, but investors flee, its home may sanction us and an aggressive one may fund rebels).";
-        Header(_corps, "Corporation", "Sector", "Share", "Influence", "Relation", "Status", "", "", "", "", "", "");
+                         "(cash now, but investors flee, its home may sanction us and an aggressive one may fund rebels). " +
+                         "Security (defence) corporations rent out soldiers, and guard their own concessions in unstable places. A corporation that captures a failed state may take it over outright.";
+        Header(_corps, "Corporation", "Sector", "Share", "Influence", "Relation", "Status", "", "", "", "", "");
         foreach (var r in p.Rows)
         {
             var c = w.Corporations.FirstOrDefault(x => x.Id == r.Corp);
             if (c is null) continue;
-            if (!r.Present && r.CourtProblem is not null && !r.Champion) continue;
+            if (!r.Present && r.CourtProblem is not null && !r.Champion && r.Hired == 0 && !(r.Security && r.HireProblem is null)) continue;
             string status = string.Join(", ", new[]
             {
                 r.Captor ? "CAPTOR" : null, r.Champion ? "champion" : null, r.Regulated ? "regulated" : null,
                 r.CourtedUntil is { } cu ? $"courted to {cu.Year}" : null, r.PatronUntil is { } pu ? $"lobbies for us to {pu.Year}" : null,
-                r.WithholdUntil is { } wu ? $"WITHHOLDING to {wu}" : null, r.Pmc ? "PMCs" : null, r.Banned ? "banned" : null,
+                r.WithholdUntil is { } wu ? $"WITHHOLDING to {wu}" : null, r.Pmc ? (r.Guards > 0 ? $"PMCs ({r.Guards} on guard)" : "PMCs") : null,
+                r.Hired > 0 ? $"{r.Hired} hired" : null, r.Banned ? "banned" : null,
                 r.Present ? null : "not here",
             }.Where(x => x is not null));
             Cell(_corps, c.Name, SectorColor(c.Sector), $"{w.Sectors[c.Sector].Agenda}\nHome: {Nation(c.Home)}. Style: {c.Personality}. Wealth {Money(c.Wealth)}.");
@@ -201,9 +208,11 @@ public partial class CorporationPanel : PanelContainer
             int me = p.Nation, id = r.Corp;
             SmallButton(_corps, "Court", r.CourtProblem, $"Tax breaks for {Money(p.CourtCost)}: it invests (+output), gains share and lobbies abroad for us.",
                 () => new CourtCorporationCommand { Nation = me, Corp = id });
-            SmallButton(_corps, "Regulate", r.RegulateProblem, "Cuts its influence and share; +stability and legitimacy. It resents it.",
-                () => new RegulateCorporationCommand { Nation = me, Corp = id, On = true });
-            SmallButton(_corps, "Deregulate", r.DeregulateProblem, "Lifts our regulation.", () => new RegulateCorporationCommand { Nation = me, Corp = id, On = false });
+            if (r.Regulated)
+                SmallButton(_corps, "Deregulate", r.DeregulateProblem, "Lifts our regulation.", () => new RegulateCorporationCommand { Nation = me, Corp = id, On = false });
+            else
+                SmallButton(_corps, "Regulate", r.RegulateProblem, "Cuts its influence and share; +stability and legitimacy. It resents it.",
+                    () => new RegulateCorporationCommand { Nation = me, Corp = id, On = true });
             SmallButton(_corps, "Nationalize", r.NationalizeProblem,
                 $"Seize its local business and concessions: {Money(r.NationalizeValue)} now. Investors shy away, every corporation resents it, and its home may sanction us.",
                 () => new NationalizeCorporationCommand { Nation = me, Corp = id });
@@ -214,6 +223,14 @@ public partial class CorporationPanel : PanelContainer
             else
                 SmallButton(_corps, "Champion", r.ChampionProblem, "Back it as our national champion: a yearly subsidy; it grows abroad faster and lobbies for us everywhere.",
                     () => new ChampionCorporationCommand { Nation = me, Corp = id });
+            // Security firms rent out soldiers: one button each above the table.
+            if (r.Hired > 0)
+                SmallButton(_security, $"End {c.Name} contract", null, $"Send its {r.Hired} contractor units home and stop paying {Money(r.HireFee)} a month.",
+                    () => new EndContractorsCommand { Nation = me, Corp = id });
+            else if (r.Security)
+                SmallButton(_security, $"Hire {p.HireUnits} {c.Name} units ({Money(r.UnitFee * p.HireUnits)}/mo)", r.HireProblem,
+                    $"Veteran contractors arrive at the capital. They cost no manpower or upkeep, the corporation reinforces them, and they leave if the fee goes unpaid.",
+                    () => new HireContractorsCommand { Nation = me, Corp = id, Units = p.HireUnits });
         }
 
         // Concessions: the bidding screen.

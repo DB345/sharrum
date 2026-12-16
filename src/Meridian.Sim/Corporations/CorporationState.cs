@@ -66,6 +66,21 @@ public sealed class CaptureState
     public int Nation { get; set; }
     public int Corp { get; set; }
     public int SinceDay { get; set; }
+    /// <summary>A client state: the corporation took over a failed state, installed a government and garrisons it.</summary>
+    public bool Client { get; set; }
+    public int ClientSinceDay { get; set; }
+}
+
+/// <summary>A government's contract with a security corporation: an army of contractors it commands and pays for monthly.</summary>
+public sealed class ContractorHire
+{
+    public int Nation { get; set; }
+    public int Corp { get; set; }
+    public int Army { get; set; }
+    public int Units { get; set; }
+    public int SinceDay { get; set; }
+    /// <summary>Monthly fee, billions.</summary>
+    public double Fee { get; set; }
 }
 
 public sealed class NationalizationState
@@ -108,6 +123,7 @@ public sealed class CorporationWorld
     public List<ConcessionState> Concessions { get; set; } = new();
     public List<CartelState> Cartels { get; set; } = new();
     public List<CaptureState> Captures { get; set; } = new();
+    public List<ContractorHire> Hires { get; set; } = new();
     public List<NationalizationState> Nationalizations { get; set; } = new();
     /// <summary>National champion by nation.</summary>
     public SortedDictionary<int, int> Champions { get; set; } = new();
@@ -118,6 +134,8 @@ public sealed class CorporationWorld
     public List<int> BankruptcyYears { get; set; } = new();
     public int Founded { get; set; }
     public int CapturesTotal { get; set; }
+    public int HiresTotal { get; set; }
+    public int ClientsTotal { get; set; }
     public int NationalizationsTotal { get; set; }
     public int CartelsFormed { get; set; }
     public int Relocations { get; set; }

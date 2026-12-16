@@ -301,6 +301,7 @@ public sealed class WorldSnapshot
     public CorporationsWorldSnapshot? CorporationsWorld { get; init; }
     /// <summary>The player's corporations, concessions and bids (null while observing).</summary>
     public PlayerCorporations? PlayerCorporations { get; init; }
+    public Ideas.PlayerIdeas? PlayerIdeas { get; init; }
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }

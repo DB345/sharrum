@@ -219,6 +219,7 @@ public sealed class MilitarySystem : IHourlySystem
         var supply = new Dictionary<UnitState, double>(ReferenceEqualityComparer.Instance);
         foreach (var a in s.Military.Armies)
         {
+            if (a.Contractor != 0) continue; // the corporation pays and reinforces its own
             (units[a.Owner] ??= new List<UnitState>()).AddRange(a.Units);
             foreach (var u in a.Units) supply[u] = a.SupplyQuality;
         }

@@ -1,33 +1,34 @@
-# National ideas · design proposal
+# National ideas
 
-No bonuses from this proposal are active. The aim is to give every country a reason to make different decisions in its first decade and a choice about its long-term identity.
+Every nation has a named set of national ideas in `content/national_ideas.json` (schema `content/schemas/national_ideas.schema.json`). Effects use the technology effect format, so they flow through `TechModel.Recompute` and appear in the same tooltips as technologies. Code: `src/Meridian.Sim/Ideas/NationalIdeas.cs`. UI: Politics (I) → Ideas.
+
+![Ideas tab](screenshots/national-ideas.jpg)
 
 ## Progression
 
-- **Heritage** gives each starting country a distinctive, named benefit from day one.
-- **Three reforms** unlock at 5, 12 and 24 technologies researched during the campaign. Each offers a permanent choice of two policies. Existing technology at the start gives no head start.
-- **National project** unlocks when all three reforms are adopted. Completing a country-specific objective grants a final benefit.
-- **Formation** preserves the founder's heritage. Offer a one-time choice to keep the current reforms or exchange them for the new nation's set at the same unlock level. Preview lost effects before confirmation. Replace the project on exchange and retire its old effect. A formation must never double the number of active bonuses.
+- **Heritage** applies from day one.
+- **Three reforms** unlock at 3, 7 and 14 technologies *gained this campaign* (`ideas.reform_techs`). Each tier is a permanent choice between two options and must be taken in order.
+- **National project** starts once all three reforms are adopted. Goals: GDP, GDP per capita, development, research, years of stability, regime transition, debt reduction or military power. Completing it grants a permanent reward.
 
-## Illustrative designs
+## Formation and secession
 
-The numbers below are starting points for balance tests. Each row shows heritage, the first decision and a national project.
+- **Formation** replaces the set with the formation's own. The founder's heritage stays as a **legacy** at half strength (`ideas.legacy_scale`). The number of reforms already adopted carries over as unlocked slots in the new set. The AI fills them at once; a human player chooses.
+- **Secession** gives the new state the template for its region and economic profile, with no reforms.
 
-| Nation | Heritage | First reform | Project |
-|---|---|---|---|
-| Italy | Industrial districts give 3% more manufacturing output | Energy-efficient industry or cheaper grid expansion | Close the regional infrastructure gap |
-| Roman Empire | Retain Italian heritage | Provincial administration improves tax collection or roads reduce infrastructure costs | Connect the five founding regions |
-| Russia | Long-distance grids lose 5% less power | Resource recovery or lower winter electricity demand | Modernize remote provinces |
-| USSR | Retain the founder’s heritage | Shared institutes accelerate research or integrated grids increase transmission capacity | Raise the weakest founding region’s human capital |
-| Japan | Efficient production reduces industrial power demand by 3% | Grid storage or imported resource efficiency | Maintain power reserves through a supply shock |
-| Kenya | Geothermal plants cost 5% less | Regional transmission or investment in human capital | Export clean electricity to a neighbour |
-| Panama | Services generate 3% more output | Trade resilience or public revenue collection | Diversify trading partners |
-| United Korea | Retain the founder’s heritage | Infrastructure catch-up or joint research | Bring both founding regions within 10% of each other in development |
+## Authoring
 
-## Coverage and testing
+| Tier | Count | Id |
+|---|---|---|
+| Hand-written majors | 40 | ISO code |
+| Formations | 26 (all) | `f_<formation>` |
+| Regional templates | 44 (11 regions × resources / agrarian / industry / services) | `t_<region>_<profile>` |
 
-Author a distinct named set for each of the 194 starting states and 26 formations. Generated nations should draw a reproducible set from their founding region, economic mix and institutions. Freeze the set at independence to avoid bonuses changing whenever borders move.
+Template names use `{adj}`, which is filled with the country's adjective. The profile follows the economy's largest sector. The content loader rejects a country that resolves to no set.
 
-Keep effects in the simulation. Use the existing technology modifier calculations where possible and show each source in figure tooltips. Make the AI choose according to measurable needs such as persistent power shortages. Save chosen policy IDs and validate every decision on the multiplayer host.
+## AI
 
-Before enabling bonuses, compare matched seeds with and without ideas. Check small-country survival, GDP concentration, research pace, emissions, formation rates and repeated save/load. Test that an idea never applies twice after a government change or formation.
+The AI picks the option that best meets its needs: stability when unstable, military when at war or faced with stronger rivals, power when short, and health when mortality is high (`ideas.ai_need_weight`). Ties are broken deterministically.
+
+## Pacing (seed 3, before the tier change from 5/12/24)
+
+By 2011 the median nation had gained 6 technologies. That was too slow for a third reform before 2020, so the tiers were lowered to 3/7/14.
