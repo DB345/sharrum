@@ -184,19 +184,43 @@ void fragment() {
     }
     vec3 tint = COLOR.rgb * (0.49 + 0.67 * lum) * (1.0 + texture_bias);
     base = mix(base, tint, opacity);
-    float built = 0.0, glow = 0.0;
+    float built = 0.0, glow = 0.0, fires = 0.0;
+    vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);
     if (u.r > 0.0) {
         vec3 town = city(position, u, built, glow);
         // Cities keep a trace of the national tint so borders still read through them.
         town = mix(town, tint, opacity * 0.18);
         base = mix(base, town, built);
+        if (u.a > 0.0) {
+            // War: scorched blocks spread with intensity, and fires flicker among them.
+            float war = u.a;
+            // Patches of burnt-out blocks: about a quarter of the city at full intensity, soot rather than black.
+            float scorch = smoothstep(0.46, 0.36, fbm(position * 0.7 + 3.1) + (1.0 - war) * 0.3) * built;
+            vec3 char_col = vec3(0.22, 0.20, 0.18) * (0.75 + 0.5 * fbm(position * 6.0));
+            base = mix(base, char_col, scorch * 0.7);
+            vec2 fc = floor(position / 1.3);
+            float pick = grain(fc + 41.0);
+            vec2 spot = (fc + 0.25 + 0.5 * vec2(grain(fc + 5.0), grain(fc + 9.0))) * 1.3;
+            float px = fwidth(position.x);
+            // A minimum radius of about two pixels keeps fires visible when zoomed out.
+            float radius = max(0.22 + 0.3 * grain(fc + 13.0), px * 2.5);
+            float lick = 0.75 + 0.25 * sin(TIME * (5.0 + 4.0 * pick) + pick * 40.0) * clouds(position * 4.0 + vec2(0.0, -TIME * 3.0));
+            float d = length(position - spot) / (radius * lick);
+            float on = step(pick, war * 0.5) * built;
+            float flame = (1.0 - smoothstep(0.55, 1.0, d)) * on;
+            fire_glow = mix(vec3(1.0, 0.72, 0.3), vec3(0.9, 0.3, 0.05), smoothstep(0.0, 0.8, d));
+            vec3 fire_col = mix(vec3(1.0, 0.92, 0.55), vec3(0.95, 0.32, 0.06), smoothstep(0.0, 0.8, d));
+            base = mix(base, fire_col, flame);
+            glow += scorch * 0.1 * war;
+            fires = flame;
+        }
     }
     if (cover.a > 0.9) base = vec3(0.12,0.36,0.50);
     float river = bicubic(water, uv).r;
     vec3 blue = mix(vec3(0.29,0.63,0.76), vec3(0.10,0.31,0.47), smoothstep(0.79,1.0,river));
     vec3 lit = mix(base, blue, smoothstep(0.05,0.6,river) * (0.96 - 0.18 * opacity));
     if (night)
-        lit = lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15;
+        lit = lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15 + fire_glow * fires;
     COLOR.rgb = lit;
 }

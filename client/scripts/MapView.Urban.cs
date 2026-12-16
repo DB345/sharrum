@@ -15,6 +15,12 @@ public partial class MapView
     private TrunkLayer _trunks = null!;
     private LightLayer _lights = null!;
     private UrbanView? _drawnUrban;
+    private MilitaryWorldSnapshot? _drawnWar;
+    private System.Collections.Immutable.ImmutableArray<int> _drawnControl;
+    private SmokeLayer _smoke = null!;
+    private ShaderMaterial? _smokeMaterial;
+    private double[] _war = [];
+    private double[] _cover = [];
     private ImageTexture? _urbanTexture;
     private Image? _urbanPixels;
     private byte[] _urbanData = [];
@@ -34,6 +40,8 @@ public partial class MapView
         _lights = new LightLayer(this) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_trunks);
         AddChild(_lights);
+        _smoke = new SmokeLayer(this);
+        AddChild(_smoke);
     }
 
     /// <summary>Allocates the per-province urban texture once the land shader exists.</summary>
@@ -48,30 +56,73 @@ public partial class MapView
         _surface.SetShaderParameter("district_size", DefFloat("urban.district_size"));
         _surface.SetShaderParameter("night_dim", DefFloat("urban.night_dim"));
         _ocean?.SetShaderParameter("night_dim", DefFloat("urban.night_dim"));
+        using var smoke = new Shader { Code = System.Text.Encoding.UTF8.GetString(Asset("smoke.gdshader")) };
+        _smokeMaterial = new ShaderMaterial { Shader = smoke };
+        _smoke.Material = _smokeMaterial;
     }
 
     private bool UrbanMode => Mode is MapMode.Political or MapMode.Terrain;
 
     private void UpdateUrban()
     {
-        if (ReferenceEquals(_drawnUrban, _snap.Urban)) return;
+        bool urbanChanged = !ReferenceEquals(_drawnUrban, _snap.Urban);
+        bool warChanged = !ReferenceEquals(_drawnWar, _snap.MilitaryWorld) || _drawnControl != _snap.ProvinceController;
+        if (!urbanChanged && !warChanged) return;
         _drawnUrban = _snap.Urban;
-        _trunks.QueueRedraw();
-        _lights.QueueRedraw();
-        if (_snap.Urban is not { } u || _urbanPixels == null) return;
-        var cover = SpreadCoverage(u);
+        _drawnWar = _snap.MilitaryWorld;
+        _drawnControl = _snap.ProvinceController;
+        if (urbanChanged)
+        {
+            _trunks.QueueRedraw();
+            _lights.QueueRedraw();
+        }
+        if (_snap.Urban is not { } u) return;
+        if (urbanChanged || _cover.Length != u.FootprintKm2.Length) _cover = SpreadCoverage(u);
+        _war = WarIntensity();
+        _smoke.QueueRedraw();
+        if (_urbanPixels == null) return;
         for (int i = 0; i < u.FootprintKm2.Length; i++)
         {
             double works = u.FootprintKm2[i] > 0 ? u.IndustrialKm2[i] / u.FootprintKm2[i] : 0;
             // Square-root coding keeps resolution for the many lightly built rural provinces.
-            _urbanData[i * 4] = (byte)(255 * System.Math.Sqrt(cover[i]));
+            _urbanData[i * 4] = (byte)(255 * System.Math.Sqrt(_cover[i]));
             _urbanData[i * 4 + 1] = (byte)(255 * System.Math.Clamp(works, 0, 1));
             _urbanData[i * 4 + 2] = (byte)(255 * System.Math.Clamp(u.Lights[i], 0, 1));
-            _urbanData[i * 4 + 3] = 255;
+            _urbanData[i * 4 + 3] = (byte)(255 * _war[i]);
         }
         _urbanPixels.SetData(_urbanPixels.GetWidth(), _urbanPixels.GetHeight(), false, Image.Format.Rgba8, _urbanData);
         _urbanTexture!.Update(_urbanPixels);
     }
+
+    /// <summary>
+    /// How hard war is hitting each province (0..1): a battle there, an occupation in progress, enemy
+    /// control, or bomb damage. Cities show it as scorched blocks, fires and smoke.
+    /// </summary>
+    private double[] WarIntensity()
+    {
+        int n = _mapData.Provinces.Count;
+        var war = new double[n];
+        float occupied = DefFloat("urban.war_occupied"), siege = DefFloat("urban.war_siege");
+        float battle = DefFloat("urban.war_battle"), bombScale = DefFloat("urban.war_bomb_scale");
+        var control = _snap.ProvinceController;
+        for (int i = 0; i < n; i++)
+            if (!control.IsDefault && control[i] != 0 && control[i] != _snap.ProvinceOwner[i]) war[i] = occupied;
+        if (_snap.MilitaryWorld is { } mw)
+        {
+            if (!mw.Occupation.IsDefault)
+                for (int i = 0; i < System.Math.Min(n, mw.Occupation.Length); i++)
+                    if (mw.Occupation[i] > 0) war[i] = System.Math.Max(war[i], siege + (battle - siege) * 0.5 * mw.Occupation[i] / 100);
+            foreach (var b in mw.Battles) war[b.Province - 1] = battle;
+            if (!mw.Bombed.IsDefault)
+                foreach (var b in mw.Bombed) war[b.Province - 1] = System.Math.Max(war[b.Province - 1], System.Math.Min(1, b.Damage * bombScale));
+        }
+        // Client-only preview (--burn) for checking the effect without a war in progress.
+        foreach (int id in BurnPreview) if (id >= 1 && id <= n) war[id - 1] = battle;
+        return war;
+    }
+
+    /// <summary>Provinces shown as burning for screenshots (client only; the simulation is unaffected).</summary>
+    public List<int> BurnPreview { get; } = new();
 
     /// <summary>
     /// Built-up share of each province's land. A metropolis larger than its own province spills into
@@ -123,6 +174,8 @@ public partial class MapView
         _trunks.Visible = UrbanMode && !night && Zoom >= DefFloat("urban.min_zoom");
         if (_trunks.Visible) _trunks.QueueRedraw();
         _lights.Visible = night;
+        _smoke.Visible = UrbanMode;
+        _smokeMaterial?.SetShaderParameter("night", night);
         _surface?.SetShaderParameter("night", night);
         _ocean?.SetShaderParameter("night", night);
     }
@@ -183,6 +236,62 @@ public partial class MapView
                 var c = map.ProvinceCentre(id);
                 DrawCircle(c, r * 2.0f, warm with { A = 0.03f * t });
                 DrawCircle(c, r * 1.0f, warm with { A = 0.05f * t });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Smoke plumes over burning cities, drawn above the land so they drift past borders and coasts.
+    /// Each plume is a quad pointing downwind; the smoke shader animates and shapes it.
+    /// </summary>
+    private partial class SmokeLayer(MapView map) : Node2D
+    {
+        public override void _Draw()
+        {
+            if (map._snap.Urban is not { } u || map._war.Length != u.FootprintKm2.Length) return;
+            var verts = new List<Vector2>();
+            var uvs = new List<Vector2>();
+            var cols = new List<Color>();
+            var wind = new Vector2(1f, -0.22f).Normalized();
+            var side = wind.Orthogonal();
+            float length = map.DefFloat("urban.smoke_length"), min = map.DefFloat("urban.smoke_min");
+            for (int i = 0; i < map._war.Length; i++)
+            {
+                double war = map._war[i];
+                if (war <= 0 || u.UrbanPopulation[i] <= 0) continue;
+                int id = i + 1;
+                // Towns below the city threshold still burn, as a single small column.
+                float r = Mathf.Max(min, map.UrbanRadius(id, u.FootprintKm2[i]) * 0.6f);
+                // Large cities send up several columns from different districts.
+                int plumes = Mathf.Clamp(1 + (int)(r / (min * 2.5f)), 1, 4);
+                var c = map.ProvinceCentre(id);
+                for (int k = 0; k < plumes; k++)
+                {
+                    uint h = (uint)(id * 7919 + k * 104729);
+                    float ox = (h % 1000) / 1000f - 0.5f, oy = (h / 1000 % 1000) / 1000f - 0.5f;
+                    var src = c + (wind * ox + side * oy) * r * 1.2f;
+                    float len = r * length * (0.7f + 0.3f * (float)war), wid = r * 2.2f;
+                    var a = src - wind * r * 0.4f;
+                    var col = new Color((h % 997) / 997f, 0, 0, (float)war);
+                    Quad(a - side * wid / 2, a + wind * len - side * wid / 2, a + wind * len + side * wid / 2, a + side * wid / 2, col);
+                }
+            }
+            if (verts.Count == 0) return;
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
+            arrays[(int)Mesh.ArrayType.Color] = cols.ToArray();
+            var mesh = new ArrayMesh();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            DrawMesh(mesh, null);
+
+            void Quad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color col)
+            {
+                // UV.x runs downwind from the source, UV.y across the plume.
+                verts.AddRange(new[] { p0, p1, p2, p0, p2, p3 });
+                uvs.AddRange(new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 1) });
+                for (int j = 0; j < 6; j++) cols.Add(col);
             }
         }
     }

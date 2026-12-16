@@ -182,3 +182,7 @@ The political view shares the terrain and weather base. National tint defaults t
 ## 2026-12-16 · Windows build
 - Ship a portable zip in place of an installer. Keep `content/` as plain files beside the executable so the content hash and multiplayer checks match the repository. The project icon is applied to the executable through Godot's own resource editing.
 
+## 2026-12-16 · War damage on cities
+
+- Fires, scorch and smoke are client-only, derived from control, sieges, battles and bombing in the snapshot. No save data, no RNG, nothing for the AI to use. Fire placement uses deterministic shader noise; the smoke layer sits above occupation stripes and below labels and units.
+

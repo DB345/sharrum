@@ -1756,6 +1756,12 @@
     "district_size": 14.0,
     "night_dim": 0.14,
     "coverage_cap": 0.92,
-    "spill_rings": 3
+    "spill_rings": 3,
+    "war_occupied": 0.55,
+    "war_siege": 0.45,
+    "war_battle": 1.0,
+    "war_bomb_scale": 2.0,
+    "smoke_length": 6.0,
+    "smoke_min": 2.4
   }
 }

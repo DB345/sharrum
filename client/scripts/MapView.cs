@@ -62,6 +62,8 @@ public partial class MapView : Node2D
         AddChild(_occupation);
         AddChild(_borders);
         AddChild(_routes);
+        // Smoke drifts over occupation stripes and borders but stays under labels and units.
+        MoveChild(_smoke, -1);
         AddChild(_labels);
         AddChild(_highlight);
         AddChild(_armies);

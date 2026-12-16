@@ -29,3 +29,10 @@ Cities are painted into the land surface of the Political and Terrain views as a
 [Central Europe](screenshots/urban-day.jpg) · [London streets](screenshots/urban-streets.jpg) · [Europe at night](screenshots/urban-night.jpg)
 
 `UrbanView` (sim) is derived from the economy each time it changes, uses no randomness and adds no save data. `MapView.Urban.cs` spreads coverage and uploads it to a per-province texture, and `client/terrain/land.gdshader` draws the city. All thresholds are in the `urban` section of `content/defines.json`.
+
+## War damage
+
+Cities in contested ground burn. Occupied provinces (controller differs from owner), provinces under siege (growing with siege progress), battle sites and bombed provinces get soot-scorched blocks, flickering fires that glow at night, and smoke plumes that drift downwind over the map. Only built-up land burns, so empty occupied countryside shows just the occupation stripes. The intensity is read from the snapshot (`MilitaryWorld` and province control) and needs no sim state. Weights are `urban.war_*` in `defines.json`; plume size is `smoke_length` / `smoke_min`. Preview with `--burn PROVINCE` (repeatable).
+
+[London burning](screenshots/war-burning.jpg) · [Occupied Eritrea](screenshots/war-occupied.jpg)
+
