@@ -227,6 +227,13 @@ public sealed class MilitaryAiSystem : ISimSystem
         foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
         {
             if (MilitaryActions.InBattle(s, a.Id)) continue;
+            // Starved at the end of a long or raided supply line: fall back toward the depot to shorten it.
+            if (a.SupplyQuality < p.AiSupplyFallback && a.SupplyRoute.Count > 1 && a.Path.Count == 0)
+            {
+                int back = a.SupplyRoute.LastOrDefault(x => x > 0 && x != a.Location && Enter(x));
+                var walk = back > 0 ? MilitaryModel.Path(sim, n.Id, a.Location, a.SupplyRoute[0] > 0 ? a.SupplyRoute[0] : back) : null;
+                if (walk is { Count: > 0 }) { a.Path = walk.Take(3).ToList(); a.Progress = 0; a.Objective = 0; continue; }
+            }
             // Mid-way through a crossing (waiting to board or marching to a port): keep going while the target is worth it.
             if (a.Objective != 0 && a.Path.Any(x => x < 0) && StillWorth(sim, n.Id, a.Objective, MilitaryModel.ArmyPower(sim, a), p)) { claimed.Add(a.Objective); continue; }
             double ours = MilitaryModel.ArmyPower(sim, a);

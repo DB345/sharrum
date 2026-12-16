@@ -1,5 +1,6 @@
 using Meridian.Client.Ui;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -66,6 +67,12 @@ public partial class Main
         open.Pressed += OpenMenu;
         _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(560,640) };
         layer.AddChild(_menu);
+        _sound = new SoundBoard();
+        AddChild(_sound);
+        _map.Sound += _sound.Play;
+        // every button in the interface clicks, including ones created later
+        GetTree().NodeAdded += n => { if (n is BaseButton b) Clicks(b); };
+        foreach (var b in AllButtons(GetTree().Root)) Clicks(b);
         _perf = new PerfOverlay(() => _snap?.Date.DayNumber ?? 0) { Position = new(12, 64), Visible = false };
         layer.AddChild(_perf);
         _menu.VisibilityChanged += () =>
@@ -114,6 +121,8 @@ public partial class Main
         });
         Tooltips.Attach(_observe, "Hand control to the AI. Select a province and choose Play as to resume control.");
         _report = ActionButton(buttons, "Final report", ShowSummary);
+        var tour = ActionButton(buttons, "Tutorial", () => { _menu.Hide(); StartTutorial(layer); });
+        Tooltips.Attach(tour, "Replay the introductory tour.");
         body.AddChild(new HSeparator());
         _resolution = Choice("Window", Sizes.Select(s => $"{s.X} × {s.Y}").ToArray(), Preference("resolution",0,Sizes.Length));
         _scale = Choice("Interface scale", Scales.Select(s => $"{s}%").ToArray(), Preference("scale",2,Scales.Length));
@@ -132,12 +141,51 @@ public partial class Main
         _cities = Choice("City texture", new[] { "Off", "On" }, Preference("city_texture", 1, 2));
         Tooltips.Attach(_cities, "Satellite-style streets, highways and night lights. Off shows plain terrain.");
         _perfChoice = Choice("Readout (F3)", new[] { "Hidden", "Visible" }, Preference("perf_overlay", 0, 2));
+        _musicChoice = Choice("Music / effects", Volumes.Select(v => v == 0 ? "Music off" : $"Music {v}%").ToArray(), Preference("music_volume", 3, Volumes.Length));
+        _sfxChoice = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (int v in Volumes) _sfxChoice.AddItem(v == 0 ? "Effects off" : $"Effects {v}%");
+        _sfxChoice.Select(Preference("effects_volume", 4, Volumes.Length));
+        _musicChoice.GetParent().AddChild(_sfxChoice);
+        Tooltips.Attach(_musicChoice, "Ambient music, darker while we are at war. Synthesised in the game: no downloads.");
         ApplyGraphics();
         if (!_checkCampaign) ConfigureSaving();
         ActionButton(body, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         body.AddChild(_saveStatus);
         GetViewport().SizeChanged += ArrangePanels;
+    }
+
+    private SoundBoard _sound = null!;
+    private readonly HashSet<string> _alertsHeard = new();
+    private bool _alertsPrimed;
+
+    private void Clicks(BaseButton b)
+    {
+        if (b.HasMeta("sfx")) return;
+        b.SetMeta("sfx", true);
+        b.Pressed += () => _sound.Play(Sfx.Click);
+    }
+
+    private static IEnumerable<BaseButton> AllButtons(Node root)
+    {
+        foreach (var c in root.GetChildren())
+        {
+            if (c is BaseButton b) yield return b;
+            foreach (var x in AllButtons(c)) yield return x;
+        }
+    }
+
+    /// <summary>New alerts chime; war music while the player is at war.</summary>
+    private void HearSnapshot(WorldSnapshot snap)
+    {
+        if (_sound is null) return;
+        _sound.SetMood(snap.PlayerMilitary is { Wars.Length: > 0 });
+        bool fresh = false;
+        foreach (var a in snap.Alerts)
+            if (_alertsHeard.Add(a.Key) && a.Severity is AlertSeverity.Danger or AlertSeverity.Warning) fresh = true;
+        if (fresh && _alertsPrimed) _sound.Play(Sfx.Alert);
+        _alertsPrimed = true;
+        if (_alertsHeard.Count > 500) _alertsHeard.Clear();
     }
 
     private void ScaleOptions()
@@ -165,8 +213,12 @@ public partial class Main
         _provincePanel.ResetSize();
     }
 
+    private static readonly int[] Volumes = { 0, 25, 50, 75, 100 };
+    private OptionButton _musicChoice = null!, _sfxChoice = null!;
+
     private void ApplyGraphics()
     {
+        _sound.SetVolumes(Volumes[_musicChoice.Selected] / 100f, Volumes[_sfxChoice.Selected] / 100f);
         _map.SetGraphics(_models.Selected > 0, _models.Selected == 2, _warFx.Selected == 1, _cities.Selected == 1);
         _perf.Visible = _perfChoice.Selected == 1;
     }
@@ -186,6 +238,8 @@ public partial class Main
         _prefs.SetValue("game","war_effects",_warFx.Selected);
         _prefs.SetValue("game","city_texture",_cities.Selected);
         _prefs.SetValue("game","perf_overlay",_perfChoice.Selected);
+        _prefs.SetValue("game","music_volume",_musicChoice.Selected);
+        _prefs.SetValue("game","effects_volume",_sfxChoice.Selected);
         ApplyGraphics();
         ApplyDisplay(_resolution.Selected,_scale.Selected);
         ConfigureSaving();

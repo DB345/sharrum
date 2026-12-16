@@ -29,6 +29,46 @@ public static class Scenarios
         }
         return great.Id;
     }
+
+    /// <summary>
+    /// War-torn: the province and its owner's provinces within two steps are ruined (worst at the centre), the centre is held by an
+    /// enemy if the owner is at war, and two months of flight follow. The owner pays to rebuild. For screenshots of ruins and refugees.
+    /// </summary>
+    public static void WarTorn(Simulation sim, int province)
+    {
+        var s = sim.State;
+        var centre = s.Province(province);
+        int owner = centre.Owner;
+        var depth = new Dictionary<int, int> { [province] = 0 };
+        var q = new Queue<int>();
+        q.Enqueue(province);
+        while (q.Count > 0)
+        {
+            int cur = q.Dequeue();
+            if (depth[cur] >= 2) continue;
+            foreach (int nb in sim.Map.Province(cur).Neighbors)
+                if (!depth.ContainsKey(nb) && s.Province(nb).Owner == owner) { depth[nb] = depth[cur] + 1; q.Enqueue(nb); }
+        }
+        foreach (var (id, d) in depth) s.Province(id).WarDamage = 0.5 / (1 + d);
+        int enemy = s.Nations.Where(n => n.Exists && MilitaryModel.AtWar(s, owner, n.Id)).Select(n => n.Id).FirstOrDefault();
+        if (enemy > 0) centre.Controller = enemy;
+        s.Nation(owner).Military.Reconstruction = true;
+        s.Nation(owner).Economy.Treasury = Math.Max(s.Nation(owner).Economy.Treasury, 100);
+        WarDamage.Monthly(sim);
+        WarDamage.Monthly(sim);
+        MilitaryModel.Touch(s);
+    }
+}
+
+/// <summary>Scripted scenario for screenshots: ruins and refugees around a province.</summary>
+[Commands.CommandType("scenario.war_torn")]
+public sealed class WarTornScenarioCommand : Commands.ICommand
+{
+    public int Province { get; set; }
+
+    public string? Validate(Simulation sim) => Province >= 1 && Province <= sim.State.Provinces.Count && sim.State.Province(Province).Owner > 0 ? null : "No such province.";
+
+    public void Apply(Simulation sim) => Scenarios.WarTorn(sim, Province);
 }
 
 /// <summary>Scripted scenario for screenshots and playtests: a nation (0 = the scenario's choice) annexes most of three neighbours.</summary>

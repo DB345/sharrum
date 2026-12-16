@@ -190,3 +190,19 @@ The political view shares the terrain and weather base. National tint defaults t
 
 - Unit models are procedural vector drawings, not sprites or 3D models: no art pipeline, they scale cleanly, and the colours come from `defines.json`. Pose is derived from the snapshot (path set = moving, in battle = firing), so there's no new sim state. The marker's `Lead` type is a presentation field with ties broken by type order, so it's deterministic.
 
+## 2026-12-16 · Supply lines and veterancy
+
+- Supply is traced as a daily breadth-first search over provinces and sea zones rather than modelled as moving convoy entities. That keeps it deterministic and cheap: routes are memoised per owner and location, and armies at home skip the search. Convoys on the map are presentation only, drawn along the saved route. Raids come from enemy armies on or beside the line, air interdiction, and armed enemy fleets in its sea zones. That makes cutting a line something every existing unit type can do, without needing a new order.
+- Veterancy is a per-unit number rather than discrete ranks. Ranks exist only in the UI. Reinforcement dilutes it, so throwing recruits at a veteran unit has a cost.
+
+## 2026-12-16 · War damage and refugees
+
+- Refugees are saved flows between provinces (from, to, people) rather than a per-province "displaced" counter. Return needs to know where people went, and the map draws the flows directly. People move with their age mix, so population is conserved. Hosts gain workers and output, and sources lose them, through the existing province model. No new economic effect is needed.
+- War damage is separate from bomb damage. Bomb damage heals by itself within months; ground damage needs the province back and quiet, and a paid reconstruction programme speeds it up. That gives the player and AI a post-war spending decision.
+- The intelligence map is built from a separate `IntelMap` snapshot on the diplomacy revision schedule. Its counters (`Operations`, `LastTarget`) let the client flash new operations without new events in the sim. `Agency.LastTarget` is the only new saved field.
+
+## 2026-12-16 · Tutorial and audio
+
+- The tutorial is client-only and data-free: a list of steps with lambda checks against client state, so it can't drift out of sync with the sim, and it's simple to extend. It doesn't pause or script the game. The player can ignore it, and every step can be skipped.
+- Audio is synthesised instead of shipped as files. That keeps the repository free of binary assets and licence questions, and keeps the Windows build small. The cost is a simple ambient style. Proper composed music can replace the loops later without touching the hooks: the `Sfx` events and the mood flag.
+

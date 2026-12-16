@@ -34,6 +34,7 @@ public sealed class MilitarySystem : IHourlySystem
         Air.Daily(sim);
         Combat.StartBattles(sim);
         Occupy(sim);
+        SupplyLines.Daily(sim);
         Attrition(sim);
         s.Military.Offers.RemoveAll(o => o.ExpiresDay <= Today(s));
     }
@@ -210,13 +211,16 @@ public sealed class MilitarySystem : IHourlySystem
         Brakes.Monthly(sim);
         Naval.Monthly(sim);
         Air.Monthly(sim);
+        WarDamage.Monthly(sim);
 
         // Upkeep per nation in one pass.
         var upkeep = new double[s.Nations.Count + 1];
         var units = new List<UnitState>[s.Nations.Count + 1];
+        var supply = new Dictionary<UnitState, double>(ReferenceEqualityComparer.Instance);
         foreach (var a in s.Military.Armies)
         {
             (units[a.Owner] ??= new List<UnitState>()).AddRange(a.Units);
+            foreach (var u in a.Units) supply[u] = a.SupplyQuality;
         }
         foreach (var n in s.Nations)
         {
@@ -235,16 +239,20 @@ public sealed class MilitarySystem : IHourlySystem
             m.Funding = up > 0 ? Math.Min(1, m.Budget / up) : 1;
 
             // Reinforcement, paid in manpower and limited by funding.
+            // Recruits reach the front only as well as the supply line carries them, and dilute the veterans.
+            bool peace = !MilitaryModel.AtWar(s, n.Id);
             if (units[n.Id] is { } us)
             {
                 foreach (var u in us)
                 {
+                    if (peace && m.Funding >= 1 && u.Experience < p.VetDrillCap) u.Experience = Math.Min(p.VetDrillCap, u.Experience + p.VetDrillMonth);
                     if (u.Strength >= 1) continue;
                     var t = cat.Units[u.Type];
-                    double add = Math.Min(1 - u.Strength, p.ReinforceRate * m.Funding);
+                    double add = Math.Min(1 - u.Strength, p.ReinforceRate * m.Funding * supply[u]);
                     double men = add * t.Manpower;
                     if (men > m.Manpower) { add = m.Manpower / t.Manpower; men = m.Manpower; }
-                    if (add <= 0) break;
+                    if (add <= 0) { if (m.Manpower <= 0) break; continue; }
+                    u.Experience *= u.Strength / (u.Strength + add);
                     u.Strength += add;
                     m.Manpower -= men;
                 }

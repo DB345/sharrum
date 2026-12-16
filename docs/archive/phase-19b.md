@@ -9,3 +9,9 @@ On the [regional map](../screenshots/phase19-europe.jpg), gold rings indicate th
 The [previous playtest checklist](phase-18-playtest.md) is archived separately.
 
 The Godot client built without warnings. Four software-rendered checks covered the world, Europe, the US east coast and Population mode. Explicit disposal of temporary mesh wrappers eliminated shutdown leak reports in the repeat runs. All four screenshots matched their pre-cleanup renders byte for byte.
+
+### Phase 19b
+1. Compare the political world map with the closer view of Europe. Check label size and country contrast.
+2. Zoom past 1.4× for capital rings and 2.4× for city dots. Switch to Population to compare.
+3. Select a home army near the capital and check the highlighted counter and route.
+4. Compare the ship, aircraft and land icons with their counts in Army.

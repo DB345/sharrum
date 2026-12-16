@@ -9,6 +9,8 @@ public sealed class UnitState
     /// <summary>0..1 of full manpower.</summary>
     public double Strength { get; set; } = 1;
     public double Morale { get; set; }
+    /// <summary>0..1 combat experience: grows in battle and drill, diluted by fresh recruits.</summary>
+    public double Experience { get; set; }
 }
 
 /// <summary>An army stack: units that move and fight together, led by an optional general.</summary>
@@ -38,6 +40,12 @@ public sealed class ArmyState
     public int LandedDay { get; set; }
     /// <summary>Strike power of the drones flying with this army, set daily (0 = none).</summary>
     public double DroneStrike { get; set; }
+    /// <summary>0..1 how well supplies reach the army over its supply line, set daily (1 = at home or well supplied).</summary>
+    public double SupplyQuality { get; set; } = 1;
+    /// <summary>The supply line, set daily: the depot first, then each step to the army (provinces positive, sea zones negative).</summary>
+    public List<int> SupplyRoute { get; set; } = new();
+    /// <summary>Steps of the supply route raided by the enemy, set daily (same indexing as the route).</summary>
+    public List<int> SupplyRaided { get; set; } = new();
 }
 
 /// <summary>One ship in a fleet.</summary>
@@ -184,6 +192,10 @@ public sealed class NationMilitary
     public double AirFunding { get; set; } = 1;
     /// <summary>0..1: GDP-weighted bombing damage across our provinces, as of the last monthly pulse.</summary>
     public double Bombed { get; set; }
+    /// <summary>Pay to rebuild war-damaged provinces faster (military.rebuild_boost times the base rate).</summary>
+    public bool Reconstruction { get; set; }
+    /// <summary>What reconstruction cost last month, billions (0 when off or unaffordable).</summary>
+    public double ReconstructionCost { get; set; }
     public int NextWingNumber { get; set; } = 1;
 }
 
@@ -392,6 +404,14 @@ public sealed class WarEvent
     public string Text { get; set; } = "";
 }
 
+/// <summary>People who fled a province (From) and shelter in another (To) until it is safe to go home.</summary>
+public sealed class RefugeeFlow
+{
+    public int From { get; set; }
+    public int To { get; set; }
+    public double People { get; set; }
+}
+
 /// <summary>Everything about land and naval war in a campaign.</summary>
 public sealed class MilitaryWorld
 {
@@ -425,6 +445,8 @@ public sealed class MilitaryWorld
     public List<int> Blockaded { get; set; } = new();
     public List<ChokepointBlock> ChokepointBlocks { get; set; } = new();
     public List<AirWingState> AirWings { get; set; } = new();
+    /// <summary>People displaced by war, by source and host province (sorted by From then To).</summary>
+    public List<RefugeeFlow> Refugees { get; set; } = new();
     /// <summary>Air contests in regions with an air war, sorted by region then nation, as of the last daily step.</summary>
     public List<AirContest> AirContests { get; set; } = new();
     public int NextWing { get; set; } = 1;

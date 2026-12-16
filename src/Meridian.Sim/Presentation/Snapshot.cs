@@ -291,6 +291,8 @@ public sealed class WorldSnapshot
     public ImmutableDictionary<int, Intelligence.IntelView> Intelligence { get; init; } = ImmutableDictionary<int, Intelligence.IntelView>.Empty;
     public Deterrence.StrategicView? Strategic { get; init; }
     public string IntelReport { get; init; } = "";
+    /// <summary>Networks, claims, disruptions and domestic movements for the intelligence map mode.</summary>
+    public Intelligence.IntelMap? IntelMap { get; init; }
     /// <summary>Armies, battles and wars (rebuilt whenever an army moves or fights).</summary>
     public MilitaryWorldSnapshot? MilitaryWorld { get; init; }
     /// <summary>The player's armies and wars (null while observing).</summary>

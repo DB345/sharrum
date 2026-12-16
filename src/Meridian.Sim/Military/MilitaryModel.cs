@@ -292,6 +292,8 @@ public static class MilitaryModel
         if (s.Military.Resistance.TryGetValue(province, out var r) && s.Province(province).Controller == a.Owner) L("Resistance", p.AttritionResistance * r / 100);
         double interdiction = Air.InterdictionOn(sim, a.Owner, province);
         if (interdiction > 0) L("Enemy air interdiction", p.AirInterdictionAttrition * interdiction);
+        if (province == a.Location && a.SupplyQuality < 1)
+            L(a.SupplyRoute.Count == 0 ? "Supply line cut" : "Supply line long or raided", p.SupplyCutAttrition * (1 - a.SupplyQuality));
         double total = lines.Sum(l => l.Value);
         var g = General(s, a.General);
         if (g is not null && total > 0)

@@ -101,6 +101,7 @@ public sealed class Desk(Simulation sim, int nation, int target)
 
         Agency.Networks.Remove(target);
         Agency.Operations++;
+        Agency.LastTarget = target;
         bool success = s.Rng.Chance(Success), caught = s.Rng.Chance(Detection(m));
         if (success) Effect(m);
         Agency.Report = $"{m} in {foreign.Name} {(success ? "succeeded" : "failed")}, {(caught ? "exposed" : "undetected")}.";

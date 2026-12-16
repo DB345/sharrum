@@ -19,6 +19,8 @@ public partial class MapView
     /// <summary>Test hook (--nuke-test PROVINCE / --strike PROVINCE): plays an effect over and over.</summary>
     public void PlayEffect(bool nuclear, int province) => _fx.Add(nuclear, ProvinceCentre(province), loop: true);
 
+    private readonly HashSet<int> _battlesSeen = new();
+
     private void BuildFx()
     {
         _fx = new FxLayer(this);
@@ -39,10 +41,16 @@ public partial class MapView
         {
             foreach (var (nation, tier) in tiers)
                 if (tier > _tiers.GetValueOrDefault(nation, tier) && TestSite(nation) is int site and > 0)
-                    _fx.Add(true, ProvinceCentre(site));
+                { _fx.Add(true, ProvinceCentre(site)); Hear(Ui.Sfx.Nuclear); }
             foreach (var (prov, dmg) in bombs)
-                if (dmg > _bombSeen.GetValueOrDefault(prov) + 1e-6) _fx.Add(false, ProvinceCentre(prov));
+                if (dmg > _bombSeen.GetValueOrDefault(prov) + 1e-6) { _fx.Add(false, ProvinceCentre(prov)); Hear(Ui.Sfx.Strike); }
+            // a new battle for one of our armies
+            if (_snap.MilitaryWorld is { Battles.IsDefault: false } mw2)
+                foreach (var b in mw2.Battles)
+                    if (!_battlesSeen.Contains(b.Province) && (b.Attacker == _snap.PlayerNation || b.Defender == _snap.PlayerNation)) { Hear(Ui.Sfx.Battle); break; }
         }
+        _battlesSeen.Clear();
+        if (_snap.MilitaryWorld is { Battles.IsDefault: false } mw3) foreach (var b in mw3.Battles) _battlesSeen.Add(b.Province);
         _fxPrimed = true;
         _tiers = tiers;
         _bombSeen = bombs;

@@ -435,3 +435,20 @@ public sealed class LeaveCoalitionCommand : IPlayerCommand
 
     public void Apply(Simulation sim) => Brakes.Leave(sim, Nation, sim.State.Military.Coalitions.First(x => x.Id == Coalition));
 }
+
+/// <summary>Pays (or stops paying) to rebuild war-damaged provinces faster.</summary>
+[CommandType("military.reconstruction")]
+public sealed class ReconstructionCommand : IPlayerCommand
+{
+    public int Nation { get; set; }
+    public bool On { get; set; }
+
+    public string? Validate(Simulation sim) => Politics.PoliticsCommands.Nation(sim, Nation);
+
+    public void Apply(Simulation sim)
+    {
+        sim.State.Nation(Nation).Military.Reconstruction = On;
+        MilitaryModel.Touch(sim.State);
+    }
+}
+

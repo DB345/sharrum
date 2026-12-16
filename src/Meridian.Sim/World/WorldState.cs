@@ -54,6 +54,8 @@ public sealed class ProvinceState
     public bool Insurgent { get; set; }
     /// <summary>0..max: strategic bombing damage to industry and infrastructure; output and supply fall, and it heals monthly.</summary>
     public double BombDamage { get; set; }
+    /// <summary>0..max: ground war damage (battles fought here, occupation): output falls and people flee; it is rebuilt monthly at peace.</summary>
+    public double WarDamage { get; set; }
 }
 
 /// <summary>A nation in play. Names live here (not only in content) because new nations can appear during a campaign.</summary>

@@ -29,6 +29,8 @@ public partial class MilitaryPanel : PanelContainer
     public event Action<int>? WingSelected;
 
     public const int Width = 940;
+    private CheckBox _rebuild = null!;
+    private Label _homeFront = null!;
     private Label _title = null!, _summary = null!, _armyText = null!, _recruitText = null!, _worldText = null!, _navyText = null!, _fleetText = null!;
     private GridContainer _fleets = null!, _fleetDetail = null!, _ships = null!, _shipyard = null!;
     private int _fleet;
@@ -82,6 +84,16 @@ public partial class MilitaryPanel : PanelContainer
         head.AddChild(close);
         _summary = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 24, 0) };
         body.AddChild(_summary);
+        var home = new HBoxContainer();
+        home.AddThemeConstantOverride("separation", 10);
+        body.AddChild(home);
+        _homeFront = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 220, 0), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        home.AddChild(_homeFront);
+        _rebuild = new CheckBox { Text = "Pay for reconstruction", FocusMode = FocusModeEnum.None };
+        _rebuild.Toggled += on => { if (_p is { } pm && on != pm.Reconstruction) CommandIssued?.Invoke(new ReconstructionCommand { Nation = pm.Nation, On = on }); };
+        Tooltips.Attach(_rebuild, "Rebuild war-damaged provinces faster at a monthly cost, a share of the output lying in ruins. " +
+                                  "Without it, provinces still rebuild slowly once they are back in our hands and quiet.");
+        home.AddChild(_rebuild);
 
         _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 470) };
         body.AddChild(_tabs);
@@ -489,6 +501,7 @@ public partial class MilitaryPanel : PanelContainer
         {
             _title.Text = "ARMIES AND WARS";
             _summary.Text = "You are observing. Choose a nation to command its army. The World tab follows every war.";
+            _homeFront.Text = "";
             _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = _airText.Text = _wingText.Text = "";
             ResetSize();
             return;
@@ -498,6 +511,10 @@ public partial class MilitaryPanel : PanelContainer
                         $"(funding {F(p.Funding * 100, "0")}%)   War exhaustion {F(p.WarExhaustion, "0.0")}" +
                         (p.DisarmedUntil is { } d ? $"   DISARMED until {d}" : "") +
                         (p.Wars.Length > 0 ? $"   At war: {string.Join(", ", p.Wars.Select(w => w.Name))}" : "   At peace");
+        _rebuild.SetPressedNoSignal(p.Reconstruction);
+        _homeFront.Text = $"War damage {F(p.Damaged * 100, "0.0")}% of output" +
+                          (p.Reconstruction ? p.ReconstructionCost > 0 ? $", rebuilding for {EconomyPresentation.Money(p.ReconstructionCost)}/mo" : ", reconstruction unfunded" : "") +
+                          $"   Refugees: {F(p.Fled / 1000, "N0")}k of our people displaced, {F(p.Sheltered / 1000, "N0")}k sheltering here";
         UpdateArmies(p);
         UpdateRecruit(p);
         UpdateGenerals(p);
@@ -542,6 +559,8 @@ public partial class MilitaryPanel : PanelContainer
         }
         _armyText.Text = $"{sel.Name} at {sel.LocationName}: {sel.Units} units, power {F(sel.Power, "0.0")}, " +
                          $"attrition {F(sel.Attrition.Total, "0.0")}% a month (hover), supply limit {F(sel.SupplyLimit, "0.#")} for {sel.UnitsHere} units here." +
+                         $"\nSupply {(sel.AtSea ? "carried by sea" : sel.SupplyCut ? "CUT OFF" : sel.Supply >= 0.999 ? "at home" : $"{F(sel.Supply * 100, "0")}% over {sel.SupplySteps} steps" + (sel.SupplyRaids > 0 ? $", raided at {sel.SupplyRaids}" : ""))}" +
+                         $", veterancy {Veterancy(sel.Experience)} ({F(sel.Experience * 100, "0")}%)." +
                          (sel.Destination > 0 ? $" Marching to {sel.DestinationName} ({sel.Path.Length} provinces)." : "") +
                          "\nComposition: " + string.Join(", ", sel.Groups.Select(g => $"{g.Count} {g.Type} ({F(g.Strength * 100, "0")}%)"));
         _armyText.MouseFilter = MouseFilterEnum.Stop;
@@ -863,4 +882,7 @@ public partial class MilitaryPanel : PanelContainer
     }
 
     public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);
+
+    /// <summary>Veterancy rank from average experience (the map chip shows the same number of chevrons).</summary>
+    public static string Veterancy(double xp) => xp >= 0.6 ? "elite" : xp >= 0.35 ? "veteran" : xp >= 0.15 ? "seasoned" : xp >= 0.05 ? "trained" : "green";
 }

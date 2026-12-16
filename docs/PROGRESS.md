@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
+**Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. Recent unnumbered additions: [supply lines, veterancy, war damage, refugees and rebuilding](WARFARE.md); the intelligence map mode, a first-run tutorial and synthesised music and sound (see [URBAN.md](URBAN.md)). [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -62,16 +62,10 @@ Checklists for Phases 0–16.4 are in the archive.
 3. Zoom into Europe and India at 2–4×. Do the footprints, industry and gold trunk lines read clearly without crowding the borders?
 4. Press F6. Compare Europe, India and Africa at night. Then run 20 years and check that growth is visible.
 
-### Phase 19b
-1. Compare the political world map with the closer view of Europe. Check label size and country contrast.
-2. Zoom past 1.4× for capital rings and 2.4× for city dots. Switch to Population to compare.
-3. Select a home army near the capital and check the highlighted counter and route.
-4. Compare the ship, aircraft and land icons with their counts in Army.
+### War, spies, tutorial and sound
+1. Start a war abroad (or run `--war-torn 1484`). Zoom in on your army: check the convoy line, the raided legs and the supply line in Army (G).
+2. Cut a line by taking the depot. Check the red crate, the attrition reason, and the AI falling back.
+3. After a few battles, check the chevrons and the veterancy rank. Look at ruins, cranes and refugee streams, and toggle Pay for reconstruction.
+4. Press \ and build a network in Diplomacy (H). Check the threads, the eye, and the operation flash.
+5. Delete `user://meridian.cfg` (or use Game → Tutorial) and play through the tour. Check the Music and Effects volumes and the war music.
 
-### Phase 19
-1. Join with F9. Compare the seat name and budget with the other player. Hover the readiness count for the roster.
-2. Send a pact and click the recipient's alert. Choose Later to keep the offer, then answer it in Diplomacy.
-3. Click the nation name or choose Nation overview from a province. Open the ledger with L and sort each tab.
-4. Hover a price in Trade or a generation figure in Energy. Check the units and totals against the panel.
-5. Open Game with F10. Save to an empty slot, select monthly autosaves, apply the settings and choose Observe. Advance a month, then load the original slot to resume control.
-6. Review the final report and return to the map. Reopen the report from Game.

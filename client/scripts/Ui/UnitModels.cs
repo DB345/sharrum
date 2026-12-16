@@ -315,6 +315,101 @@ public static class UnitModels
             }
         }
 
+    // ---------------------------------------------------------------- supply
+
+    /// <summary>
+    /// One leg of a supply line in map units at zoom z: a dotted road (or shipping lane at sea) from a to b, and convoys running
+    /// along it toward the army: trucks on land, a freighter at sea. A raided leg is drawn red, flashing, with a burning wreck.
+    /// </summary>
+    public static void SupplyLeg(CanvasItem c, Vector2 a, Vector2 b, bool sea, bool raided, float t, int seed, Color col, float z)
+    {
+        float len = a.DistanceTo(b);
+        if (len < 1e-4f) return;
+        var d = (b - a) / len;
+        var road = raided ? new Color(0.95f, 0.25f, 0.15f, 0.55f + 0.35f * Mathf.Sin(t * 6)) : sea ? new Color(0.75f, 0.88f, 1f, 0.45f) : new Color(col.Lightened(0.3f), 0.55f);
+        float dot = (sea ? 2.5f : 3.5f) / z, gap = (sea ? 4f : 3f) / z;
+        for (float s = 0; s < len; s += dot + gap) c.DrawLine(a + d * s, a + d * Mathf.Min(s + dot, len), road, (sea ? 1.1f : 1.6f) / z);
+        // convoys: evenly spaced, looping toward the army
+        float speed = 18f / z, spacing = sea ? 90f / z : 55f / z;
+        float phase = ((t * speed + (seed % 97) * 3f / z) % spacing + spacing) % spacing;
+        float scale = 1.7f / z;
+        for (float s = phase; s < len; s += spacing)
+        {
+            var p = a + d * s;
+            int face = d.X < 0 ? -1 : 1;
+            c.DrawSetTransform(p, 0, new Vector2(face * scale, scale));
+            if (sea) Freighter(c, t + s);
+            else Truck(c, t + s);
+            c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+        if (raided)
+        {
+            var w = (a + b) / 2;
+            c.DrawSetTransform(w, 0, new Vector2(scale, scale));
+            float f = 0.5f + 0.5f * Mathf.Sin(t * 11 + seed);
+            c.DrawCircle(new Vector2(0, -2), 4.5f, new Color(1f, 0.45f, 0.1f, 0.35f + 0.3f * f));
+            c.DrawColoredPolygon(new[] { new Vector2(-2.5f, 0), new(0, -6 - 2 * f), new(2.5f, 0) }, new Color(1f, 0.75f, 0.2f, 0.9f));
+            for (int i = 0; i < 3; i++)
+            {
+                float k = (t * 0.6f + i / 3f) % 1f;
+                c.DrawCircle(new Vector2(1.5f + k * 5, -7 - k * 12), 1.5f + k * 3, new Color(0.25f, 0.24f, 0.23f, 0.5f * (1 - k)));
+            }
+            c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+    }
+
+    /// <summary>A small supply truck facing +x, wheels on y=0, about 10 px long.</summary>
+    private static void Truck(CanvasItem c, float t)
+    {
+        float bob = Mathf.Sin(t * 14) * 0.2f;
+        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 4.2f), new Color("5b6141"));
+        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 1.1f), new Color("6e7550"));
+        c.DrawRect(new Rect2(1.8f, -4 + bob, 3.2f, 3.2f), new Color("3f4530"));
+        c.DrawRect(new Rect2(3.2f, -3.6f + bob, 1.4f, 1.2f), new Color(0.7f, 0.85f, 0.95f, 0.8f));
+        c.DrawCircle(new Vector2(-3.3f, -0.4f), 1.1f, new Color("1c1c1c"));
+        c.DrawCircle(new Vector2(3.3f, -0.4f), 1.1f, new Color("1c1c1c"));
+    }
+
+    /// <summary>A small cargo ship facing +x on its waterline (y=0), about 14 px long.</summary>
+    private static void Freighter(CanvasItem c, float t)
+    {
+        float roll = Mathf.Sin(t * 2) * 0.4f;
+        c.DrawColoredPolygon(new[] { new Vector2(-7, -2 + roll), new(6, -2 - roll), new(8, -3.2f - roll), new(5, 0.6f), new(-6, 0.6f) }, new Color("3d4650"));
+        c.DrawRect(new Rect2(-4.5f, -4.4f, 2.2f, 2.4f), new Color("b5573a"));
+        c.DrawRect(new Rect2(-2f, -4.4f, 2.2f, 2.4f), new Color("4f7a8a"));
+        c.DrawRect(new Rect2(0.5f, -4.4f, 2.2f, 2.4f), new Color("c99a3a"));
+        c.DrawRect(new Rect2(-6.5f, -6f, 2f, 4f), new Color("e6e2d6"));
+        c.DrawLine(new Vector2(-8.5f, 0.2f), new Vector2(-13, 0.6f), new Color(1, 1, 1, 0.45f), 0.6f);
+    }
+
+    /// <summary>Veterancy chevrons (0..4) stacked upward from p, in screen pixels.</summary>
+    public static void Chevrons(CanvasItem c, Vector2 p, int rank)
+    {
+        var gold = new Color("e3c15a");
+        for (int i = 0; i < rank; i++)
+        {
+            var o = p + new Vector2(0, -i * 4.2f);
+            var v = new[] { o + new Vector2(-5, 0), o + new Vector2(0, -3.6f), o + new Vector2(5, 0) };
+            c.DrawPolyline(v, new Color(0, 0, 0, 0.75f), 3.4f);
+            c.DrawPolyline(v, gold, 1.8f);
+        }
+    }
+
+    /// <summary>Veterancy rank 0..4 from average experience (green, trained, seasoned, veteran, elite).</summary>
+    public static int Rank(double xp) => xp >= 0.6 ? 4 : xp >= 0.35 ? 3 : xp >= 0.15 ? 2 : xp >= 0.05 ? 1 : 0;
+
+    /// <summary>A supply warning crate in screen pixels: amber when short, red and blinking when cut off.</summary>
+    public static void SupplyWarning(CanvasItem c, Vector2 p, double supply, float t)
+    {
+        bool cut = supply <= 0;
+        var col = cut ? new Color(1f, 0.22f, 0.15f, 0.6f + 0.4f * Mathf.Sin(t * 7)) : new Color(1f, 0.7f, 0.2f);
+        c.DrawRect(new Rect2(p - new Vector2(5, 5), new Vector2(10, 10)), new Color(0.08f, 0.08f, 0.08f, 0.85f));
+        c.DrawRect(new Rect2(p - new Vector2(5, 5), new Vector2(10, 10)), col, false, 1.2f);
+        c.DrawRect(new Rect2(p - new Vector2(3, 1), new Vector2(6, 4)), new Color("8a6a3e"));
+        c.DrawLine(p + new Vector2(-3, -2.5f), p + new Vector2(3, -2.5f), col, 1.2f);
+        if (cut) { c.DrawLine(p + new Vector2(-4, -4), p + new Vector2(4, 4), col, 1.4f); }
+    }
+
     // ---------------------------------------------------------------- battle
 
     /// <summary>

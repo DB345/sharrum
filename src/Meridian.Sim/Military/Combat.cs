@@ -112,7 +112,7 @@ public static class Combat
             foreach (var u in a.Units)
             {
                 var t = cat.Units[u.Type];
-                double q = MilitaryModel.Quality(cat, p, tc, t, n);
+                double q = MilitaryModel.Quality(cat, p, tc, t, n) * (1 + p.VetCombatBonus * u.Experience);
                 double atk = t.Attack * q * u.Strength * (1 + (rough ? t.RoughTerrain : 0));
                 all.Add((a, u, atk, t.Defense * q));
                 v.Morale += u.Morale;
@@ -137,6 +137,8 @@ public static class Combat
         double mult = 1 + dice * p.DiceFactor;
         if (g is not null) mult *= 1 + p.GeneralPip * g.Attack + trait!.Attack;
         if (armies.Count > 0 && armies.All(a => MilitaryModel.OutOfSupply(sim, a))) mult *= 1 - p.OutOfSupplyPenalty;
+        // A raided or cut supply line starves the fight of ammunition and fuel.
+        if (armies.Count > 0) mult *= 1 - p.SupplyCutCombat * (1 - armies.Average(a => a.SupplyQuality));
         if (cameIn) mult *= 1 - terrain.Defense;
         // Straight off the boats: an amphibious assault is hard.
         if (cameIn && armies.Any(a => a.LandedDay > 0 && Today(s) - a.LandedDay <= p.NavalAmphibiousDays)) mult *= 1 - p.NavalAmphibiousPenalty;
@@ -213,6 +215,10 @@ public static class Combat
             b.AttackerLosses = al;
             b.DefenderLosses = dl;
             b.Hours++;
+            WarDamage.BattleHour(sim, b.Province);
+            // Every hour under fire hardens the survivors.
+            foreach (var a in atk) foreach (var u in a.Units) u.Experience = Math.Min(1, u.Experience + p.VetBattleHour);
+            foreach (var a in def) foreach (var u in a.Units) u.Experience = Math.Min(1, u.Experience + p.VetBattleHour);
             RemoveDead(sim, atk);
             RemoveDead(sim, def);
 
@@ -251,6 +257,7 @@ public static class Combat
         MilitaryModel.Touch(s);
         var winners = attackerWon ? atk : def;
         var losers = attackerWon ? def : atk;
+        foreach (var a in winners) foreach (var u in a.Units) u.Experience = Math.Min(1, u.Experience + p.VetWin);
         var war = MilitaryModel.War(s, b.War);
         double loserLosses = attackerWon ? b.DefenderLosses : b.AttackerLosses;
         double winnerLosses = attackerWon ? b.AttackerLosses : b.DefenderLosses;

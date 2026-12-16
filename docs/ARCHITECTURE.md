@@ -29,7 +29,7 @@ Every gameplay system (Economy, Trade, Technology, Energy, Politics, Diplomacy, 
 | `XAiSystem.cs` | AI for every non-player nation, usually staggered by nation id. It goes through `XActions`, like the player. |
 | `XPresentation.cs` | `IPresentationSource`: top bar items, alerts, outliner sections and panel snapshots for the client. |
 
-Military is larger and split by domain: land (`MilitaryActions`, `Combat`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
+Military is larger and split by domain: land (`MilitaryActions`, `Combat`, `SupplyLines`, `WarDamage`), `Naval`/`NavalAi`, `Air`/`AirAi`, `Conflicts` (below war) and `Brakes` (Phase 11 limits on conquest).
 
 ## Order of a month
 Systems run in the registration order in `Simulation.cs`. All AI systems run first (Politics, Diplomacy, Military, Economy, Trade, Tech, Energy, Corporations). The world systems follow: Climate → Crises → Workforce → Economy → Energy → Trade → Tech → Politics → Diplomacy → Military → Corporations → Intelligence → Deterrence. Intelligence runs its staggered AI within the monthly system after war and corporation changes settle.

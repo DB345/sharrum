@@ -103,6 +103,8 @@ public partial class Main : Node2D
         bool followBattle = false, liveNight = false;
         double? sunHours = null;
         var fxTests = new List<(bool, int)>();
+        int intelFlash = 0, warTorn = 0;
+        var spy = new List<int>();
         int overview = 0;
         var burn = new List<int>();
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
@@ -133,12 +135,18 @@ public partial class Main : Node2D
                 case "--live-night": liveNight = true; break;
                 case "--sun": sunHours = double.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--unit-gallery": gallery = true; break;
+                case "--gallery-page": Ui.UnitGallery.Page = Next(); break;
                 case "--gallery-sky": Ui.UnitGallery.Sky = System.Enum.Parse<Ui.UnitModels.Sky>(Next(), true); break;
                 case "--perf": perf = true; break;
                 case "--menu": menu = true; break;
                 case "--follow-battle": followBattle = true; break;
                 case "--nuke-test": fxTests.Add((true, NextInt())); break;
                 case "--strike": fxTests.Add((false, NextInt())); break;
+                case "--intel-flash": intelFlash = NextInt(); break;
+                case "--war-torn": warTorn = NextInt(); break;
+                case "--tutorial": _tutorialForced = true; break;
+                case "--tutorial-step": _tutorialForced = true; _tutorialStep = NextInt() - 1; break;
+                case "--spy": spy.AddRange(Next().Split(',').Select(x => int.Parse(x, CultureInfo.InvariantCulture))); break;
                 case "--burn": burn.Add(NextInt()); break;
                 case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
@@ -198,7 +206,14 @@ public partial class Main : Node2D
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
         if (nation > 0 && startConflict > 0) _runner.Enqueue(new StartConflictCommand { Nation = nation, Target = startConflict });
         if (aggressor) _runner.Enqueue(new Meridian.Sim.Military.AggressorScenarioCommand { Nation = nation });
+        if (warTorn > 0) _runner.Enqueue(new Meridian.Sim.Military.WarTornScenarioCommand { Province = warTorn });
         if (advance > 0) _runner.AdvanceAsync(advance).Wait();
+        // --spy A,B,..: build a network in each target in turn (the last one left half built), for previews of the intelligence map
+        for (int i = 0; i < spy.Count && nation > 0; i++)
+        {
+            _runner.Enqueue(new Meridian.Sim.Intelligence.IntelligenceCommand { Nation = nation, Target = spy[i], Action = Meridian.Sim.Intelligence.Mission.Network });
+            _runner.AdvanceAsync(i == spy.Count - 1 ? 95 : 190).Wait();
+        }
         if (nation > 0) WaitForSnapshot(s => s.PlayerNation == nation);
         _snap = _runner.Snapshot;
 
@@ -225,6 +240,7 @@ public partial class Main : Node2D
         if (perf) _perf.Visible = true;
         _followBattle = followBattle;
         foreach (var (nuclear, prov) in fxTests) _map.PlayEffect(nuclear, prov);
+        if (intelFlash > 0) _map.PreviewIntelFlash(intelFlash);
         if (menu) CallDeferred(nameof(OpenMenu));
         if (gallery)
         {
@@ -414,6 +430,7 @@ public partial class Main : Node2D
                 MapMode.Blocs => "\nBlocs by kind. Press again to step through alliances, economic unions and regional organisations.",
                 MapMode.Air => "\nAir superiority over each air region where we fight (red: the enemy rules the sky, blue: we do); lighter blue: regions our wings patrol. Bombed provinces glow red.",
                 MapMode.Deterrence => "\nPublic deterrence standing: ring with plus a program, gold disc tier I, orange diamond tier II, red trefoil tier III, violet triangle a gap. Open a nation's overview for details.",
+                MapMode.Intelligence => "\nOur spy networks: teal threads being built (pulsing: the current focus), green eyes on finished networks. Orange: our claims; red: nations that caught our agents; violet: disrupted nuclear command; fists: insurgents and separatists. Covert operations flash on their target. Orders are in Diplomacy (H).",
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
             });
@@ -432,13 +449,14 @@ public partial class Main : Node2D
         layer.AddChild(_errorLabel);
         BuildCampaignMenu(layer);
         BuildNetwork(layer);
+        MaybeStartTutorial(layer);
     }
 
     private static string ShortName(MapMode m) => m switch
     {
         MapMode.Continents => "Cont.", MapMode.Development => "Dev.", MapMode.Population => "Pop.", MapMode.Resources => "Res.",
         MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.", MapMode.Relations => "Rel.", MapMode.Opinion => "Opin.", MapMode.Corporate => "Corp.",
-        MapMode.Deterrence => "Deter.",
+        MapMode.Deterrence => "Deter.", MapMode.Intelligence => "Intel",
         _ => m.ToString(),
     };
 
@@ -454,9 +472,11 @@ public partial class Main : Node2D
 
     private void UpdateLegend()
     {
-        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk or MapMode.Deterrence;
+        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk or MapMode.Deterrence or MapMode.Intelligence;
         _legend.Text = _map.Mode == MapMode.Risk
             ? "Pink  hurricane    Purple  storm    Blue  flood    Brown  drought    Teal  walls    Red  coast    Orange / yellow  heat"
+            : _map.Mode == MapMode.Intelligence
+            ? "Teal  network building    Green  network ready    Orange  our claim    Red  caught our agents    Violet  command disrupted    Fist  movement"
             : _map.Mode == MapMode.Deterrence
             ? "Grey-blue ring  program    Gold disc  tier I    Orange diamond  tier II    Red trefoil  tier III    Violet triangle  gap"
             : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
@@ -468,7 +488,7 @@ public partial class Main : Node2D
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Risk, "R twice"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"), (MapMode.Intelligence, "\\"),
     };
 
     private void ToggleBudget()
@@ -609,6 +629,7 @@ public partial class Main : Node2D
         if (!force && ReferenceEquals(snap, _snap)) return;
         _snap = snap;
         _map.Update(snap);
+        HearSnapshot(snap);
         _topBar.Update(snap, _flags, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
         if (_proposal.Visible && !OfferAvailable(snap)) _proposal.Hide();
@@ -856,6 +877,7 @@ public partial class Main : Node2D
                     case Key.Semicolon: ToggleCorporations(); break;
                     case Key.Slash: SetMapMode(MapMode.Corporate); break;
                     case Key.Apostrophe: SetMapMode(MapMode.Deterrence); break;
+                    case Key.Backslash: SetMapMode(MapMode.Intelligence); break;
                     case Key.I: TogglePolitics(); break;
                     case Key.H: ToggleDiplomacy(); break;
                     case Key.Z: CycleDiplomaticMode(); break;

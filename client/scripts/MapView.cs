@@ -11,7 +11,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Risk, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate, Deterrence }
+public enum MapMode { Political, Terrain, Climate, Risk, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate, Deterrence, Intelligence }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -69,6 +69,8 @@ public partial class MapView : Node2D
         AddChild(_labels);
         AddChild(_highlight);
         BuildPlaces();
+        BuildIntel();
+        BuildRuins();
         AddChild(_armies);
         BuildFx();
         BuildSurface();
@@ -76,6 +78,10 @@ public partial class MapView : Node2D
         BuildPickGrid();
         Refresh();
     }
+
+    /// <summary>Raised when something on the map should be heard (blasts, battles, covert operations).</summary>
+    public event System.Action<Ui.Sfx>? Sound;
+    private void Hear(Ui.Sfx kind) => Sound?.Invoke(kind);
 
     public Color DefColor(string key) => new(_defs.GetString(key));
     public float DefFloat(string key) => (float)_defs.GetDouble(key);
@@ -150,6 +156,7 @@ public partial class MapView : Node2D
         else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||
             (Mode == MapMode.Terrain && CoverChanged(old, snap)))) Refresh();
         else if (Mode == MapMode.Deterrence && !ReferenceEquals(old.Strategic, snap.Strategic)) Refresh();
+        else if (Mode == MapMode.Intelligence && !ReferenceEquals(snap.IntelMap, _drawnIntel)) Refresh();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
@@ -381,6 +388,8 @@ public partial class MapView : Node2D
                 return mark == Ui.DeterrenceMark.None ? PoliticalInk(holder).Lerp(new Color("2b3338"), 0.72f)
                     : Ui.DeterrenceIcons.Colour(mark).Darkened(0.12f);
             }
+            case MapMode.Intelligence:
+                return IntelColour(provinceId);
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
@@ -1010,7 +1019,7 @@ void fragment() {
         }
 
         /// <summary>The count tag under a model: number, strength bar, and outlines for selection and battle.</summary>
-        private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating)
+        private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating, int rank = 0, double supply = 1, float now = 0)
         {
             var font = ThemeDB.FallbackFont;
             DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
@@ -1024,7 +1033,35 @@ void fragment() {
             DrawRect(new Rect2(box.Position + new Vector2(0, box.Size.Y + 1), new Vector2(box.Size.X * (float)System.Math.Clamp(strength, 0, 1), 2)), new Color(0.4f, 0.9f, 0.4f));
             if (retreating) DrawLine(new(-6, 28), new(6, 28), Colors.White, 1.5f);
             if (selected) DrawArc(new Vector2(0, 8), 17, 0, Mathf.Tau, 24, new Color(1, 1, 1, 0.8f), 1.4f);
+            if (rank > 0) UnitModels.Chevrons(this, new Vector2(box.End.X + 5, box.End.Y - 1), rank);
+            if (supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(box.Position.X - 8, box.Position.Y + 6), supply, now);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+
+        /// <summary>
+        /// Supply lines in model view: for our armies abroad (and the selected army), the line from the depot with convoys on it,
+        /// raided legs red. The route mixes provinces (positive) and sea zones (negative).
+        /// </summary>
+        private void DrawSupplyLines(MilitaryWorldSnapshot mw, int me, float now, Rect2 view)
+        {
+            float z = map.Zoom;
+            foreach (var a in mw.Armies)
+            {
+                if (a.SupplyRoute.IsDefaultOrEmpty || a.SupplyRoute.Length < 2) continue;
+                if (a.Owner != me && a.Id != Selected) continue;
+                var col = ColourOf(a.Owner);
+                for (int i = 0; i < a.SupplyRoute.Length - 1; i++)
+                {
+                    int x = a.SupplyRoute[i], y = a.SupplyRoute[i + 1];
+                    var p = x > 0 ? map.ProvinceCentre(x) : map.ZoneCentre(-x);
+                    var q = y > 0 ? map.ProvinceCentre(y) : map.ZoneCentre(-y);
+                    if (Mathf.Abs(p.X - q.X) > map._geo.Width / 2) continue;
+                    if (!view.HasPoint(p) && !view.HasPoint(q)) continue;
+                    bool sea = x < 0 || y < 0;
+                    bool raided = !a.SupplyRaided.IsDefault && a.SupplyRaided.Contains(i);
+                    UnitModels.SupplyLeg(this, p, q, sea, raided, now, a.Id * 31 + i, col, z);
+                }
+            }
         }
 
         public override void _Draw()
@@ -1164,6 +1201,7 @@ void fragment() {
                 }
             }
             var body = map.DefColor("client.unit_model_color");
+            if (models) DrawSupplyLines(mw, me, now, view);
             var placed = Positions(mw).ToList(); // fills the battle sides before the effects are drawn
             if (models && !mw.Battles.IsDefault) BattleEffects(mw, now, view);
             foreach (var (a, pos) in placed)
@@ -1185,7 +1223,7 @@ void fragment() {
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     var sky = map.SkyAt(a.Location);
                     DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col, sky));
-                    Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
+                    Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating, UnitModels.Rank(a.Experience), a.AtSea ? 1 : a.Supply, now);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
                     continue;
                 }
@@ -1203,6 +1241,9 @@ void fragment() {
                 int fs = 11;
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
                 DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs, col);
+                int rank = UnitModels.Rank(a.Experience);
+                if (rank > 0) UnitModels.Chevrons(this, new Vector2(-P - 5, 8), rank);
+                if (!a.AtSea && a.Supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(-P - 5, -6), a.Supply, now);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 StackBadge(pos, StackSize(a.Id), new Vector2(P - 2, -12));
             }

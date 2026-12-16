@@ -15,6 +15,8 @@ public sealed class Agency
     public int Operations { get; set; }
     public int Incidents { get; set; }
     public int AidPackages { get; set; }
+    /// <summary>Target of the last covert operation (0 = none yet); the map flashes it.</summary>
+    public int LastTarget { get; set; }
 }
 
 public sealed class Movement

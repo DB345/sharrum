@@ -96,3 +96,35 @@ public sealed record IntelView(string Status, ImmutableArray<OrderView> Orders)
         return result.ToImmutable();
     }
 }
+
+/// <summary>A domestic movement (insurgents or separatists) on the map: whose country it fights in, where, and how strong.</summary>
+public sealed record MovementMark(int Nation, int Province, string Kind, int Units);
+
+/// <summary>
+/// The intelligence map (player's view): network months per nation (indexed by nation id), the focus, counterintelligence,
+/// claims we hold and claims held against us from exposed operations, nations whose nuclear command is disrupted, every
+/// domestic movement, and our operation counters with the last target and report (so the client can flash new operations).
+/// </summary>
+public sealed record IntelMap(int Nation, int Focus, int Required, bool Defense, ImmutableArray<int> Network, ImmutableArray<int> Claims,
+    ImmutableArray<int> ClaimedBy, ImmutableArray<int> Disrupted, ImmutableArray<MovementMark> Movements, int Operations, int Incidents, int LastTarget, string Report)
+{
+    public static IntelMap? Build(Simulation sim, int player)
+    {
+        var s = sim.State;
+        int today = s.Clock.Date.DayNumber;
+        var movements = s.Nations.Where(n => n.Exists && n.Agency.Group is { Units: > 0 })
+            .Select(n => new MovementMark(n.Id, n.Agency.Group!.Province, n.Agency.Group.Kind, n.Agency.Group.Units)).ToImmutableArray();
+        var disrupted = s.Nations.Where(n => n.Exists && n.Agency.GapUntil > today).Select(n => n.Id).ToImmutableArray();
+        if (player <= 0)
+            return new IntelMap(0, 0, 0, false, ImmutableArray<int>.Empty, ImmutableArray<int>.Empty, ImmutableArray<int>.Empty, disrupted, movements, 0, 0, 0, "");
+        var a = s.Nation(player).Agency;
+        var net = new int[s.Nations.Count + 1];
+        foreach (var (k, v) in a.Networks) if (k > 0 && k < net.Length) net[k] = v;
+        // Our claims come from fabrication; claims against us were left by our exposed operations (the target's agency holds them).
+        var claims = a.Claims.Where(c => c.Value > today && s.Nation(c.Key).Agency.Claims.GetValueOrDefault(player) <= today).Select(c => c.Key).ToImmutableArray();
+        var claimedBy = s.Nations.Where(n => n.Exists && n.Id != player && n.Agency.Claims.GetValueOrDefault(player) > today).Select(n => n.Id).ToImmutableArray();
+        return new IntelMap(player, a.Focus, sim.Content.Defines.GetInt("intelligence.network_months"), a.Defense, ImmutableArray.Create(net), claims, claimedBy,
+            disrupted, movements, a.Operations, a.Incidents, a.LastTarget, a.Report);
+    }
+}
+

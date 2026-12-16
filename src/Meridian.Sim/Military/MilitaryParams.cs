@@ -43,6 +43,33 @@ public sealed class MilitaryParams
     public double QualityWeight { get; }
     public double GeneralPip { get; }
     public double OutOfSupplyPenalty { get; }
+    public double DamageMax { get; }
+    public double DamageBattleHour { get; }
+    public double DamageOccupied { get; }
+    public double RebuildRate { get; }
+    public double RebuildBoost { get; }
+    public double RebuildCost { get; }
+    public double AiRebuildDamage { get; }
+    public double RefugeeOccupied { get; }
+    public double RefugeeBattle { get; }
+    public double RefugeeBombed { get; }
+    public double RefugeeDamage { get; }
+    public double RefugeeMax { get; }
+    public int RefugeeSearch { get; }
+    public double RefugeeReturn { get; }
+    public double RefugeeReturnDamage { get; }
+    public int SupplyLineSteps { get; }
+    public double SupplyStepLoss { get; }
+    public double SupplyRaidLand { get; }
+    public double SupplyRaidSea { get; }
+    public double SupplyFloor { get; }
+    public double SupplyCutAttrition { get; }
+    public double SupplyCutCombat { get; }
+    public double VetBattleHour { get; }
+    public double VetWin { get; }
+    public double VetDrillMonth { get; }
+    public double VetDrillCap { get; }
+    public double VetCombatBonus { get; }
     public double BacklineDamage { get; }
     public double RetreatMorale { get; }
     public double MinUnitStrength { get; }
@@ -152,6 +179,7 @@ public sealed class MilitaryParams
     public int AiPeaceOrderDays { get; }
     public double AiAttackRatio { get; }
     public int AiSearchDepth { get; }
+    public double AiSupplyFallback { get; }
     public double AiDefendBorderShare { get; }
     public int AiPeaceMinWarscore { get; }
     public int AiSeparatePeaceExhaustion { get; }
@@ -328,6 +356,33 @@ public sealed class MilitaryParams
         QualityWeight = d.GetDouble("military.quality_weight");
         GeneralPip = d.GetDouble("military.general_pip");
         OutOfSupplyPenalty = d.GetDouble("military.out_of_supply_penalty");
+        DamageMax = d.GetDouble("military.damage_max");
+        DamageBattleHour = d.GetDouble("military.damage_battle_hour");
+        DamageOccupied = d.GetDouble("military.damage_occupied");
+        RebuildRate = d.GetDouble("military.rebuild_rate");
+        RebuildBoost = d.GetDouble("military.rebuild_boost");
+        RebuildCost = d.GetDouble("military.rebuild_cost");
+        AiRebuildDamage = d.GetDouble("military.ai_rebuild_damage");
+        RefugeeOccupied = d.GetDouble("military.refugee_occupied");
+        RefugeeBattle = d.GetDouble("military.refugee_battle");
+        RefugeeBombed = d.GetDouble("military.refugee_bombed");
+        RefugeeDamage = d.GetDouble("military.refugee_damage");
+        RefugeeMax = d.GetDouble("military.refugee_max");
+        RefugeeSearch = d.GetInt("military.refugee_search");
+        RefugeeReturn = d.GetDouble("military.refugee_return");
+        RefugeeReturnDamage = d.GetDouble("military.refugee_return_damage");
+        SupplyLineSteps = d.GetInt("military.supply_line_steps");
+        SupplyStepLoss = d.GetDouble("military.supply_step_loss");
+        SupplyRaidLand = d.GetDouble("military.supply_raid_land");
+        SupplyRaidSea = d.GetDouble("military.supply_raid_sea");
+        SupplyFloor = d.GetDouble("military.supply_floor");
+        SupplyCutAttrition = d.GetDouble("military.supply_cut_attrition");
+        SupplyCutCombat = d.GetDouble("military.supply_cut_combat");
+        VetBattleHour = d.GetDouble("military.vet_battle_hour");
+        VetWin = d.GetDouble("military.vet_win");
+        VetDrillMonth = d.GetDouble("military.vet_drill_month");
+        VetDrillCap = d.GetDouble("military.vet_drill_cap");
+        VetCombatBonus = d.GetDouble("military.vet_combat_bonus");
         BacklineDamage = d.GetDouble("military.backline_damage");
         RetreatMorale = d.GetDouble("military.retreat_morale");
         MinUnitStrength = d.GetDouble("military.min_unit_strength");
@@ -437,6 +492,7 @@ public sealed class MilitaryParams
         AiPeaceOrderDays = d.GetInt("ai_military.peace_order_days");
         AiAttackRatio = d.GetDouble("ai_military.attack_ratio");
         AiSearchDepth = d.GetInt("ai_military.search_depth");
+        AiSupplyFallback = d.GetDouble("ai_military.supply_fallback");
         AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");
         AiPeaceMinWarscore = d.GetInt("ai_military.peace_min_warscore");
         AiSeparatePeaceExhaustion = d.GetInt("ai_military.separate_peace_exhaustion");

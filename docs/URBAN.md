@@ -72,3 +72,49 @@ F6 cycles through a live day-night line, full night and off. In live mode the su
 
 [Dusk over Africa and Europe](screenshots/live-night.jpg) · [Places in north-west Europe](screenshots/places.jpg) · [Units in snow and rough seas](screenshots/unit-gallery-snow.jpg)
 
+## Intelligence map
+
+Press `\` for the Intelligence map mode (player view, from `IntelMap` in the snapshot).
+
+- **Province colours:**
+  - Our country is blue, brighter while counterintelligence is funded.
+  - Nations where we hold a network are teal, deepening with progress, and green once the network is ready.
+  - The current focus is highlighted cyan.
+  - Our fabricated claims are orange.
+  - Nations that caught our agents (and so hold a claim on us) are red.
+  - Nations whose nuclear command is disrupted are violet.
+- **Overlay:**
+  - Dashed spy threads arc from our capital to each network. The filled part shows progress, and light pulses run along the one being built.
+  - An eye watches over every finished network.
+  - A shield sits over our capital while counterintelligence runs.
+  - A flickering broken ring marks disrupted command.
+  - A fist with a unit count marks every insurgent (red) or separatist (orange) movement.
+- **Operations:** each new covert operation flashes on its target's capital, labelled success or failure and exposed or undetected. Exposure of foreign agents flashes on our own capital. Flashes show in every map mode.
+- `--spy A,B,...` builds networks in turn and `--intel-flash PROVINCE` loops a flash, for previews.
+
+[Intelligence map](screenshots/intel-map.jpg)
+
+## Tutorial
+
+A ten-step tour runs on first launch and can be replayed from the Game menu (F10 → Tutorial). It covers choosing a nation, time, moving the map, map modes, the budget, armies, diplomacy and spies, and saving. A step that asks for an action (for example "press F") ticks itself off when the player does it. The control it talks about pulses with a gold outline. Finishing or skipping saves `tutorial_done` in the preferences. `--tutorial` forces the tour and `--tutorial-step N` opens it at a step. Code: `Ui/Tutorial.cs` and `Main.Tutorial.cs`.
+
+## Sound and music
+
+All audio is synthesised in code when the game starts (`Ui/SoundBoard.cs`), so there are no audio files to download.
+
+- **Music:** two 32-second ambient loops built from detuned sine pads.
+  - A calm major progression plays at peace.
+  - A darker minor one with a low drone and a slow drum plays while the player is at war.
+  - The two crossfade over six seconds. The loops are synthesised on a background thread and start when ready.
+- **Effects:**
+  - a soft click on every button;
+  - a two-note chime for new warning alerts;
+  - distant artillery when one of our battles starts;
+  - a blast for missile strikes and a long rumble for nuclear tests;
+  - a radio burst for covert operations.
+
+  The same effect plays at most every 120 ms.
+- **Settings:** Game menu → Music / effects (off, 25–100%), saved as `music_volume` and `effects_volume`.
+
+[Tutorial](screenshots/tutorial.jpg)
+

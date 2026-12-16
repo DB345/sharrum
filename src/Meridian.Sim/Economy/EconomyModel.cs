@@ -211,7 +211,7 @@ public static class EconomyModel
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
         => RawOutput(p, def, Capacity(p, s, e), s.Infrastructure, s.Industry, s.HumanCapital).Times(e.TechFactor).Times(e.EnergyOutput).Scale(e.Calibration * e.Productivity * e.PoliticsOutput * e.DiplomacyOutput * e.CorporateOutput
-            * (s.Controller != s.Owner ? p.OccupiedOutput : 1) * (s.Blockaded ? p.BlockadedOutput : 1) * (s.Contested ? p.ContestedOutput : 1) * (s.Unrecognized ? p.UnrecognizedOutput : 1) * (s.Insurgent ? p.InsurgentOutput : 1) * (1 - s.BombDamage));
+            * (s.Controller != s.Owner ? p.OccupiedOutput : 1) * (s.Blockaded ? p.BlockadedOutput : 1) * (s.Contested ? p.ContestedOutput : 1) * (s.Unrecognized ? p.UnrecognizedOutput : 1) * (s.Insurgent ? p.InsurgentOutput : 1) * (1 - s.BombDamage) * (1 - s.WarDamage));
 
     /// <summary>Extra yearly GDP from raising one track by one level.</summary>
     public static double MarginalGain(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e, DevTrack track)

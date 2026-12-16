@@ -155,6 +155,7 @@ public sealed class SnapshotBuilder
             Intelligence = dipChanged ? Intelligence.IntelView.Build(_sim, player) : _last!.Intelligence,
             Strategic = dipChanged ? Deterrence.StrategicView.Build(_sim, player) : _last!.Strategic,
             IntelReport = player > 0 ? s.Nation(player).Agency.Report : "",
+            IntelMap = dipChanged || _last!.IntelMap is null ? Intelligence.IntelMap.Build(_sim, player) : _last.IntelMap,
             MilitaryWorld = militaryWorld,
             PlayerMilitary = playerMilitary,
             CorporationsWorld = corporationsWorld,

@@ -45,3 +45,11 @@ The build finished with zero warnings and errors. All 318 release tests passed. 
 Rendered checks under Xvfb covered manual save and reload, monthly autosave, observer mode, settings at 1600 × 900 with 125% scaling, and market and energy tooltips. A shortened fixture exercised a water shortage event and the rendered end report. These checks used software rendering.
 
 The independent ten-year seed 1 benchmark met all seven budgets. A game year averaged 1.572 seconds and monthly snapshot builds averaged 18.746 ms against a 20 ms budget.
+
+### Phase 19
+1. Join with F9. Compare the seat name and budget with the other player. Hover the readiness count for the roster.
+2. Send a pact and click the recipient's alert. Choose Later to keep the offer, then answer it in Diplomacy.
+3. Click the nation name or choose Nation overview from a province. Open the ledger with L and sort each tab.
+4. Hover a price in Trade or a generation figure in Energy. Check the units and totals against the panel.
+5. Open Game with F10. Save to an empty slot, select monthly autosaves, apply the settings and choose Observe. Advance a month, then load the original slot to resume control.
+6. Review the final report and return to the map. Reopen the report from Game.
