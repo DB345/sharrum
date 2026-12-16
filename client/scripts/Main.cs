@@ -61,13 +61,23 @@ public partial class Main : Node2D
     private float _zoomStep, _minZoom, _maxZoom, _panSpeed;
     private int _dismissDays;
 
+    /// <summary>
+    /// The content folder: beside the executable in an exported build, otherwise the repository's
+    /// content/ next to the Godot project.
+    /// </summary>
+    private static string ContentDirectory()
+    {
+        var beside = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "content");
+        if (System.IO.File.Exists(System.IO.Path.Combine(beside, "defines.json"))) return beside;
+        return ProjectSettings.GlobalizePath("res://").TrimEnd('/') + "/../content";
+    }
+
     public override void _Ready()
     {
         var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
         _checkCampaign = args.Contains("--campaign-check");
         ReadPreferences();
-        var root = ProjectSettings.GlobalizePath("res://").TrimEnd('/');
-        var contentDir = root + "/../content";
+        var contentDir = ContentDirectory();
         ContentDatabase content;
         MapGeometry geo;
         try

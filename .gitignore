@@ -11,3 +11,4 @@ reports/
 saves/
 tools/MapBuilder/cache/
 __pycache__/
+build/

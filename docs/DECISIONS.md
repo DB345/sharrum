@@ -179,3 +179,6 @@ The political view shares the terrain and weather base. National tint defaults t
 - Footprints are not capped by province area, so metropolitan areas can spill past small provinces. Day footprints appear from 1.6× zoom. Night view (F6) is local, like F7.
 - Cities are rendered in the land shader as a procedural street-and-block texture, not as drawn markers, so sprawl covers populated provinces. The client spreads footprints that exceed a province's area into neighbouring provinces. This is presentation only and does not affect the sim.
 
+## 2026-12-16 · Windows build
+- Ship a portable zip in place of an installer. Keep `content/` as plain files beside the executable so the content hash and multiplayer checks match the repository. The project icon is applied to the executable through Godot's own resource editing.
+

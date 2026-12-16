@@ -35,6 +35,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | Seasonal map | 2026-12-16 | [Relief, inland water and daily seasonal weather](WEATHER.md) · 20 focused release tests passed |
 | Weather gameplay | 2026-12-16 | [Drought, infrastructure damage, heating, changing vegetation and regional storms](WEATHER.md) · save version 8 |
 | Political overlay | 2026-12-16 | [Adjustable national tint over relief, weather and monthly impacts](WEATHER.md) |
+| Windows build | 2026-12-16 | [Portable Windows x86_64 zip, export script and CI workflow](WINDOWS.md) |
 | Deterrence map · Urban growth 1 | 2026-12-16 | [Tier icons in their own map mode and the nation overview; city footprints, industry, transport and night lights](URBAN.md) |
 
 Phase 18 reached 40/50 joint passes. The stricter unanimity checks still flag population growth and government changes.
