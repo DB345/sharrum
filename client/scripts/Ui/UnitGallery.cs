@@ -6,6 +6,8 @@ namespace Meridian.Client.Ui;
 public partial class UnitGallery : Control
 {
     private static readonly string[] Land = { "infantry", "mechanized", "armor", "artillery", "special_forces", "air_defense" };
+    private static readonly string[] Air = { "fighter", "cas", "bomber", "transport", "drone" };
+    private static readonly string[] Missions = { "superiority", "cas", "bombing", "supply", "interdiction" };
     private static readonly string[] Ships = { "carrier", "destroyer", "submarine", "transport", "patrol" };
 
     public override void _Ready() => Size = GetViewportRect().Size;
@@ -19,20 +21,37 @@ public partial class UnitGallery : Control
         var font = ThemeDB.FallbackFont;
         var body = new Color("4b5236");
         var side = new Color("ffd23f");
-        const float S = 3.2f;
+        const float S = 2.6f;
         for (int p = 0; p < 3; p++)
         {
             var pose = (UnitModels.Pose)p;
-            DrawString(font, new Vector2(20, 90 + p * 150), pose.ToString(), HorizontalAlignment.Left, -1, 16, Colors.White);
+            DrawString(font, new Vector2(20, 80 + p * 115), pose.ToString(), HorizontalAlignment.Left, -1, 16, Colors.White);
             for (int i = 0; i < Land.Length; i++)
             {
-                var at = new Vector2(150 + i * 185, 120 + p * 150);
+                var at = new Vector2(150 + i * 185, 100 + p * 115);
                 DrawSetTransform(at, 0, new Vector2(S, S));
                 UnitModels.Shadow(this, 15);
                 UnitModels.Land(this, Land[i], pose, t, i * 0.13f, body, side);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 if (p == 0) DrawString(font, new Vector2(at.X - 50, 30), Land[i], HorizontalAlignment.Left, -1, 14, Colors.White);
             }
+        }
+        // aircraft: parked (left of each pair) and flying with its mission (right), seen from above
+        DrawString(font, new Vector2(20, 425), "Air", HorizontalAlignment.Left, -1, 16, Colors.White);
+        for (int i = 0; i < Air.Length; i++)
+        {
+            var at = new Vector2(130 + i * 230, 420);
+            DrawSetTransform(at, -1.2f, new Vector2(S, S) * 0.55f);
+            UnitModels.Aircraft(this, Air[i], t, false, side);
+            var fly = at + new Vector2(95, 0);
+            DrawSetTransform(fly + new Vector2(18, 40), 0.3f, new Vector2(S, S) * 0.9f);
+            UnitModels.Aircraft(this, Air[i], t, true, side, shadow: true);
+            DrawSetTransform(fly, 0.3f, new Vector2(S, S) * 0.9f);
+            UnitModels.Aircraft(this, Air[i], t, true, side);
+            DrawSetTransform(fly, 0, Vector2.One);
+            UnitModels.MissionEffect(this, Missions[i], (t * 0.6f + i * 0.2f) % 1f, new Vector2(18, 40));
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            DrawString(font, new Vector2(at.X - 20, 470), Air[i], HorizontalAlignment.Left, -1, 13, Colors.White);
         }
         DrawRect(new Rect2(0, 500, Size.X, Size.Y - 500), new Color("1b3550"));
         for (int p = 0; p < 2; p++)

@@ -45,8 +45,9 @@ From 5× zoom (`client.unit_model_zoom`), armies and fleets are drawn as small a
   - *Idle:* soldiers stand at ease, guns and launchers are raised, radar turns.
   - *In battle:* muzzle flashes, recoil, gun smoke and missile launches.
 - **Sea:** carrier, destroyer, submarine, transport and patrol boat. Moving ships push a bow wave and trail a V-shaped wake; idle ships bob in spreading ripples.
+- **Air:** fighter, CAS, bomber, transport and drone, seen from above. Wings with no mission are parked on an apron beside their base. Wings on a mission circle overhead in a loose echelon (up to three aircraft) with ground shadows. Fighters and bombers trail contrails. Below them is the mission: bomb sticks and bursts for bombing and interdiction, tracer for CAS, parachuted crates for supply. In zoomed-in view, every side's wings are shown.
 - Models face the way they are heading and glide smoothly between daily positions. They stop walking when the game is paused.
 - All art is drawn from primitives in `client/scripts/Ui/UnitModels.cs`, with no image assets. `--unit-gallery` shows every model in every pose. The sim adds only `Lead` (the main unit or ship type) to `ArmyMarker` and `FleetMarker`.
 
-[Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg)
+[Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg) · [Aircraft over Paris](screenshots/unit-air.jpg)
 

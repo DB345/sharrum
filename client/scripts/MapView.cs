@@ -978,7 +978,8 @@ void fragment() {
                 DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs2, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
-            if (!mw.AirWings.IsDefault && me > 0)
+            if (models && !mw.AirWings.IsDefault) AirModels(mw, false, now, showAll, view);
+            if (!models && !mw.AirWings.IsDefault && me > 0)
             {
                 // Our air wings: an aircraft above their base (or army) with the squadron count.
                 var slot = new Dictionary<int, int>();
@@ -1039,6 +1040,99 @@ void fragment() {
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
                 DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
+            if (models && !mw.AirWings.IsDefault) AirModels(mw, true, now, showAll, view);
+        }
+
+        /// <summary>
+        /// Air wings as models: wings without a mission are parked on an apron beside their base; wings on a mission circle
+        /// overhead with contrails, their shadows on the ground and the mission below them (bombs, strafing, supply drops).
+        /// Called twice: parked wings under the armies, flying wings over them.
+        /// </summary>
+        private void AirModels(MilitaryWorldSnapshot mw, bool flyingPass, float now, bool showAll, Rect2 view)
+        {
+            int me = map._snap.PlayerNation;
+            float z = map.Zoom;
+            float unit = map.DefFloat("client.unit_model_px") / 30f;
+            float s = unit * 0.85f / z;
+            var outline = new Color(0.06f, 0.08f, 0.1f, 0.85f);
+            var slot = new Dictionary<int, int>();
+            foreach (var w in mw.AirWings)
+            {
+                if (w.Size == 0 || (!showAll && w.Owner != me)) continue;
+                slot.TryGetValue(w.Location, out int k);
+                slot[w.Location] = k + 1;
+                bool flying = w.Mission != "none" && w.Mission != "";
+                if (flying != flyingPass) continue;
+                var basePos = map.ProvinceCentre(w.Location);
+                if (!view.HasPoint(basePos)) continue;
+                var col = ColourOf(w.Owner);
+                int n = System.Math.Clamp(w.Size, 1, 3);
+                float seed = Seed(w.Id);
+                if (!flying)
+                {
+                    // a row of parked aircraft on a strip of apron left of the province centre
+                    var apron = basePos + new Vector2(-34 - k * 30, -4) / z;
+                    DrawSetTransform(apron, -0.35f, Vector2.One / z);
+                    DrawRect(new Rect2(-17, -10, 32, 20), new Color(0.27f, 0.28f, 0.28f, 0.85f));
+                    DrawLine(new(-14, 0), new(12, 0), new Color(1, 1, 1, 0.25f), 0.8f);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var at = apron + new Vector2(-8 + i * 9, -4 + (i % 2) * 6).Rotated(-0.35f) / z * 0.9f;
+                        DrawSetTransform(at + new Vector2(1.5f, 2f) / z, -1.2f, new Vector2(s, s) * 0.62f);
+                        UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true);
+                        DrawSetTransform(at, -1.2f, new Vector2(s, s) * 0.72f);
+                        UnitModels.Aircraft(this, w.Role, now, false, col, silhouette: outline);
+                        DrawSetTransform(at, -1.2f, new Vector2(s, s) * 0.62f);
+                        UnitModels.Aircraft(this, w.Role, now, false, col);
+                    }
+                    Chip(apron + new Vector2(0, -6) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                    continue;
+                }
+                var (radius, speed) = w.Role switch
+                {
+                    "bomber" => (44f, 0.45f), "transport" => (40f, 0.4f), "drone" => (22f, 0.35f), "cas" => (28f, 0.85f), _ => (34f, 1.05f)
+                };
+                radius *= unit;
+                float dir = w.Id % 2 == 0 ? 1 : -1;
+                var centre = basePos + new Vector2(k * 40, -40 - k * 16) / z;
+                var lift = new Vector2(-7, -16) / z; // planes fly above their shadows
+                for (int i = 0; i < n; i++)
+                {
+                    // a loose echelon: each wingman a little behind and outside the one ahead
+                    float a = dir * (now * speed + seed * Mathf.Tau) - dir * i * 0.5f;
+                    float r = radius + i * 9f;
+                    Vector2 At(float ang) => centre + new Vector2(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r * 0.62f) / z;
+                    var p = At(a);
+                    var tangent = new Vector2(-Mathf.Sin(a) * r, Mathf.Cos(a) * r * 0.62f) * dir;
+                    float heading = tangent.Angle();
+                    // shadow on the ground, then a fading contrail, then the plane
+                    DrawSetTransform(p, heading, new Vector2(s, s));
+                    UnitModels.Aircraft(this, w.Role, now, true, col, shadow: true);
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                    if (w.Role is "fighter" or "bomber")
+                    {
+                        var trail = new Vector2[10];
+                        var colours = new Color[10];
+                        for (int j = 0; j < 10; j++)
+                        {
+                            trail[j] = At(a - dir * j * 0.07f) + lift;
+                            colours[j] = new Color(1, 1, 1, 0.45f * (1 - j / 10f));
+                        }
+                        DrawPolylineColors(trail, colours, 1.4f / z);
+                    }
+                    DrawSetTransform(p + lift, heading, new Vector2(s, s) * 1.12f);
+                    UnitModels.Aircraft(this, w.Role, now, true, col, silhouette: outline);
+                    DrawSetTransform(p + lift, heading, new Vector2(s, s));
+                    UnitModels.Aircraft(this, w.Role, now, true, col);
+                    if (i == 0)
+                    {
+                        DrawSetTransform(p + lift, 0, Vector2.One / z);
+                        UnitModels.MissionEffect(this, w.Mission, Mathf.PosMod(now * 0.6f + seed, 1f), -lift * z);
+                    }
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                }
+                Chip(centre + new Vector2(radius + 14, -4) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
             }
         }
     }

@@ -113,6 +113,106 @@ public static class UnitModels
         Pennant(c, o + new Vector2(-12, -9), tt, side);
     }
 
+    // ---------------------------------------------------------------- air
+
+    private static readonly Color Airframe = new("98a0a6");
+
+    /// <summary>
+    /// An aircraft seen from above, nose along +x, about 22 units long (the caller rotates it to its heading).
+    /// Flying adds a small engine glow; the side colour marks the tail and wingtips.
+    /// </summary>
+    public static void Aircraft(CanvasItem c, string role, float t, bool flying, Color side, bool shadow = false, Color? silhouette = null)
+    {
+        if (silhouette is not null) shadow = true;
+        var body = silhouette ?? (shadow ? new Color(0, 0, 0, 0.22f) : Airframe);
+        var line = shadow ? body : Airframe.Darkened(0.3f);
+        switch (role)
+        {
+            case "bomber":
+                c.DrawColoredPolygon(Sym(new(14, 0), new(11, -1.4f), new(2, -1.6f), new(-4, -13), new(-7, -13), new(-3, -1.6f), new(-10, -1.4f), new(-13, -5), new(-15, -5), new(-14, 0)), body);
+                if (!shadow)
+                {
+                    foreach (var e in new Vector2[] { new(-1, -5), new(-3, -9), new(-1, 5), new(-3, 9) }) c.DrawCircle(e, 0.9f, line);
+                    c.DrawLine(new(-14.5f, -4.6f), new(-13.2f, -4.6f), side, 1.2f);
+                    c.DrawLine(new(-14.5f, 4.6f), new(-13.2f, 4.6f), side, 1.2f);
+                }
+                break;
+            case "cas":
+                c.DrawColoredPolygon(Sym(new(10, 0), new(8, -1.3f), new(3, -1.5f), new(2, -10), new(-1.5f, -10), new(-2, -1.6f), new(-7, -1.4f), new(-8, -5), new(-10, -5), new(-10, 0)), body);
+                if (!shadow)
+                {
+                    c.DrawCircle(new(-5, -2.4f), 1.1f, line);
+                    c.DrawCircle(new(-5, 2.4f), 1.1f, line);
+                    c.DrawLine(new(1, -9.6f), new(-1, -9.6f), side, 1.1f);
+                    c.DrawLine(new(1, 9.6f), new(-1, 9.6f), side, 1.1f);
+                }
+                break;
+            case "transport":
+                c.DrawColoredPolygon(Sym(new(12, 0), new(10, -2.2f), new(3, -2.4f), new(2.5f, -14), new(-0.5f, -14), new(-1.5f, -2.4f), new(-10, -1.6f), new(-11, -6), new(-13, -6), new(-13, 0)), body);
+                if (!shadow)
+                {
+                    foreach (var e in new Vector2[] { new(2.6f, -5), new(2.3f, -9.5f), new(2.6f, 5), new(2.3f, 9.5f) }) c.DrawCircle(e, 1f, line);
+                    c.DrawLine(new(-12.5f, -5.6f), new(-11.4f, -5.6f), side, 1.2f);
+                    c.DrawLine(new(-12.5f, 5.6f), new(-11.4f, 5.6f), side, 1.2f);
+                }
+                break;
+            case "drone":
+                c.DrawColoredPolygon(Sym(new(7, 0), new(6, -0.9f), new(1.2f, -1), new(1, -11), new(-0.6f, -11), new(-0.8f, -1), new(-5, -0.8f), new(-7, -3.5f), new(-7.8f, -3.5f), new(-6.8f, 0)), shadow ? body : Airframe.Lightened(0.15f));
+                if (!shadow) c.DrawCircle(new(-7, 0), 0.9f, side);
+                break;
+            default: // fighter: a swept delta with twin fins
+                c.DrawColoredPolygon(Sym(new(11, 0), new(7, -1.1f), new(1, -1.6f), new(-5, -8.5f), new(-7, -8.5f), new(-6, -2), new(-9, -4.5f), new(-10.5f, -4.5f), new(-10, 0)), body);
+                if (!shadow)
+                {
+                    c.DrawLine(new(-6.2f, -8.2f), new(-4.6f, -8.2f), side, 1.2f);
+                    c.DrawLine(new(-6.2f, 8.2f), new(-4.6f, 8.2f), side, 1.2f);
+                    c.DrawCircle(new(5.5f, 0), 0.8f, new Color("2a3a48"));
+                }
+                break;
+        }
+        if (!shadow && flying)
+        {
+            float x = role switch { "bomber" => -14.5f, "transport" => -13, "drone" => -7.5f, "cas" => -10.5f, _ => -10.5f };
+            if (role is "fighter" or "") c.DrawCircle(new(x, 0), 0.9f + Mathf.Sin(t * 30f) * 0.2f, new Color(1f, 0.7f, 0.3f, 0.9f));
+        }
+    }
+
+    /// <summary>What a flying wing does below itself on its mission, drawn at its position in screen-scaled units; k cycles 0..1.</summary>
+    public static void MissionEffect(CanvasItem c, string mission, float k, Vector2 ground)
+    {
+        switch (mission)
+        {
+            case "bombing":
+            case "interdiction":
+                // a stick of bombs falling toward the shadow, then bursts on the ground
+                if (k < 0.6f)
+                    for (int i = 0; i < 3; i++)
+                        c.DrawCircle(Vector2.Zero.Lerp(ground, k / 0.6f) + new Vector2(-i * 3.5f, 0), 0.9f, Metal);
+                else
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float r = (k - 0.6f) / 0.4f;
+                        c.DrawCircle(ground + new Vector2(-i * 3.5f, 0), 1.5f + r * 3, new Color(1f, 0.6f + 0.3f * (1 - r), 0.25f, 0.8f * (1 - r)));
+                    }
+                break;
+            case "cas":
+                // short tracer bursts at the ground
+                if (k % 0.5f < 0.15f)
+                    c.DrawLine(new(4, 0), ground + new Vector2(6, 0), new Color(1f, 0.85f, 0.4f, 0.8f), 0.8f);
+                break;
+            case "supply":
+                // a crate drifting down under a parachute
+                {
+                    var p = Vector2.Zero.Lerp(ground, k);
+                    c.DrawArc(p + new Vector2(0, -3), 2.6f, Mathf.Pi, Mathf.Tau, 8, new Color("e8e4d8"), 1.2f);
+                    c.DrawLine(p + new Vector2(-2.6f, -3), p, new Color(1, 1, 1, 0.6f), 0.4f);
+                    c.DrawLine(p + new Vector2(2.6f, -3), p, new Color(1, 1, 1, 0.6f), 0.4f);
+                    c.DrawRect(new Rect2(p - new Vector2(1, 0), new(2, 2)), new Color("8a6a3e"));
+                }
+                break;
+        }
+    }
+
     // ---------------------------------------------------------------- land
 
     private static void Soldier(CanvasItem c, Vector2 at, Pose pose, float t, Color body, float s, bool crouch)
@@ -308,6 +408,15 @@ public static class UnitModels
     {
         c.DrawColoredPolygon(new Vector2[] { at + new Vector2(-2, 0), at + new Vector2(2.5f, 0), at + new Vector2(1.5f, -0.9f), at + new Vector2(-2, -0.9f) }, col);
         c.DrawColoredPolygon(new Vector2[] { at + new Vector2(-2, -0.8f), at + new Vector2(-1.2f, -0.8f), at + new Vector2(-2, -2.2f) }, col);
+    }
+
+    /// <summary>A symmetric top-down outline from its upper half (nose first, ending on the axis at the tail).</summary>
+    private static Vector2[] Sym(params Vector2[] half)
+    {
+        var pts = new Vector2[half.Length * 2 - 2];
+        for (int i = 0; i < half.Length; i++) pts[i] = half[i];
+        for (int i = half.Length - 2, j = half.Length; i >= 1; i--, j++) pts[j] = new Vector2(half[i].X, -half[i].Y);
+        return pts;
     }
 
     private static bool Blink(float t, float period) => Mathf.PosMod(t, period) < 0.12f;
