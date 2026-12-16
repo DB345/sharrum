@@ -186,3 +186,7 @@ The political view shares the terrain and weather base. National tint defaults t
 
 - Fires, scorch and smoke are client-only, derived from control, sieges, battles and bombing in the snapshot. No save data, no RNG, nothing for the AI to use. Fire placement uses deterministic shader noise; the smoke layer sits above occupation stripes and below labels and units.
 
+## 2026-12-16 · Animated unit models
+
+- Unit models are procedural vector drawings, not sprites or 3D models: no art pipeline, they scale cleanly, and the colours come from `defines.json`. Pose is derived from the snapshot (path set = moving, in battle = firing), so there's no new sim state. The marker's `Lead` type is a presentation field with ties broken by type order, so it's deterministic.
+

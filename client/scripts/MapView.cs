@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Meridian.Client.Ui;
 using Meridian.Sim;
 using Meridian.Sim.Content;
 using Meridian.Sim.EnvironmentModel;
@@ -137,6 +138,7 @@ public partial class MapView : Node2D
         var old = _snap;
         _snap = snap;
         if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
+        if (snap.Date != old.Date) _lastTickMsec = Time.GetTicksMsec();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         UpdateUrban();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
@@ -598,6 +600,8 @@ public partial class MapView : Node2D
 
     private OccupationLayer _occupation = null!;
     private ArmyLayer _armies = null!;
+    // When the date last advanced: unit models stop walking once the game is paused.
+    private ulong _lastTickMsec;
 
     /// <summary>The army the player has selected (its route is drawn); 0 for none.</summary>
     public int SelectedArmy { get => _armies.Selected; set { if (_armies.Selected != value) { _armies.Selected = value; _armies.QueueRedraw(); } } }
@@ -722,7 +726,7 @@ void fragment() {
         public IEnumerable<(FleetMarker Fleet, Vector2 Pos)> FleetPositions(MilitaryWorldSnapshot mw)
         {
             if (mw.Fleets.IsDefault) yield break;
-            float px = map.DefFloat("client.fleet_marker_px") / map.Zoom;
+            float spacing = Models ? map.DefFloat("client.unit_model_px") * 0.9f / map.Zoom : map.DefFloat("client.fleet_marker_px") * 2.6f / map.Zoom;
             var slot = new Dictionary<int, int>();
             foreach (var f in mw.Fleets)
             {
@@ -735,13 +739,19 @@ void fragment() {
                 }
                 slot.TryGetValue(f.Zone, out int k);
                 slot[f.Zone] = k + 1;
-                yield return (f, pos + new Vector2(0, k * px * 2.6f));
+                yield return (f, pos + new Vector2(0, k * spacing));
             }
         }
 
+        /// <summary>True when the zoom is close enough to draw unit models instead of counters.</summary>
+        public bool Models => map.Zoom >= map.DefFloat("client.unit_model_zoom");
+
+        // Spacing between markers sharing a province: counters or (wider) models.
+        private float Spacing => (Models ? map.DefFloat("client.unit_model_px") * 1.25f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
+
         public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
         {
-            float px = map.DefFloat("client.army_marker_px") / map.Zoom;
+            float spacing = Spacing;
             var slot = new Dictionary<int, int>();
             foreach (var a in mw.Armies)
             {
@@ -758,9 +768,9 @@ void fragment() {
                 int holder = map.OwnerOf(a.Location);
                 bool atCapital = map.Mode == MapMode.Political && map.Zoom >= 1.4f &&
                     holder > 0 && map._snap.Nation(holder).Capital == a.Location;
-                float offset = atCapital ? 21f / map.Zoom : 0;
+                float offset = atCapital ? (Models ? 34f : 21f) / map.Zoom : 0;
                 if (a.Next > 0) offset *= 1 - (float)a.Progress;
-                yield return (a, pos + new Vector2(k * px * 2.6f, offset));
+                yield return (a, pos + new Vector2(k * spacing, offset));
             }
         }
 
@@ -801,9 +811,74 @@ void fragment() {
             DrawRect(box, selected ? Colors.White : edge, false, selected ? 2.2f : 1.2f);
         }
 
+        // Shown positions glide toward the snapshot positions so marching looks continuous between ticks.
+        private readonly Dictionary<int, Vector2> _shown = new();
+        private readonly Dictionary<int, int> _facing = new();
+        private float _dt;
+        private ulong _lastDraw;
+
+        public override void _Process(double delta)
+        {
+            // Unit models animate, so redraw every frame while they are shown.
+            if (Models && map._snap.MilitaryWorld is not null) QueueRedraw();
+        }
+
+        private Vector2 Smooth(int id, Vector2 target)
+        {
+            if (!_shown.TryGetValue(id, out var p) || p.DistanceTo(target) > 60f / map.Zoom * 10f) p = target;
+            p = p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f));
+            _shown[id] = p;
+            return p;
+        }
+
+        private int Facing(int id, float dx)
+        {
+            if (Mathf.Abs(dx) > 1e-4f) _facing[id] = dx < 0 ? -1 : 1;
+            return _facing.TryGetValue(id, out int f) ? f : 1;
+        }
+
+        private static float Seed(int id) => (id * 0.6180339f) % 1f;
+
+        private Rect2 VisibleRect()
+        {
+            var r = GetCanvasTransform().AffineInverse() * GetViewportRect();
+            return r.Grow(map.DefFloat("client.unit_model_px") * 2 / map.Zoom);
+        }
+
+        private void DrawModel(Vector2 pos, int face, System.Action draw)
+        {
+            float s = map.DefFloat("client.unit_model_px") / 30f / map.Zoom;
+            DrawSetTransform(pos + new Vector2(0, 8f / map.Zoom), 0, new Vector2(s, s));
+            UnitModels.Shadow(this, 15);
+            DrawSetTransform(pos + new Vector2(0, 8f / map.Zoom), 0, new Vector2(face * s, s));
+            draw();
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+
+        /// <summary>The count tag under a model: number, strength bar, and outlines for selection and battle.</summary>
+        private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating)
+        {
+            var font = ThemeDB.FallbackFont;
+            DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
+            string text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
+            var box = new Rect2(-w.X / 2 - 4, 11, w.X + 8, 13);
+            DrawRect(box.Grow(1), new Color("0b1425cc"));
+            DrawRect(box, new Color("16212ae6"));
+            DrawRect(box, selected ? Colors.White : battle ? new Color(1f, 0.2f, 0.1f) : col, false, selected ? 1.8f : 1f);
+            DrawString(font, new Vector2(-w.X / 2, 21.5f), text, HorizontalAlignment.Left, -1, 10, col);
+            DrawRect(new Rect2(box.Position + new Vector2(0, box.Size.Y + 1), new Vector2(box.Size.X * (float)System.Math.Clamp(strength, 0, 1), 2)), new Color(0.4f, 0.9f, 0.4f));
+            if (retreating) DrawLine(new(-6, 28), new(6, 28), Colors.White, 1.5f);
+            if (selected) DrawArc(new Vector2(0, 8), 17, 0, Mathf.Tau, 24, new Color(1, 1, 1, 0.8f), 1.4f);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+
         public override void _Draw()
         {
             if (map._snap.MilitaryWorld is not { } mw) return;
+            ulong tick = Time.GetTicksMsec();
+            _dt = _lastDraw == 0 ? 1 : System.Math.Min((tick - _lastDraw) / 1000f, 1f);
+            _lastDraw = tick;
             float z = map.Zoom;
             float px = map.DefFloat("client.army_marker_px") / z;
             int me = map._snap.PlayerNation;
@@ -871,10 +946,24 @@ void fragment() {
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.fleet_route_color"), 2.5f / z);
             }
+            bool models = Models;
+            var view = models ? VisibleRect() : default;
+            float now = Time.GetTicksMsec() / 1000f;
+            bool paused = Time.GetTicksMsec() - map._lastTickMsec > 2500;
             foreach (var (f, pos) in FleetPositions(mw))
             {
                 if (!showAll && f.Owner != me) continue;
                 var col = ColourOf(f.Owner);
+                if (models)
+                {
+                    if (!view.HasPoint(pos)) continue;
+                    var shown = Smooth(-f.Id, pos);
+                    int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
+                    DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
+                        now, Seed(f.Id), col));
+                    Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating);
+                    continue;
+                }
                 float P = map.DefFloat("client.fleet_marker_px");
                 DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
                 Badge(Vector2.Zero, P, new Color("102943"), col, f.Id == SelectedFleet);
@@ -914,10 +1003,27 @@ void fragment() {
                     DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 }
             }
+            var body = map.DefColor("client.unit_model_color");
             foreach (var (a, pos) in Positions(mw))
             {
                 if (!showAll && a.Owner != me) continue;
                 var col = ColourOf(a.Owner);
+                if (models && !a.AtSea)
+                {
+                    if (!view.HasPoint(pos)) continue;
+                    var shown = Smooth(a.Id, pos);
+                    float dx = 0;
+                    if (a.Next > 0)
+                    {
+                        dx = map.ProvinceCentre(a.Next).X - map.ProvinceCentre(a.Location).X;
+                        if (Mathf.Abs(dx) > map._geo.Width / 2) dx = -dx;
+                    }
+                    int face = Facing(a.Id, dx);
+                    var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
+                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col));
+                    Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
+                    continue;
+                }
                 // drawn in screen pixels around the marker's map position
                 float P = map.DefFloat("client.army_marker_px");
                 DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));

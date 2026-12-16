@@ -6,13 +6,13 @@ using Meridian.Sim.Presentation;
 
 namespace Meridian.Sim.Presentation
 {
-    /// <summary>An army on the map: where it stands, where it is heading and how far along (0..1).</summary>
+    /// <summary>An army on the map: where it stands, where it is heading and how far along (0..1). Lead: its most numerous unit type (for the map model).</summary>
     public sealed record ArmyMarker(int Id, int Owner, string Name, int Location, int Next, double Progress, int Units, double Strength, double Morale,
-        bool InBattle, bool Retreating, bool AtSea = false);
+        bool InBattle, bool Retreating, bool AtSea = false, string Lead = "");
 
     /// <summary>A fleet on the map: its sea zone, the next zone and how far along (0..1).</summary>
     public sealed record FleetMarker(int Id, int Owner, string Name, int Zone, int Next, double Progress, int Ships, double Strength, bool Retreating,
-        bool Carriers, double Power);
+        bool Carriers, double Power, string Lead = "");
 
     /// <summary>An air wing on the map, drawn at its base (or with its army).</summary>
     public sealed record AirWingMarker(int Id, int Owner, string Name, string Role, int Location, int Size, double Strength, string Mission, int Region);
@@ -235,6 +235,16 @@ namespace Meridian.Sim.Military
             if (wars.Length > 0) yield return new OutlinerSection("wars", "Wars", wars);
         }
 
+        /// <summary>The most numerous type index (ties go to the lower index); -1 when empty.</summary>
+        private static int Lead(IEnumerable<int> types, int count)
+        {
+            var n = new int[count];
+            foreach (var t in types) if (t >= 0 && t < count) n[t]++;
+            int best = -1;
+            for (int i = 0; i < count; i++) if (n[i] > 0 && (best < 0 || n[i] > n[best])) best = i;
+            return best;
+        }
+
         private static double MoraleRatio(Simulation sim, IEnumerable<ArmyState> armies)
         {
             var cat = MilitaryCatalog.For(sim.Content);
@@ -283,11 +293,12 @@ namespace Meridian.Sim.Military
             var armies = s.Military.Armies.Select(a => new ArmyMarker(a.Id, a.Owner, a.Name, a.Location, a.Path.Count > 0 ? Math.Abs(a.Path[0]) : 0,
                 a.Path.Count > 0 ? Math.Clamp(a.Progress / MilitaryModel.StepKm(sim, a.Location, a.Path[0]), 0, 1) : 0,
                 a.Units.Count, a.Units.Count > 0 ? a.Units.Average(u => u.Strength) : 0, MoraleRatio(sim, new[] { a }),
-                MilitaryActions.InBattle(s, a.Id), a.Retreating, a.AtSea)).ToImmutableArray();
+                MilitaryActions.InBattle(s, a.Id), a.Retreating, a.AtSea, Lead(a.Units.Select(u => u.Type), cat.Units.Count) is int lu and >= 0 ? cat.Units[lu].Id : "")).ToImmutableArray();
             var mcat = cat;
             var fleets = s.Military.Fleets.Select(f => new FleetMarker(f.Id, f.Owner, f.Name, f.Location, f.Path.Count > 0 ? f.Path[0] : 0,
                 f.Path.Count > 0 ? Math.Clamp(f.Progress / SeaGeometry.ZoneKm(sim.Map, f.Location, f.Path[0]), 0, 1) : 0, f.Ships.Count,
-                f.Ships.Count > 0 ? f.Ships.Average(x => x.Strength) : 0, f.Retreating, f.Ships.Any(x => mcat.Ships[x.Type].Air > 0), Naval.FleetPower(sim, f))).ToImmutableArray();
+                f.Ships.Count > 0 ? f.Ships.Average(x => x.Strength) : 0, f.Retreating, f.Ships.Any(x => mcat.Ships[x.Type].Air > 0), Naval.FleetPower(sim, f),
+                Lead(f.Ships.Select(x => x.Type), mcat.Ships.Count) is int ls and >= 0 ? mcat.Ships[ls].Id : "")).ToImmutableArray();
             var held = s.Military.ChokepointBlocks.Select(b => $"{sim.Map.Chokepoints[b.Chokepoint].Name} ({s.Nation(b.Nation).Name})").ToImmutableArray();
             var battles = s.Military.Battles.Select(b =>
             {

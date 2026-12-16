@@ -1,0 +1,320 @@
+using Godot;
+
+namespace Meridian.Client.Ui;
+
+/// <summary>
+/// Small animated unit models for the map when zoomed in, drawn from primitives (no art assets).
+/// Coordinates are design units: a model is about 30 wide, faces +x and stands on y = 0. The caller sets the transform
+/// (position, facing and scale). Pose: Moving walks or drives, Firing adds muzzle flashes and recoil, otherwise idle.
+/// </summary>
+public static class UnitModels
+{
+    public enum Pose { Idle, Moving, Firing }
+
+    private static readonly Color Skin = new("c9a27e");
+    private static readonly Color Dark = new("1d2117");
+    private static readonly Color Metal = new("2a2d2f");
+    private static readonly Color Flash = new("ffe27a");
+    private static readonly Color Dust = new(0.62f, 0.56f, 0.46f, 0.5f);
+
+    /// <summary>Draws a land unit model. Seed staggers the animation of neighbouring armies.</summary>
+    public static void Land(CanvasItem c, string type, Pose pose, float t, float seed, Color body, Color side)
+    {
+        float tt = t + seed * 3.7f;
+        Shadow(c, 15);
+        switch (type)
+        {
+            case "armor": Tank(c, pose, tt, body); break;
+            case "mechanized": Apc(c, pose, tt, body); break;
+            case "artillery": Gun(c, pose, tt, body); break;
+            case "air_defense": AirDefense(c, pose, tt, body); break;
+            case "special_forces":
+                Soldier(c, new(-5, 0), pose, tt, body.Darkened(0.35f), 0.95f, true);
+                Soldier(c, new(6, 0.5f), pose, tt + 0.45f, body.Darkened(0.35f), 0.95f, true);
+                break;
+            default:
+                Soldier(c, new(-9, -1), pose, tt + 0.3f, body, 0.9f, false);
+                Soldier(c, new(9, -0.5f), pose, tt + 0.6f, body, 0.9f, false);
+                Soldier(c, new(0, 1), pose, tt, body, 1f, false);
+                break;
+        }
+        Pennant(c, new(-13, -18), tt, side);
+    }
+
+    /// <summary>Draws a ship model; moving ships push a bow wave and trail a wake, idle ones bob.</summary>
+    public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side)
+    {
+        float tt = t + seed * 2.9f;
+        float bob = Mathf.Sin(tt * 1.7f) * (pose == Pose.Moving ? 0.4f : 0.8f);
+        var hull = new Color("5d6670");
+        var deck = new Color("8a9298");
+        var foam = new Color(1, 1, 1, 0.55f);
+        if (pose == Pose.Moving)
+        {
+            // a V-shaped wake opening behind the stern, with foam sliding back along it, and a bow wave
+            var stern = new Vector2(-16, 0.5f);
+            foreach (float side2 in new[] { -1f, 1f })
+            {
+                var end = stern + new Vector2(-24, side2 * 5.5f);
+                c.DrawLine(stern, end, new Color(1, 1, 1, 0.22f), 1.4f);
+                for (int i = 0; i < 3; i++)
+                {
+                    float k = Mathf.PosMod(tt * 0.8f + i / 3f, 1f);
+                    var a = stern.Lerp(end, k);
+                    c.DrawLine(a, stern.Lerp(end, Mathf.Min(1, k + 0.12f)), new Color(1, 1, 1, 0.6f * (1 - k)), 1.3f);
+                }
+            }
+            c.DrawLine(stern, stern + new Vector2(-12, 0), new Color(1, 1, 1, 0.35f), 2.2f);
+            float surge = Mathf.Sin(tt * 5f) * 0.6f;
+            c.DrawColoredPolygon(new Vector2[] { new(14, -1), new(18.5f + surge, 1.2f), new(13, 1.6f) }, foam);
+        }
+        else
+        {
+            // gentle ripples spreading from the hull
+            float k = Mathf.PosMod(tt * 0.35f, 1f);
+            var pts = new Vector2[25];
+            for (int i = 0; i < 25; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 24) * (17 + k * 5), 1 + Mathf.Sin(i * Mathf.Tau / 24) * (3 + k * 2));
+            c.DrawPolyline(pts, new Color(1, 1, 1, 0.3f * (1 - k)), 0.8f);
+        }
+        var o = new Vector2(0, bob);
+        switch (type)
+        {
+            case "carrier":
+                c.DrawColoredPolygon(Shift(o, new(-17, 0), new(17, 0), new(19, -3), new(-18, -3)), hull);
+                c.DrawColoredPolygon(Shift(o, new(-19, -3), new(19, -3), new(17, -5), new(-17, -5)), deck);
+                c.DrawRect(new Rect2(o + new Vector2(5, -10), new(4, 5)), hull.Darkened(0.2f));
+                c.DrawLine(o + new Vector2(-14, -4), o + new Vector2(12, -4), new Color(1, 1, 1, 0.5f), 0.6f);
+                for (int i = 0; i < 3; i++) PlaneIcon(c, o + new Vector2(-13 + i * 5.5f, -5.8f), new Color("4a5056"));
+                break;
+            case "submarine":
+                c.DrawColoredPolygon(Shift(o, new(-15, 1), new(13, 1), new(16, -1), new(13, -3), new(-14, -3)), Metal);
+                c.DrawRect(new Rect2(o + new Vector2(-2, -7), new(5, 4)), Metal);
+                c.DrawLine(o + new Vector2(1, -7), o + new Vector2(1, -10), Metal, 0.8f);
+                break;
+            case "transport":
+                c.DrawColoredPolygon(Shift(o, new(-15, 0), new(15, 0), new(17, -4), new(-16, -4)), new Color("6f5a4a"));
+                for (int i = 0; i < 4; i++)
+                    c.DrawRect(new Rect2(o + new Vector2(-10 + i * 5, -8), new(4, 4)), new Color[] { new("b4553f"), new("3f6fb4"), new("c9a03c"), new("4f8f4f") }[i]);
+                c.DrawRect(new Rect2(o + new Vector2(10, -9), new(4, 5)), deck);
+                break;
+            case "patrol":
+                c.DrawColoredPolygon(Shift(o, new(-10, 0), new(9, 0), new(12, -3), new(-10, -3)), hull);
+                c.DrawRect(new Rect2(o + new Vector2(-3, -6), new(6, 3)), deck);
+                break;
+            default: // destroyer
+                c.DrawColoredPolygon(Shift(o, new(-16, 0), new(14, 0), new(18, -4), new(-17, -4)), hull);
+                c.DrawRect(new Rect2(o + new Vector2(-6, -8), new(9, 4)), deck);
+                c.DrawRect(new Rect2(o + new Vector2(-3, -11), new(4, 3)), deck);
+                c.DrawLine(o + new Vector2(-1, -11), o + new Vector2(-1, -15), Metal, 0.8f);
+                c.DrawLine(o + new Vector2(8, -5), o + new Vector2(13, -6.5f), Metal, 1.2f);
+                break;
+        }
+        if (pose == Pose.Firing && Blink(tt, 2.2f)) c.DrawCircle(o + new Vector2(14, -6.5f), 1.8f, Flash);
+        Pennant(c, o + new Vector2(-12, -9), tt, side);
+    }
+
+    // ---------------------------------------------------------------- land
+
+    private static void Soldier(CanvasItem c, Vector2 at, Pose pose, float t, Color body, float s, bool crouch)
+    {
+        float swing = pose == Pose.Moving ? Mathf.Sin(t * 9f) * 0.55f : 0;
+        float bob = pose == Pose.Moving ? Mathf.Abs(Mathf.Cos(t * 9f)) * 0.8f : Mathf.Sin(t * 2f) * 0.25f;
+        float hip = (crouch && pose != Pose.Moving ? 6f : 8f) * s;
+        var h = at + new Vector2(0, -hip - bob);
+        float leg = 8.5f * s;
+        // legs
+        c.DrawLine(h, h + new Vector2(Mathf.Sin(swing) * leg, Mathf.Cos(swing) * leg * (hip / (8f * s))), Dark, 1.9f * s);
+        c.DrawLine(h, h + new Vector2(Mathf.Sin(-swing) * leg, Mathf.Cos(swing) * leg * (hip / (8f * s))), Dark, 1.9f * s);
+        // torso, leaning forward when walking
+        float lean = pose == Pose.Moving ? 1.4f : 0;
+        var neck = h + new Vector2(lean, -7.5f * s);
+        c.DrawLine(h, neck, body, 3.4f * s);
+        // head and helmet
+        c.DrawCircle(neck + new Vector2(0.3f, -2.2f * s), 1.6f * s, Skin);
+        c.DrawCircle(neck + new Vector2(0.2f, -2.9f * s), 1.9f * s, body.Darkened(0.25f));
+        // rifle: at the shoulder when firing, carried across the chest otherwise
+        var shoulder = neck + new Vector2(0.4f, 1.6f * s);
+        if (pose == Pose.Firing)
+        {
+            float kick = Blink(t, 3f) ? -0.8f : 0;
+            c.DrawLine(shoulder + new Vector2(-1.5f + kick, 0), shoulder + new Vector2(7.5f * s + kick, -0.3f), Metal, 1.1f * s);
+            if (Blink(t, 3f)) c.DrawCircle(shoulder + new Vector2(8.6f * s, -0.3f), 1.3f * s, Flash);
+        }
+        else
+        {
+            float sway = pose == Pose.Moving ? Mathf.Sin(t * 9f) * 0.4f : 0;
+            c.DrawLine(shoulder + new Vector2(-2.5f, 3.5f * s), shoulder + new Vector2(4.5f * s, -2.5f * s + sway), Metal, 1.1f * s);
+        }
+    }
+
+    private static void Tank(CanvasItem c, Pose pose, float t, Color body)
+    {
+        bool moving = pose == Pose.Moving;
+        float bob = moving ? Mathf.Sin(t * 14f) * 0.35f : 0;
+        if (moving) DustTrail(c, new(-14, -1), t);
+        // tracks with sliding tread marks
+        c.DrawColoredPolygon(new Vector2[] { new(-13, -1), new(-14, -3.5f), new(-12, -6), new(12, -6), new(14, -3.5f), new(13, -1), new(11, 0), new(-11, 0) }, Dark);
+        float roll = moving ? Mathf.PosMod(t * 10f, 3f) : 0;
+        for (float x = -12 + roll; x < 12; x += 3) c.DrawLine(new(x, 0), new(x, -1.2f), Metal.Lightened(0.15f), 0.7f);
+        for (int i = 0; i < 5; i++) c.DrawCircle(new(-9 + i * 4.5f, -2.8f), 1.5f, Metal.Lightened(0.1f));
+        // hull and turret
+        var o = new Vector2(0, bob);
+        c.DrawColoredPolygon(Shift(o, new(-14, -6), new(14, -6), new(16, -9), new(-13, -10)), body);
+        c.DrawColoredPolygon(Shift(o, new(-6, -10), new(5, -10), new(7, -13), new(-5, -14.5f)), body.Darkened(0.12f));
+        float recoil = pose == Pose.Firing && Blink(t, 1.6f) ? -2f : 0;
+        float elev = pose == Pose.Idle ? Mathf.Sin(t * 0.7f) * 0.06f : 0;
+        var b0 = o + new Vector2(6 + recoil, -12);
+        var b1 = b0 + new Vector2(13, -13 * Mathf.Tan(elev));
+        c.DrawLine(b0, b1, body.Darkened(0.3f), 1.6f);
+        if (recoil < 0) { c.DrawCircle(b1 + new Vector2(2, 0), 2.6f, Flash); c.DrawCircle(b1 + new Vector2(4, -1), 1.8f, new Color(0.8f, 0.8f, 0.8f, 0.6f)); }
+        c.DrawCircle(o + new Vector2(-2, -14.8f), 1.2f, body.Darkened(0.35f));
+    }
+
+    private static void Apc(CanvasItem c, Pose pose, float t, Color body)
+    {
+        bool moving = pose == Pose.Moving;
+        float bob = moving ? Mathf.Sin(t * 11f) * 0.45f : 0;
+        if (moving) DustTrail(c, new(-13, -1), t);
+        var o = new Vector2(0, bob);
+        c.DrawColoredPolygon(Shift(o, new(-13, -3), new(11, -3), new(15, -7), new(12, -12), new(-12, -12), new(-14, -8)), body);
+        c.DrawRect(new Rect2(o + new Vector2(5, -10.5f), new(4, 2.5f)), new Color("1c2a33"));
+        c.DrawRect(new Rect2(o + new Vector2(-6, -14.5f), new(6, 2.5f)), body.Darkened(0.15f));
+        c.DrawLine(o + new Vector2(0, -13.5f), o + new Vector2(8, -14.5f), Metal, 1f);
+        float spin = moving ? t * 9f : 0;
+        foreach (float x in new[] { -9f, -2.5f, 4f, 10f })
+        {
+            var w = new Vector2(x, -2.2f);
+            c.DrawCircle(w, 2.3f, Dark);
+            c.DrawCircle(w, 0.9f, Metal.Lightened(0.25f));
+            var d = new Vector2(Mathf.Cos(spin), Mathf.Sin(spin)) * 1.8f;
+            c.DrawLine(w - d, w + d, Metal.Lightened(0.15f), 0.5f);
+        }
+        if (pose == Pose.Firing && Blink(t, 4f)) c.DrawCircle(o + new Vector2(9.5f, -14.5f), 1.4f, Flash);
+    }
+
+    private static void Gun(CanvasItem c, Pose pose, float t, Color body)
+    {
+        bool moving = pose == Pose.Moving;
+        // moving: barrel lowered and travelling; otherwise emplaced, barrel raised, firing with recoil and smoke
+        float angle = moving ? -0.08f : -0.55f - (pose == Pose.Idle ? Mathf.Sin(t * 0.5f) * 0.04f : 0);
+        float recoil = pose == Pose.Firing ? Mathf.Max(0, 1 - Mathf.PosMod(t * 0.8f, 1f) * 5f) * 2.5f : 0;
+        if (moving) DustTrail(c, new(-14, -1), t);
+        // trail legs
+        c.DrawLine(new(-2, -4), new(-14, 0), body.Darkened(0.2f), 1.6f);
+        if (!moving) c.DrawLine(new(-2, -4), new(-12, 0.5f), body.Darkened(0.35f), 1.4f);
+        // shield and cradle
+        c.DrawColoredPolygon(new Vector2[] { new(-1, -4), new(5, -4), new(6, -10), new(0, -11) }, body);
+        var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+        var root = new Vector2(2, -8) - dir * recoil;
+        c.DrawLine(root - dir * 4, root + dir * 16, body.Darkened(0.3f), 1.8f);
+        c.DrawCircle(root + dir * 16, 1.1f, body.Darkened(0.4f));
+        // wheel
+        float spin = moving ? t * 8f : 0;
+        c.DrawCircle(new(1, -3), 3f, Dark);
+        c.DrawCircle(new(1, -3), 1.1f, Metal.Lightened(0.25f));
+        var sp = new Vector2(Mathf.Cos(spin), Mathf.Sin(spin)) * 2.4f;
+        c.DrawLine(new Vector2(1, -3) - sp, new Vector2(1, -3) + sp, Metal.Lightened(0.15f), 0.6f);
+        if (recoil > 1.2f)
+        {
+            var m = root + dir * 18;
+            c.DrawCircle(m, 3f, Flash);
+            c.DrawCircle(m + dir * 3 + new Vector2(0, -2), 2.5f, new Color(0.85f, 0.85f, 0.85f, 0.7f));
+        }
+        else if (pose == Pose.Firing)
+        {
+            // lingering smoke drifting up after each shot
+            float k = Mathf.PosMod(t * 0.8f, 1f);
+            var m = root + dir * 18 + new Vector2(k * 3, -k * 8);
+            c.DrawCircle(m, 2 + k * 3, new Color(0.8f, 0.8f, 0.8f, 0.5f * (1 - k)));
+        }
+    }
+
+    private static void AirDefense(CanvasItem c, Pose pose, float t, Color body)
+    {
+        bool moving = pose == Pose.Moving;
+        float bob = moving ? Mathf.Sin(t * 11f) * 0.4f : 0;
+        if (moving) DustTrail(c, new(-13, -1), t);
+        var o = new Vector2(0, bob);
+        // truck: cab and flatbed
+        c.DrawRect(new Rect2(o + new Vector2(-13, -7), new(19, 3.5f)), body.Darkened(0.1f));
+        c.DrawColoredPolygon(Shift(o, new(6, -4), new(13, -4), new(13, -9), new(10, -12), new(6, -12)), body);
+        c.DrawRect(new Rect2(o + new Vector2(9.5f, -10.5f), new(2.5f, 3f)), new Color("1c2a33"));
+        // missile rack: raised and tracking when stationary, stowed when moving
+        float raise = moving ? 0.02f : 0.6f + Mathf.Sin(t * 0.9f) * 0.08f;
+        var pivot = o + new Vector2(-4, -7.5f);
+        var dir = new Vector2(Mathf.Cos(-raise), Mathf.Sin(-raise));
+        var up = new Vector2(dir.Y, -dir.X);
+        for (int i = 0; i < 2; i++)
+        {
+            var a = pivot + up * (i * 2.2f + 0.8f) - dir * 6;
+            c.DrawLine(a, a + dir * 13, new Color("d8dcd4"), 1.7f);
+            c.DrawLine(a + dir * 12, a + dir * 13.5f, new Color("b4553f"), 1.7f);
+        }
+        // radar dish on the cab, always turning
+        var mast = o + new Vector2(9, -12);
+        c.DrawLine(mast, mast + new Vector2(0, -3), Metal, 0.8f);
+        float w = Mathf.Cos(t * 3f) * 3f;
+        c.DrawLine(mast + new Vector2(-w, -3.5f), mast + new Vector2(w, -3.5f), Metal.Lightened(0.3f), 1.4f);
+        foreach (float x in new[] { -9f, -3f, 9.5f }) { c.DrawCircle(new(x, -2), 2f, Dark); c.DrawCircle(new(x, -2), 0.8f, Metal.Lightened(0.25f)); }
+        if (pose == Pose.Firing)
+        {
+            // a missile streaking away from the rack every couple of seconds
+            float k = Mathf.PosMod(t * 0.5f, 1f);
+            var m = pivot + up * 0.8f + dir * (12 + k * 40);
+            c.DrawLine(m - dir * 3, m, new Color("d8dcd4"), 1.3f);
+            c.DrawLine(m - dir * (3 + k * 14), m - dir * 3, new Color(0.9f, 0.9f, 0.9f, 0.45f * (1 - k)), 1.6f);
+            c.DrawCircle(m - dir * 3.4f, 0.9f, Flash);
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /// <summary>A soft ground shadow (two stacked ellipses).</summary>
+    public static void Shadow(CanvasItem c, float r)
+    {
+        foreach (var (k, a) in new[] { (1.15f, 0.07f), (0.8f, 0.1f) })
+        {
+            var pts = new Vector2[16];
+            for (int i = 0; i < 16; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 16) * r * k, 0.5f + Mathf.Sin(i * Mathf.Tau / 16) * r * k * 0.22f);
+            c.DrawColoredPolygon(pts, new Color(0, 0, 0, a));
+        }
+    }
+
+    private static void Pennant(CanvasItem c, Vector2 at, float t, Color side)
+    {
+        c.DrawLine(at, at + new Vector2(0, -9), new Color("d6d1c4"), 0.8f);
+        var pts = new Vector2[6];
+        for (int i = 0; i < 3; i++)
+        {
+            float x = i * 3.2f;
+            float wave = Mathf.Sin(t * 5f - i * 1.3f) * 0.7f * i / 2f;
+            pts[i] = at + new Vector2(x, -9 + wave);
+            pts[5 - i] = at + new Vector2(x, -5.2f + wave * 0.6f + i * 0.9f);
+        }
+        c.DrawColoredPolygon(pts, side);
+    }
+
+    private static void DustTrail(CanvasItem c, Vector2 at, float t)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            float k = Mathf.PosMod(t * 1.4f + i / 3f, 1f);
+            c.DrawCircle(at + new Vector2(-k * 9, -k * 4), 1.4f + k * 2.6f, Dust * new Color(1, 1, 1, 1 - k));
+        }
+    }
+
+    /// <summary>A jet parked on the deck, seen from the side: fuselage, swept wing and tail fin.</summary>
+    private static void PlaneIcon(CanvasItem c, Vector2 at, Color col)
+    {
+        c.DrawColoredPolygon(new Vector2[] { at + new Vector2(-2, 0), at + new Vector2(2.5f, 0), at + new Vector2(1.5f, -0.9f), at + new Vector2(-2, -0.9f) }, col);
+        c.DrawColoredPolygon(new Vector2[] { at + new Vector2(-2, -0.8f), at + new Vector2(-1.2f, -0.8f), at + new Vector2(-2, -2.2f) }, col);
+    }
+
+    private static bool Blink(float t, float period) => Mathf.PosMod(t, period) < 0.12f;
+
+    private static Vector2[] Shift(Vector2 o, params Vector2[] pts)
+    {
+        for (int i = 0; i < pts.Length; i++) pts[i] += o;
+        return pts;
+    }
+}

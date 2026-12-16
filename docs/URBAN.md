@@ -36,3 +36,17 @@ Cities in contested ground burn. Occupied provinces (controller differs from own
 
 [London burning](screenshots/war-burning.jpg) · [Occupied Eritrea](screenshots/war-occupied.jpg)
 
+## Unit models
+
+From 5× zoom (`client.unit_model_zoom`), armies and fleets are drawn as small animated models of their most numerous unit type instead of counters. A count tag and strength bar sit underneath, and a pennant in the side colour shows whose they are.
+
+- **Land:** infantry, special forces, mechanized, armour, artillery and air defence.
+  - *Moving:* soldiers march, wheels and tracks roll and kick up dust, guns travel with the barrel down.
+  - *Idle:* soldiers stand at ease, guns and launchers are raised, radar turns.
+  - *In battle:* muzzle flashes, recoil, gun smoke and missile launches.
+- **Sea:** carrier, destroyer, submarine, transport and patrol boat. Moving ships push a bow wave and trail a V-shaped wake; idle ships bob in spreading ripples.
+- Models face the way they are heading and glide smoothly between daily positions. They stop walking when the game is paused.
+- All art is drawn from primitives in `client/scripts/Ui/UnitModels.cs`, with no image assets. `--unit-gallery` shows every model in every pose. The sim adds only `Lead` (the main unit or ship type) to `ArmyMarker` and `FleetMarker`.
+
+[Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg)
+

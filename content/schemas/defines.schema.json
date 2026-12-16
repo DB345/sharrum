@@ -1894,6 +1894,9 @@
         "army_marker_px",
         "army_path_color",
         "army_min_zoom",
+        "unit_model_zoom",
+        "unit_model_px",
+        "unit_model_color",
         "fleet_marker_px",
         "fleet_route_color",
         "blockade_color",
@@ -2359,6 +2362,20 @@
           "type": "number",
           "minimum": 0,
           "description": "Army markers are hidden below this zoom (except ours)."
+        },
+        "unit_model_zoom": {
+          "type": "number",
+          "minimum": 0,
+          "description": "From this zoom, armies and fleets are drawn as animated models of their main unit type instead of counters."
+        },
+        "unit_model_px": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "On-screen width of a unit model in pixels."
+        },
+        "unit_model_color": {
+          "type": "string",
+          "description": "Base colour of land unit models (uniforms and vehicles); the side colour marks the pennant."
         },
         "fleet_marker_px": {
           "type": "number",

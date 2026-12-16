@@ -99,7 +99,7 @@ public partial class Main : Node2D
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
-        bool run = false, ledger = false, budget = false, night = false;
+        bool run = false, ledger = false, budget = false, night = false, gallery = false;
         int overview = 0;
         var burn = new List<int>();
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
@@ -127,6 +127,7 @@ public partial class Main : Node2D
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--ledger": ledger = true; break;
                 case "--night": night = true; break;
+                case "--unit-gallery": gallery = true; break;
                 case "--burn": burn.Add(NextInt()); break;
                 case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
@@ -208,6 +209,12 @@ public partial class Main : Node2D
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
         if (night) _map.SetNight(true);
+        if (gallery)
+        {
+            var layer = new CanvasLayer { Layer = 50 };
+            layer.AddChild(new Ui.UnitGallery());
+            AddChild(layer);
+        }
         if (burn.Count > 0) { _map.BurnPreview.AddRange(burn); _map.Refresh(); }
         if (overview > 0) ShowNation(overview);
         if (budget) ToggleBudget();
