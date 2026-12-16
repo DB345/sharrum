@@ -26,6 +26,6 @@ Cities are painted into the land surface of the Political and Terrain views as a
 - **Highways**: thin grey trunk roads link neighbouring cities with good infrastructure, from 1.6× zoom.
 - **Night**: land and sea darken and streets glow. Arterials and downtowns shine brightest. Brightness per person rises with development. A national blackout darkens that nation's cities.
 
-[South-east England](screenshots/urban-day.jpg) · [London streets](screenshots/urban-streets.jpg) · [Europe at night](screenshots/urban-night.jpg)
+[Central Europe](screenshots/urban-day.jpg) · [London streets](screenshots/urban-streets.jpg) · [Europe at night](screenshots/urban-night.jpg)
 
 `UrbanView` (sim) is derived from the economy each time it changes, uses no randomness and adds no save data. `MapView.Urban.cs` spreads coverage and uploads it to a per-province texture, and `client/terrain/land.gdshader` draws the city. All thresholds are in the `urban` section of `content/defines.json`.

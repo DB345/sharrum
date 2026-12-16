@@ -32,6 +32,28 @@ float clouds(vec2 p) {
                mix(grain(i+vec2(0,1)),grain(i+vec2(1,1)),f.x), f.y);
 }
 
+// Antialiased step: 0 below edge, 1 above, blended over about one pixel of x.
+float aastep(float edge, float x) {
+    float w = max(fwidth(x) * 0.7, 1e-4);
+    return smoothstep(edge - w, edge + w, x);
+}
+
+// Smooth bicubic (B-spline) sample from four bilinear taps, so thin rivers keep curved edges up close.
+vec4 bicubic(sampler2D tex, vec2 uv) {
+    vec2 size = vec2(textureSize(tex, 0));
+    vec2 st = uv * size - 0.5;
+    vec2 i = floor(st), f = st - i;
+    vec2 f2 = f * f, f3 = f2 * f;
+    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+    vec2 w3 = f3 / 6.0;
+    vec2 g0 = w0 + w1, g1 = w2 + w3;
+    vec2 h0 = (w1 / g0 - 1.0 + i + 0.5) / size, h1 = (w3 / g1 + 1.0 + i + 0.5) / size;
+    return g0.y * (g0.x * texture(tex, vec2(h0.x, h0.y)) + g1.x * texture(tex, vec2(h1.x, h0.y)))
+         + g1.y * (g0.x * texture(tex, vec2(h0.x, h1.y)) + g1.x * texture(tex, vec2(h1.x, h1.y)));
+}
+
 float fbm(vec2 p) {
     return 0.5 * clouds(p) + 0.3 * clouds(p * 2.13 + 17.0) + 0.2 * clouds(p * 4.37 + 31.0);
 }
@@ -75,8 +97,10 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
     vec2 lq = q * lots;
     vec2 lf = fract(lq);
     float b = grain(floor(lq) + 5.0);
-    float footprint = step(0.12 + 0.1 * b, lf.x) * step(0.1 + 0.12 * grain(floor(lq) + 8.0), lf.y)
-        * step(0.92 - 0.12 * b, 1.0 - lf.x + 0.0) * step(mix(0.45, 0.08, inner), b);
+    float footprint = aastep(0.12 + 0.1 * b, lf.x) * aastep(0.1 + 0.12 * grain(floor(lq) + 8.0), lf.y)
+        * aastep(0.08 + 0.12 * b, 1.0 - lf.x) * step(mix(0.45, 0.08, inner), b);
+    // Lot edges sit on cell boundaries where fract() jumps; fade the footprint as lots shrink below a pixel.
+    footprint = mix(footprint, 0.55 * step(mix(0.45, 0.08, inner), b), smoothstep(0.25, 0.6, fwidth(lq.x)));
     vec3 roof_tone = mix(mix(vec3(0.42,0.40,0.38), vec3(0.55,0.40,0.33), step(0.6, b)), vec3(0.66,0.65,0.62), step(0.88, b));
     roof_tone *= 0.72 + 0.45 * grain(floor(lq) + 13.0);
     // Tree canopy in the suburbs, paving and shade downtown.
@@ -89,12 +113,18 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
         vec2 shed = fract(sq);
         float s = grain(floor(sq) + 2.0);
         roof = mix(vec3(0.60,0.62,0.64), vec3(0.50,0.44,0.39), step(0.75, s)) * (0.85 + 0.2 * s)
-            * (0.78 + 0.25 * step(0.1, min(shed.x, shed.y)));
+            * (0.78 + 0.25 * aastep(0.1, min(shed.x, shed.y)));
     }
     // Sprawl: toward the edge many plots are still fields and gardens between scattered houses.
     if (!industry && grain(cell + 21.0) < 0.45 * (1.0 - smoothstep(0.0, 0.35, inner)))
         roof = mix(vec3(0.33,0.40,0.25), roof, footprint * step(0.7, grain(floor(lq) + 17.0)));
-    if (park) roof = vec3(0.24,0.35,0.19) * (0.8 + 0.35 * fbm(p * 9.0));
+    if (park) {
+        // Parks are rounded, slightly irregular greens inside their block, not square tiles.
+        vec2 pf = abs(fract(q) - 0.5);
+        float edge = length(max(pf - 0.22, 0.0)) + (fbm(p * 5.0) - 0.5) * 0.08;
+        float lawn = 1.0 - aastep(0.16, edge);
+        roof = mix(roof, vec3(0.24,0.35,0.19) * (0.8 + 0.35 * fbm(p * 9.0)), lawn);
+    }
 
     // Streets: a local grid, wider arterials every six blocks.
     float street = gridline(q, mix(0.05, 0.08, 1.0 - inner));
@@ -117,7 +147,8 @@ void fragment() {
     vec4 cover = texture(forecast, UV + vec2(0.0, 0.5));
     float forest = step(0.2, local.a) * (1.0 - step(0.6, local.a));
     float sand = step(0.6, local.a);
-    float fine = grain(floor(position * 4.0));
+    // Smooth value noise in place of per-texel grain, so forests read as canopy rather than pixels.
+    float fine = 0.6 * clouds(position * 4.0) + 0.4 * clouds(position * 9.3 + 7.0);
     float detail = 1.0 - smoothstep(0.4, 2.1, fwidth(position.x));
     float dunes = sin(position.y * 8.0 + 2.5 * sin(position.x * 1.3 + position.y));
     float texture_bias = detail * (forest * (fine - 0.5) * 0.30 + sand * dunes * 0.055);
@@ -141,9 +172,13 @@ void fragment() {
         float haze = 0.65 * clouds(wind * 0.048) + 0.35 * clouds(wind * 0.19);
         float cloud = smoothstep(0.42, 0.78, haze) * smoothstep(0.18, 0.75, local.g);
         base = mix(base, vec3(0.87,0.93,0.98), cloud * 0.32);
-        float streak = grain(floor(vec2((wind.x - 0.5 * wind.y) * 2.5, wind.y * 0.5)));
-        float rain = smoothstep(0.925,1.0,streak);
-        float flake = smoothstep(0.95,1.0,grain(floor(wind * 2.0)));
+        // Rain falls as thin slanted streaks and snow as round flakes, each antialiased within its cell.
+        vec2 rs = vec2((wind.x - 0.5 * wind.y) * 2.5, wind.y * 0.5);
+        vec2 rc = floor(rs), rf = fract(rs) - 0.5;
+        float rain = step(0.925, grain(rc)) * (1.0 - aastep(0.09, abs(rf.x))) * (1.0 - smoothstep(0.25, 0.45, abs(rf.y)));
+        vec2 fs = wind * 2.0;
+        vec2 fc = floor(fs), ff = fract(fs) - 0.5 - (vec2(grain(fc + 1.3), grain(fc + 2.7)) - 0.5) * 0.4;
+        float flake = step(0.95, grain(fc)) * (1.0 - aastep(0.14, length(ff)));
         base = mix(base, vec3(0.14,0.27,0.42), wet * 0.29);
         base += vec3(0.63,0.82,0.99) * mix(rain,flake,frost) * detail * wet * 0.55;
     }
@@ -158,9 +193,9 @@ void fragment() {
         base = mix(base, town, built);
     }
     if (cover.a > 0.9) base = vec3(0.12,0.36,0.50);
-    float river = texture(water, uv).r;
+    float river = bicubic(water, uv).r;
     vec3 blue = mix(vec3(0.29,0.63,0.76), vec3(0.10,0.31,0.47), smoothstep(0.79,1.0,river));
-    vec3 lit = mix(base, blue, smoothstep(0.07,0.85,river) * (0.96 - 0.18 * opacity));
+    vec3 lit = mix(base, blue, smoothstep(0.05,0.6,river) * (0.96 - 0.18 * opacity));
     if (night)
         lit = lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15;
     COLOR.rgb = lit;
