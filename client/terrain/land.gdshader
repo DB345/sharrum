@@ -12,6 +12,7 @@ uniform sampler2D urban : filter_nearest, repeat_disable;
 uniform float block_size = 0.3;
 uniform float district_size = 14.0;
 uniform bool night;
+uniform bool cities = true;
 uniform float night_dim = 0.14;
 varying vec2 position;
 
@@ -187,7 +188,7 @@ void fragment() {
     float built = 0.0, glow = 0.0, fires = 0.0;
     vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);
-    if (u.r > 0.0) {
+    if (cities && u.r > 0.0) {
         vec3 town = city(position, u, built, glow);
         // Cities keep a trace of the national tint so borders still read through them.
         town = mix(town, tint, opacity * 0.18);

@@ -63,6 +63,25 @@ public partial class MapView
 
     private bool UrbanMode => Mode is MapMode.Political or MapMode.Terrain;
 
+    // Graphics settings (Game menu): each can be turned off for slower PCs.
+    public bool ShowUnitModels { get; private set; } = true;
+    public bool AnimateUnits { get; private set; } = true;
+    public bool ShowWarEffects { get; private set; } = true;
+    public bool ShowCities { get; private set; } = true;
+
+    public void SetGraphics(bool unitModels, bool animate, bool warEffects, bool cities)
+    {
+        ShowUnitModels = unitModels;
+        AnimateUnits = animate;
+        bool warChanged = ShowWarEffects != warEffects;
+        ShowWarEffects = warEffects;
+        ShowCities = cities;
+        _surface?.SetShaderParameter("cities", cities);
+        if (warChanged) { _drawnWar = null; UpdateUrban(); }
+        UpdateUrbanVisibility();
+        _armies.QueueRedraw();
+    }
+
     private void UpdateUrban()
     {
         bool urbanChanged = !ReferenceEquals(_drawnUrban, _snap.Urban);
@@ -78,7 +97,7 @@ public partial class MapView
         }
         if (_snap.Urban is not { } u) return;
         if (urbanChanged || _cover.Length != u.FootprintKm2.Length) _cover = SpreadCoverage(u);
-        _war = WarIntensity();
+        _war = ShowWarEffects ? WarIntensity() : new double[_mapData.Provinces.Count];
         _smoke.QueueRedraw();
         if (_urbanPixels == null) return;
         for (int i = 0; i < u.FootprintKm2.Length; i++)
@@ -171,10 +190,10 @@ public partial class MapView
     {
         if (_trunks == null) return;
         bool night = ShowNight && UrbanMode;
-        _trunks.Visible = UrbanMode && !night && Zoom >= DefFloat("urban.min_zoom");
+        _trunks.Visible = ShowCities && UrbanMode && !night && Zoom >= DefFloat("urban.min_zoom");
         if (_trunks.Visible) _trunks.QueueRedraw();
-        _lights.Visible = night;
-        _smoke.Visible = UrbanMode;
+        _lights.Visible = night && ShowCities;
+        _smoke.Visible = UrbanMode && ShowWarEffects && ShowCities;
         _smokeMaterial?.SetShaderParameter("night", night);
         _surface?.SetShaderParameter("night", night);
         _ocean?.SetShaderParameter("night", night);

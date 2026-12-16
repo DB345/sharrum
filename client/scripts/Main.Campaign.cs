@@ -26,6 +26,8 @@ public partial class Main
     private static readonly int[] TintLevels = { 0, 25, 40, 55, 70, 85, 100 };
     private OptionButton _opacity = null!;
     private OptionButton _weather = null!;
+    private OptionButton _models = null!, _warFx = null!, _cities = null!, _perfChoice = null!;
+    private PerfOverlay _perf = null!;
     private OptionButton _resolution = null!, _scale = null!, _autosave = null!, _slot = null!;
     private HBoxContainer _footer = null!;
     private Button _saveButton = null!, _loadButton = null!, _observe = null!, _report = null!;
@@ -62,8 +64,10 @@ public partial class Main
         var open = new Button { Text = "Game  F10", FocusMode = Control.FocusModeEnum.None };
         _footer.AddChild(open);
         open.Pressed += OpenMenu;
-        _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(560,480) };
+        _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(560,640) };
         layer.AddChild(_menu);
+        _perf = new PerfOverlay(() => _snap?.Date.DayNumber ?? 0) { Position = new(12, 64), Visible = false };
+        layer.AddChild(_perf);
         _menu.VisibilityChanged += () =>
         {
             if (!_menu.Visible && _resume && _link == null && !_busy && IsInsideTree()) _runner.Paused = false;
@@ -121,6 +125,14 @@ public partial class Main
         _opacity = Choice("Political opacity", TintLevels.Select(t => $"{t}%").ToArray(),
             Preference("political_opacity", 3, TintLevels.Length));
         _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
+        body.AddChild(new Label { Text = "Graphics: turn effects down on slower PCs", Modulate = new Color(1, 1, 1, 0.7f) });
+        _models = Choice("Unit models", new[] { "Counters only", "Still models", "Animated models" }, Preference("unit_models", 2, 3));
+        Tooltips.Attach(_models, "When zoomed in, armies, fleets and air wings are drawn as models of their main unit type. Animation redraws every frame while they are on screen.");
+        _warFx = Choice("Fires and smoke", new[] { "Off", "On" }, Preference("war_effects", 1, 2));
+        _cities = Choice("City texture", new[] { "Off", "On" }, Preference("city_texture", 1, 2));
+        Tooltips.Attach(_cities, "Satellite-style streets, highways and night lights. Off shows plain terrain.");
+        _perfChoice = Choice("Readout (F3)", new[] { "Hidden", "Visible" }, Preference("perf_overlay", 0, 2));
+        ApplyGraphics();
         if (!_checkCampaign) ConfigureSaving();
         ActionButton(body, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -153,6 +165,12 @@ public partial class Main
         _provincePanel.ResetSize();
     }
 
+    private void ApplyGraphics()
+    {
+        _map.SetGraphics(_models.Selected > 0, _models.Selected == 2, _warFx.Selected == 1, _cities.Selected == 1);
+        _perf.Visible = _perfChoice.Selected == 1;
+    }
+
     private void ConfigureSaving() => _runner.ConfigureAutosave((AutosaveInterval)_autosave.Selected, SavePath(3));
 
     private void ApplyPreferences()
@@ -164,6 +182,11 @@ public partial class Main
         _prefs.SetValue("game","resolution",_resolution.Selected);
         _prefs.SetValue("game","scale",_scale.Selected);
         _prefs.SetValue("game","autosave",_autosave.Selected);
+        _prefs.SetValue("game","unit_models",_models.Selected);
+        _prefs.SetValue("game","war_effects",_warFx.Selected);
+        _prefs.SetValue("game","city_texture",_cities.Selected);
+        _prefs.SetValue("game","perf_overlay",_perfChoice.Selected);
+        ApplyGraphics();
         ApplyDisplay(_resolution.Selected,_scale.Selected);
         ConfigureSaving();
         var result = _prefs.Save(Preferences);
@@ -178,7 +201,8 @@ public partial class Main
         _runner.Paused = true;
         _saveStatus.Text = _lastAuto is { } auto ? auto.Error ?? $"Last autosave  ·  {auto.Date}" : "";
         RefreshMenu();
-        _menu.PopupCentered(new Vector2I(560, 480));
+        _perfChoice.Select(_perf.Visible ? 1 : 0);
+        _menu.PopupCentered(new Vector2I(560, 640));
     }
 
     private void RefreshMenu()

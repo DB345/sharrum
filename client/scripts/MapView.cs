@@ -635,11 +635,22 @@ public partial class MapView : Node2D
         return 0;
     }
 
+    /// <summary>Opens a nested stack of armies or fleets under the point (true if one was opened).</summary>
+    public bool ExpandStackAt(Vector2 pt) => _armies.ExpandAt(pt);
+
+    /// <summary>Folds any opened stack back into its marker.</summary>
+    public void CollapseStacks()
+    {
+        if (_armies.ExpandedArmyStack == 0 && _armies.ExpandedFleetStack == 0) return;
+        _armies.ExpandedArmyStack = _armies.ExpandedFleetStack = 0;
+        _armies.QueueRedraw();
+    }
+
     /// <summary>Our fleet nearest a map point, within the marker's radius; 0 if none.</summary>
     public int FleetAt(Vector2 pt, int owner)
     {
         if (_snap.MilitaryWorld is not { } mw || mw.Fleets.IsDefault) return 0;
-        float r = DefFloat("client.fleet_marker_px") * 1.6f / Zoom;
+        float r = (_armies.Models ? DefFloat("client.unit_model_px") * 0.6f : DefFloat("client.fleet_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
         foreach (var (f, pos) in _armies.FleetPositions(mw))
@@ -661,7 +672,7 @@ public partial class MapView : Node2D
     public int ArmyAt(Vector2 pt, int owner)
     {
         if (_snap.MilitaryWorld is not { } mw) return 0;
-        float r = DefFloat("client.army_marker_px") * 1.6f / Zoom;
+        float r = (_armies.Models ? DefFloat("client.unit_model_px") * 0.6f : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
         foreach (var (a, pos) in _armies.Positions(mw))
@@ -723,28 +734,72 @@ void fragment() {
         public int SelectedWing;
         public int[] FleetPath = System.Array.Empty<int>();
 
+        // Stacks: markers standing still in the same province (or sea zone) nest into one marker with a "+N" badge until
+        // clicked open. Positions and the hit tests share this, so what is drawn is what is clickable.
+        public int ExpandedArmyStack, ExpandedFleetStack;
+        private readonly Dictionary<int, int> _stackSize = new(), _fleetStackSize = new();
+        public int StackSize(int armyId) => _stackSize.GetValueOrDefault(armyId, 1);
+
+        /// <summary>The army stacks (location → members, representative first) under the current rules.</summary>
+        private List<(int Key, List<T> Members)> Stacks<T>(IEnumerable<T> items, System.Func<T, int> key, System.Func<T, bool> still,
+            System.Func<T, int> rank)
+        {
+            var groups = new Dictionary<int, List<T>>();
+            var order = new List<(int, List<T>)>();
+            int loose = -1;
+            foreach (var x in items)
+            {
+                // anything on the move stays on its own, so marching never hides inside a stack
+                int k = still(x) ? key(x) : loose--;
+                if (!groups.TryGetValue(k, out var list)) { groups[k] = list = new List<T>(); order.Add((k, list)); }
+                list.Add(x);
+            }
+            foreach (var (_, list) in order) list.Sort((a, b) => rank(b).CompareTo(rank(a)));
+            return order;
+        }
+
         public IEnumerable<(FleetMarker Fleet, Vector2 Pos)> FleetPositions(MilitaryWorldSnapshot mw)
         {
             if (mw.Fleets.IsDefault) yield break;
             float spacing = Models ? map.DefFloat("client.unit_model_px") * 0.9f / map.Zoom : map.DefFloat("client.fleet_marker_px") * 2.6f / map.Zoom;
-            var slot = new Dictionary<int, int>();
-            foreach (var f in mw.Fleets)
+            int me = map._snap.PlayerNation;
+            _fleetStackSize.Clear();
+            var stacks = Stacks(mw.Fleets.Where(f => f.Ships > 0), f => f.Zone, f => f.Next == 0,
+                f => (f.Id == SelectedFleet ? 1_000_000 : 0) + (f.Owner == me ? 100_000 : 0) + f.Ships);
+            foreach (var (key, members) in stacks)
             {
-                if (f.Ships == 0) continue;
-                var pos = map.ZoneCentre(f.Zone);
-                if (f.Next > 0)
+                bool open = members.Count == 1 || key == ExpandedFleetStack || members.Any(f => f.Id == SelectedFleet);
+                for (int k = 0; k < (open ? members.Count : 1); k++)
                 {
-                    var next = map.ZoneCentre(f.Next);
-                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)f.Progress);
+                    var f = members[k];
+                    var pos = map.ZoneCentre(f.Zone);
+                    if (f.Next > 0)
+                    {
+                        var next = map.ZoneCentre(f.Next);
+                        if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)f.Progress);
+                    }
+                    if (!open) _fleetStackSize[f.Id] = members.Count;
+                    yield return (f, pos + (open ? Cluster(k, members.Count, spacing * (Models ? 1.2f : 1f), spacing * 0.75f) : Vector2.Zero));
                 }
-                slot.TryGetValue(f.Zone, out int k);
-                slot[f.Zone] = k + 1;
-                yield return (f, pos + new Vector2(0, k * spacing));
             }
         }
 
+        /// <summary>
+        /// Where the k-th of n markers sharing a spot goes: a compact grid centred on the spot (2 → side by side, 3-4 → 2×2,
+        /// 5-9 → 3×3), so stacks stay over their own province or sea zone instead of trailing off onto neighbours.
+        /// </summary>
+        private static Vector2 Cluster(int k, int n, float sx, float sy)
+        {
+            if (n <= 1) return Vector2.Zero;
+            int cols = (int)System.Math.Ceiling(System.Math.Sqrt(n));
+            int rows = (n + cols - 1) / cols;
+            int col = k % cols, row = k / cols;
+            int inRow = row == rows - 1 ? n - row * cols : cols; // centre a short last row
+            return new Vector2((col - (inRow - 1) / 2f) * sx, (row - (rows - 1) / 2f) * sy);
+        }
+
         /// <summary>True when the zoom is close enough to draw unit models instead of counters.</summary>
-        public bool Models => map.Zoom >= map.DefFloat("client.unit_model_zoom");
+        public bool Models => map.ShowUnitModels && map.Zoom >= map.DefFloat("client.unit_model_zoom");
 
         // Spacing between markers sharing a province: counters or (wider) models.
         private float Spacing => (Models ? map.DefFloat("client.unit_model_px") * 1.25f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
@@ -752,26 +807,60 @@ void fragment() {
         public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
         {
             float spacing = Spacing;
-            var slot = new Dictionary<int, int>();
-            foreach (var a in mw.Armies)
+            int me = map._snap.PlayerNation;
+            _stackSize.Clear();
+            var stacks = Stacks(mw.Armies.Where(a => a.Units > 0), a => a.Location, a => a.Next == 0,
+                a => (a.Id == Selected ? 1_000_000 : 0) + (a.Owner == me ? 100_000 : 0) + (a.InBattle ? 10_000 : 0) + a.Units);
+            foreach (var (key, members) in stacks)
             {
-                if (a.Units == 0) continue;
-                var pos = map.ProvinceCentre(a.Location);
-                if (a.Next > 0)
+                bool open = members.Count == 1 || key == ExpandedArmyStack || members.Any(a => a.Id == Selected);
+                for (int k = 0; k < (open ? members.Count : 1); k++)
                 {
-                    var next = map.ProvinceCentre(a.Next);
-                    if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * (a.AtSea ? 1f : 0.5f));
+                    var a = members[k];
+                    var pos = map.ProvinceCentre(a.Location);
+                    if (a.Next > 0)
+                    {
+                        var next = map.ProvinceCentre(a.Next);
+                        if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * (a.AtSea ? 1f : 0.5f));
+                    }
+                    // Leave the capital ring visible. ArmyAt uses these same positions.
+                    int holder = map.OwnerOf(a.Location);
+                    bool atCapital = map.Mode == MapMode.Political && map.Zoom >= 1.4f &&
+                        holder > 0 && map._snap.Nation(holder).Capital == a.Location;
+                    float offset = atCapital ? (Models ? 34f : 21f) / map.Zoom : 0;
+                    if (a.Next > 0) offset *= 1 - (float)a.Progress;
+                    if (!open) _stackSize[a.Id] = members.Count;
+                    var spread = open ? Cluster(k, members.Count, spacing, spacing * (Models ? 1.05f : 0.75f)) : Vector2.Zero;
+                    yield return (a, pos + spread + new Vector2(0, offset));
                 }
-                slot.TryGetValue(a.Location, out int k);
-                slot[a.Location] = k + 1;
-                // Leave the capital ring visible. ArmyAt uses these same positions.
-                int holder = map.OwnerOf(a.Location);
-                bool atCapital = map.Mode == MapMode.Political && map.Zoom >= 1.4f &&
-                    holder > 0 && map._snap.Nation(holder).Capital == a.Location;
-                float offset = atCapital ? (Models ? 34f : 21f) / map.Zoom : 0;
-                if (a.Next > 0) offset *= 1 - (float)a.Progress;
-                yield return (a, pos + new Vector2(k * spacing, offset));
             }
+        }
+
+        /// <summary>Draws the "+N" badge (and a card edge behind the marker) on a nested stack.</summary>
+        private void StackBadge(Vector2 pos, int n, Vector2 corner)
+        {
+            if (n <= 1) return;
+            var font = ThemeDB.FallbackFont;
+            DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
+            string text = "+" + (n - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
+            var box = new Rect2(corner - new Vector2(0, 7), new Vector2(w.X + 8, 14));
+            DrawRect(box.Grow(1), new Color("0b1425"));
+            DrawRect(box, new Color("e9d9a6"));
+            DrawString(font, box.Position + new Vector2(4, 11), text, HorizontalAlignment.Left, -1, 10, new Color("16212a"));
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+
+        /// <summary>Opens the nested stack under a map point, if any; returns false when there is none.</summary>
+        public bool ExpandAt(Vector2 pt)
+        {
+            if (map._snap.MilitaryWorld is not { } mw) return false;
+            float r = (Models ? map.DefFloat("client.unit_model_px") * 0.6f : map.DefFloat("client.army_marker_px") * 1.6f) / map.Zoom;
+            foreach (var (a, pos) in Positions(mw))
+                if (StackSize(a.Id) > 1 && pos.DistanceTo(pt) <= r) { ExpandedArmyStack = a.Location; ExpandedFleetStack = 0; QueueRedraw(); return true; }
+            foreach (var (f, pos) in FleetPositions(mw))
+                if (_fleetStackSize.GetValueOrDefault(f.Id, 1) > 1 && pos.DistanceTo(pt) <= r) { ExpandedFleetStack = f.Zone; ExpandedArmyStack = 0; QueueRedraw(); return true; }
+            return false;
         }
 
         private Color ColourOf(int owner)
@@ -820,7 +909,7 @@ void fragment() {
         public override void _Process(double delta)
         {
             // Unit models animate, so redraw every frame while they are shown.
-            if (Models && map._snap.MilitaryWorld is not null) QueueRedraw();
+            if (Models && map.AnimateUnits && map._snap.MilitaryWorld is not null) QueueRedraw();
         }
 
         private Vector2 Smooth(int id, Vector2 target)
@@ -948,7 +1037,7 @@ void fragment() {
             }
             bool models = Models;
             var view = models ? VisibleRect() : default;
-            float now = Time.GetTicksMsec() / 1000f;
+            float now = map.AnimateUnits ? Time.GetTicksMsec() / 1000f : 0.35f;
             bool paused = Time.GetTicksMsec() - map._lastTickMsec > 2500;
             foreach (var (f, pos) in FleetPositions(mw))
             {
@@ -962,6 +1051,7 @@ void fragment() {
                     DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
                         now, Seed(f.Id), col));
                     Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating);
+                    StackBadge(shown, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(14, -6));
                     continue;
                 }
                 float P = map.DefFloat("client.fleet_marker_px");
@@ -977,6 +1067,7 @@ void fragment() {
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs2);
                 DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs2, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                StackBadge(pos, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(P - 2, -12));
             }
             if (models && !mw.AirWings.IsDefault) AirModels(mw, false, now, showAll, view);
             if (!models && !mw.AirWings.IsDefault && me > 0)
@@ -1023,6 +1114,7 @@ void fragment() {
                     var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
+                    StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
                     continue;
                 }
                 // drawn in screen pixels around the marker's map position
@@ -1040,6 +1132,7 @@ void fragment() {
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
                 DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                StackBadge(pos, StackSize(a.Id), new Vector2(P - 2, -12));
             }
             if (models && !mw.AirWings.IsDefault) AirModels(mw, true, now, showAll, view);
         }
@@ -1057,12 +1150,18 @@ void fragment() {
             float s = unit * 0.85f / z;
             var outline = new Color(0.06f, 0.08f, 0.1f, 0.85f);
             var slot = new Dictionary<int, int>();
+            // parked wings at one base nest into a single apron with a "+N" badge
+            var parked = new Dictionary<int, int>();
+            foreach (var w in mw.AirWings)
+                if (w.Size > 0 && (showAll || w.Owner == me) && (w.Mission is "none" or "")) parked[w.Location] = parked.GetValueOrDefault(w.Location) + 1;
+            var parkedShown = new HashSet<int>();
             foreach (var w in mw.AirWings)
             {
                 if (w.Size == 0 || (!showAll && w.Owner != me)) continue;
-                slot.TryGetValue(w.Location, out int k);
-                slot[w.Location] = k + 1;
                 bool flying = w.Mission != "none" && w.Mission != "";
+                if (!flying && !parkedShown.Add(w.Location)) continue;
+                int k = 0;
+                if (flying) { slot.TryGetValue(w.Location, out k); slot[w.Location] = k + 1; }
                 if (flying != flyingPass) continue;
                 var basePos = map.ProvinceCentre(w.Location);
                 if (!view.HasPoint(basePos)) continue;
@@ -1087,6 +1186,7 @@ void fragment() {
                         UnitModels.Aircraft(this, w.Role, now, false, col);
                     }
                     Chip(apron + new Vector2(0, -6) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                    StackBadge(apron + new Vector2(0, -6) / z, parked[w.Location], new Vector2(12, -8));
                     continue;
                 }
                 var (radius, speed) = w.Role switch

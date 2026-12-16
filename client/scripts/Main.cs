@@ -99,7 +99,7 @@ public partial class Main : Node2D
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
-        bool run = false, ledger = false, budget = false, night = false, gallery = false;
+        bool run = false, ledger = false, budget = false, night = false, gallery = false, perf = false, menu = false;
         int overview = 0;
         var burn = new List<int>();
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
@@ -128,6 +128,8 @@ public partial class Main : Node2D
                 case "--ledger": ledger = true; break;
                 case "--night": night = true; break;
                 case "--unit-gallery": gallery = true; break;
+                case "--perf": perf = true; break;
+                case "--menu": menu = true; break;
                 case "--burn": burn.Add(NextInt()); break;
                 case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
@@ -209,6 +211,8 @@ public partial class Main : Node2D
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
         if (night) _map.SetNight(true);
+        if (perf) _perf.Visible = true;
+        if (menu) CallDeferred(nameof(OpenMenu));
         if (gallery)
         {
             var layer = new CanvasLayer { Layer = 50 };
@@ -801,6 +805,7 @@ public partial class Main : Node2D
                 {
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
                     case Key.F6: _map.SetNight(!_map.ShowNight); break;
+                    case Key.F3: _perf.Visible = !_perf.Visible; _perfChoice.Select(_perf.Visible ? 1 : 0); break;
                     case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;
                     case Key.Space: ToggleClock(); break;
@@ -886,6 +891,9 @@ public partial class Main : Node2D
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
             {
+                // A nested stack opens on the first click; the next click picks a unit from it. Any other click folds it.
+                if (_map.ExpandStackAt(GetGlobalMousePosition())) break;
+                _map.CollapseStacks();
                 int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 if (army != 0) SelectArmy(army);

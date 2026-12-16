@@ -46,8 +46,17 @@ From 5× zoom (`client.unit_model_zoom`), armies and fleets are drawn as small a
   - *In battle:* muzzle flashes, recoil, gun smoke and missile launches.
 - **Sea:** carrier, destroyer, submarine, transport and patrol boat. Moving ships push a bow wave and trail a V-shaped wake; idle ships bob in spreading ripples.
 - **Air:** fighter, CAS, bomber, transport and drone, seen from above. Wings with no mission are parked on an apron beside their base. Wings on a mission circle overhead in a loose echelon (up to three aircraft) with ground shadows. Fighters and bombers trail contrails. Below them is the mission: bomb sticks and bursts for bombing and interdiction, tracer for CAS, parachuted crates for supply. In zoomed-in view, every side's wings are shown.
+- **Stacks:** markers standing still in the same province or sea zone nest into one marker with a "+N" badge. Your own unit is shown first, then the largest. Click the stack to fan it out into a compact grid over its own spot, then click the unit you want; any other click folds it back. A stack holding your selected unit stays open, and units on the move are never hidden. Parked air wings at one base share one apron.
 - Models face the way they are heading and glide smoothly between daily positions. They stop walking when the game is paused.
 - All art is drawn from primitives in `client/scripts/Ui/UnitModels.cs`, with no image assets. `--unit-gallery` shows every model in every pose. The sim adds only `Lead` (the main unit or ship type) to `ArmyMarker` and `FleetMarker`.
 
 [Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg) · [Aircraft over Paris](screenshots/unit-air.jpg)
+
+## Graphics settings and performance readout
+
+The Game menu (F10) has a Graphics section, saved with the other preferences:
+- **Unit models:** counters only, still models, or animated models. Animation redraws the unit layer every frame while models are on screen.
+- **Fires and smoke**
+- **City texture:** streets, highways and night lights. Off shows plain terrain.
+- **Readout (F3):** frame rate, frame time (and the worst frame in the last second), CPU time, simulated days per second, draw calls and memory. The text turns yellow below 50 FPS and red below 30, so a player's real hardware settles the [minimum specs](WINDOWS.md). `--perf` shows it at startup and `--menu` opens the menu.
 
