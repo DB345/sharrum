@@ -90,3 +90,7 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 ## Campaign UI
 
 `FigureDetails` builds explanations from immutable snapshots. `CampaignReport` formats the final standings and resolves the narrative catalog. The client renders them without mutating game state. `Main.Campaign` handles preferences, slot selection and switching to a successfully decoded campaign. `SimRunner` owns autosave boundaries, publishes write failures to the client and uses the existing atomic save replacement. The separate multiplayer host owns network state.
+
+## National identity
+
+`FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.

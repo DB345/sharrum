@@ -67,9 +67,11 @@ public sealed class SnapshotBuilder
 
         bool mapChanged = _last is null || !owner.AsSpan().SequenceEqual(_last.ProvinceOwner.AsSpan())
                                          || !controller.AsSpan().SequenceEqual(_last.ProvinceController.AsSpan());
-        if (mapChanged && _last is not null) _mapVersion++;
+        // A formation changes colours, flags and labels without moving any border.
+        bool identitiesChanged = !mapChanged && NationsChanged();
+        if ((mapChanged || identitiesChanged) && _last is not null) _mapVersion++;
 
-        var nations = mapChanged || NationsChanged() ? BuildNations(owner) : _last!.Nations;
+        var nations = mapChanged || identitiesChanged ? BuildNations(owner) : _last!.Nations;
         long rev = s.EconomyRevision;
         int player = _viewer ?? s.PlayerNation;
         bool econChanged = _last is null || rev != _last.EconomyRevision || player != _last.PlayerNation;
@@ -114,6 +116,8 @@ public sealed class SnapshotBuilder
         var ctx = new PresentationContext(_sim, player, _mapVersion, rev);
         var snap = new WorldSnapshot
         {
+            Formation = mapChanged || nations != _last!.Nations || player != _last.PlayerNation
+                ? Politics.FormNationCommand.Option(_sim, player) : _last.Formation,
             Decisions = _viewer.HasValue ? System.Collections.Immutable.ImmutableDictionary<(int, string), Decision>.Empty : _sim.Ai.Snapshot(),
             Tick = ++_tick,
             Date = today,

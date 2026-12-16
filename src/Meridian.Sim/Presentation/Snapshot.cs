@@ -251,6 +251,7 @@ public sealed record NationSnapshot(int Id, string Name, string Adjective, strin
 /// </summary>
 public sealed class WorldSnapshot
 {
+    public Politics.FormationOption? Formation { get; init; }
     public required long Tick { get; init; }
     public ImmutableDictionary<(int, string), Decision> Decisions { get; init; } = ImmutableDictionary<(int, string), Decision>.Empty;
     public required GameDate Date { get; init; }

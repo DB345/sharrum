@@ -47,6 +47,7 @@ public partial class Main : Node2D
     private PanelContainer _provincePanel = null!;
     private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
     private Button _playAs = null!;
+    private NationalFlags _flags = null!;
     private FlagView _flag = null!;
     private readonly Dictionary<MapMode, Button> _modeButtons = new();
     private readonly Dictionary<string, int> _dismissedUntil = new();
@@ -164,6 +165,7 @@ public partial class Main : Node2D
         var sim = _loaded ?? Simulation.NewGame(content, seed);
         _loaded = null;
         _mapData = sim.Map;
+        _flags = new NationalFlags(_mapData);
         _runner = new SimRunner(sim, speed);
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
         if (nation > 0 && startConflict > 0) _runner.Enqueue(new StartConflictCommand { Nation = nation, Target = startConflict });
@@ -218,7 +220,7 @@ public partial class Main : Node2D
         while (!condition(_runner.Snapshot) && DateTime.UtcNow < until) System.Threading.Thread.Sleep(2);
     }
 
-    public override void _ExitTree() { _link?.Dispose(); _runner?.Dispose(); }
+    public override void _ExitTree() { _link?.Dispose(); _runner?.Dispose(); _flags?.Dispose(); }
 
     // ------------------------------------------------------------------ UI
 
@@ -556,10 +558,11 @@ public partial class Main : Node2D
         if (!force && ReferenceEquals(snap, _snap)) return;
         _snap = snap;
         _map.Update(snap);
-        _topBar.Update(snap, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
+        _topBar.Update(snap, _flags, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
         if (_proposal.Visible && !OfferAvailable(snap)) _proposal.Hide();
         if (_overview.Visible) RefreshNation(snap);
+        if (_found.Visible) UpdateFormation(snap);
         if (_ai.Visible) _ai.Update(snap);
         _ledger.Update(snap);
         if (_budget.Visible) _budget.Update(snap);
@@ -671,7 +674,7 @@ public partial class Main : Node2D
         var region = m.Region(area.Region);
         var continent = m.Continent(region.Continent);
         _provinceTitle.Text = p.Name;
-        _flag.Flag = owner.Flag;
+        _flags.Show(_flag, owner);
         _provinceBody.Text =
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +
             $"Controller: {controller.Name}\n" +

@@ -7,7 +7,7 @@ public partial class MapView
     // Keep procedural colours for new states and countries outside the curated palette.
     private Color PoliticalInk(int id)
     {
-        string key = id <= _mapData.Countries.Count ? _mapData.Country(id).RealRef : "";
+        string key = id <= _mapData.Countries.Count && _snap.Nation(id).Name == _mapData.Country(id).Name ? _mapData.Country(id).RealRef : "";
         return new Color(key switch
         {
             "USA" => "568bc2", "CAN" => "c86362", "MEX" => "469978",

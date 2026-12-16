@@ -9,14 +9,28 @@ public partial class FlagView : Control
 {
     private FlagDef? _flag;
 
-    public FlagDef? Flag
+    private Texture2D? _atlas;
+    private Rect2 _source;
+
+    public void SetDesign(FlagDef flag, Texture2D? atlas, Rect2 source)
     {
-        get => _flag;
-        set { _flag = value; QueueRedraw(); }
+        if (_flag == flag && _atlas == atlas && _source == source) return;
+        _flag = flag;
+        _atlas = atlas;
+        _source = source;
+        QueueRedraw();
     }
 
     public override void _Draw()
     {
+        if (_atlas != null)
+        {
+            var size = new Vector2(Size.X, Size.X / 1.5f);
+            var target = new Rect2((Size - size) / 2, size);
+            DrawTextureRectRegion(_atlas, target, _source);
+            DrawRect(target.Grow(-0.5f), new Color(0, 0, 0, 0.4f), false, 1);
+            return;
+        }
         if (_flag is null || _flag.Colors.Count < 2) return;
         var s = Size;
         float w = s.X, h = s.Y;

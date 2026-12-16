@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "required": ["requiredPercent", "rules"], "additionalProperties": false,
+  "$defs": {
+    "countries": {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Z]{3}$"}},
+    "color": {"type":"string","pattern":"^#[0-9a-fA-F]{6}$"}
+  },
+  "properties": {
+    "requiredPercent": {"type":"integer","minimum":1,"maximum":100},
+    "rules": {"type":"array","minItems":1,"items":{
+      "type":"object","additionalProperties":false,
+      "required":["Id","Name","Adjective","Founders","Regions","Color","Pattern","Emblem","Colors"],
+      "properties":{
+        "Id":{"type":"string","pattern":"^[a-z_]+$"},
+        "Name":{"type":"string","minLength":1},
+        "Adjective":{"type":"string","minLength":1},
+        "Founders":{"$ref":"#/$defs/countries"},
+        "Regions":{"$ref":"#/$defs/countries"},
+        "Color":{"$ref":"#/$defs/color"},
+        "Pattern":{"enum":["border","center_band","quartered","nordic_cross","tricolor_h","chevron","tricolor_v","bicolor_v","hoist_triangle","bicolor_h","canton","diagonal"]},
+        "Emblem":{"enum":["star","twin_stars","sun","cross","ring","diamond","disc","crescent"]},
+        "Colors":{"type":"array","minItems":2,"maxItems":3,"items":{"$ref":"#/$defs/color"}}
+      }
+    }}
+  }
+}

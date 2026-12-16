@@ -13,7 +13,10 @@ namespace Meridian.Client;
 public partial class Main
 {
     private AcceptDialog _overview = null!;
-    private int _overviewId;
+    private int _overviewId, _founder;
+    private Button _formation = null!;
+    private ConfirmationDialog _found = null!;
+    private string _formationId = "";
     private AcceptDialog _proposal = null!;
     private int _offer, _recipient;
     private AcceptDialog _briefing = null!;
@@ -93,9 +96,29 @@ public partial class Main
         layer.AddChild(_overview);
         _overview.AddButton("Capital", false, "capital");
         _overview.AddButton("Diplomacy", true, "relations");
+        _formation = _overview.AddButton("Formation", true, "formation");
+        _found = new ConfirmationDialog { MinSize = new(560, 300) };
+        layer.AddChild(_found);
+        _found.Confirmed += () =>
+        {
+            if (_snap?.PlayerNation == _founder && _snap.Formation is { Ready: true } current &&
+                current.Id == _formationId)
+                Issue(new Sim.Politics.FormNationCommand { Nation = _founder, Formation = current.Id });
+        };
         _overview.CustomAction += action =>
         {
             _overview.Hide();
+            if (action == "formation")
+            {
+                if (_snap?.Formation is not { } f || _overviewId != _snap.PlayerNation) return;
+                _founder = _overviewId;
+                _formationId = f.Id;
+                _found.Title = $"Form {f.Name}";
+                _found.OkButtonText = $"Form {f.Name}";
+                UpdateFormation(_snap);
+                _found.PopupCentered();
+                return;
+            }
             if (action == "capital") FocusProvince(_snap!.Nation(_overviewId).Capital);
             else
             {
@@ -108,6 +131,19 @@ public partial class Main
         button.Pressed += () => ShowNation(_snap!.ProvinceOwner[_selected - 1]);
         province.AddChild(button);
         _topBar.NationClicked += () => ShowNation(_snap!.PlayerNation);
+    }
+
+    private void UpdateFormation(WorldSnapshot snap)
+    {
+        if (snap.PlayerNation != _founder || snap.Formation is not { } f || f.Id != _formationId)
+        {
+            _found.Hide();
+            return;
+        }
+        _found.DialogText = f.Requirements + "\n\n" + (f.Ready
+            ? "Permanently change your name, flag and colour. Keep your government and territory."
+            : "Acquire the missing territories to unlock this decision.");
+        _found.GetOkButton().Disabled = !f.Ready || snap.Finished;
     }
 
     private void ShowNation(int id)
@@ -123,6 +159,7 @@ public partial class Main
         var r = snap.Ledger.FirstOrDefault(x => x.Nation == _overviewId);
         if (r == null) { _overview.Hide(); return; }
         _overview.Title = r.Name;
+        _formation.Visible = snap.PlayerNation == _overviewId && snap.Formation != null;
         string leadership = "";
         if (snap.PoliticsWorld is { } w && w.Government[r.Nation] >= 0)
             leadership = $"{w.Governments[w.Government[r.Nation]].Name}   ·   {w.Leader[r.Nation]}\n" +

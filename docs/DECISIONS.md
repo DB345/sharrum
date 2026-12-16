@@ -155,3 +155,7 @@ Preserve a dedicated autosave slot so scheduled writes cannot replace manual sav
 ## 2026-12-16 · Political map art
 - Keep the 25 handpicked colours and geographical city points in the Godot client. This preserves content hashes for saves and multiplayer. Other nations retain their generated colours and flags remain procedural.
 - Show foreign stacks on the political map at 2× and above to leave room for labels. Other modes retain their existing threshold.
+
+## 2026-12-16 · Flags and formation
+- Starting countries now display recognizable flags. The owner requested fictional flags for new nations and historical restoration decisions including the USSR and Rome. These decisions supersede the earlier flag and generated-name restrictions for starting flags and named formations respectively.
+- Formation changes identity in place to preserve existing treaties, seats and economic state. Initial tuning requires control and ownership of each starting capital and 75% of each region. See [the list](FORMATIONS.md).

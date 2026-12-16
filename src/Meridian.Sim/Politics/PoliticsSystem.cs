@@ -30,6 +30,7 @@ public sealed class PoliticsSystem : ISimSystem
         {
             var n = s.Nations[i];
             if (!n.Exists || n.Economy.Gdp <= 0) continue;
+            FormNationCommand.ConsiderAi(sim, n.Id);
             var np = n.Politics;
             np.MonthsSinceChange++;
             if (np.CoupCooldown > 0) np.CoupCooldown--;

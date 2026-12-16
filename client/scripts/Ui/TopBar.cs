@@ -150,7 +150,7 @@ public partial class TopBar : PanelContainer
     private static string LongDate(WorldSnapshot s)
         => new DateTime(s.Date.Year, s.Date.Month, s.Date.Day).ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
-    public void Update(WorldSnapshot snap, Func<Alert, bool> isDismissed)
+    public void Update(WorldSnapshot snap, NationalFlags flags, Func<Alert, bool> isDismissed)
     {
         _snap = snap;
         if (snap.PlayerNation == 0)
@@ -162,7 +162,7 @@ public partial class TopBar : PanelContainer
         {
             var n = snap.Nation(snap.PlayerNation);
             _flag.Visible = true;
-            _flag.Flag = n.Flag;
+            flags.Show(_flag, n);
             _nation.Text = n.Name;
         }
 

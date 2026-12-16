@@ -5,6 +5,8 @@
     <RootNamespace>Meridian.Client</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="flags/nations.png" LogicalName="flags.png" />
+    <EmbeddedResource Include="flags/index.txt" LogicalName="flags.txt" />
     <ProjectReference Include="../src/Meridian.Sim/Meridian.Sim.csproj" />
   </ItemGroup>
 </Project>
