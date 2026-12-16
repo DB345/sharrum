@@ -1,0 +1,11 @@
+# Phase 19b · Map art
+
+The [world map](../screenshots/phase19-world.jpg) uses a curated palette for 25 countries, including their occupation stripes. Other countries keep their generated colours. An ocean grid marks 15-degree intervals. Country labels anchor to owned provinces, with larger labels taking priority where they would overlap.
+
+On the [regional map](../screenshots/phase19-europe.jpg), gold rings indicate the centres of owned capital provinces from 1.4×. Ivory dots at 2.4× and above show selected cities at fixed geographic coordinates. These points are visual references only. They do not model city populations. Other map modes omit both marker types.
+
+[Unit badges](../screenshots/phase19-units.jpg) pair a ship, aircraft or crossed rectangle with a count. The gold dot on a ship denotes a carrier fleet. Political mode shows foreign units from 2×. Home armies move below the capital ring and their click targets follow them.
+
+The [previous playtest checklist](phase-18-playtest.md) is archived separately.
+
+The Godot client built without warnings. Four software-rendered checks covered the world, Europe, the US east coast and Population mode. Explicit disposal of temporary mesh wrappers eliminated shutdown leak reports in the repeat runs. All four screenshots matched their pre-cleanup renders byte for byte.

@@ -151,3 +151,7 @@ Keep specialized panels together. Intelligence stays in Diplomacy, climate in En
 ## 2026-12-16 · Phase 19.2–19.5
 
 Preserve a dedicated autosave slot so scheduled writes cannot replace manual saves. Keep UI preferences separate from campaign files. Reuse existing commands for event responses and preserve the simulation's facts when applying narrative text. Retain the final map after the report closes.
+
+## 2026-12-16 · Political map art
+- Keep the 25 handpicked colours and geographical city points in the Godot client. This preserves content hashes for saves and multiplayer. Other nations retain their generated colours and flags remain procedural.
+- Show foreign stacks on the political map at 2× and above to leave room for labels. Other modes retain their existing threshold.

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Phase 19b — Art pass (next). [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
+**Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 
@@ -30,6 +30,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 17 Strategic AI | 2026-12-15 | [utility scoring, staggered reviews, F8 overlay and 20-seed soak](archive/phase-17.md) |
 | 18 Balance | 2026-12-15 | [50-seed report](../reports/balance.md) and [verification](archive/phase-18.md) |
 | 19 UI completeness and polish | 2026-12-16 | [Panels, tooltips, narrative events, campaign controls and full observer verification](archive/phase-19.md) |
+| 19b Art pass | 2026-12-16 | [Political map, city markers and unit badges](archive/phase-19b.md) |
 
 Phase 18 reached 40/50 joint passes. The stricter unanimity checks still flag population growth and government changes.
 
@@ -49,6 +50,12 @@ _(none)_
 ## Playtest checklist for the owner
 Checklists for Phases 0–16.4 are in the archive.
 
+### Phase 19b
+1. Compare the political world map with the closer view of Europe. Check label size and country contrast.
+2. Zoom past 1.4× for capital rings and 2.4× for city dots. Switch to Population to compare.
+3. Select a home army near the capital and check the highlighted counter and route.
+4. Compare the ship, aircraft and land icons with their counts in Army.
+
 ### Phase 19
 1. Join with F9. Compare the seat name and budget with the other player. Hover the readiness count for the roster.
 2. Send a pact and click the recipient's alert. Choose Later to keep the offer, then answer it in Diplomacy.
@@ -56,8 +63,3 @@ Checklists for Phases 0–16.4 are in the archive.
 4. Hover a price in Trade or a generation figure in Energy. Check the units and totals against the panel.
 5. Open Game with F10. Save to an empty slot, select monthly autosaves, apply the settings and choose Observe. Advance a month, then load the original slot to resume control.
 6. Review the final report and return to the map. Reopen the report from Game.
-
-### Phase 18
-1. In observer mode, compare investment in oil plants before and after the energy transition. Existing capacity stays in service.
-2. Follow a modernizing nation in Politics. Check the pace of government reforms and the duration of severe unrest.
-3. Compare the 2100 climate figures and the final rankings with the distributions in [the balance report](../reports/balance.md).

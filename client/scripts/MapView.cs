@@ -43,10 +43,13 @@ public partial class MapView : Node2D
 
         var bg = new ColorRect { Color = DefColor("client.map.sea_color").Darkened(0.15f), Size = new Vector2(geo.Width * 3, geo.Height * 3), Position = new Vector2(-geo.Width, -geo.Height), ZIndex = -10 };
         AddChild(bg);
-        _sea = new MeshInstance2D { Mesh = BuildMesh(geo.SeaZones, _ => SeaColor()) };
-        _waste = new MeshInstance2D { Mesh = BuildMesh(new[] { geo.Wasteland }, _ => DefColor("client.map.wasteland_color")) };
+        _sea = new MeshInstance2D();
+        SetMesh(_sea, geo.SeaZones, _ => SeaColor());
+        _waste = new MeshInstance2D();
+        SetMesh(_waste, new[] { geo.Wasteland }, _ => DefColor("client.map.wasteland_color"));
         _land = new MeshInstance2D();
         AddChild(_sea);
+        AddChild(new Graticule(this));
         AddChild(_waste);
         AddChild(_land);
         _borders = new BorderLayer(this);
@@ -192,7 +195,7 @@ public partial class MapView : Node2D
             var bw = _snap.MilitaryWorld?.Bombed ?? default;
             if (!bw.IsDefault) foreach (var b in bw) _bombs[b.Province] = b.Damage;
         }
-        _land.Mesh = BuildMesh(_geo.Provinces, ProvinceColor);
+        SetMesh(_land, _geo.Provinces, ProvinceColor);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
         _drawnSupply = _snap.MilitaryWorld?.Supply ?? default;
@@ -335,13 +338,21 @@ public partial class MapView : Node2D
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
             default:
                 var owner = OwnerOf(provinceId);
-                return owner == 0 ? Colors.Gray : new Color(_snap.Nation(owner).Color);
+                return owner == 0 ? Colors.Gray : PoliticalInk(owner);
         }
     }
 
     /// <summary>Distinct, stable colours for numbered groups (golden-angle hues).</summary>
     private static Color Palette(int i, float saturation)
         => Color.FromHsv((i * 0.6180339f) % 1f, saturation, 0.55f + 0.3f * ((i * 7) % 3) / 2f);
+
+    // The node retains its own native reference. Release the temporary C# wrapper
+    // immediately so repeated map refreshes do not accumulate meshes until GC.
+    private static void SetMesh(MeshInstance2D node, IEnumerable<MeshPart> parts, System.Func<int, Color> color)
+    {
+        using var mesh = BuildMesh(parts, color);
+        node.Mesh = mesh;
+    }
 
     private static ArrayMesh BuildMesh(IEnumerable<MeshPart> parts, System.Func<int, Color> color)
     {
@@ -358,7 +369,7 @@ public partial class MapView : Node2D
         }
         var mesh = new ArrayMesh();
         if (verts.Count == 0) return mesh;
-        var arrays = new Godot.Collections.Array();
+        using var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
         arrays[(int)Mesh.ArrayType.Color] = cols.ToArray();
@@ -456,6 +467,11 @@ public partial class MapView : Node2D
             float z = map.Zoom;
             if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0)
                 DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
+            if (_coast.Length > 0 && map.Mode == MapMode.Political)
+            {
+                DrawMultiline(_coast, new Color("74bfcb38"), 6f / z);
+                DrawMultiline(_coast, new Color("bee3dc50"), 3f / z);
+            }
             if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
             if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
         }
@@ -628,7 +644,7 @@ void fragment() {
             }
             var s = map._snap;
             var occupied = map._geo.Provinces.Where(p => s.ProvinceController[p.Id - 1] != 0 && s.ProvinceController[p.Id - 1] != s.ProvinceOwner[p.Id - 1]);
-            _mesh.Mesh = BuildMesh(occupied, id => new Color(s.Nation(s.ProvinceController[id - 1]).Color));
+            SetMesh(_mesh, occupied, id => map.PoliticalInk(s.ProvinceController[id - 1]));
             QueueRedraw();
         }
 
@@ -686,7 +702,13 @@ void fragment() {
                 }
                 slot.TryGetValue(a.Location, out int k);
                 slot[a.Location] = k + 1;
-                yield return (a, pos + new Vector2(k * px * 2.6f, 0));
+                // Leave the capital ring visible. ArmyAt uses these same positions.
+                int holder = map.OwnerOf(a.Location);
+                bool atCapital = map.Mode == MapMode.Political && map.Zoom >= 1.4f &&
+                    holder > 0 && map._snap.Nation(holder).Capital == a.Location;
+                float offset = atCapital ? 21f / map.Zoom : 0;
+                if (a.Next > 0) offset *= 1 - (float)a.Progress;
+                yield return (a, pos + new Vector2(k * px * 2.6f, offset));
             }
         }
 
@@ -706,13 +728,35 @@ void fragment() {
             return map.DefColor("client.army_other_color");
         }
 
+        // Screen-space silhouettes keep the count legible at every camera scale.
+        private static readonly Vector2[] Ship =
+        {
+            new(-8, 0), new(-4, 0), new(-4, -2), new(-1, -2), new(-1, -4),
+            new(1, -4), new(1, -1), new(5, -1), new(5, 0), new(8, 0), new(5, 3), new(-6, 3)
+        };
+        private static readonly Vector2[] Plane =
+        {
+            new(0, -5), new(1, -2), new(7, 1), new(7, 2), new(1, 1),
+            new(1, 3), new(3, 5), new(-3, 5), new(-1, 3), new(-1, 1),
+            new(-7, 2), new(-7, 1), new(-1, -2)
+        };
+
+        private void Badge(Vector2 center, float radius, Color fill, Color edge, bool selected)
+        {
+            var box = new Rect2(center - new Vector2(radius, 12), new Vector2(radius * 2, 24));
+            DrawRect(box.Grow(1.5f), new Color("0b1425cc"));
+            DrawRect(box, fill);
+            DrawRect(box, selected ? Colors.White : edge, false, selected ? 2.2f : 1.2f);
+        }
+
         public override void _Draw()
         {
             if (map._snap.MilitaryWorld is not { } mw) return;
             float z = map.Zoom;
             float px = map.DefFloat("client.army_marker_px") / z;
             int me = map._snap.PlayerNation;
-            bool showAll = z >= map.DefFloat("client.army_min_zoom");
+            bool showAll = z >= map.DefFloat("client.army_min_zoom") &&
+                (map.Mode != MapMode.Political || z >= 2f);
             var font = ThemeDB.FallbackFont;
 
             if (Selected != 0 && Path.Length > 0 && mw.Armies.FirstOrDefault(a => a.Id == Selected) is { } sel)
@@ -781,21 +825,21 @@ void fragment() {
                 var col = ColourOf(f.Owner);
                 float P = map.DefFloat("client.fleet_marker_px");
                 DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
-                var pts = new[] { new Vector2(0, -P), new Vector2(P * 1.25f, 0), new Vector2(0, P), new Vector2(-P * 1.25f, 0) };
-                DrawColoredPolygon(pts, new Color(0.05f, 0.1f, 0.2f, 0.92f));
-                var outline = new[] { pts[0], pts[1], pts[2], pts[3], pts[0] };
-                DrawPolyline(outline, f.Id == SelectedFleet ? Colors.White : col, f.Id == SelectedFleet ? 2.2f : 1.4f);
-                if (f.Retreating) DrawPolyline(outline, new Color(1, 1, 1, 0.4f), 0.8f);
-                if (f.Carriers) DrawCircle(new Vector2(P * 0.95f, -P * 0.55f), P * 0.22f, col);
+                Badge(Vector2.Zero, P, new Color("102943"), col, f.Id == SelectedFleet);
+                DrawSetTransform(pos + new Vector2(0, -5) / z, 0, Vector2.One / z);
+                DrawColoredPolygon(Ship, col);
+                DrawSetTransform(pos, 0, Vector2.One / z);
+                if (f.Retreating) DrawLine(new(-7, 10), new(7, 10), Colors.White, 1.5f);
+                if (f.Carriers) DrawCircle(new(P - 1, -11), 3, new Color("ffce71"));
                 string text = f.Ships.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 int fs2 = (int)(P * 1.05f);
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs2);
-                DrawString(font, new Vector2(-w.X / 2, fs2 * 0.35f), text, HorizontalAlignment.Left, -1, fs2, col);
+                DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs2, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
             if (!mw.AirWings.IsDefault && me > 0)
             {
-                // Our air wings: a small triangle above their base (or army) with the squadron count.
+                // Our air wings: an aircraft above their base (or army) with the squadron count.
                 var slot = new Dictionary<int, int>();
                 float P = map.DefFloat("client.air_marker_px");
                 var col = map.DefColor("client.army_own_color");
@@ -807,13 +851,14 @@ void fragment() {
                     var pos = map.ProvinceCentre(w.Location);
                     DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
                     var o = new Vector2(k * P * 2.4f, -P * 2.6f);
-                    var tri = new[] { o + new Vector2(0, -P), o + new Vector2(P, P * 0.8f), o + new Vector2(-P, P * 0.8f) };
-                    DrawColoredPolygon(tri, w.Role == "drone" ? new Color(0.25f, 0.15f, 0.3f, 0.95f) : new Color(0.1f, 0.15f, 0.25f, 0.95f));
-                    DrawPolyline(new[] { tri[0], tri[1], tri[2], tri[0] }, w.Id == SelectedWing ? Colors.White : col, w.Id == SelectedWing ? 2f : 1.2f);
+                    Badge(o, P, w.Role == "drone" ? new Color("462755") : new Color("202741"), col, w.Id == SelectedWing);
+                    DrawSetTransform(pos + (o + new Vector2(0, -5)) / z, 0, Vector2.One / z);
+                    DrawColoredPolygon(Plane, col);
+                    DrawSetTransform(pos, 0, Vector2.One / z);
                     string text = w.Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    int fs3 = (int)(P * 1.0f);
+                    int fs3 = 11;
                     var ws = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs3);
-                    DrawString(font, o + new Vector2(-ws.X / 2, P * 0.55f), text, HorizontalAlignment.Left, -1, fs3, col);
+                    DrawString(font, o + new Vector2(-ws.X / 2, 9), text, HorizontalAlignment.Left, -1, fs3, col);
                     DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 }
             }
@@ -824,15 +869,17 @@ void fragment() {
                 // drawn in screen pixels around the marker's map position
                 float P = map.DefFloat("client.army_marker_px");
                 DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
-                var rect = new Rect2(new Vector2(-P, -P * 0.7f), new Vector2(P * 2, P * 1.4f));
-                DrawRect(rect, a.AtSea ? new Color(0.05f, 0.12f, 0.28f, 0.92f) : new Color(0.08f, 0.08f, 0.1f, 0.9f));
+                var rect = new Rect2(-P, -12, P * 2, 24);
+                Badge(Vector2.Zero, P, a.AtSea ? new Color("183862") : new Color("16212a"), col, a.Id == Selected);
+                DrawRect(new Rect2(-7, -9, 14, 7), col, false, 1);
+                DrawLine(new(-7, -9), new(7, -2), col, 1.3f, true);
+                DrawLine(new(7, -9), new(-7, -2), col, 1.3f, true);
                 DrawRect(new Rect2(rect.Position + new Vector2(0, rect.Size.Y), new Vector2(rect.Size.X * (float)System.Math.Clamp(a.Strength, 0, 1), 2.5f)), new Color(0.4f, 0.9f, 0.4f));
-                DrawRect(rect, a.Id == Selected ? Colors.White : col, false, a.Id == Selected ? 2.2f : 1.4f);
                 if (a.InBattle) DrawRect(rect.Grow(2.5f), new Color(1f, 0.2f, 0.1f), false, 1.5f);
                 string text = a.Units.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                int fs = (int)(P * 1.2f);
+                int fs = 11;
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
-                DrawString(font, new Vector2(-w.X / 2, fs * 0.35f), text, HorizontalAlignment.Left, -1, fs, col);
+                DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs, col);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
         }
@@ -841,11 +888,13 @@ void fragment() {
     /// <summary>Country names at the centre of each country when zoomed out.</summary>
     private partial class LabelLayer(MapView map) : Node2D
     {
+        private readonly List<Vector2> _capitals = new();
         private readonly List<(string Text, Vector2 Pos, float Size)> _labels = new();
 
         public void Rebuild()
         {
             _labels.Clear();
+            _capitals.Clear();
             QueueRedraw();
             if (map.Mode != MapMode.Political) return;
             var m = map._mapData;
@@ -860,32 +909,64 @@ void fragment() {
             int minProvinces = (int)map.DefFloat("client.map.label_min_provinces");
             foreach (var (owner, ps) in groups.OrderBy(g => g.Key))
             {
+                int capital = map._snap.Nation(owner).Capital;
+                if (capital > 0 && map.OwnerOf(capital) == owner)
+                    _capitals.Add(map.ProvinceCentre(capital));
                 string marker = map._snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == owner)?.Marker ?? "";
                 if (ps.Count < minProvinces && marker.Length == 0) continue;
-                // centre of the largest connected-ish cluster: area-weighted mean near the capital's longitude
-                var cap = m.Province(map._snap.Nation(owner).Capital);
-                var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60).ToList();
+                // Exclude distant overseas provinces and anchor the result to owned land.
+                var cap = capital > 0 ? m.Province(capital) : ps[0];
+                var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60 && Mathf.Abs(p.Lat - cap.Lat) < 24).ToList();
+                if (near.Count == 0) near = ps;
                 double tw = near.Sum(p => (double)p.AreaKm2) + 1e-9;
                 double lon = near.Sum(p => p.Lon * p.AreaKm2) / tw, lat = near.Sum(p => p.Lat * p.AreaKm2) / tw;
                 float size = Mathf.Clamp(Mathf.Sqrt((float)tw) / 60f, 6f, 60f);
                 string name = map._snap.Nation(owner).Name.ToUpperInvariant();
                 if (marker.Length > 0) name += $" [{marker}]";
-                _labels.Add((name, map._geo.Project(lon, lat), size));
+                var center = map._geo.Project(lon, lat);
+                var anchor = near.Select(p => map.ProvinceCentre(p.Id)).MinBy(v => v.DistanceSquaredTo(center));
+                _labels.Add((name, anchor, size));
             }
             QueueRedraw();
         }
 
         public override void _Draw()
         {
-            if (map.Zoom > map.DefFloat("client.map.label_max_zoom")) return;
-            var font = ThemeDB.FallbackFont;
-            foreach (var (text, pos, size) in _labels)
+            if (map.Mode != MapMode.Political) return;
+            float z = map.Zoom;
+            if (z >= 1.4f)
             {
-                int fs = Mathf.Max(1, (int)size);
+                var ink = new Color("132232");
+                if (z >= 2.4f)
+                    foreach (var city in Cities)
+                    {
+                        var point = map._geo.Project(city.Lon, city.Lat);
+                        if (_capitals.Exists(c => c.DistanceSquaredTo(point) * z * z < 100)) continue;
+                        DrawCircle(point, 3.3f / z, ink);
+                        DrawCircle(point, 2f / z, new Color("ffefd3"));
+                    }
+                foreach (var point in _capitals)
+                {
+                    DrawCircle(point, 5.5f / z, ink);
+                    DrawCircle(point, 4.2f / z, new Color("ffd27a"));
+                    DrawCircle(point, 2.5f / z, ink);
+                }
+            }
+            if (z > map.DefFloat("client.map.label_max_zoom")) return;
+            var font = ThemeDB.FallbackFont;
+            var occupied = new List<Rect2>();
+            foreach (var (text, pos, size) in _labels.OrderByDescending(l => l.Size))
+            {
+                if (size * z < 8) continue;
+                int fs = Mathf.Clamp((int)(size * z), 11, 32);
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
-                if (w.X * map.Zoom < 18) continue;
-                DrawStringOutline(font, pos - new Vector2(w.X / 2, -fs / 3f), text, HorizontalAlignment.Left, -1, fs, Mathf.Max(1, fs / 6), new Color(0, 0, 0, 0.55f));
-                DrawString(font, pos - new Vector2(w.X / 2, -fs / 3f), text, HorizontalAlignment.Left, -1, fs, new Color(1, 1, 1, 0.92f));
+                var bounds = new Rect2(pos * z - w / 2, w).Grow(3);
+                if (occupied.Exists(b => b.Intersects(bounds))) continue;
+                occupied.Add(bounds);
+                DrawSetTransform(pos, 0, Vector2.One / z);
+                DrawStringOutline(font, new Vector2(-w.X / 2, fs / 3f), text, HorizontalAlignment.Left, -1, fs, Mathf.Max(1, fs / 6), new Color(0, 0, 0, 0.55f));
+                DrawString(font, new Vector2(-w.X / 2, fs / 3f), text, HorizontalAlignment.Left, -1, fs, new Color("fff5df"));
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
         }
     }
