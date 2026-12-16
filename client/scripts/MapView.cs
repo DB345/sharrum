@@ -64,6 +64,7 @@ public partial class MapView : Node2D
         AddChild(_labels);
         AddChild(_highlight);
         AddChild(_armies);
+        BuildSurface();
         BuildPickGrid();
         Refresh();
     }
@@ -131,6 +132,7 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
+        if (snap.Date != old.Date) UpdateSurface();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (Mode == MapMode.Risk && snap.ClimateRisks != old.ClimateRisks) Refresh();
@@ -195,7 +197,15 @@ public partial class MapView : Node2D
             var bw = _snap.MilitaryWorld?.Bombed ?? default;
             if (!bw.IsDefault) foreach (var b in bw) _bombs[b.Province] = b.Damage;
         }
-        SetMesh(_land, _geo.Provinces, ProvinceColor);
+        bool decorated = _surface != null && Mode is MapMode.Political or MapMode.Terrain;
+        _sea.Material = decorated ? _ocean : null;
+        _land.Material = decorated ? _surface : null;
+        if (decorated)
+        {
+            _surface!.SetShaderParameter("political", Mode == MapMode.Political);
+            UpdateSurface();
+        }
+        SetMesh(_land, _geo.Provinces, ProvinceColor, decorated ? _pixels!.GetHeight() : 0);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
         _drawnSupply = _snap.MilitaryWorld?.Supply ?? default;
@@ -348,22 +358,31 @@ public partial class MapView : Node2D
 
     // The node retains its own native reference. Release the temporary C# wrapper
     // immediately so repeated map refreshes do not accumulate meshes until GC.
-    private static void SetMesh(MeshInstance2D node, IEnumerable<MeshPart> parts, System.Func<int, Color> color)
+    private static void SetMesh(MeshInstance2D node, IEnumerable<MeshPart> parts, System.Func<int, Color> color, int rows = 0)
     {
-        using var mesh = BuildMesh(parts, color);
+        using var mesh = BuildMesh(parts, color, rows);
         node.Mesh = mesh;
     }
 
-    private static ArrayMesh BuildMesh(IEnumerable<MeshPart> parts, System.Func<int, Color> color)
+    private static ArrayMesh BuildMesh(IEnumerable<MeshPart> parts, System.Func<int, Color> color, int rows = 0)
     {
         var verts = new List<Vector2>();
         var cols = new List<Color>();
+        var uv = rows > 0 ? new List<Vector2>() : null;
         var idx = new List<int>();
         foreach (var p in parts)
         {
             int baseIndex = verts.Count;
             var c = color(p.Id);
             verts.AddRange(p.Vertices);
+            if (uv != null)
+            {
+                // Each triangle samples a single texel, independent of camera zoom.
+                int index = p.Id - 1;
+                var cell = new Vector2((index % ForecastWidth + 0.5f) / ForecastWidth,
+                    (index / ForecastWidth + 0.5f) / rows);
+                for (int i = 0; i < p.Vertices.Length; i++) uv.Add(cell);
+            }
             for (int i = 0; i < p.Vertices.Length; i++) cols.Add(c);
             foreach (var k in p.Indices) idx.Add(baseIndex + k);
         }
@@ -373,6 +392,7 @@ public partial class MapView : Node2D
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
         arrays[(int)Mesh.ArrayType.Color] = cols.ToArray();
+        if (uv != null) arrays[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = idx.ToArray();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
@@ -467,7 +487,7 @@ public partial class MapView : Node2D
             float z = map.Zoom;
             if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0)
                 DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
-            if (_coast.Length > 0 && map.Mode == MapMode.Political)
+            if (_coast.Length > 0 && map.Mode is MapMode.Political or MapMode.Terrain)
             {
                 DrawMultiline(_coast, new Color("74bfcb38"), 6f / z);
                 DrawMultiline(_coast, new Color("bee3dc50"), 3f / z);

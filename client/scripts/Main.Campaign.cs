@@ -23,6 +23,7 @@ public partial class Main
     private readonly ConfigFile _prefs = new();
     private AcceptDialog _menu = null!, _ending = null!;
     private ConfirmationDialog _confirm = null!;
+    private OptionButton _weather = null!;
     private OptionButton _resolution = null!, _scale = null!, _autosave = null!, _slot = null!;
     private HBoxContainer _footer = null!;
     private Button _saveButton = null!, _loadButton = null!, _observe = null!, _report = null!;
@@ -113,6 +114,8 @@ public partial class Main
         _resolution.ItemSelected += _ => ScaleOptions();
         ScaleOptions();
         _autosave = Choice("Autosave", new[] { "Off", "Every month", "Every January" }, Preference("autosave", 0, 3));
+        _weather = Choice("Map weather (F7)", new[] { "Hidden", "Visible" }, Preference("weather", 1, 2));
+        _map.SetWeather(_weather.Selected == 1);
         if (!_checkCampaign) ConfigureSaving();
         ActionButton(body, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -149,6 +152,8 @@ public partial class Main
 
     private void ApplyPreferences()
     {
+        _map.SetWeather(_weather.Selected == 1);
+        _prefs.SetValue("game","weather",_weather.Selected);
         _prefs.SetValue("game","resolution",_resolution.Selected);
         _prefs.SetValue("game","scale",_scale.Selected);
         _prefs.SetValue("game","autosave",_autosave.Selected);
@@ -161,6 +166,7 @@ public partial class Main
     private void OpenMenu()
     {
         if (_menu.Visible || _busy || _ending.Visible) return;
+        _weather.Select(_map.ShowWeather ? 1 : 0);
         _resume = _link == null && !_runner.Paused && !_snap!.Finished;
         _runner.Paused = true;
         _saveStatus.Text = _lastAuto is { } auto ? auto.Error ?? $"Last autosave  ·  {auto.Date}" : "";

@@ -24,6 +24,6 @@ Modern-day grand strategy, 1999–2200. EU4-style conquest meets HOI4-style reso
 - `scripts/observe.sh` also runs the cross-seed sanity checks (`--sanity`, writes `reports/sanity.json`; exit 4 on failure)
 
 ## Data sources
-- Map geometry, borders and places: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+- Map geometry, borders, places, relief and waterways: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
 - 1999 population and GDP: World Bank World Development Indicators (CC BY 4.0), via [datasets/population](https://github.com/datasets/population) and [datasets/gdp](https://github.com/datasets/gdp). Built into `content/startdata.json` by `tools/MapBuilder/build_startdata.py`.
 - Resource deposits: approximate 1999 production and about-2020 reserve shares by country from public statistics (USGS Mineral Commodity Summaries, BP Statistical Review of World Energy, IAEA), rounded. See `tools/MapBuilder/resources_config.json`.

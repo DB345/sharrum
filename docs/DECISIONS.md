@@ -159,3 +159,7 @@ Preserve a dedicated autosave slot so scheduled writes cannot replace manual sav
 ## 2026-12-16 · Flags and formation
 - Starting countries now display recognizable flags. The owner requested fictional flags for new nations and historical restoration decisions including the USSR and Rome. These decisions supersede the earlier flag and generated-name restrictions for starting flags and named formations respectively.
 - Formation changes identity in place to preserve existing treaties, seats and economic state. Initial tuning requires control and ownership of each starting capital and 75% of each region. See [the list](FORMATIONS.md).
+
+## 2026-12-16 · Seasonal weather and relief
+
+Political and terrain modes show Natural Earth relief and daily regional weather. The visual model uses the existing global warming reading. It consumes no simulation RNG and adds no save data. Economic and movement effects would require a separate balance pass. The F7 toggle is local to each viewer.

@@ -45,6 +45,7 @@ public partial class Main : Node2D
     private Label _legend = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
+    private Label _conditions = null!;
     private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
     private Button _playAs = null!;
     private NationalFlags _flags = null!;
@@ -271,6 +272,9 @@ public partial class Main : Node2D
         _provinceTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(230, 0) };
         _provinceTitle.AddThemeFontSizeOverride("font_size", 20);
         head.AddChild(_provinceTitle);
+        _conditions = new Label { Modulate = new Color("b8e0ef"), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the political and terrain maps.");
+        col.AddChild(_conditions);
         _provinceBody = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300, 0) };
         Tooltips.Attach(_provinceBody, () => _selected < 1 || _snap == null ? null :
             new TooltipContent(ProvinceEconomyText(_snap, _selected), FigureDetails.Province(_snap.ProvinceEconomy, _selected, _mapData.Province(_selected).Name)));
@@ -354,6 +358,7 @@ public partial class Main : Node2D
             {
                 MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
+                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather. Select a province for local conditions.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
@@ -663,6 +668,7 @@ public partial class Main : Node2D
     {
         var snap = _snap!;
         int id = _selected;
+        _conditions.Text = _map.Conditions(id);
         var key = (id, snap.EconomyRevision, snap.MapVersion, snap.PlayerNation);
         if (key == _panelKey) return;
         _panelKey = key;
@@ -734,7 +740,7 @@ public partial class Main : Node2D
         }
         if (_map.Mode is MapMode.Economy or MapMode.Development or MapMode.Population)
             return new TooltipContent(ProvinceEconomyText(_snap, id), FigureDetails.Province(_snap.ProvinceEconomy, id, p.Name));
-        return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²";
+        return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²\n{_map.Conditions(id)}";
     }
 
     // ------------------------------------------------------------------ input & camera
@@ -764,6 +770,7 @@ public partial class Main : Node2D
                 if (_link != null && key.Keycode is >= Key.Key1 and <= Key.Key5 or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract) return;
                 switch (key.Keycode)
                 {
+                    case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
                     case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;
                     case Key.Space: ToggleClock(); break;

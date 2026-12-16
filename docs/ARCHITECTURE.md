@@ -94,3 +94,7 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 ## National identity
 
 `FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.
+
+## Seasonal map
+
+`SeasonalWeather` derives display conditions from static province data and the current snapshot. `MapView.Weather.cs` uploads one forecast texel per province when the campaign date advances. Land mesh UVs index that texture. The land and ocean shaders sample geographic textures using projected vertex positions. Changes to the weather leave the mesh intact. Headless campaigns skip GPU allocation. See [terrain asset preparation](WEATHER.md).

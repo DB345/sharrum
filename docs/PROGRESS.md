@@ -32,6 +32,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 19 UI completeness and polish | 2026-12-16 | [Panels, tooltips, narrative events, campaign controls and full observer verification](archive/phase-19.md) |
 | 19b Art pass | 2026-12-16 | [Political map, city markers and unit badges](archive/phase-19b.md) |
 | National identity | 2026-12-16 | [194 starting flags and 26 formations](FORMATIONS.md) · [National ideas proposal](NATIONAL_IDEAS.md) |
+| Seasonal map | 2026-12-16 | [Relief, inland water and daily seasonal weather](WEATHER.md) · 20 focused release tests passed |
 
 Phase 18 reached 40/50 joint passes. The stricter unanimity checks still flag population growth and government changes.
 
