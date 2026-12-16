@@ -100,6 +100,7 @@ public partial class Main : Node2D
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
         bool run = false, ledger = false, budget = false, night = false, gallery = false, perf = false, menu = false;
+        bool followBattle = false;
         int overview = 0;
         var burn = new List<int>();
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
@@ -130,6 +131,7 @@ public partial class Main : Node2D
                 case "--unit-gallery": gallery = true; break;
                 case "--perf": perf = true; break;
                 case "--menu": menu = true; break;
+                case "--follow-battle": followBattle = true; break;
                 case "--burn": burn.Add(NextInt()); break;
                 case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
@@ -212,6 +214,7 @@ public partial class Main : Node2D
         if (ledger) ToggleLedger();
         if (night) _map.SetNight(true);
         if (perf) _perf.Visible = true;
+        _followBattle = followBattle;
         if (menu) CallDeferred(nameof(OpenMenu));
         if (gallery)
         {
@@ -785,6 +788,19 @@ public partial class Main : Node2D
         _map.OnZoomChanged();
     }
 
+    // --follow-battle (testing and spectating): the camera jumps to a battle as soon as one starts.
+    private bool _followBattle;
+    private int _followedBattle;
+
+    private void FollowBattle()
+    {
+        if (!_followBattle || _snap?.MilitaryWorld is not { } mw || mw.Battles.IsDefaultOrEmpty) return;
+        if (mw.Battles.Any(b => b.Province == _followedBattle)) return;
+        _followedBattle = mw.Battles[0].Province;
+        _camera.Position = _map.ProvinceCentre(_followedBattle);
+        _map.OnZoomChanged();
+    }
+
     private bool _mouseOverMap;
     private float _dragDistance;
 
@@ -931,6 +947,7 @@ public partial class Main : Node2D
 
         PumpCampaign(delta);
         CheckCampaign();
+        FollowBattle();
 
         _frames++;
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))

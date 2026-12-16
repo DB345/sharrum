@@ -54,6 +54,21 @@ public partial class UnitGallery : Control
             DrawString(font, new Vector2(at.X - 20, 470), Air[i], HorizontalAlignment.Left, -1, 13, Colors.White);
         }
         DrawRect(new Rect2(0, 500, Size.X, Size.Y - 500), new Color("1b3550"));
+        // a staged battle: attackers on the left facing right, defenders on the right facing left, bursts between
+        var field = new Rect2(1040, 520, 240, 200);
+        DrawRect(field, new Color("6d5a45"));
+        var mid = field.GetCenter() + new Vector2(0, 10);
+        DrawSetTransform(mid, 0, Vector2.One);
+        UnitModels.BattleBursts(this, t, 70, 2258);
+        foreach (var (dx, face, type, col) in new[] { (-70f, 1, "infantry", side), (70f, -1, "armor", new Color("ff5a4a")) })
+        {
+            DrawSetTransform(mid + new Vector2(dx, 12), 0, new Vector2(1.6f, 1.6f));
+            UnitModels.Shadow(this, 15);
+            DrawSetTransform(mid + new Vector2(dx, 12), 0, new Vector2(1.6f * face, 1.6f));
+            UnitModels.Land(this, type, UnitModels.Pose.Firing, t, dx, body, col);
+        }
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        DrawString(font, field.Position + new Vector2(8, 18), "battle", HorizontalAlignment.Left, -1, 13, Colors.White);
         for (int p = 0; p < 2; p++)
             for (int i = 0; i < Ships.Length; i++)
             {

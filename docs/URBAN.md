@@ -46,11 +46,13 @@ From 5× zoom (`client.unit_model_zoom`), armies and fleets are drawn as small a
   - *In battle:* muzzle flashes, recoil, gun smoke and missile launches.
 - **Sea:** carrier, destroyer, submarine, transport and patrol boat. Moving ships push a bow wave and trail a V-shaped wake; idle ships bob in spreading ripples.
 - **Air:** fighter, CAS, bomber, transport and drone, seen from above. Wings with no mission are parked on an apron beside their base. Wings on a mission circle overhead in a loose echelon (up to three aircraft) with ground shadows. Fighters and bombers trail contrails. Below them is the mission: bomb sticks and bursts for bombing and interdiction, tracer for CAS, parachuted crates for supply. In zoomed-in view, every side's wings are shown.
+- **Battles:** armies in a battle are never nested. The attacking side lines up on the left facing right, the defenders on the right facing left, and shell bursts (flash, smoke, flung earth) and tracer fill the ground between. In counter view the battle keeps its red disc.
+- **Front lines:** every border between provinces held by nations at war (or in a border conflict) gets a glowing red line, with small teeth from 2.5× zoom, in every map mode. Occupation moves the line. `--follow-battle` points the camera at the first live battle.
 - **Stacks:** markers standing still in the same province or sea zone nest into one marker with a "+N" badge. Your own unit is shown first, then the largest. Click the stack to fan it out into a compact grid over its own spot, then click the unit you want; any other click folds it back. A stack holding your selected unit stays open, and units on the move are never hidden. Parked air wings at one base share one apron.
 - Models face the way they are heading and glide smoothly between daily positions. They stop walking when the game is paused.
 - All art is drawn from primitives in `client/scripts/Ui/UnitModels.cs`, with no image assets. `--unit-gallery` shows every model in every pose. The sim adds only `Lead` (the main unit or ship type) to `ArmyMarker` and `FleetMarker`.
 
-[Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg) · [Aircraft over Paris](screenshots/unit-air.jpg)
+[Unit gallery](screenshots/unit-gallery.jpg) · [On the map](screenshots/unit-map.jpg) · [Aircraft over Paris](screenshots/unit-air.jpg) · [Front line in the Horn of Africa](screenshots/war-front.jpg)
 
 ## Graphics settings and performance readout
 

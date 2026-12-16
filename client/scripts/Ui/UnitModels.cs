@@ -213,6 +213,54 @@ public static class UnitModels
         }
     }
 
+    // ---------------------------------------------------------------- battle
+
+    /// <summary>
+    /// The ground between two battle lines, in screen pixels around the battle's centre: shell bursts (a flash, then a
+    /// dirt cloud) and tracer both ways. g is half the gap between the lines. Burst spots are hashed from the seed and
+    /// each shell's cycle, so every battle looks different but stays stable on screen.
+    /// </summary>
+    public static void BattleBursts(CanvasItem c, float now, float g, int seed)
+    {
+        for (int j = 0; j < 6; j++)
+        {
+            float phase = now * 0.7f + j * 0.173f + (seed * 0.6180339f % 1f);
+            int cycle = (int)Mathf.Floor(phase);
+            float k = phase - cycle;
+            uint h = (uint)(seed * 73856093 ^ cycle * 19349663 ^ j * 83492791);
+            float hx = (h & 1023) / 1023f - 0.5f, hy = ((h >> 10) & 1023) / 1023f - 0.5f;
+            var at = new Vector2(hx * g * 1.3f, hy * 22 + 8);
+            if (k < 0.16f)
+            {
+                float f = k / 0.16f;
+                c.DrawCircle(at, 5 + f * 9, new Color(1f, 0.55f, 0.15f, 0.55f * (1 - f)));
+                c.DrawCircle(at, 3 + f * 5, new Color(1f, 0.9f, 0.55f, 1 - f * 0.5f));
+            }
+            if (k > 0.06f && k < 0.85f)
+            {
+                float r = (k - 0.06f) / 0.79f;
+                var smoke = new Color(0.16f, 0.14f, 0.13f, 0.7f * (1 - r));
+                c.DrawCircle(at + new Vector2(r * 3, -r * 10), 4 + r * 8, smoke);
+                c.DrawCircle(at + new Vector2(-r * 4, -r * 5), 3 + r * 6, smoke * new Color(1.3f, 1.3f, 1.3f, 0.9f));
+                // flung earth
+                for (int d = 0; d < 3; d++)
+                {
+                    float ang = -0.6f - d * 0.9f;
+                    var p = at + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r * 12 + new Vector2(0, r * r * 10);
+                    c.DrawCircle(p, 1.1f, new Color(0.25f, 0.2f, 0.15f, 1 - r));
+                }
+            }
+        }
+        for (int j = 0; j < 4; j++)
+        {
+            float k = Mathf.PosMod(now * 2.3f + j * 0.37f + seed * 0.123f, 1f);
+            float dir = j % 2 == 0 ? 1 : -1;
+            float x = dir * (-g * 0.6f + k * g * 1.2f);
+            float y = -8 + j * 4;
+            c.DrawLine(new Vector2(x, y), new Vector2(x + dir * 8, y - 0.5f), new Color(1f, 0.82f, 0.4f, 0.95f * (1 - k)), 1.4f);
+        }
+    }
+
     // ---------------------------------------------------------------- land
 
     private static void Soldier(CanvasItem c, Vector2 at, Pose pose, float t, Color body, float s, bool crouch)

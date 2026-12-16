@@ -63,6 +63,7 @@ public partial class MapView : Node2D
         AddChild(_occupation);
         AddChild(_borders);
         AddChild(_routes);
+        BuildFront();
         // Smoke drifts over occupation stripes and borders but stays under labels and units.
         MoveChild(_smoke, -1);
         AddChild(_labels);
@@ -141,6 +142,7 @@ public partial class MapView : Node2D
         if (snap.Date != old.Date) _lastTickMsec = Time.GetTicksMsec();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         UpdateUrban();
+        UpdateFront();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||
             (Mode == MapMode.Terrain && CoverChanged(old, snap)))) Refresh();
@@ -809,10 +811,27 @@ void fragment() {
             float spacing = Spacing;
             int me = map._snap.PlayerNation;
             _stackSize.Clear();
-            var stacks = Stacks(mw.Armies.Where(a => a.Units > 0), a => a.Location, a => a.Next == 0,
+            _battleFace.Clear();
+            var stacks = Stacks(mw.Armies.Where(a => a.Units > 0), a => a.Location, a => a.Next == 0 || a.InBattle,
                 a => (a.Id == Selected ? 1_000_000 : 0) + (a.Owner == me ? 100_000 : 0) + (a.InBattle ? 10_000 : 0) + a.Units);
             foreach (var (key, members) in stacks)
             {
+                // A battle: never nested; the attackers line up on the left facing right, the defenders on the right.
+                var battle = members.Any(a => a.InBattle) ? mw.Battles.FirstOrDefault(b => b.Province == members[0].Location) : null;
+                if (battle != null)
+                {
+                    var left = members.Where(a => AttackerSide(mw, battle, a.Owner)).ToList();
+                    var right = members.Where(a => !AttackerSide(mw, battle, a.Owner)).ToList();
+                    var centre = map.ProvinceCentre(battle.Province);
+                    float gap = spacing * (Models ? 0.8f : 0.6f);
+                    foreach (var (side, dir) in new[] { (left, -1), (right, 1) })
+                        for (int k = 0; k < side.Count; k++)
+                        {
+                            _battleFace[side[k].Id] = -dir;
+                            yield return (side[k], centre + new Vector2(dir * gap, 0) + Cluster(k, side.Count, spacing * 0.8f, spacing * (Models ? 1.05f : 0.75f)));
+                        }
+                    continue;
+                }
                 bool open = members.Count == 1 || key == ExpandedArmyStack || members.Any(a => a.Id == Selected);
                 for (int k = 0; k < (open ? members.Count : 1); k++)
                 {
@@ -833,6 +852,39 @@ void fragment() {
                     var spread = open ? Cluster(k, members.Count, spacing, spacing * (Models ? 1.05f : 0.75f)) : Vector2.Zero;
                     yield return (a, pos + spread + new Vector2(0, offset));
                 }
+            }
+        }
+
+        private readonly Dictionary<int, int> _battleFace = new();
+
+        /// <summary>Whether a nation fights on the attacking side of a battle (its own nation, or with it in one of its wars).</summary>
+        private static bool AttackerSide(MilitaryWorldSnapshot mw, BattleRow b, int nation)
+        {
+            if (nation == b.Attacker) return true;
+            if (nation == b.Defender) return false;
+            foreach (var w in mw.Wars)
+            {
+                if (w.Attackers.Contains(b.Attacker)) { if (w.Attackers.Contains(nation)) return true; if (w.Defenders.Contains(nation)) return false; }
+                if (w.Defenders.Contains(b.Attacker)) { if (w.Defenders.Contains(nation)) return true; if (w.Attackers.Contains(nation)) return false; }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Between the two lines of a battle: shell bursts (a flash, then a dirt cloud), and tracer across no man's land.
+        /// Burst spots are hashed from the battle and the shell's cycle, so each battle looks different but stays stable on screen.
+        /// </summary>
+        private void BattleEffects(MilitaryWorldSnapshot mw, float now, Rect2 view)
+        {
+            float z = map.Zoom;
+            float gap = Spacing * 0.8f;
+            foreach (var b in mw.Battles)
+            {
+                var c = map.ProvinceCentre(b.Province);
+                if (!view.HasPoint(c)) continue;
+                DrawSetTransform(c, 0, Vector2.One / z);
+                UnitModels.BattleBursts(this, now, gap * z, b.Province);
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
         }
 
@@ -987,11 +1039,12 @@ void fragment() {
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.army_path_color"), 2.5f / z);
             }
-            foreach (var b in mw.Battles)
-            {
-                var c = map.ProvinceCentre(b.Province);
-                DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
-            }
+            if (!Models)
+                foreach (var b in mw.Battles)
+                {
+                    var c = map.ProvinceCentre(b.Province);
+                    DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
+                }
             if (!mw.Conflicts.IsDefault)
             {
                 // border conflicts: a cross on each contested province
@@ -1096,7 +1149,9 @@ void fragment() {
                 }
             }
             var body = map.DefColor("client.unit_model_color");
-            foreach (var (a, pos) in Positions(mw))
+            var placed = Positions(mw).ToList(); // fills the battle sides before the effects are drawn
+            if (models && !mw.Battles.IsDefault) BattleEffects(mw, now, view);
+            foreach (var (a, pos) in placed)
             {
                 if (!showAll && a.Owner != me) continue;
                 var col = ColourOf(a.Owner);
@@ -1110,7 +1165,7 @@ void fragment() {
                         dx = map.ProvinceCentre(a.Next).X - map.ProvinceCentre(a.Location).X;
                         if (Mathf.Abs(dx) > map._geo.Width / 2) dx = -dx;
                     }
-                    int face = Facing(a.Id, dx);
+                    int face = _battleFace.TryGetValue(a.Id, out int bf) ? bf : Facing(a.Id, dx);
                     var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), body, col));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating);
