@@ -66,6 +66,7 @@ public partial class MapView : Node2D
         AddChild(_highlight);
         AddChild(_armies);
         BuildSurface();
+        BuildUrbanTexture();
         BuildPickGrid();
         Refresh();
     }

@@ -7,6 +7,12 @@ uniform bool political;
 uniform float political_opacity = 0.55;
 uniform bool weather;
 uniform float drift;
+// Urban growth: per province R = sqrt(built-up coverage), G = industrial share, B = lights.
+uniform sampler2D urban : filter_nearest, repeat_disable;
+uniform float block_size = 0.3;
+uniform float district_size = 14.0;
+uniform bool night;
+uniform float night_dim = 0.14;
 varying vec2 position;
 
 void vertex() {
@@ -24,6 +30,84 @@ float clouds(vec2 p) {
     vec2 f = smoothstep(vec2(0.0),vec2(1.0),fract(p));
     return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),
                mix(grain(i+vec2(0,1)),grain(i+vec2(1,1)),f.x), f.y);
+}
+
+float fbm(vec2 p) {
+    return 0.5 * clouds(p) + 0.3 * clouds(p * 2.13 + 17.0) + 0.2 * clouds(p * 4.37 + 31.0);
+}
+
+// Antialiased grid lines: 1 on a line of half-width w (in cells), fading as cells shrink below a pixel.
+float gridline(vec2 q, float w) {
+    vec2 d = 0.5 - abs(fract(q) - 0.5);
+    vec2 aa = fwidth(q) * 0.75;
+    vec2 l = 1.0 - smoothstep(vec2(w) - aa, vec2(w) + aa, d);
+    return max(l.x, l.y);
+}
+
+// A satellite-style city: blocks on a street grid that is oriented per neighbourhood, built where an
+// organic density field falls below the province's coverage. Returns colour; mask and glow are outputs.
+vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
+    float cover = u.r * u.r;
+    float thr = 0.2 + 0.78 * u.r;
+    vec2 dcell = floor(p / district_size);
+    float ang = (grain(dcell * 1.37) - 0.5) * 1.1;
+    mat2 rot = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang)));
+    // Block size varies by neighbourhood; rows are staggered so streets do not form a perfect lattice.
+    float scale = block_size * mix(0.75, 1.35, grain(dcell + 4.4));
+    vec2 q = rot * (p / scale);
+    q.x += grain(vec2(floor(q.y), dcell.x)) * 0.5;
+    vec2 cell = floor(q);
+    float aa = fwidth(q.y);
+    float detail = 1.0 - smoothstep(0.3, 1.1, aa);
+
+    // Density: dense core well inside the field, sprawl toward a ragged edge that ignores the block grid.
+    float n = fbm(p * 0.11) + (fbm(p * 1.9) - 0.5) * 0.07;
+    float e = max(fwidth(n), 0.003);
+    float inner = clamp((thr - n) / 0.16, 0.0, 1.0);
+    mask = cover <= 0.0 ? 0.0 : smoothstep(thr + e, thr - e, n) * mix(0.85, 1.0, detail);
+
+    float pick = grain(cell + 3.7), tone = grain(cell + 11.1);
+    bool industry = grain(dcell + 9.1) < u.g * 1.4 && inner > 0.1;
+    bool park = pick < 0.04 + 0.06 * (1.0 - inner);
+
+    // Buildings: each block holds a few buildings of mottled roof tone, with trees and yards between them.
+    float lots = mix(5.0, 3.0, inner);
+    vec2 lq = q * lots;
+    vec2 lf = fract(lq);
+    float b = grain(floor(lq) + 5.0);
+    float footprint = step(0.12 + 0.1 * b, lf.x) * step(0.1 + 0.12 * grain(floor(lq) + 8.0), lf.y)
+        * step(0.92 - 0.12 * b, 1.0 - lf.x + 0.0) * step(mix(0.45, 0.08, inner), b);
+    vec3 roof_tone = mix(mix(vec3(0.42,0.40,0.38), vec3(0.55,0.40,0.33), step(0.6, b)), vec3(0.66,0.65,0.62), step(0.88, b));
+    roof_tone *= 0.72 + 0.45 * grain(floor(lq) + 13.0);
+    // Tree canopy in the suburbs, paving and shade downtown.
+    float canopy = fbm(p * 6.0);
+    vec3 green = mix(vec3(0.25,0.33,0.18), vec3(0.40,0.46,0.28), canopy);
+    vec3 ground_tone = mix(green, vec3(0.38,0.37,0.35) * (0.85 + 0.3 * canopy), smoothstep(0.25, 0.8, inner));
+    vec3 roof = mix(ground_tone, roof_tone, footprint);
+    if (industry) {
+        vec2 sq = q * 0.6;
+        vec2 shed = fract(sq);
+        float s = grain(floor(sq) + 2.0);
+        roof = mix(vec3(0.60,0.62,0.64), vec3(0.50,0.44,0.39), step(0.75, s)) * (0.85 + 0.2 * s)
+            * (0.78 + 0.25 * step(0.1, min(shed.x, shed.y)));
+    }
+    // Sprawl: toward the edge many plots are still fields and gardens between scattered houses.
+    if (!industry && grain(cell + 21.0) < 0.45 * (1.0 - smoothstep(0.0, 0.35, inner)))
+        roof = mix(vec3(0.33,0.40,0.25), roof, footprint * step(0.7, grain(floor(lq) + 17.0)));
+    if (park) roof = vec3(0.24,0.35,0.19) * (0.8 + 0.35 * fbm(p * 9.0));
+
+    // Streets: a local grid, wider arterials every six blocks.
+    float street = gridline(q, mix(0.05, 0.08, 1.0 - inner));
+    float arterial = gridline(q / 6.0, 0.02);
+    vec3 near = mix(roof, vec3(0.47,0.47,0.46), street * mix(0.6, 0.9, inner));
+    near = mix(near, vec3(0.58,0.57,0.54), arterial);
+    vec3 far = mix(vec3(0.50,0.49,0.44), vec3(0.45,0.44,0.43), inner) * (0.9 + 0.2 * fbm(p * 0.6));
+    float light = u.b;
+    // Streets glow unevenly from block to block; arterials and the core shine brightest.
+    float flicker = 0.35 + 0.9 * grain(cell + 29.0);
+    glow = light * mix(0.18 + 0.32 * inner, (street * 0.45 * flicker + arterial * 0.9) * (0.5 + 0.6 * inner)
+        + (park ? 0.0 : 0.08 * inner * footprint), detail);
+    return mix(far, near, detail);
 }
 
 void fragment() {
@@ -65,8 +149,19 @@ void fragment() {
     }
     vec3 tint = COLOR.rgb * (0.49 + 0.67 * lum) * (1.0 + texture_bias);
     base = mix(base, tint, opacity);
+    float built = 0.0, glow = 0.0;
+    vec4 u = texture(urban, UV);
+    if (u.r > 0.0) {
+        vec3 town = city(position, u, built, glow);
+        // Cities keep a trace of the national tint so borders still read through them.
+        town = mix(town, tint, opacity * 0.18);
+        base = mix(base, town, built);
+    }
     if (cover.a > 0.9) base = vec3(0.12,0.36,0.50);
     float river = texture(water, uv).r;
     vec3 blue = mix(vec3(0.29,0.63,0.76), vec3(0.10,0.31,0.47), smoothstep(0.79,1.0,river));
-    COLOR.rgb = mix(base, blue, smoothstep(0.07,0.85,river) * (0.96 - 0.18 * opacity));
+    vec3 lit = mix(base, blue, smoothstep(0.07,0.85,river) * (0.96 - 0.18 * opacity));
+    if (night)
+        lit = lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15;
+    COLOR.rgb = lit;
 }

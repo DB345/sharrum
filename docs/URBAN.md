@@ -18,13 +18,14 @@ Each nation is filled in its tier colour. Nations without a deterrent are muted.
 
 ## Urban growth (first stage)
 
-Zoom past 1.6× in the Political or Terrain view to see cities. Press **F6** for night view.
+Cities are painted into the land surface of the Political and Terrain views as a satellite-style texture. Press **F6** for night view.
 
-- **Footprints** grow with urban population. The urban share rises with development and population density. Richer cities sprawl, with fewer people per built-up km². Large cities may spill past small province outlines.
-- **Industrial districts** (darker brown) scale with provincial industry.
-- **Transport**: faint lines are road networks and pale gold lines are highway and rail trunks. A corridor is drawn between neighbouring cities when both have enough infrastructure.
-- **Night lights**: glow size follows the footprint. Brightness per person rises with development. A national blackout darkens that nation's cities.
+- **Spread**: each province has a built-up share from its urban population, which depends on population density and development. A metropolis larger than its own province spills into its neighbours over up to three rings. London therefore sprawls across the south-east, not a single dot. An organic noise field decides where built-up land falls inside each province, so cities grow outward with ragged edges as the share rises.
+- **Texture**: up close you see a street grid that turns between neighbourhoods, with arterial roads every few blocks. Downtown blocks have dense grey and brown roofs. Suburbs have scattered houses under tree canopy, fields at the edge and occasional parks. When zoomed out, the detail fades to an even built-up tone.
+- **Industry**: in provinces with high industry, some districts become yards of large pale sheds.
+- **Highways**: thin grey trunk roads link neighbouring cities with good infrastructure, from 1.6× zoom.
+- **Night**: land and sea darken and streets glow. Arterials and downtowns shine brightest. Brightness per person rises with development. A national blackout darkens that nation's cities.
 
-[Europe by day](screenshots/urban-day.jpg) · [Europe at night](screenshots/urban-night.jpg)
+[South-east England](screenshots/urban-day.jpg) · [London streets](screenshots/urban-streets.jpg) · [Europe at night](screenshots/urban-night.jpg)
 
-`UrbanView` is derived from the economy each time it changes. It consumes no randomness and adds no save data. All thresholds and colours are in the `urban` section of `content/defines.json`.
+`UrbanView` (sim) is derived from the economy each time it changes, uses no randomness and adds no save data. `MapView.Urban.cs` spreads coverage and uploads it to a per-province texture, and `client/terrain/land.gdshader` draws the city. All thresholds are in the `urban` section of `content/defines.json`.

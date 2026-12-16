@@ -5,18 +5,21 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>
-/// Dynamic urban growth: built-up footprints, industrial districts and transport corridors by day, and
-/// city lights by night. Everything is read from <see cref="UrbanView"/> in the snapshot, which the sim
-/// rebuilds whenever population, development or electricity change.
+/// Dynamic urban growth. Each province's urban coverage (built-up share of its land), industry and
+/// lighting from <see cref="UrbanView"/> are uploaded to a per-province texture. The land shader turns them
+/// into a satellite-style street grid that spreads across populated provinces. Highways are drawn between
+/// well-connected cities, and night view lights the streets.
 /// </summary>
 public partial class MapView
 {
-    private UrbanLayer _urban = null!;
+    private TrunkLayer _trunks = null!;
     private LightLayer _lights = null!;
-    private ColorRect _nightShade = null!;
     private UrbanView? _drawnUrban;
+    private ImageTexture? _urbanTexture;
+    private Image? _urbanPixels;
+    private byte[] _urbanData = [];
 
-    /// <summary>Night view (F6): darkens the map and shows city lights. Local to this viewer.</summary>
+    /// <summary>Night view (F6): darkens the map and lights the cities. Local to this viewer.</summary>
     public bool ShowNight { get; private set; }
 
     public void SetNight(bool on)
@@ -27,18 +30,24 @@ public partial class MapView
 
     private void BuildUrban()
     {
-        _nightShade = new ColorRect
-        {
-            Color = new Color(_defs.GetString("urban.night_shade")),
-            Size = new Vector2(_geo.Width * 3, _geo.Height * 3),
-            Position = new Vector2(-_geo.Width, -_geo.Height),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _urban = new UrbanLayer(this);
+        _trunks = new TrunkLayer(this);
         _lights = new LightLayer(this) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
-        AddChild(_urban);
-        AddChild(_nightShade);
+        AddChild(_trunks);
         AddChild(_lights);
+    }
+
+    /// <summary>Allocates the per-province urban texture once the land shader exists.</summary>
+    private void BuildUrbanTexture()
+    {
+        if (_surface == null || _pixels == null) return;
+        _urbanData = new byte[_pixels.GetWidth() * _pixels.GetHeight() * 4];
+        _urbanPixels = Image.CreateEmpty(_pixels.GetWidth(), _pixels.GetHeight(), false, Image.Format.Rgba8);
+        _urbanTexture = ImageTexture.CreateFromImage(_urbanPixels);
+        _surface.SetShaderParameter("urban", _urbanTexture);
+        _surface.SetShaderParameter("block_size", DefFloat("urban.block_size"));
+        _surface.SetShaderParameter("district_size", DefFloat("urban.district_size"));
+        _surface.SetShaderParameter("night_dim", DefFloat("urban.night_dim"));
+        _ocean?.SetShaderParameter("night_dim", DefFloat("urban.night_dim"));
     }
 
     private bool UrbanMode => Mode is MapMode.Political or MapMode.Terrain;
@@ -47,17 +56,75 @@ public partial class MapView
     {
         if (ReferenceEquals(_drawnUrban, _snap.Urban)) return;
         _drawnUrban = _snap.Urban;
-        _urban.QueueRedraw();
+        _trunks.QueueRedraw();
         _lights.QueueRedraw();
+        if (_snap.Urban is not { } u || _urbanPixels == null) return;
+        var cover = SpreadCoverage(u);
+        for (int i = 0; i < u.FootprintKm2.Length; i++)
+        {
+            double works = u.FootprintKm2[i] > 0 ? u.IndustrialKm2[i] / u.FootprintKm2[i] : 0;
+            // Square-root coding keeps resolution for the many lightly built rural provinces.
+            _urbanData[i * 4] = (byte)(255 * System.Math.Sqrt(cover[i]));
+            _urbanData[i * 4 + 1] = (byte)(255 * System.Math.Clamp(works, 0, 1));
+            _urbanData[i * 4 + 2] = (byte)(255 * System.Math.Clamp(u.Lights[i], 0, 1));
+            _urbanData[i * 4 + 3] = 255;
+        }
+        _urbanPixels.SetData(_urbanPixels.GetWidth(), _urbanPixels.GetHeight(), false, Image.Format.Rgba8, _urbanData);
+        _urbanTexture!.Update(_urbanPixels);
+    }
+
+    /// <summary>
+    /// Built-up share of each province's land. A metropolis larger than its own province spills into
+    /// its land neighbours ring by ring, weighted by their size, so sprawl spreads over the region.
+    /// </summary>
+    private double[] SpreadCoverage(UrbanView u)
+    {
+        int n = u.FootprintKm2.Length;
+        float scale = DefFloat("urban.coverage_scale"), cap = DefFloat("urban.coverage_cap");
+        int rings = (int)DefFloat("urban.spill_rings");
+        var built = new double[n];
+        var excess = new double[n];
+        double Room(int i) => System.Math.Max(0, System.Math.Max(1, _mapData.Provinces[i].AreaKm2) * cap - built[i]);
+        for (int i = 0; i < n; i++)
+        {
+            double want = u.FootprintKm2[i] * scale;
+            built[i] = System.Math.Min(want, Room(i));
+            excess[i] = want - built[i];
+        }
+        for (int ring = 0; ring < rings; ring++)
+        {
+            var next = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (excess[i] <= 0) continue;
+                var near = _mapData.Provinces[i].Neighbors;
+                double room = 0;
+                foreach (int q in near) room += Room(q - 1);
+                if (room <= 0) { foreach (int q in near) next[q - 1] += excess[i] / near.Count; continue; }
+                foreach (int q in near)
+                {
+                    double share = excess[i] * Room(q - 1) / room;
+                    double take = System.Math.Min(share, Room(q - 1));
+                    built[q - 1] += take;
+                    next[q - 1] += share - take;
+                }
+            }
+            excess = next;
+        }
+        var cover = new double[n];
+        for (int i = 0; i < n; i++) cover[i] = System.Math.Clamp(built[i] / System.Math.Max(1, _mapData.Provinces[i].AreaKm2), 0, 1);
+        return cover;
     }
 
     private void UpdateUrbanVisibility()
     {
-        if (_urban == null) return;
+        if (_trunks == null) return;
         bool night = ShowNight && UrbanMode;
-        _urban.Visible = UrbanMode && Zoom >= DefFloat("urban.min_zoom");
-        _nightShade.Visible = night;
+        _trunks.Visible = UrbanMode && !night && Zoom >= DefFloat("urban.min_zoom");
+        if (_trunks.Visible) _trunks.QueueRedraw();
         _lights.Visible = night;
+        _surface?.SetShaderParameter("night", night);
+        _ocean?.SetShaderParameter("night", night);
     }
 
     /// <summary>Map units per kilometre at a latitude (Miller is close to true scale east-west).</summary>
@@ -68,57 +135,28 @@ public partial class MapView
     private float UrbanRadius(int provinceId, double km2)
         => Mathf.Sqrt((float)km2 / Mathf.Pi) * UnitsPerKm(_mapData.Province(provinceId).Lat) * DefFloat("urban.map_scale");
 
-    private partial class UrbanLayer(MapView map) : Node2D
+    /// <summary>Highway and rail trunks between well-connected cities.</summary>
+    private partial class TrunkLayer(MapView map) : Node2D
     {
         public override void _Draw()
         {
             if (map._snap.Urban is not { } u) return;
-            var defs = map._defs;
-            // Transport first, so built-up areas sit on top of the corridors that feed them.
-            var roads = new List<Vector2>();
             var trunks = new List<Vector2>();
             foreach (var l in u.Links)
-            {
-                var list = l.Grade == 2 ? trunks : roads;
-                list.Add(map.ProvinceCentre(l.A));
-                list.Add(map.ProvinceCentre(l.B));
-            }
-            if (roads.Count > 0) DrawMultiline(roads.ToArray(), new Color(defs.GetString("urban.road_color")), -1);
-            if (trunks.Count > 0)
-            {
-                DrawMultiline(trunks.ToArray(), new Color(defs.GetString("urban.trunk_casing")), map.DefFloat("urban.trunk_width") * 1.8f);
-                DrawMultiline(trunks.ToArray(), new Color(defs.GetString("urban.trunk_color")), map.DefFloat("urban.trunk_width"));
-            }
-            var built = new Color(defs.GetString("urban.built_color"));
-            var edge = new Color(defs.GetString("urban.edge_color"));
-            var works = new Color(defs.GetString("urban.industrial_color"));
-            for (int i = 0; i < u.FootprintKm2.Length; i++)
-            {
-                if (u.FootprintKm2[i] <= 0) continue;
-                int id = i + 1;
-                var c = map.ProvinceCentre(id);
-                float r = map.UrbanRadius(id, u.FootprintKm2[i]);
-                // A core with suburbs; the layout is fixed per province, so growth reads as spreading.
-                uint h = (uint)id * 2654435761u;
-                int lobes = 3 + (int)(h % 3);
-                var parts = new List<(Vector2, float)> { (c, r * 0.72f) };
-                for (int k = 0; k < lobes; k++)
+                if (l.Grade == 2)
                 {
-                    float a = (h >> (k * 3) & 7) / 8f * Mathf.Tau + k * Mathf.Tau / lobes;
-                    parts.Add((c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.55f, r * (0.38f + 0.04f * k)));
+                    trunks.Add(map.ProvinceCentre(l.A));
+                    trunks.Add(map.ProvinceCentre(l.B));
                 }
-                foreach (var (p, pr) in parts) DrawCircle(p, pr * 1.12f, edge);
-                foreach (var (p, pr) in parts) DrawCircle(p, pr, built);
-                if (u.IndustrialKm2[i] > 0)
-                {
-                    float ir = map.UrbanRadius(id, u.IndustrialKm2[i]);
-                    float a = (h >> 20 & 7) / 8f * Mathf.Tau;
-                    DrawCircle(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.5f, ir, works);
-                }
-            }
+            if (trunks.Count == 0) return;
+            var defs = map._defs;
+            float w = map.DefFloat("urban.trunk_width") / map.Zoom;
+            DrawMultiline(trunks.ToArray(), new Color(defs.GetString("urban.trunk_casing")), w * 1.8f);
+            DrawMultiline(trunks.ToArray(), new Color(defs.GetString("urban.trunk_color")), w);
         }
     }
 
+    /// <summary>Soft skyglow over lit cities at night. The shader lights the streets themselves.</summary>
     private partial class LightLayer(MapView map) : Node2D
     {
         public override void _Draw()
@@ -134,18 +172,17 @@ public partial class MapView
                     trunks.Add(map.ProvinceCentre(l.A));
                     trunks.Add(map.ProvinceCentre(l.B));
                 }
-            if (trunks.Count > 0) DrawMultiline(trunks.ToArray(), warm with { A = 0.16f }, -1);
+            if (trunks.Count > 0) DrawMultiline(trunks.ToArray(), warm with { A = 0.09f }, -1);
             for (int i = 0; i < u.Lights.Length; i++)
             {
                 double light = u.Lights[i];
                 if (light <= 0) continue;
                 int id = i + 1;
-                var c = map.ProvinceCentre(id);
                 float r = Mathf.Max(min, map.UrbanRadius(id, u.FootprintKm2[i]) * glow);
                 float t = (float)light;
-                DrawCircle(c, r * 2.2f, warm with { A = 0.07f * t });
-                DrawCircle(c, r * 1.3f, warm with { A = 0.16f * t });
-                DrawCircle(c, r * 0.6f, new Color(1, 0.95f, 0.82f, 0.55f * t));
+                var c = map.ProvinceCentre(id);
+                DrawCircle(c, r * 2.0f, warm with { A = 0.03f * t });
+                DrawCircle(c, r * 1.0f, warm with { A = 0.05f * t });
             }
         }
     }

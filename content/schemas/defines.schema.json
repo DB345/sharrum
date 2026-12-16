@@ -6459,7 +6459,7 @@
     "urban": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["development_range", "density_range", "industry_range", "infrastructure_range", "light_range", "share_min", "share_max", "development_weight", "light_floor", "industrial_share_max", "road_threshold", "trunk_threshold", "core_density", "sprawl_density", "min_city_population", "map_scale", "min_zoom", "trunk_width", "glow_scale", "glow_min", "built_color", "edge_color", "industrial_color", "road_color", "trunk_color", "trunk_casing", "night_shade", "light_color"],
+      "required": ["development_range", "density_range", "industry_range", "infrastructure_range", "light_range", "share_min", "share_max", "development_weight", "light_floor", "industrial_share_max", "road_threshold", "trunk_threshold", "core_density", "sprawl_density", "min_city_population", "map_scale", "min_zoom", "trunk_width", "glow_scale", "glow_min", "coverage_scale", "coverage_cap", "spill_rings", "block_size", "district_size", "night_dim", "trunk_color", "trunk_casing", "light_color"],
       "properties": {
         "$comment": { "type": "string" },
         "development_range": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 },
@@ -6477,18 +6477,19 @@
         "core_density": { "type": "number", "minimum": 0 },
         "sprawl_density": { "type": "number", "minimum": 0 },
         "min_city_population": { "type": "number", "minimum": 0 },
+        "coverage_scale": { "type": "number", "minimum": 0 },
+        "coverage_cap": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spill_rings": { "type": "integer", "minimum": 0 },
+        "block_size": { "type": "number", "minimum": 0 },
+        "district_size": { "type": "number", "minimum": 0 },
+        "night_dim": { "type": "number", "minimum": 0 },
         "map_scale": { "type": "number", "minimum": 0 },
         "min_zoom": { "type": "number", "minimum": 0 },
         "trunk_width": { "type": "number", "minimum": 0 },
         "glow_scale": { "type": "number", "minimum": 0 },
         "glow_min": { "type": "number", "minimum": 0 },
-        "built_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
-        "edge_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
-        "industrial_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
-        "road_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
         "trunk_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
         "trunk_casing": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
-        "night_shade": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" },
         "light_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$" }
       }
     }

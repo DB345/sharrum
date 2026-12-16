@@ -177,4 +177,5 @@ The political view shares the terrain and weather base. National tint defaults t
 - Deterrence standing has its own map mode on the apostrophe key, since every letter is taken. Political labels show names only. The five icons are procedural and shared by the map and the nation overview.
 - Urban growth starts as a presentation layer: `UrbanView` is rebuilt from population, development, industry, infrastructure and blackouts. It adds no save data or RNG use. Its tunables are in `defines.json`, which changes the content hash, so multiplayer peers need the same build.
 - Footprints are not capped by province area, so metropolitan areas can spill past small provinces. Day footprints appear from 1.6× zoom. Night view (F6) is local, like F7.
+- Cities are rendered in the land shader as a procedural street-and-block texture, not as drawn markers, so sprawl covers populated provinces. The client spreads footprints that exceed a province's area into neighbouring provinces. This is presentation only and does not affect the sim.
 

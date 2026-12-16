@@ -1745,16 +1745,17 @@
     "trunk_threshold": 0.75,
     "map_scale": 1.5,
     "min_zoom": 1.6,
-    "trunk_width": 0.45,
+    "trunk_width": 1.6,
     "glow_scale": 1.4,
     "glow_min": 1.2,
-    "built_color": "#d8ccb0dd",
-    "edge_color": "#4b4337aa",
-    "industrial_color": "#7f6a5ccc",
-    "road_color": "#efe6d040",
-    "trunk_color": "#ead9a6b0",
-    "trunk_casing": "#3a332b90",
-    "night_shade": "#050a16d0",
-    "light_color": "#ffc46a"
+    "trunk_color": "#c9c4b8d0",
+    "trunk_casing": "#2d2b28b0",
+    "light_color": "#ffc46a",
+    "coverage_scale": 2.5,
+    "block_size": 0.55,
+    "district_size": 14.0,
+    "night_dim": 0.14,
+    "coverage_cap": 0.92,
+    "spill_rings": 3
   }
 }
