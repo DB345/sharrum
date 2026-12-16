@@ -132,6 +132,10 @@ public sealed class SnapshotBuilder
             Ledger = ledger,
             EconomyRevision = rev,
             ProvinceEconomy = provinceEconomy,
+            Urban = _last is null || rev != _last.EconomyRevision || mapChanged
+                ? UrbanView.Build(_sim.Map, provinceEconomy, owner,
+                    energyWorld is { Shortfall.IsDefault: false } ew ? ew.Shortfall : null, _sim.Content.Defines)
+                : _last.Urban,
             PlayerEconomy = playerEconomy,
             ClimateRisks = econChanged || mapChanged ? EnvironmentModel.ClimateRisk.Build(_sim) : _last!.ClimateRisks,
             Crises = econChanged || mapChanged ? EnvironmentModel.CrisisView.Build(_sim, player) : _last!.Crises,

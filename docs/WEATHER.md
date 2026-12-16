@@ -6,7 +6,7 @@ Open **Game (F10) → Political opacity**, choose a percentage and click **Apply
 
 [Winter in Europe](screenshots/political-winter.jpg) · [Summer in the Himalayas](screenshots/political-relief.jpg)
 
-Gold rings mark capital provinces and ivory dots mark selected cities. City dots have fixed locations and sizes. They do not represent population or construction.
+Gold rings mark capital provinces and ivory dots mark selected cities. City dots have fixed locations and sizes. Zoom in to see [urban footprints](URBAN.md) that grow with population and development.
 
 [January in Europe](screenshots/weather-january.jpg) · [July at the same location](screenshots/weather-july.jpg) · [Great Lakes political map](screenshots/weather-lakes.jpg)
 

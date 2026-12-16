@@ -307,6 +307,8 @@ public sealed class WorldSnapshot
     /// <summary>Changes whenever economic figures change (monthly, or after a budget or investment order).</summary>
     public required long EconomyRevision { get; init; }
     public required ProvinceEconomy ProvinceEconomy { get; init; }
+    /// <summary>City footprints, industrial districts, transport corridors and night lights (rebuilt with the economy).</summary>
+    public UrbanView? Urban { get; init; }
     /// <summary>Null while observing.</summary>
     public required PlayerEconomy? PlayerEconomy { get; init; }
     public ImmutableArray<EnvironmentModel.ClimateRisk> ClimateRisks { get; init; }

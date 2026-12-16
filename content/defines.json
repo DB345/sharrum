@@ -1710,5 +1710,51 @@
     "champion_chance": 0.1,
     "contract_chance": 0.1,
     "treasury_months": 2.0
+  },
+  "urban": {
+    "$comment": "Built-up areas derived from population, development and electricity. Presentation only: no save data, no randomness.",
+    "development_range": [
+      1.0,
+      40.0
+    ],
+    "density_range": [
+      5.0,
+      1000.0
+    ],
+    "industry_range": [
+      1.0,
+      40.0
+    ],
+    "infrastructure_range": [
+      1.0,
+      40.0
+    ],
+    "light_range": [
+      50000.0,
+      2000000.0
+    ],
+    "share_min": 0.08,
+    "share_max": 0.88,
+    "development_weight": 0.65,
+    "core_density": 9000.0,
+    "sprawl_density": 3000.0,
+    "light_floor": 0.2,
+    "industrial_share_max": 0.35,
+    "min_city_population": 50000.0,
+    "road_threshold": 0.4,
+    "trunk_threshold": 0.75,
+    "map_scale": 1.5,
+    "min_zoom": 1.6,
+    "trunk_width": 0.45,
+    "glow_scale": 1.4,
+    "glow_min": 1.2,
+    "built_color": "#d8ccb0dd",
+    "edge_color": "#4b4337aa",
+    "industrial_color": "#7f6a5ccc",
+    "road_color": "#efe6d040",
+    "trunk_color": "#ead9a6b0",
+    "trunk_casing": "#3a332b90",
+    "night_shade": "#050a16d0",
+    "light_color": "#ffc46a"
   }
 }

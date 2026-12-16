@@ -13,6 +13,8 @@ namespace Meridian.Client;
 public partial class Main
 {
     private AcceptDialog _overview = null!;
+    private Label _overviewText = null!, _overviewDeterrence = null!;
+    private DeterrenceBadge _overviewBadge = null!;
     private int _overviewId, _founder;
     private Button _formation = null!;
     private ConfirmationDialog _found = null!;
@@ -94,6 +96,20 @@ public partial class Main
     {
         _overview = new AcceptDialog { Title = "Nation overview", OkButtonText = "Close", MinSize = new(510, 340) };
         layer.AddChild(_overview);
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 8);
+        var standing = new HBoxContainer();
+        standing.AddThemeConstantOverride("separation", 8);
+        _overviewBadge = new DeterrenceBadge();
+        _overviewDeterrence = new Label { VerticalAlignment = VerticalAlignment.Center };
+        Tooltips.Attach(_overviewDeterrence, () =>
+            $"{DeterrenceIcons.Title(_overviewBadge.Mark)}\n{DeterrenceIcons.Explain(_overviewBadge.Mark)}");
+        standing.AddChild(_overviewBadge);
+        standing.AddChild(_overviewDeterrence);
+        _overviewText = new Label();
+        body.AddChild(standing);
+        body.AddChild(_overviewText);
+        _overview.AddChild(body);
         _overview.AddButton("Capital", false, "capital");
         _overview.AddButton("Diplomacy", true, "relations");
         _formation = _overview.AddButton("Formation", true, "formation");
@@ -164,11 +180,17 @@ public partial class Main
         if (snap.PoliticsWorld is { } w && w.Government[r.Nation] >= 0)
             leadership = $"{w.Governments[w.Government[r.Nation]].Name}   ·   {w.Leader[r.Nation]}\n" +
                 $"Approval {w.Approval[r.Nation]:N0}%    Legitimacy {w.Legitimacy[r.Nation]:N0}\n\n";
-        _overview.DialogText = $"{r.Continent}    ·    Capital {r.Capital}    ·    {r.Provinces} provinces\n\n" +
+        _overviewText.Text = $"{r.Continent}    ·    Capital {r.Capital}    ·    {r.Provinces} provinces\n\n" +
             leadership + $"Population {People(r.Population)}    ·    GDP {Money(r.Gdp)}\n" +
             $"GDP per person ${r.GdpPerCapita:N0}    ·    {r.TierName}\n" +
             $"Credit rating {r.Rating}    ·    Stability {r.Stability:+0.00;-0.00;0.00}\n" +
             $"{r.EraName}    ·    {r.Techs} technologies\n\n" + DiplomacyText(snap, r.Nation);
+        var srow = snap.Strategic?.Rows.FirstOrDefault(x => x.Nation == r.Nation);
+        var mark = DeterrenceIcons.Of(srow);
+        string detail = srow is null ? "" : $"Missile defense {srow.Defense} · {srow.Status}" +
+            (srow.Project != "—" ? $" · Project {srow.Project}" : "");
+        _overviewBadge.Set(mark, detail);
+        _overviewDeterrence.Text = DeterrenceIcons.Title(mark) + (detail.Length > 0 ? $"   ·   {detail}" : "");
     }
 
     private void OpenAlert(Alert alert)

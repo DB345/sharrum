@@ -172,3 +172,9 @@ Political and terrain modes show Natural Earth relief and daily regional weather
 ## 2026-12-16 · Political overlay
 
 The political view shares the terrain and weather base. National tint defaults to 55% opacity. Local settings control the blend without affecting peers or the simulation. Borders, labels, waterways and city markers stay independent of the national tint.
+
+## 2026-12-16 · Deterrence map and urban growth
+- Deterrence standing has its own map mode on the apostrophe key, since every letter is taken. Political labels show names only. The five icons are procedural and shared by the map and the nation overview.
+- Urban growth starts as a presentation layer: `UrbanView` is rebuilt from population, development, industry, infrastructure and blackouts. It adds no save data or RNG use. Its tunables are in `defines.json`, which changes the content hash, so multiplayer peers need the same build.
+- Footprints are not capped by province area, so metropolitan areas can spill past small provinces. Day footprints appear from 1.6× zoom. Night view (F6) is local, like F7.
+

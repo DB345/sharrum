@@ -10,7 +10,7 @@ using Meridian.Sim.Presentation;
 namespace Meridian.Client;
 
 /// <summary>Map modes, in switcher order. Keys: Q E R T G C, then Y (economy), U (development), P (population), O (resources).</summary>
-public enum MapMode { Political, Terrain, Climate, Risk, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate }
+public enum MapMode { Political, Terrain, Climate, Risk, Elevation, Regions, Continents, Economy, Development, Population, Resources, Technology, Power, Government, Separatism, Opinion, Relations, Blocs, Supply, Air, Corporate, Deterrence }
 
 /// <summary>
 /// Draws the world map: sea zones, provinces (coloured by map mode), borders, country labels and the
@@ -52,6 +52,7 @@ public partial class MapView : Node2D
         AddChild(new Graticule(this));
         AddChild(_waste);
         AddChild(_land);
+        BuildUrban();
         _borders = new BorderLayer(this);
         _labels = new LabelLayer(this);
         _highlight = new HighlightLayer(this);
@@ -134,10 +135,11 @@ public partial class MapView : Node2D
         _snap = snap;
         if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
+        UpdateUrban();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
         else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||
             (Mode == MapMode.Terrain && CoverChanged(old, snap)))) Refresh();
-        else if (Mode == MapMode.Political && !ReferenceEquals(old.Strategic, snap.Strategic)) _labels.Rebuild();
+        else if (Mode == MapMode.Deterrence && !ReferenceEquals(old.Strategic, snap.Strategic)) Refresh();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
@@ -224,6 +226,9 @@ public partial class MapView : Node2D
         _lastRefreshMs = Time.GetTicksMsec();
         _borders.Rebuild();
         _labels.Rebuild();
+        _drawnUrban = null;
+        UpdateUrban();
+        UpdateUrbanVisibility();
     }
 
     public Color ProvinceColor(int provinceId)
@@ -357,6 +362,15 @@ public partial class MapView : Node2D
                 if (_bombs.TryGetValue(provinceId, out var dmg)) c = c.Lerp(DefColor("client.bomb_color"), (float)System.Math.Clamp(0.3 + dmg * 1.4, 0, 0.9));
                 return c;
             }
+            case MapMode.Deterrence:
+            {
+                int holder = OwnerOf(provinceId);
+                if (holder == 0) return Colors.Gray;
+                var mark = Ui.DeterrenceIcons.Of(_snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == holder));
+                // Nations without a deterrent stay muted so the armed states stand out.
+                return mark == Ui.DeterrenceMark.None ? PoliticalInk(holder).Lerp(new Color("2b3338"), 0.72f)
+                    : Ui.DeterrenceIcons.Colour(mark).Darkened(0.12f);
+            }
             case MapMode.Regions:
             case MapMode.Continents:
                 return Palette(GroupOf(provinceId), Mode == MapMode.Regions ? 0.55f : 0.45f);
@@ -455,6 +469,7 @@ public partial class MapView : Node2D
 
     public void OnZoomChanged()
     {
+        UpdateUrbanVisibility();
         _borders.QueueRedraw();
         _labels.QueueRedraw();
         _highlight.QueueRedraw();
@@ -924,13 +939,15 @@ void fragment() {
     {
         private readonly List<Vector2> _capitals = new();
         private readonly List<(string Text, Vector2 Pos, float Size)> _labels = new();
+        private readonly List<(Ui.DeterrenceMark Mark, Vector2 Pos, float Size)> _marks = new();
 
         public void Rebuild()
         {
             _labels.Clear();
             _capitals.Clear();
+            _marks.Clear();
             QueueRedraw();
-            if (map.Mode != MapMode.Political) return;
+            if (map.Mode is not (MapMode.Political or MapMode.Deterrence)) return;
             var m = map._mapData;
             var groups = new Dictionary<int, List<ProvinceDef>>();
             foreach (var p in m.Provinces)
@@ -946,8 +963,9 @@ void fragment() {
                 int capital = map._snap.Nation(owner).Capital;
                 if (capital > 0 && map.OwnerOf(capital) == owner)
                     _capitals.Add(map.ProvinceCentre(capital));
-                string marker = map._snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == owner)?.Marker ?? "";
-                if (ps.Count < minProvinces && marker.Length == 0) continue;
+                var mark = Ui.DeterrenceIcons.Of(map._snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == owner));
+                bool deterrence = map.Mode == MapMode.Deterrence;
+                if (ps.Count < minProvinces && !(deterrence && mark != Ui.DeterrenceMark.None)) continue;
                 // Exclude distant overseas provinces and anchor the result to owned land.
                 var cap = capital > 0 ? m.Province(capital) : ps[0];
                 var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60 && Mathf.Abs(p.Lat - cap.Lat) < 24).ToList();
@@ -956,19 +974,19 @@ void fragment() {
                 double lon = near.Sum(p => p.Lon * p.AreaKm2) / tw, lat = near.Sum(p => p.Lat * p.AreaKm2) / tw;
                 float size = Mathf.Clamp(Mathf.Sqrt((float)tw) / 60f, 6f, 60f);
                 string name = map._snap.Nation(owner).Name.ToUpperInvariant();
-                if (marker.Length > 0) name += $" [{marker}]";
                 var center = map._geo.Project(lon, lat);
                 var anchor = near.Select(p => map.ProvinceCentre(p.Id)).MinBy(v => v.DistanceSquaredTo(center));
-                _labels.Add((name, anchor, size));
+                if (ps.Count >= minProvinces) _labels.Add((name, anchor, size));
+                if (deterrence && mark != Ui.DeterrenceMark.None) _marks.Add((mark, anchor, size));
             }
             QueueRedraw();
         }
 
         public override void _Draw()
         {
-            if (map.Mode != MapMode.Political) return;
+            if (map.Mode is not (MapMode.Political or MapMode.Deterrence)) return;
             float z = map.Zoom;
-            if (z >= 1.4f)
+            if (map.Mode == MapMode.Political && z >= 1.4f)
             {
                 var ink = new Color("132232");
                 if (z >= 2.4f)
@@ -986,18 +1004,31 @@ void fragment() {
                     DrawCircle(point, 2.5f / z, ink);
                 }
             }
+            var occupied = new List<Rect2>();
+            float shift = 0;
+            if (map.Mode == MapMode.Deterrence)
+            {
+                // Icons keep a fixed screen size and are never culled, so small armed states stay visible.
+                foreach (var (mark, pos, _) in _marks)
+                {
+                    DrawSetTransform(pos, 0, Vector2.One / z);
+                    Ui.DeterrenceIcons.Draw(this, Vector2.Zero, 9, mark);
+                    occupied.Add(new Rect2(pos * z - new Vector2(11, 11), new Vector2(22, 22)));
+                }
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                shift = 20;
+            }
             if (z > map.DefFloat("client.map.label_max_zoom")) return;
             var font = ThemeDB.FallbackFont;
-            var occupied = new List<Rect2>();
             foreach (var (text, pos, size) in _labels.OrderByDescending(l => l.Size))
             {
                 if (size * z < 8) continue;
                 int fs = Mathf.Clamp((int)(size * z), 11, 32);
                 var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
-                var bounds = new Rect2(pos * z - w / 2, w).Grow(3);
+                var bounds = new Rect2(pos * z - w / 2 + new Vector2(0, shift), w).Grow(3);
                 if (occupied.Exists(b => b.Intersects(bounds))) continue;
                 occupied.Add(bounds);
-                DrawSetTransform(pos, 0, Vector2.One / z);
+                DrawSetTransform(pos + new Vector2(0, shift / z), 0, Vector2.One / z);
                 DrawStringOutline(font, new Vector2(-w.X / 2, fs / 3f), text, HorizontalAlignment.Left, -1, fs, Mathf.Max(1, fs / 6), new Color(0, 0, 0, 0.55f));
                 DrawString(font, new Vector2(-w.X / 2, fs / 3f), text, HorizontalAlignment.Left, -1, fs, new Color("fff5df"));
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);

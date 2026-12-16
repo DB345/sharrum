@@ -20,8 +20,8 @@ namespace Meridian.Client;
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --observer, --campaign-check, --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
-/// --mapmode political|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --mapmode political|deterrence|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
+/// --zoom Z, --ledger, --night, --overview NATION, --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -89,7 +89,8 @@ public partial class Main : Node2D
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
         int select = 0, nation = 0, speed = 1, advance = 0;
-        bool run = false, ledger = false, budget = false;
+        bool run = false, ledger = false, budget = false, night = false;
+        int overview = 0;
         int tradeTab = -1, techTab = -1, energyTab = -1, corpTab = -1, politicsTab = -1, diplomacyTab = -1, armyTab = -1, selectArmy = 0, selectFleet = 0, selectWing = 0, airTarget = 0, startConflict = 0;
         int inspect = 0;
         bool aggressor = false;
@@ -114,6 +115,8 @@ public partial class Main : Node2D
                 case "--center": center = geo.Project(double.Parse(Next(), CultureInfo.InvariantCulture), double.Parse(Next(), CultureInfo.InvariantCulture)); break;
                 case "--zoom": zoom = float.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--ledger": ledger = true; break;
+                case "--night": night = true; break;
+                case "--overview": overview = NextInt(); break;
                 case "--budget": budget = true; break;
                 case "--trade":
                     tradeTab = 0;
@@ -192,6 +195,8 @@ public partial class Main : Node2D
         if (select > 0) SelectProvince(select);
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
+        if (night) _map.SetNight(true);
+        if (overview > 0) ShowNation(overview);
         if (budget) ToggleBudget();
         if (resource is not null && _snap.Market?.Goods.FirstOrDefault(g => g.Id == resource) is { } rg) _map.SetResourceGood(rg.Index);
         if (tradeTab >= 0) { ToggleTrade(); _trade.ShowTab(tradeTab); }
@@ -358,7 +363,7 @@ public partial class Main : Node2D
             {
                 MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
-                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather. Select a province for local conditions.",
+                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather and F6 night lights. Zoom in to see cities, industry and transport grow. Select a province for local conditions.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
@@ -371,6 +376,7 @@ public partial class Main : Node2D
                 MapMode.Relations => "\nOur relations: blue allies, red our rivals, orange nations that rival us, cyan guarantees, green same bloc, khaki non-aggression; darker: unrecognized or sanctioned.",
                 MapMode.Blocs => "\nBlocs by kind. Press again to step through alliances, economic unions and regional organisations.",
                 MapMode.Air => "\nAir superiority over each air region where we fight (red: the enemy rules the sky, blue: we do); lighter blue: regions our wings patrol. Bombed provinces glow red.",
+                MapMode.Deterrence => "\nPublic deterrence standing: ring with plus a program, gold disc tier I, orange diamond tier II, red trefoil tier III, violet triangle a gap. Open a nation's overview for details.",
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
             });
@@ -395,6 +401,7 @@ public partial class Main : Node2D
     {
         MapMode.Continents => "Cont.", MapMode.Development => "Dev.", MapMode.Population => "Pop.", MapMode.Resources => "Res.",
         MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.", MapMode.Relations => "Rel.", MapMode.Opinion => "Opin.", MapMode.Corporate => "Corp.",
+        MapMode.Deterrence => "Deter.",
         _ => m.ToString(),
     };
 
@@ -410,9 +417,11 @@ public partial class Main : Node2D
 
     private void UpdateLegend()
     {
-        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk;
+        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk or MapMode.Deterrence;
         _legend.Text = _map.Mode == MapMode.Risk
             ? "Pink  hurricane    Purple  storm    Blue  flood    Brown  drought    Teal  walls    Red  coast    Orange / yellow  heat"
+            : _map.Mode == MapMode.Deterrence
+            ? "Grey-blue ring  program    Gold disc  tier I    Orange diamond  tier II    Red trefoil  tier III    Violet triangle  gap"
             : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
         _legend.ResetSize();
         _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 83 - _legend.GetCombinedMinimumSize().Y);
@@ -422,7 +431,7 @@ public partial class Main : Node2D
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Risk, "R twice"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
         (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"),
     };
 
     private void ToggleBudget()
@@ -771,6 +780,7 @@ public partial class Main : Node2D
                 switch (key.Keycode)
                 {
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
+                    case Key.F6: _map.SetNight(!_map.ShowNight); break;
                     case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;
                     case Key.Space: ToggleClock(); break;
@@ -794,6 +804,7 @@ public partial class Main : Node2D
                     case Key.N: ToggleEnergy(); break;
                     case Key.Semicolon: ToggleCorporations(); break;
                     case Key.Slash: SetMapMode(MapMode.Corporate); break;
+                    case Key.Apostrophe: SetMapMode(MapMode.Deterrence); break;
                     case Key.I: TogglePolitics(); break;
                     case Key.H: ToggleDiplomacy(); break;
                     case Key.Z: CycleDiplomaticMode(); break;

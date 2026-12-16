@@ -102,3 +102,8 @@ Save version 8 initializes older campaigns with empty weather history. Each mont
 ## Seasonal map
 
 `SeasonalWeather` derives display conditions from static province data and the current snapshot. `MapView.Weather.cs` uploads paired forecast and land-cover texels per province when the campaign date or risk data changes. Land mesh UVs index that texture. The land and ocean shaders sample geographic textures using projected vertex positions. The political view blends the national tint over the weather and terrain with a local opacity preference. Changing opacity leaves the mesh intact. Headless campaigns skip GPU allocation. See [terrain asset preparation](WEATHER.md).
+
+## Urban layer
+
+`Presentation/UrbanView.cs` derives urban share, footprint, industrial area, lights and transport links for each province from `ProvinceEconomy`, ownership and `EnergyWorld.Shortfall`. `SnapshotBuilder` rebuilds it when the economy revision or map changes. `MapView.Urban.cs` draws day footprints and corridors below borders. At night it adds a dark shade and an additive light layer. The Deterrence map mode and the overview badge share `Ui/DeterrenceIcons.cs`. See [URBAN.md](URBAN.md).
+

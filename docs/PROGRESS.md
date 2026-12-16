@@ -35,6 +35,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | Seasonal map | 2026-12-16 | [Relief, inland water and daily seasonal weather](WEATHER.md) · 20 focused release tests passed |
 | Weather gameplay | 2026-12-16 | [Drought, infrastructure damage, heating, changing vegetation and regional storms](WEATHER.md) · save version 8 |
 | Political overlay | 2026-12-16 | [Adjustable national tint over relief, weather and monthly impacts](WEATHER.md) |
+| Deterrence map · Urban growth 1 | 2026-12-16 | [Tier icons in their own map mode and the nation overview; city footprints, industry, transport and night lights](URBAN.md) |
 
 Phase 18 reached 40/50 joint passes. The stricter unanimity checks still flag population growth and government changes.
 
@@ -43,7 +44,7 @@ Phase 13 decisions and verification are in [the phase notes](archive/phase-13.md
 Full notes, test counts and verification details for Phases 0–12: `docs/archive/PROGRESS-to-phase-12.md` (search it; do not read it whole).
 
 ## In progress
-_(none)_
+Urban growth. Stage 1 is visual and driven by the economy. Possible next stages: footprints shaped by real terrain and coasts instead of province centres, sea and air links, war damage and blackouts shown by province, and a saved F6 preference.
 
 ## Blocked
 _(none)_
@@ -53,6 +54,12 @@ _(none)_
 
 ## Playtest checklist for the owner
 Checklists for Phases 0–16.4 are in the archive.
+
+### Deterrence map and urban growth
+1. Press ' for the Deterrence map. Check that the five icons are distinct at world zoom and small states such as Israel remain visible.
+2. Open Russia's and Pakistan's overviews and hover the icon. Check the explanation, defense and status line.
+3. Zoom into Europe and India at 2–4×. Do the footprints, industry and gold trunk lines read clearly without crowding the borders?
+4. Press F6. Compare Europe, India and Africa at night. Then run 20 years and check that growth is visible.
 
 ### Phase 19b
 1. Compare the political world map with the closer view of Europe. Check label size and country contrast.
