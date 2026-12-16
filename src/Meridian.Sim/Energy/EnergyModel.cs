@@ -83,13 +83,14 @@ public static class EnergyModel
         double elec = 1 + p.Electrification * TechModel.Transition(n.Tech);
         double ai = 1 + PowerDemandGain(n.Tech);
         double price = ne.Price1999 > 0 && ne.ConsumerPrice > 0 ? Math.Clamp(Math.Pow(ne.ConsumerPrice / ne.Price1999, -p.PriceElasticity), 0.5, 1.5) : 1;
-        double d = ne.Demand1999 * income * eff * elec * ai * price;
+        double d = ne.Demand1999 * income * eff * elec * ai * price * (1 + ne.WinterDemand);
         lines.Add(new("1999 use", ne.Demand1999));
         lines.Add(new("Economic growth ×", income));
         lines.Add(new("Efficiency ×", eff));
         lines.Add(new("Electrification (EVs, heat pumps) ×", elec));
         lines.Add(new("Data centres, AI, automation ×", ai));
         lines.Add(new("Price response ×", price));
+        if (ne.WinterDemand > 0) lines.Add(new("Winter heating ×", 1 + ne.WinterDemand));
         return (d, lines);
     }
 

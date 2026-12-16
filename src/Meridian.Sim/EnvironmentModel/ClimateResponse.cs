@@ -58,7 +58,7 @@ public static class ClimateResponse
             Response.SeaWalls => Coastal(p),
             Response.Relocation => Coastal(p) && n.Capital > 0 && id != n.Capital,
             Response.Desalination => p.Coastal,
-            Response.DroughtFarming => p.Climate is Climate.Arid or Climate.Subtropical,
+            Response.DroughtFarming => p.Climate is Climate.Arid or Climate.Subtropical || sim.State.Province(id).Weather.CropLoss > 0,
             _ => false
         };
     }

@@ -283,6 +283,16 @@ internal sealed class CorePresentation : IPresentationSource
             yield break;
         }
         var n = sim.State.Nation(nation);
+        var hit = sim.State.Provinces.Where(p => p.Owner == nation && p.Weather.Event != EnvironmentModel.WeatherEvent.None)
+            .MaxBy(p => p.Weather.Damage);
+        if (hit != null)
+        {
+            string kindName = hit.Weather.Event == EnvironmentModel.WeatherEvent.FlashFlood ? "Flash flood" : hit.Weather.Event.ToString();
+            yield return new Alert($"weather:{hit.Id}:{sim.State.Clock.Date.Year}:{sim.State.Clock.Date.Month}",
+                AlertSeverity.Warning, kindName,
+                $"{sim.Map.Province(hit.Id).Name} lost {hit.Weather.Damage:P1} infrastructure. Inspect the Risk map for other affected provinces.",
+                TargetProvince: hit.Id);
+        }
         foreach (var (kind, months) in n.Crises.Months)
             yield return new Alert($"crisis:{nation}:{kind}", AlertSeverity.Warning,
                 EnvironmentModel.CrisisView.Title(kind), $"{months} month{(months == 1 ? "" : "s")} remaining. Open Climate for impacts and relief options.");

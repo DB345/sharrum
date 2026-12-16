@@ -6,6 +6,8 @@ namespace Meridian.Sim.World;
 /// <summary>The changing part of a province (the static part is <see cref="ProvinceDef"/>).</summary>
 public sealed class ProvinceState
 {
+    public EnvironmentModel.WeatherImpact Weather { get; set; } = new();
+    public double Harvest(double crisisLoss) => HarvestFactor * (1 - Math.Max(crisisLoss, Weather.CropLoss));
     [System.Text.Json.Serialization.JsonIgnore] public double HeatFactor { get; set; } = 1;
     [System.Text.Json.Serialization.JsonIgnore] public double HarvestFactor { get; set; } = 1;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]

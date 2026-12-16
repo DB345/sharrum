@@ -412,7 +412,7 @@ public partial class Main : Node2D
     {
         _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk;
         _legend.Text = _map.Mode == MapMode.Risk
-            ? "Climate risk    Blue  flooded    Teal  sea walls    Red  low coast    Orange  drought + heat    Yellow  heat    Grey  lower exposure"
+            ? "Pink  hurricane    Purple  storm    Blue  flood    Brown  drought    Teal  walls    Red  coast    Orange / yellow  heat"
             : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
         _legend.ResetSize();
         _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 83 - _legend.GetCombinedMinimumSize().Y);
@@ -736,7 +736,7 @@ public partial class Main : Node2D
         if (_map.Mode == MapMode.Risk)
         {
             var risk = _snap.ClimateRisks[id - 1];
-            return $"{p.Name} · {owner.Name}\nExposure  {risk.Hazards}\nHeat productivity  {risk.HeatFactor:P1}    Harvest  {risk.HarvestFactor:P1}";
+            return $"{p.Name} · {owner.Name}\n{_map.Conditions(id)}\nExposure  {risk.Hazards}\nHeat productivity  {risk.HeatFactor:P1}    Harvest  {risk.HarvestFactor:P1}";
         }
         if (_map.Mode is MapMode.Economy or MapMode.Development or MapMode.Population)
             return new TooltipContent(ProvinceEconomyText(_snap, id), FigureDetails.Province(_snap.ProvinceEconomy, id, p.Name));

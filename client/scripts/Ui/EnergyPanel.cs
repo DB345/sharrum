@@ -136,7 +136,7 @@ public partial class EnergyPanel : PanelContainer
         var local = snap.ClimateRisks.Where((_, i) => snap.ProvinceOwner[i] == snap.PlayerNation).ToArray();
         int Count(Exposure flag) => local.Count(r => r.Hazards.HasFlag(flag));
         _exposure.Text = $"Low coast {Count(Exposure.Coast)}    With walls {Count(Exposure.Walls)}    Heat {Count(Exposure.Heat)}    Drought {Count(Exposure.Drought)}    Flooded {Count(Exposure.Flooded)}\n" +
-            "Risks overlap. Inspect the Risk map (R twice) or open Climate response to adapt.";
+            $"Monthly impacts    Drought {local.Count(r => r.DroughtLoss > 0)}    Storm or flood {local.Count(r => r.Event != WeatherEvent.None)}    Heating +{local.FirstOrDefault().Heating:P1}    Risk map (R twice)";
         string active = v.Active.Length == 0 ? "No active emergencies" :
             string.Join("    ", v.Active.Select(x => $"{x.Name} · {x.Months} mo"));
         _emergencies.Text = $"{active}\nOutput loss {v.OutputLoss:P1}    Crop loss {v.CropLoss:P1}    Relief policy {(v.Relief ? "on" : "off")} · Change in Budget (F)";

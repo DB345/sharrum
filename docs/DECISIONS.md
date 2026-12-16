@@ -163,3 +163,8 @@ Preserve a dedicated autosave slot so scheduled writes cannot replace manual sav
 ## 2026-12-16 · Seasonal weather and relief
 
 Political and terrain modes show Natural Earth relief and daily regional weather. The visual model uses the existing global warming reading. It consumes no simulation RNG and adds no save data. Economic and movement effects would require a separate balance pass. The F7 toggle is local to each viewer.
+
+## 2026-12-16 · Weather gameplay
+- Weather now affects production, electricity demand and infrastructure. F7 controls only the local rendering. The monthly simulation samples the same weather function as the daily view.
+- Storms use a connected regional footprint in place of the original single random strike. A flash flood can be repaired through infrastructure investment. Permanent sea-level inundation remains separate.
+- Land cover changes slowly and affects harvests. Original terrain remains the basis for pathfinding and construction. Weather damage does not reroll on load.

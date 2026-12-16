@@ -135,7 +135,8 @@ public partial class MapView : Node2D
         if (snap.Date != old.Date) UpdateSurface();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         if (snap.MapVersion != old.MapVersion || snap.Nations != old.Nations) Refresh();
-        else if (Mode == MapMode.Risk && snap.ClimateRisks != old.ClimateRisks) Refresh();
+        else if (snap.ClimateRisks != old.ClimateRisks && (Mode == MapMode.Risk ||
+            (Mode == MapMode.Terrain && CoverChanged(old, snap)))) Refresh();
         else if (Mode == MapMode.Political && !ReferenceEquals(old.Strategic, snap.Strategic)) _labels.Rebuild();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
         else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
@@ -143,6 +144,13 @@ public partial class MapView : Node2D
         else if (Mode == MapMode.Corporate && !ReferenceEquals(snap.CorporationsWorld, _drawnCorporate)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
             Refresh();
+    }
+
+    private static bool CoverChanged(WorldSnapshot old, WorldSnapshot current)
+    {
+        for (int i = 0; i < current.ClimateRisks.Length; i++)
+            if (old.ClimateRisks[i].Cover != current.ClimateRisks[i].Cover) return true;
+        return false;
     }
 
     private long _drawnRevision = -1;
@@ -224,9 +232,15 @@ public partial class MapView : Node2D
         switch (Mode)
         {
             case MapMode.Terrain:
-                return DefColor("client.terrain_colors." + p.Terrain.ToString().ToLowerInvariant());
+                var cover = _snap.ClimateRisks[provinceId - 1].Cover ?? p.Terrain;
+                return DefColor("client.terrain_colors." + cover.ToString().ToLowerInvariant());
             case MapMode.Risk:
-                var h = _snap.ClimateRisks[provinceId - 1].Hazards;
+                var risk = _snap.ClimateRisks[provinceId - 1];
+                var h = risk.Hazards;
+                if (risk.Event == WeatherEvent.Hurricane) return new Color("ef55db");
+                if (risk.Event == WeatherEvent.Storm) return new Color("926be1");
+                if (risk.Event == WeatherEvent.FlashFlood) return new Color("367eff");
+                if (risk.DroughtLoss > 0) return new Color("be6220");
                 if (h == Exposure.Flooded) return new Color("69cdff");
                 if (h.HasFlag(Exposure.Walls)) return new Color("52cab4");
                 if (h.HasFlag(Exposure.Coast)) return new Color("da5371");

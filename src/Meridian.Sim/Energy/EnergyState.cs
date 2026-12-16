@@ -19,6 +19,7 @@ public sealed class PlantBuild
 /// <summary>A nation's electricity: plants, demand, last month's dispatch, prices and policy.</summary>
 public sealed class NationEnergy
 {
+    public double WinterDemand { get; set; }
     // Fleet (by plant type, energy.json order).
     public double[] Capacity { get; set; } = Array.Empty<double>();
     /// <summary>Average build cost per GW of the standing fleet (billions), for its capital charge.</summary>

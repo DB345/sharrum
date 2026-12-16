@@ -33,6 +33,7 @@ Keep this file short: it is read at the start of every session. When a phase is 
 | 19b Art pass | 2026-12-16 | [Political map, city markers and unit badges](archive/phase-19b.md) |
 | National identity | 2026-12-16 | [194 starting flags and 26 formations](FORMATIONS.md) · [National ideas proposal](NATIONAL_IDEAS.md) |
 | Seasonal map | 2026-12-16 | [Relief, inland water and daily seasonal weather](WEATHER.md) · 20 focused release tests passed |
+| Weather gameplay | 2026-12-16 | [Drought, infrastructure damage, heating, changing vegetation and regional storms](WEATHER.md) · save version 8 |
 
 Phase 18 reached 40/50 joint passes. The stricter unanimity checks still flag population growth and government changes.
 

@@ -8,8 +8,26 @@ Press **E** for terrain or **Q** for political colours over the relief. Press **
 
 - Pale snow retreats as the local temperature rises. Snow cover is an estimate of the share of a province under snow, not accumulated depth.
 - Clouds, rain streaks and snow speckles change with campaign days. Zoom in to see individual marks. The seasons reverse across the equator. Forests gain amber tones in autumn.
-- Weather is estimated from the date, location, elevation class, terrain, climate, coastal exposure and global warming. This is illustrative weather. The economy, province ownership, pathfinding, climate risks and simulation RNG are unchanged. Rivers and lakes provide geographic context without introducing new borders or crossings.
+- Weather is estimated from the date, location, elevation class, terrain, climate, coastal exposure and global warming. Monthly gameplay uses the same local weather model. Rivers and lakes provide geographic context without introducing new borders or crossings.
 - Other map modes retain their original data colours. F7 affects only seasonal tint and precipitation.
+
+## Monthly gameplay
+
+[February heating in Russia](screenshots/weather-heating.jpg) · [July Risk map](screenshots/weather-risk.jpg)
+
+On the first day of each month the simulation samples four weekly readings from the preceding 28 days. The province panel distinguishes today's weather from the latest monthly effects. Turning off the overlay has no effect on the simulation. Press **R twice** for Risk or open **Energy → Climate** for national counts.
+
+| Effect | Trigger and consequence | Player response |
+|---|---|---|
+| Drought | Two consecutive hot, dry months reduce local agricultural output by 9%. A national water crisis and local drought use the larger of the two losses. Long-term climate effects still apply. | Drought farming and desalination reduce the local loss. |
+| Flash flood | Very wet, above-freezing lowlands may lose 2.5% of infrastructure. The province stays inhabited. Permanent inundation remains a separate sea-level hazard. | Improve infrastructure to rebuild. Coastal sea walls reduce damage. |
+| Heating | Weekly means below −5 °C add 0.4% electricity demand per degree, capped at 12% per sample. The national result is population weighted. | Check the demand breakdown and plan generation or imports before winter. |
+| Changing land cover | At least 1 °C warming above the starting climate allows dry and wet months to accumulate. Extra evaporation along existing desert edges increases with warming. At 36 net months, persistent drying can replace forests with plains or plains with desert. Wet conditions can open up tundra or desert and expand forests. Recovery to neutral restores the original cover. | Check Terrain and province details. New desert reduces harvests by 12%. Greening can raise yields by 2.5%. |
+| Regional storms | A storm hits a centre and adjacent land provinces. Hurricanes originate on warm tropical or subtropical shores during cyclone season. At most one regional event occurs per month. Higher warming stages raise the odds. | Follow the alert to the hardest hit province. Sea walls limit coastal damage. |
+
+On the Risk map pink marks hurricanes, purple regional storms, deep blue temporary floods, brown current drought and light blue permanent inundation. Other colours show underlying exposure and protection. Province detail lists overlapping impacts.
+
+The starting values are in the climate section of `content/defines.json`. Starting terrain continues to govern movement and construction costs. The changing vegetation layer affects harvests and visible terrain.
 
 ## Rebuilding the artwork
 
@@ -26,3 +44,6 @@ python3 scripts/build_terrain.py "$art"
 ```
 
 The build script reads the projection parameters from the map geometry. It projects the relief and inland water to the same Miller coordinates used by the province meshes. Small differences between the raster and political boundaries are possible along the coast.
+
+## Verification
+The combined release suite passed 327 of 328 tests. The long-term vegetation test exposed stalled desert margins. After adding evaporation along the previous month's desert boundary, all 18 focused weather and climate tests passed in Debug. The corrected release build passed all seven enforced ten-year performance budgets. Godot checks used software rendering.

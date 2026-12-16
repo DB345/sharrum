@@ -68,6 +68,8 @@ public sealed class ClimateSystem : ISimSystem
         int stage = sim.State.Climate.Stage;
         double heat = stage * sim.Content.Defines.GetDouble("climate.heat");
         double drought = stage * sim.Content.Defines.GetDouble("climate.drought");
+        double desert = sim.Content.Defines.GetDouble("climate.desert_loss");
+        double green = sim.Content.Defines.GetDouble("climate.forest_yield");
         double north = stage * sim.Content.Defines.GetDouble("climate.northern_yield");
         var rules = ResponseParams.For(sim);
         foreach (var p in sim.Map.Provinces)
@@ -84,6 +86,10 @@ public sealed class ClimateSystem : ISimSystem
                 Climate.Boreal or Climate.Polar when p.Lat > 0 => 1 + north,
                 _ => 1
             };
+            if (x.Weather.Cover == Terrain.Desert) x.HarvestFactor *= 1 - desert;
+            else if (x.Weather.Cover == Terrain.Forest ||
+                (x.Weather.Cover == Terrain.Plains && p.Terrain is Terrain.Tundra or Terrain.Desert))
+                x.HarvestFactor *= 1 + green;
         }
     }
 
@@ -109,7 +115,16 @@ public sealed class ClimateSystem : ISimSystem
         c.Stage = 0;
         while (c.Stage + 1 < stages.Count && c.Temperature >= stages[c.Stage + 1]) c.Stage++;
         if (previous != c.Stage) Trade.TradeRoutes.Invalidate(sim);
-        if (c.Stage > 0 || previous != c.Stage) SetFactors(sim);
+        CoastalChanges(sim, stages);
+        WeatherEffects.Settle(sim);
+        SetFactors(sim);
+    }
+
+    private static void CoastalChanges(Simulation sim, IReadOnlyList<double> stages)
+    {
+        var s = sim.State;
+        var c = s.Climate;
+        var d = sim.Content.Defines;
         var rules = ResponseParams.For(sim);
         if (s.Clock.Date.Year == rules.FloodYear && s.Clock.Date.Month == 1) c.FloodsAtTarget = c.Floods;
         if (c.Stage == 0) return;
@@ -129,15 +144,6 @@ public sealed class ClimateSystem : ISimSystem
         }
 
         var rng = s.Rng.Derive((ulong)s.Clock.Date.DayNumber);
-        if (rng.Chance(c.Stage * d.GetDouble("climate.weather_chance")))
-        {
-            var hit = rng.Pick(s.Provinces);
-            if (hit.Owner > 0 && !hit.Flooded)
-            {
-                Damage(hit, d.GetDouble("climate.weather_loss"));
-                c.Storms++;
-            }
-        }
         if (s.Clock.Date.Month != 1 || stages[c.Stage] < d.GetDouble("climate.flood_start")) return;
         double risk = d.GetDouble("climate.flood_chance");
         foreach (var p in sim.Map.Provinces)

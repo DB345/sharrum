@@ -13,7 +13,12 @@ public partial class MapView
     private byte[] _readings = [];
     public bool ShowWeather { get; private set; } = true;
     private SeasonalWeather Weather => new(_snap.Date, _snap.EnergyWorld?.Climate.Temperature ?? 1);
-    public string Conditions(int province) => Weather.At(_mapData.Province(province)).Description;
+    public string Conditions(int province)
+    {
+        var current = Weather.At(_mapData.Province(province)).Description;
+        var effect = _snap.ClimateRisks[province - 1].Impact();
+        return effect.Length == 0 ? current : $"{current}\nMonthly impact\n{effect}";
+    }
 
     private static byte[] Asset(string name)
     {
@@ -74,7 +79,7 @@ public partial class MapView
             _readings[i] = (byte)(255 * reading.SnowCover);
             _readings[i + 1] = (byte)(255 * reading.Wetness);
             _readings[i + 2] = (byte)(255 * reading.Autumn);
-            _readings[i + 3] = p.Terrain switch
+            _readings[i + 3] = (_snap.ClimateRisks[p.Id - 1].Cover ?? p.Terrain) switch
             {
                 Terrain.Forest or Terrain.Jungle => 100,
                 Terrain.Desert => 255,

@@ -49,10 +49,10 @@ Systems run in the registration order in `Simulation.cs`. All AI systems run fir
 ### Crises
 `CrisisSystem` runs after climate so that flood displacement is available before workforce totals are rebuilt. Annual rolls use a derived random stream and stable country ordering. Monthly spread reads a fixed set of affected countries before adding new ones. The system computes relief costs and temporary economic effects before the budget settles. Save version 6 persists world counters and national emergency durations. Earlier saves start with no emergencies. The Budget panel reads a snapshot and submits `ReliefCommand` for policy changes.
 
-The snapshot caches province exposure flags and current heat and harvest multipliers until ownership, player or economy changes. Map colors prioritize flooding, protection and coastal exposure over heat and drought. Tooltips retain overlapping hazards. National crisis alerts open Energy → Climate.
+The snapshot caches province exposure flags and current heat and harvest multipliers until ownership, player or economy changes. Map colors prioritize settled monthly impacts over underlying exposure. Tooltips retain overlapping hazards. National crisis alerts open Energy → Climate.
 
 ### Climate
-`ClimateSystem` integrates the previous month’s annual power and manufacturing rates before economic production. `GameState.Climate` persists cumulative emissions, stage, disasters and the target-year reading. Stage changes rebuild provincial heat and harvest factors and invalidate trade routes. These factors are derived again on load. Permanent damage and `ProvinceState.Flooded` are saved. Weather draws use a dated stream derived from the simulation RNG. Energy snapshots carry the global meter for players and observers.
+`ClimateSystem` integrates the previous month’s annual power and manufacturing rates before economic production. `GameState.Climate` persists cumulative emissions, stage, disasters and the target-year reading. Stage changes rebuild provincial heat and harvest factors and invalidate trade routes. These factors are derived again on load. Permanent damage and `ProvinceState.Flooded` are saved. Weather events use the campaign seed and date on an independent stream. Energy snapshots carry the global meter for players and observers.
 
 Save version 4 starts pre-climate campaigns at the configured baseline and measures their current emissions without backfilling prior years.
 
@@ -94,6 +94,10 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 ## National identity
 
 `FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.
+
+## Weather settlement
+
+Save version 8 initializes older campaigns with empty weather history. Each month after sea-level changes, `WeatherEffects.Settle` updates saved provincial dry spells, land cover, regional disaster impacts and national winter electricity demand. `ProvinceState.Harvest` combines the long-term factor with the greater of water crisis and weather losses for regular production and manual investment. Only derived factors are rebuilt on load. Monthly weather results travel in `ClimateRisk` and are independent of viewer preferences.
 
 ## Seasonal map
 
