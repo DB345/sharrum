@@ -16,7 +16,7 @@ internal static class CommandChecks
 
 /// <summary>Sets a nation's tax rate and spending (shares of GDP per year).</summary>
 [CommandType("econ.set_budget")]
-public sealed class SetBudgetCommand : ICommand
+public sealed class SetBudgetCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public double TaxRate { get; set; }
@@ -51,7 +51,7 @@ public sealed class SetBudgetCommand : ICommand
 
 /// <summary>Turns automatic development spending on or off for a nation.</summary>
 [CommandType("econ.set_auto_invest")]
-public sealed class SetAutoInvestCommand : ICommand
+public sealed class SetAutoInvestCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public bool Enabled { get; set; }
@@ -67,7 +67,7 @@ public sealed class SetAutoInvestCommand : ICommand
 
 /// <summary>Pays from the treasury (then the development fund) to raise one development track of an owned province by one level.</summary>
 [CommandType("econ.invest")]
-public sealed class InvestCommand : ICommand
+public sealed class InvestCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Province { get; set; }

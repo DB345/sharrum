@@ -5,7 +5,7 @@ namespace Meridian.Sim.Corporations;
 
 /// <summary>Tax breaks for a corporation: it invests here and lobbies abroad for us.</summary>
 [CommandType("corporation.court")]
-public sealed class CourtCorporationCommand : ICommand
+public sealed class CourtCorporationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Corp { get; set; }
@@ -15,7 +15,7 @@ public sealed class CourtCorporationCommand : ICommand
 
 /// <summary>Regulates a corporation here (On = false lifts it).</summary>
 [CommandType("corporation.regulate")]
-public sealed class RegulateCorporationCommand : ICommand
+public sealed class RegulateCorporationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Corp { get; set; }
@@ -26,7 +26,7 @@ public sealed class RegulateCorporationCommand : ICommand
 
 /// <summary>Seizes a corporation's local business and concessions.</summary>
 [CommandType("corporation.nationalize")]
-public sealed class NationalizeCorporationCommand : ICommand
+public sealed class NationalizeCorporationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Corp { get; set; }
@@ -36,7 +36,7 @@ public sealed class NationalizeCorporationCommand : ICommand
 
 /// <summary>Awards a corporation a government contract.</summary>
 [CommandType("corporation.contract")]
-public sealed class ContractCorporationCommand : ICommand
+public sealed class ContractCorporationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Corp { get; set; }
@@ -46,7 +46,7 @@ public sealed class ContractCorporationCommand : ICommand
 
 /// <summary>Makes a home corporation our national champion (Corp 0 drops it).</summary>
 [CommandType("corporation.champion")]
-public sealed class ChampionCorporationCommand : ICommand
+public sealed class ChampionCorporationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Corp { get; set; }
@@ -56,7 +56,7 @@ public sealed class ChampionCorporationCommand : ICommand
 
 /// <summary>Awards a deposit's concession to a bidding corporation.</summary>
 [CommandType("corporation.award_concession")]
-public sealed class AwardConcessionCommand : ICommand
+public sealed class AwardConcessionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Province { get; set; }

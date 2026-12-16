@@ -66,3 +66,9 @@ public static class CommandRegistry
         foreach (var (type, name) in All) info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(type, name));
     }
 }
+
+/// <summary>Explicit opt-in for orders available to a remote seat.</summary>
+public interface IPlayerCommand : ICommand
+{
+    int Nation { get; }
+}

@@ -26,7 +26,7 @@ public sealed class StrategicState
 }
 
 [CommandType("deterrence.policy")]
-public sealed class PolicyCommand : ICommand
+public sealed class PolicyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public Policy Action { get; set; }

@@ -4,7 +4,7 @@ namespace Meridian.Sim.Trade;
 
 /// <summary>Host zero returns the sector to domestic production.</summary>
 [CommandType("trade.relocate")]
-public sealed class RelocateCommand : ICommand
+public sealed class RelocateCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public IndustrySector Sector { get; set; }
@@ -30,7 +30,7 @@ public sealed class RelocateCommand : ICommand
 }
 
 [CommandType("trade.employment")]
-public sealed class EmploymentCommand : ICommand
+public sealed class EmploymentCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public EmploymentPolicy Policy { get; set; }

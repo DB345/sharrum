@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json;
+using Meridian.Sim.Persistence;
 using System.Security.Cryptography;
 using Meridian.Sim;
 using Meridian.Sim.Content;
@@ -32,9 +34,11 @@ internal static class MultiplayerHost
         builder.WebHost.ConfigureKestrel(k =>
         {
             k.Listen(address, 5080);
-            k.Limits.MaxRequestBodySize = 2048;
+            k.Limits.MaxRequestBodySize = 16384;
         });
+        builder.Services.AddResponseCompression();
         using var app = builder.Build();
+        app.UseResponseCompression();
         using var reader = new StreamReader(typeof(MultiplayerHost).Assembly.GetManifestResourceStream("Meridian.Headless.Lobby.html")!);
         string html = reader.ReadToEnd();
         app.MapGet("/", () => Results.Content(html, "text/html"));
@@ -43,6 +47,19 @@ internal static class MultiplayerHost
             ctx.Response.Headers.CacheControl = "no-store";
             if (!keys.TryGetValue(ctx.Request.Headers["X-Seat"].ToString(), out var id)) return Results.Unauthorized();
             return Results.Ok(session.Visit(id, order?.Action == "view" ? null : order));
+        });
+        app.MapPost("/campaign", async (HttpContext ctx) =>
+        {
+            ctx.Response.Headers.CacheControl = "no-store";
+            if (!keys.TryGetValue(ctx.Request.Headers["X-Seat"].ToString(), out var id)) return Results.Unauthorized();
+            if (ctx.Request.Headers["X-Content"].ToString() != sim.Content.ContentHash) return Results.Conflict();
+            try
+            {
+                var order = await ctx.Request.ReadFromJsonAsync<PlayerOrder>(SimJson.Options);
+                if (order == null) return Results.BadRequest();
+                return Results.Json(session.Exchange(id, order), SimJson.Options);
+            }
+            catch (JsonException) { return Results.BadRequest(); }
         });
         app.Start();
         Console.WriteLine($"Private campaign at {app.Urls.First()} — share each secret only with its player.");

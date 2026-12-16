@@ -25,7 +25,7 @@ internal static class TechChecks
 
 /// <summary>Splits research points between the branches (weights are normalised; at least one must be positive).</summary>
 [CommandType("tech.set_focus")]
-public sealed class SetResearchFocusCommand : ICommand
+public sealed class SetResearchFocusCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public double[] Focus { get; set; } = Array.Empty<double>();
@@ -51,7 +51,7 @@ public sealed class SetResearchFocusCommand : ICommand
 
 /// <summary>Chooses what a branch researches next ("" in Tech with a branch id in Branch returns it to the cheapest available).</summary>
 [CommandType("tech.set_target")]
-public sealed class SetResearchTargetCommand : ICommand
+public sealed class SetResearchTargetCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Tech { get; set; } = "";
@@ -91,7 +91,7 @@ public sealed class SetResearchTargetCommand : ICommand
 
 /// <summary>Buys a technology licence from the largest non-rival nation that knows it (civilian techs only).</summary>
 [CommandType("tech.license")]
-public sealed class LicenseTechCommand : ICommand
+public sealed class LicenseTechCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Tech { get; set; } = "";
@@ -118,7 +118,7 @@ public sealed class LicenseTechCommand : ICommand
 
 /// <summary>Gives a known technology to another nation, free.</summary>
 [CommandType("tech.gift")]
-public sealed class GiftTechCommand : ICommand
+public sealed class GiftTechCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -136,7 +136,7 @@ public sealed class GiftTechCommand : ICommand
 
 /// <summary>Starts a world project (needs its unlocking tech); the starter pays in from next month.</summary>
 [CommandType("project.start")]
-public sealed class StartProjectCommand : ICommand
+public sealed class StartProjectCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Project { get; set; } = "";
@@ -149,7 +149,7 @@ public sealed class StartProjectCommand : ICommand
 
 /// <summary>Joins a world project under way and shares its cost and benefit.</summary>
 [CommandType("project.join")]
-public sealed class JoinProjectCommand : ICommand
+public sealed class JoinProjectCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Project { get; set; } = "";
@@ -162,7 +162,7 @@ public sealed class JoinProjectCommand : ICommand
 
 /// <summary>Leaves a world project under way; money already paid is lost and no benefit is received.</summary>
 [CommandType("project.leave")]
-public sealed class LeaveProjectCommand : ICommand
+public sealed class LeaveProjectCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Project { get; set; } = "";

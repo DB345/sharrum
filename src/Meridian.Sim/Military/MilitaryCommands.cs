@@ -16,7 +16,7 @@ internal static class MilChecks
 
 /// <summary>Trains new units; they join the army at the capital when ready.</summary>
 [CommandType("military.recruit")]
-public sealed class RecruitCommand : ICommand
+public sealed class RecruitCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Type { get; set; } = "infantry";
@@ -30,7 +30,7 @@ public sealed class RecruitCommand : ICommand
 
 /// <summary>Orders an army to walk to a province.</summary>
 [CommandType("military.move")]
-public sealed class MoveArmyCommand : ICommand
+public sealed class MoveArmyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Army { get; set; }
@@ -48,7 +48,7 @@ public sealed class MoveArmyCommand : ICommand
 
 /// <summary>Orders ships to be built; they join the fleet at home when ready.</summary>
 [CommandType("military.build_ship")]
-public sealed class BuildShipCommand : ICommand
+public sealed class BuildShipCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Type { get; set; } = "destroyer";
@@ -62,7 +62,7 @@ public sealed class BuildShipCommand : ICommand
 
 /// <summary>Orders a fleet to sail to a sea zone (where it blockades enemy ports and fights enemy fleets).</summary>
 [CommandType("military.move_fleet")]
-public sealed class MoveFleetCommand : ICommand
+public sealed class MoveFleetCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Fleet { get; set; }
@@ -75,7 +75,7 @@ public sealed class MoveFleetCommand : ICommand
 
 /// <summary>Splits a fleet in two (every other ship leaves).</summary>
 [CommandType("military.split_fleet")]
-public sealed class SplitFleetCommand : ICommand
+public sealed class SplitFleetCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Fleet { get; set; }
@@ -93,7 +93,7 @@ public sealed class SplitFleetCommand : ICommand
 
 /// <summary>Merges every other fleet of ours on station in the same zone into this one.</summary>
 [CommandType("military.merge_fleets")]
-public sealed class MergeFleetsCommand : ICommand
+public sealed class MergeFleetsCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Fleet { get; set; }
@@ -111,7 +111,7 @@ public sealed class MergeFleetsCommand : ICommand
 
 /// <summary>Orders aircraft squadrons to be built; they join a wing at the capital when ready.</summary>
 [CommandType("military.build_air")]
-public sealed class BuildAirCommand : ICommand
+public sealed class BuildAirCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Type { get; set; } = "fighter";
@@ -125,7 +125,7 @@ public sealed class BuildAirCommand : ICommand
 
 /// <summary>Sends an air wing on a mission over an air region (rebasing it within range if needed), or stands it down ("none").</summary>
 [CommandType("military.air_mission")]
-public sealed class AirMissionCommand : ICommand
+public sealed class AirMissionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Wing { get; set; }
@@ -139,7 +139,7 @@ public sealed class AirMissionCommand : ICommand
 
 /// <summary>Drones fly with an army: strikes in its battles and a little cover against enemy aircraft.</summary>
 [CommandType("military.attach_drones")]
-public sealed class AttachDronesCommand : ICommand
+public sealed class AttachDronesCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Wing { get; set; }
@@ -152,7 +152,7 @@ public sealed class AttachDronesCommand : ICommand
 
 /// <summary>Disbands an air wing (no refund).</summary>
 [CommandType("military.disband_wing")]
-public sealed class DisbandWingCommand : ICommand
+public sealed class DisbandWingCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Wing { get; set; }
@@ -169,7 +169,7 @@ public sealed class DisbandWingCommand : ICommand
 
 /// <summary>Splits an army in two (every other unit leaves).</summary>
 [CommandType("military.split")]
-public sealed class SplitArmyCommand : ICommand
+public sealed class SplitArmyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Army { get; set; }
@@ -187,7 +187,7 @@ public sealed class SplitArmyCommand : ICommand
 
 /// <summary>Merges another army standing in the same province into this one.</summary>
 [CommandType("military.merge")]
-public sealed class MergeArmiesCommand : ICommand
+public sealed class MergeArmiesCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Army { get; set; }
@@ -208,7 +208,7 @@ public sealed class MergeArmiesCommand : ICommand
 
 /// <summary>Disbands an army; its men return to the manpower pool.</summary>
 [CommandType("military.disband")]
-public sealed class DisbandArmyCommand : ICommand
+public sealed class DisbandArmyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Army { get; set; }
@@ -221,7 +221,7 @@ public sealed class DisbandArmyCommand : ICommand
 
 /// <summary>Hires a general (General 0) or puts one in command of an army.</summary>
 [CommandType("military.general")]
-public sealed class GeneralCommand : ICommand
+public sealed class GeneralCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Army { get; set; }
@@ -245,7 +245,7 @@ public sealed class GeneralCommand : ICommand
 
 /// <summary>Declares war with a casus belli (claim, rival, council or none).</summary>
 [CommandType("military.declare_war")]
-public sealed class DeclareWarCommand : ICommand
+public sealed class DeclareWarCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -258,7 +258,7 @@ public sealed class DeclareWarCommand : ICommand
 
 /// <summary>Offers peace terms to the other war leader; an AI answers at once.</summary>
 [CommandType("military.offer_peace")]
-public sealed class OfferPeaceCommand : ICommand
+public sealed class OfferPeaceCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int War { get; set; }
@@ -284,7 +284,7 @@ public sealed class OfferPeaceCommand : ICommand
 
 /// <summary>Answers an AI's peace offer.</summary>
 [CommandType("military.answer_peace")]
-public sealed class AnswerPeaceCommand : ICommand
+public sealed class AnswerPeaceCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Offer { get; set; }
@@ -311,7 +311,7 @@ public sealed class AnswerPeaceCommand : ICommand
 
 /// <summary>Leaves a war we joined (not as a leader) with a white peace.</summary>
 [CommandType("military.leave_war")]
-public sealed class LeaveWarCommand : ICommand
+public sealed class LeaveWarCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int War { get; set; }
@@ -341,7 +341,7 @@ public sealed class StartConflictCommand : ICommand
 
 /// <summary>Escalates one of our conflicts into a formal war, with our most justified casus belli.</summary>
 [CommandType("military.escalate_conflict")]
-public sealed class EscalateConflictCommand : ICommand
+public sealed class EscalateConflictCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Conflict { get; set; }
@@ -357,7 +357,7 @@ public sealed class EscalateConflictCommand : ICommand
 
 /// <summary>Offers a ceasefire in one of our conflicts; an AI answers at once.</summary>
 [CommandType("military.offer_ceasefire")]
-public sealed class OfferCeasefireCommand : ICommand
+public sealed class OfferCeasefireCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Conflict { get; set; }
@@ -380,7 +380,7 @@ public sealed class OfferCeasefireCommand : ICommand
 
 /// <summary>Imposes a sanction on another nation: embargo, freeze (asset freeze) or banking (banking cutoff).</summary>
 [CommandType("military.impose_sanction")]
-public sealed class ImposeSanctionCommand : ICommand
+public sealed class ImposeSanctionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -393,7 +393,7 @@ public sealed class ImposeSanctionCommand : ICommand
 
 /// <summary>Lifts one of our sanctions.</summary>
 [CommandType("military.lift_sanction")]
-public sealed class LiftSanctionCommand : ICommand
+public sealed class LiftSanctionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -406,7 +406,7 @@ public sealed class LiftSanctionCommand : ICommand
 
 /// <summary>Joins a coalition against an aggressor: we will join any war it starts.</summary>
 [CommandType("military.join_coalition")]
-public sealed class JoinCoalitionCommand : ICommand
+public sealed class JoinCoalitionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Coalition { get; set; }
@@ -422,7 +422,7 @@ public sealed class JoinCoalitionCommand : ICommand
 
 /// <summary>Leaves a coalition.</summary>
 [CommandType("military.leave_coalition")]
-public sealed class LeaveCoalitionCommand : ICommand
+public sealed class LeaveCoalitionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Coalition { get; set; }

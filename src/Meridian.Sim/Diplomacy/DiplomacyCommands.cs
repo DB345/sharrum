@@ -5,7 +5,7 @@ namespace Meridian.Sim.Diplomacy;
 
 /// <summary>Offers a treaty (alliance, guarantee, access, non_aggression, research). The other side decides at once (see the acceptance breakdown).</summary>
 [CommandType("diplomacy.offer_treaty")]
-public sealed class OfferTreatyCommand : ICommand
+public sealed class OfferTreatyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -24,7 +24,7 @@ public sealed class OfferTreatyCommand : ICommand
 
 /// <summary>Ends a treaty early (the other side resents it).</summary>
 [CommandType("diplomacy.cancel_treaty")]
-public sealed class CancelTreatyCommand : ICommand
+public sealed class CancelTreatyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -38,7 +38,7 @@ public sealed class CancelTreatyCommand : ICommand
 
 /// <summary>Sends (Start = true) or recalls an envoy improving relations with the target.</summary>
 [CommandType("diplomacy.envoy")]
-public sealed class EnvoyCommand : ICommand
+public sealed class EnvoyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -56,7 +56,7 @@ public sealed class EnvoyCommand : ICommand
 }
 
 [CommandType("diplomacy.insult")]
-public sealed class InsultCommand : ICommand
+public sealed class InsultCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -67,7 +67,7 @@ public sealed class InsultCommand : ICommand
 
 /// <summary>Names our rival of a kind (military, economic, technology), replacing the current one; Target 0 with Replace drops a rival.</summary>
 [CommandType("diplomacy.set_rival")]
-public sealed class SetRivalCommand : ICommand
+public sealed class SetRivalCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -90,7 +90,7 @@ public sealed class SetRivalCommand : ICommand
 
 /// <summary>Applies to join a bloc: the members vote at once.</summary>
 [CommandType("diplomacy.join_bloc")]
-public sealed class JoinBlocCommand : ICommand
+public sealed class JoinBlocCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Bloc { get; set; }
@@ -105,7 +105,7 @@ public sealed class JoinBlocCommand : ICommand
 }
 
 [CommandType("diplomacy.leave_bloc")]
-public sealed class LeaveBlocCommand : ICommand
+public sealed class LeaveBlocCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Bloc { get; set; }
@@ -149,7 +149,7 @@ public sealed class ExpelCommand : ICommand
 
 /// <summary>Founds a bloc (alliance, economic or regional) with a partner, who must agree.</summary>
 [CommandType("diplomacy.found_bloc")]
-public sealed class FoundBlocCommand : ICommand
+public sealed class FoundBlocCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Partner { get; set; }
@@ -166,7 +166,7 @@ public sealed class FoundBlocCommand : ICommand
 
 /// <summary>Tables a Council resolution (condemn, sanction, lift_sanctions, recognize, add_seat), decided at the next session.</summary>
 [CommandType("diplomacy.propose")]
-public sealed class ProposeResolutionCommand : ICommand
+public sealed class ProposeResolutionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Kind { get; set; } = "";
@@ -178,7 +178,7 @@ public sealed class ProposeResolutionCommand : ICommand
 
 /// <summary>Sets the player's vote on a pending resolution: 1 yes, -1 no, 0 abstain.</summary>
 [CommandType("diplomacy.vote")]
-public sealed class VoteCommand : ICommand
+public sealed class VoteCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Resolution { get; set; }
@@ -201,7 +201,7 @@ public sealed class VoteCommand : ICommand
 }
 
 [CommandType("diplomacy.recognize")]
-public sealed class RecognizeCommand : ICommand
+public sealed class RecognizeCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -212,7 +212,7 @@ public sealed class RecognizeCommand : ICommand
 
 /// <summary>Accepts or declines an offer made to the player.</summary>
 [CommandType("diplomacy.answer_offer")]
-public sealed class AnswerOfferCommand : ICommand
+public sealed class AnswerOfferCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Offer { get; set; }

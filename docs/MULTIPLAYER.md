@@ -12,6 +12,12 @@ For separate devices, append the host computer's private LAN IP after the nation
 
 Each player can inspect their accounts, adjust taxes, offer another player a non-aggression pact and respond to offers. Ready can be withdrawn until all active seats agree. The host then advances to the first day of the next month. A new pact request clears readiness for both participants.
 
-Closing a tab preserves the seat and its last readiness vote. Rejoin with the same code while the host runs. A missing unready player blocks the next month. Ctrl+C ends the session. The prototype starts a fresh campaign with seed 1 each time. Host save and resume, the Godot map interface, full orders and public internet play remain future work.
+Closing a tab preserves the seat and its last readiness vote. Rejoin with the same code while the host runs. A missing unready player blocks the next month. Ctrl+C ends the session. The prototype starts a fresh campaign with seed 1 each time. Host save and resume and public internet play remain future work.
 
 The default cap in `content/defines.json` is eight. The schema permits settings through 32 for future testing. Capacity above eight is unverified.
+
+## Godot map client
+
+Run matching builds of the host and Godot project. Press F9 or choose Join game, enter the printed address and your private seat code. Your local game pauses. The regular map, panels and order controls now use the shared campaign. Hover the readiness count for the roster. Click Ready or press Space to toggle. F9 leaves the session and returns to the paused local campaign. The browser dashboard can participate alongside Godot.
+
+For local testing, MERIDIAN_SEAT and optionally MERIDIAN_HOST in the client environment join on startup. Keep them private. The host sends compressed viewer snapshots when the campaign revision changes. This is designed for trusted players with matching content. The snapshots include world data for local map and ledger rendering. They exclude the AI debug view and never include host credentials.

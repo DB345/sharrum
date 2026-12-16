@@ -59,7 +59,7 @@ public static class PoliticsCommands
 
 /// <summary>Sets media control: 0 free press, 1 guided, 2 state-controlled (more approval, less legitimacy).</summary>
 [CommandType("politics.set_media")]
-public sealed class SetMediaCommand : ICommand
+public sealed class SetMediaCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Level { get; set; }
@@ -72,7 +72,7 @@ public sealed class SetMediaCommand : ICommand
 
 /// <summary>Sets immigration policy: 0 open, 1 restricted, 2 closed.</summary>
 [CommandType("politics.set_immigration")]
-public sealed class SetImmigrationCommand : ICommand
+public sealed class SetImmigrationCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Level { get; set; }
@@ -85,7 +85,7 @@ public sealed class SetImmigrationCommand : ICommand
 
 /// <summary>Switches the economic model (free market, mixed, state-directed); costs some stability and legitimacy.</summary>
 [CommandType("politics.set_economic_model")]
-public sealed class SetEconomicModelCommand : ICommand
+public sealed class SetEconomicModelCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Model { get; set; } = "";
@@ -117,7 +117,7 @@ public sealed class SetEconomicModelCommand : ICommand
 
 /// <summary>Reforms the form of government (e.g. an autocracy holding elections).</summary>
 [CommandType("politics.reform")]
-public sealed class ReformCommand : ICommand
+public sealed class ReformCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Government { get; set; } = "";
@@ -132,7 +132,7 @@ public sealed class ReformCommand : ICommand
 
 /// <summary>Chooses the targets of the current five-year plan (one-party states, within its first year).</summary>
 [CommandType("politics.set_plan")]
-public sealed class SetPlanCommand : ICommand
+public sealed class SetPlanCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public List<string> Targets { get; set; } = new();

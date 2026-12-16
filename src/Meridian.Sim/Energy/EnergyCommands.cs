@@ -21,7 +21,7 @@ internal static class EnergyChecks
 
 /// <summary>Builds power plants with public money: the cost is paid monthly through the budget while they are built.</summary>
 [CommandType("energy.build")]
-public sealed class BuildPlantCommand : ICommand
+public sealed class BuildPlantCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Plant { get; set; } = "";
@@ -41,7 +41,7 @@ public sealed class BuildPlantCommand : ICommand
 
 /// <summary>Sets the national stance on a plant type: 0 bans new builds (and retires the fleet early), 1 is neutral, up to 2 favours it.</summary>
 [CommandType("energy.set_policy")]
-public sealed class SetPlantPolicyCommand : ICommand
+public sealed class SetPlantPolicyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Plant { get; set; } = "";
@@ -60,7 +60,7 @@ public sealed class SetPlantPolicyCommand : ICommand
 
 /// <summary>Sets the share of the electricity bill the state pays.</summary>
 [CommandType("energy.set_subsidy")]
-public sealed class SetEnergySubsidyCommand : ICommand
+public sealed class SetEnergySubsidyCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public double Subsidy { get; set; }
@@ -82,7 +82,7 @@ public sealed class SetEnergySubsidyCommand : ICommand
 
 /// <summary>Builds or expands a power link to a neighbour (land border, or a shared sea with transmission technology). Each side pays half.</summary>
 [CommandType("energy.build_link")]
-public sealed class BuildPowerLinkCommand : ICommand
+public sealed class BuildPowerLinkCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }

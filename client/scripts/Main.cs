@@ -177,10 +177,11 @@ public partial class Main : Node2D
         var fit = GetViewportRect().Size.X / geo.Width;
         SetZoom(zoom ?? Mathf.Max(fit, _minZoom));
 
+        _hash = content.ContentHash;
         BuildUi();
         UpdateLegend();
         if (select > 0) SelectProvince(select);
-        if (inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
+        if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
         if (budget) ToggleBudget();
         if (resource is not null && _snap.Market?.Goods.FirstOrDefault(g => g.Id == resource) is { } rg) _map.SetResourceGood(rg.Index);
@@ -201,7 +202,7 @@ public partial class Main : Node2D
         if (selectFleet != 0) SelectFleet(selectFleet < 0 ? (_snap.PlayerMilitary?.Navy?.Fleets.OrderByDescending(f => f.Ships).FirstOrDefault()?.Id ?? 0) : selectFleet);
         if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy);
         if (armyTab >= 0) _military.ShowTab(armyTab);
-        _runner.Paused = !run;
+        _runner.Paused = _link != null || !run;
         ApplySnapshot(_runner.Snapshot, force: true);
     }
 
@@ -211,7 +212,7 @@ public partial class Main : Node2D
         while (!condition(_runner.Snapshot) && DateTime.UtcNow < until) System.Threading.Thread.Sleep(2);
     }
 
-    public override void _ExitTree() => _runner?.Dispose();
+    public override void _ExitTree() { _link?.Dispose(); _runner?.Dispose(); }
 
     // ------------------------------------------------------------------ UI
 
@@ -224,7 +225,7 @@ public partial class Main : Node2D
 
         _topBar = new TopBar();
         layer.AddChild(_topBar);
-        _topBar.PauseToggled += () => _runner.Paused = !_runner.Paused;
+        _topBar.PauseToggled += ToggleClock;
         _topBar.SpeedChanged += s => _runner.Speed = s;
         _topBar.LedgerToggled += ToggleLedger;
         _topBar.BudgetToggled += ToggleBudget;
@@ -274,7 +275,7 @@ public partial class Main : Node2D
         {
             if (_selected == 0 || _snap is null) return;
             int owner = _snap.ProvinceOwner[_selected - 1];
-            _runner.Enqueue(new SetPlayerNationCommand { Nation = _snap.PlayerNation == owner ? 0 : owner });
+            Issue(new SetPlayerNationCommand { Nation = _snap.PlayerNation == owner ? 0 : owner });
         };
         Tooltips.Attach(_playAs, "Lead this nation (or return to observing if you already do).");
         _investBox = new VBoxContainer();
@@ -288,42 +289,42 @@ public partial class Main : Node2D
 
         _budget = new BudgetPanel { Visible = false, Position = new Vector2(vp.X - BudgetPanel.Width - 240, 56) };
         layer.AddChild(_budget);
-        _budget.CommandIssued += c => _runner.Enqueue(c);
+        _budget.CommandIssued += c => Issue(c);
         _budget.CloseRequested += ToggleBudget;
 
         _trade = new TradePanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - TradePanel.Width - 240), 56) };
         layer.AddChild(_trade);
-        _trade.CommandIssued += c => _runner.Enqueue(c);
+        _trade.CommandIssued += c => Issue(c);
         _trade.CloseRequested += ToggleTrade;
 
         _tech = new TechPanel { Visible = false, ColumnWidth = _defs.GetInt("client.tech_panel_column_px") };
         _tech.Position = new Vector2(Mathf.Max(12, (vp.X - TechPanel.Width) / 2), 56);
         layer.AddChild(_tech);
-        _tech.CommandIssued += c => _runner.Enqueue(c);
+        _tech.CommandIssued += c => Issue(c);
         _tech.CloseRequested += ToggleTech;
 
         _energy = new EnergyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - EnergyPanel.Width - 240), 56) };
         layer.AddChild(_energy);
-        _energy.CommandIssued += c => _runner.Enqueue(c);
+        _energy.CommandIssued += c => Issue(c);
         _energy.CloseRequested += ToggleEnergy;
         _corporations = new CorporationPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - CorporationPanel.Width - 240), 56) };
         layer.AddChild(_corporations);
-        _corporations.CommandIssued += c => _runner.Enqueue(c);
+        _corporations.CommandIssued += c => Issue(c);
         _corporations.CloseRequested += ToggleCorporations;
 
         _politics = new PoliticsPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - PoliticsPanel.Width - 240), 56) };
         layer.AddChild(_politics);
-        _politics.CommandIssued += c => _runner.Enqueue(c);
+        _politics.CommandIssued += c => Issue(c);
         _politics.CloseRequested += TogglePolitics;
 
         _diplomacy = new DiplomacyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - DiplomacyPanel.Width - 240), 56) };
         layer.AddChild(_diplomacy);
-        _diplomacy.CommandIssued += c => _runner.Enqueue(c);
+        _diplomacy.CommandIssued += c => Issue(c);
         _diplomacy.CloseRequested += ToggleDiplomacy;
 
         _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 56) };
         layer.AddChild(_military);
-        _military.CommandIssued += c => _runner.Enqueue(c);
+        _military.CommandIssued += c => Issue(c);
         _military.CloseRequested += ToggleMilitary;
         _military.ArmySelected += id => SelectArmy(id, fromPanel: true);
         _military.FleetSelected += id => SelectFleet(id, fromPanel: true);
@@ -371,13 +372,14 @@ public partial class Main : Node2D
 
         layer.AddChild(new Label
         {
-            Text = "F8: AI   Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
+            Text = "F9: Multiplayer   Drag/WASD: pan   Wheel: zoom   Click: select   Right-click: move army   Esc: close   Space: pause   1-5 or +/-: speed   L: ledger   F: budget   X: trade   K: tech   N: energy   ;: corporations   I: politics   H: diplomacy   G: army",
             Name = "Help",
             Position = new Vector2(12, vp.X >= 1500 ? vp.Y - 30 : vp.Y - 64),
             Modulate = new Color(1, 1, 1, 0.7f),
         });
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
         layer.AddChild(_errorLabel);
+        BuildNetwork(layer);
     }
 
     private static string ShortName(MapMode m) => m switch
@@ -642,7 +644,7 @@ public partial class Main : Node2D
             };
             var track = (DevTrack)t;
             int nation = pe.Nation;
-            b.Pressed += () => _runner.Enqueue(new InvestCommand { Nation = nation, Province = id, Track = track });
+            b.Pressed += () => Issue(new InvestCommand { Nation = nation, Province = id, Track = track });
             string help = TrackHelp[t];
             Tooltips.Attach(b, () => $"{help}\nCost rises with the level and with rough terrain." +
                                     (cost > available ? $"\nWe have {EconomyPresentation.Money(available)}." : ""));
@@ -749,9 +751,11 @@ public partial class Main : Node2D
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } key:
+                if (_link != null && key.Keycode is >= Key.Key1 and <= Key.Key5 or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract) return;
                 switch (key.Keycode)
                 {
-                    case Key.Space: _runner.Paused = !_runner.Paused; break;
+                    case Key.F9: NetworkMenu(); break;
+                    case Key.Space: ToggleClock(); break;
                     case >= Key.Key1 and <= Key.Key5: _runner.Speed = (int)(key.Keycode - Key.Key1) + 1; break;
                     case Key.Equal or Key.KpAdd: _runner.Speed++; break;
                     case Key.Minus or Key.KpSubtract: _runner.Speed--; break;
@@ -781,7 +785,7 @@ public partial class Main : Node2D
                     case Key.K: ToggleTech(); break;
                     case Key.F: ToggleBudget(); break;
                     case Key.L: ToggleLedger(); break;
-                    case Key.F8:
+                    case Key.F8 when _link == null:
                         _ai.Visible = !_ai.Visible;
                         if (_ai.Visible && _snap != null) _ai.Update(_snap, _selected > 0 ? _snap.ProvinceOwner[_selected - 1] : 0);
                         break;
@@ -818,12 +822,12 @@ public partial class Main : Node2D
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
                     int to = _map.ProvinceAt(GetGlobalMousePosition());
-                    if (to > 0) _runner.Enqueue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
+                    if (to > 0) Issue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
                 {
                     int zone = _map.SeaZoneAt(GetGlobalMousePosition());
-                    if (zone > 0) _runner.Enqueue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
+                    if (zone > 0) Issue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _wing != 0)
                 {
@@ -868,7 +872,7 @@ public partial class Main : Node2D
         _map.Hovered = hovered;
         Tooltips.Hover(hovered, () => MapTooltip(hovered));
 
-        ApplySnapshot(_runner.Snapshot);
+        PumpCampaign(delta);
 
         _frames++;
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))

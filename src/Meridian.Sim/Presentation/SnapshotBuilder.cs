@@ -114,7 +114,7 @@ public sealed class SnapshotBuilder
         var ctx = new PresentationContext(_sim, player, _mapVersion, rev);
         var snap = new WorldSnapshot
         {
-            Decisions = _sim.Ai.Snapshot(),
+            Decisions = _viewer.HasValue ? System.Collections.Immutable.ImmutableDictionary<(int, string), Decision>.Empty : _sim.Ai.Snapshot(),
             Tick = ++_tick,
             Date = today,
             Paused = paused,

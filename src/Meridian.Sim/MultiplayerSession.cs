@@ -1,10 +1,12 @@
 using Meridian.Sim.Commands;
+using Meridian.Sim.Presentation;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Economy;
 
 namespace Meridian.Sim;
 
-public record PlayerOrder(string Action, int Revision, int Target = 0, double Rate = 0);
+public record PlayerOrder(string Action, int Revision, int Target = 0, double Rate = 0, ICommand? Command = null);
+public record CampaignFrame(PlayerView Status, WorldSnapshot? World);
 public record SeatView(int Id, string Name, bool Ready, bool Active);
 public record OfferView(int Id, string From, string Kind);
 public record PlayerView(int Nation, int Revision, string Date, bool Finished, double TaxRate,
@@ -48,6 +50,20 @@ public sealed class MultiplayerSession
         }
     }
 
+    private readonly Dictionary<int, SnapshotBuilder> _builders = new();
+
+    public CampaignFrame Exchange(int nation, PlayerOrder order)
+    {
+        lock (_gate)
+        {
+            var status = Visit(nation, order.Action == "view" ? null : order);
+            if (order.Revision == status.Revision) return new(status, null);
+            if (!_builders.TryGetValue(nation, out var builder))
+                _builders[nation] = builder = new SnapshotBuilder(_sim, nation);
+            return new(status, builder.Build(true, 1));
+        }
+    }
+
     private string? Submit(int id, PlayerOrder order)
     {
         var s = _sim.State;
@@ -69,6 +85,7 @@ public sealed class MultiplayerSession
             var e = s.Nation(id).Economy;
             ICommand? command = order.Action switch
             {
+                "command" when order.Command is IPlayerCommand c && c.Nation == id => c,
                 "tax" => new SetBudgetCommand { Nation = id, TaxRate = order.Rate, Military = e.Military,
                     Development = e.Development, Research = e.Research, Social = e.Social },
                 "pact" when s.HumanNations.Contains(order.Target) && order.Target != id =>
@@ -81,10 +98,10 @@ public sealed class MultiplayerSession
             _sim.Enqueue(command);
             _sim.ApplyPendingCommands();
             _ready.Remove(id);
-            if (order.Action == "pact")
+            if (command is OfferTreatyCommand treaty && s.IsHuman(treaty.Target))
             {
-                _ready.Remove(order.Target);
-                _minimumRevision[order.Target] = _revision + 1;
+                _ready.Remove(treaty.Target);
+                _minimumRevision[treaty.Target] = _revision + 1;
             }
         }
         _minimumRevision[id] = ++_revision;

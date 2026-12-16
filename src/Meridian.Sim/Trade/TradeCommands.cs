@@ -14,7 +14,7 @@ internal static class TradeChecks
 
 /// <summary>Offers a trade agreement; the other nation signs at once if it accepts (see <see cref="TradeActions.Acceptance"/>).</summary>
 [CommandType("trade.propose_agreement")]
-public sealed class ProposeAgreementCommand : ICommand
+public sealed class ProposeAgreementCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -42,7 +42,7 @@ public sealed class ProposeAgreementCommand : ICommand
 
 /// <summary>Ends a trade agreement.</summary>
 [CommandType("trade.cancel_agreement")]
-public sealed class CancelAgreementCommand : ICommand
+public sealed class CancelAgreementCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }
@@ -60,7 +60,7 @@ public sealed class CancelAgreementCommand : ICommand
 
 /// <summary>Pays to expand the nation's mines of one good (up to the deposits' potential).</summary>
 [CommandType("trade.expand_extraction")]
-public sealed class ExpandExtractionCommand : ICommand
+public sealed class ExpandExtractionCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public string Good { get; set; } = "";

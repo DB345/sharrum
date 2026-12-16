@@ -27,6 +27,20 @@ public partial class TopBar : PanelContainer
 
     private FlagView _flag = null!;
     private Label _nation = null!, _date = null!, _speedPips = null!;
+    private Button _slower = null!, _faster = null!;
+    private Sim.PlayerView? _session;
+    public void Network(Sim.PlayerView? status)
+    {
+        _session = status;
+        _slower.Visible = _faster.Visible = status == null;
+        if (status == null) { _pause.Disabled = false; return; }
+        var me = status.Seats.Single(s => s.Id == status.Nation);
+        _pause.Text = me.Ready ? "Unready" : "Ready";
+        _pause.Disabled = status.Finished || !me.Active;
+        _speedPips.Text = $"{status.Seats.Count(s => s.Ready && s.Active)}/{status.Seats.Count(s => s.Active)} ready";
+        _speedPips.Modulate = Colors.White;
+    }
+
     private Button _pause = null!;
     private HBoxContainer _items = null!, _alerts = null!;
     private readonly Dictionary<string, Label> _itemLabels = new();
@@ -90,19 +104,20 @@ public partial class TopBar : PanelContainer
         row.AddChild(_date);
         Tooltips.Attach(_date, () => _snap is null ? null : $"{LongDate(_snap)}\nTick {_snap.Tick}");
 
-        var slower = SmallButton("-", "Slower (-)");
+        var slower = _slower = SmallButton("-", "Slower (-)");
         slower.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) - 1);
         row.AddChild(slower);
-        _pause = SmallButton("Play", "Pause or resume (Space)");
+        _pause = new Button { Text = "Play", FocusMode = FocusModeEnum.None };
+        Tooltips.Attach(_pause, () => _session == null ? "Pause or resume (Space)" : "Space toggles readiness. All active players ready advances one month.");
         _pause.CustomMinimumSize = new Vector2(58, 0);
         _pause.Pressed += () => PauseToggled?.Invoke();
         row.AddChild(_pause);
-        var faster = SmallButton("+", "Faster (+)");
+        var faster = _faster = SmallButton("+", "Faster (+)");
         faster.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) + 1);
         row.AddChild(faster);
         _speedPips = new Label { CustomMinimumSize = new Vector2(64, 0) };
         row.AddChild(_speedPips);
-        Tooltips.Attach(_speedPips, () => _snap is null ? null : $"Speed {_snap.Speed} of 5 (keys 1-5)");
+        Tooltips.Attach(_speedPips, () => _session != null ? string.Join("\n", _session.Seats.Select(s => s.Name + (s.Active ? s.Ready ? " · Ready" : " · Waiting" : " · Out"))) : _snap is null ? null : $"Speed {_snap.Speed} of 5 (keys 1-5)");
         row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
     }
 
@@ -136,6 +151,7 @@ public partial class TopBar : PanelContainer
         _pause.Text = snap.Finished ? "End" : snap.Paused ? "Play" : "Pause";
         _speedPips.Text = new string('●', snap.Speed) + new string('○', 5 - snap.Speed);
         _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
+        if (_session != null) Network(_session);
 
         foreach (var item in snap.TopBar)
         {

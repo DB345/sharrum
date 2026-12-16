@@ -57,3 +57,24 @@ public class MultiplayerTests
         Assert.Empty(game.Visit(b).Offers);
     }
 }
+
+public class CampaignFrameTests
+{
+    [Fact]
+    public void NativeFrameRoundTripAndSeatChecks()
+    {
+        var sim = Simulation.NewGame(TestContent.Load(), 1);
+        var game = new MultiplayerSession(sim, 183, 1);
+        var frame = game.Exchange(183, new("view", -1));
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(frame, SimJson.Options);
+        var view = System.Text.Json.JsonSerializer.Deserialize<CampaignFrame>(bytes, SimJson.Options)!;
+        Assert.Equal(183, view.World!.PlayerNation);
+        Assert.Empty(view.World.Decisions);
+        Assert.Null(game.Exchange(183, new("view", 0)).World);
+        Assert.NotNull(game.Exchange(183, new("command", 0, Command: new SetPlayerNationCommand())).Status.Error);
+        var order = new Meridian.Sim.Diplomacy.OfferTreatyCommand { Nation = 183, Target = 1, Kind = "non_aggression" };
+        Assert.NotNull(game.Exchange(1, new("command", 0, Command: order)).Status.Error);
+        Assert.Null(game.Exchange(183, new("command", 0, Command: order)).Status.Error);
+        Assert.Single(game.Exchange(1, new("view", 0)).Status.Offers);
+    }
+}

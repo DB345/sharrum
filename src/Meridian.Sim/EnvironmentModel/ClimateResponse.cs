@@ -30,7 +30,7 @@ public sealed class ClimatePolicy
 }
 
 [CommandType("climate.response")]
-public sealed class ClimateCommand : ICommand
+public sealed class ClimateCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public Response Action { get; set; }

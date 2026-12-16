@@ -33,7 +33,7 @@ public enum Mission
 }
 
 [CommandType("intelligence.order")]
-public sealed class IntelligenceCommand : ICommand
+public sealed class IntelligenceCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public int Target { get; set; }

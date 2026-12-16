@@ -45,7 +45,7 @@ public sealed class CrisisState
 }
 
 [CommandType("crisis.relief")]
-public sealed class ReliefCommand : ICommand
+public sealed class ReliefCommand : IPlayerCommand
 {
     public int Nation { get; set; }
     public bool Enabled { get; set; }
