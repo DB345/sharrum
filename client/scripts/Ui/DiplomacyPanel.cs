@@ -51,10 +51,7 @@ public partial class DiplomacyPanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.4f, 0.55f, 0.7f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(12);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Blue));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
@@ -62,9 +59,10 @@ public partial class DiplomacyPanel : PanelContainer
         var head = new HBoxContainer();
         body.AddChild(head);
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _title.AddThemeColorOverride("font_color", Gold);
+        UiTheme.Title(_title);
         head.AddChild(_title);
         var close = new Button { Text = "Close (H)", FocusMode = FocusModeEnum.None };
+        UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
@@ -156,6 +154,14 @@ public partial class DiplomacyPanel : PanelContainer
     {
         var l = new Label { Text = text };
         if (color is { } c) l.AddThemeColorOverride("font_color", c);
+        // long statuses ("ally, our economic rival, their tech rival, ...") are cut short; hover shows the rest
+        if (text.Length > 32 && tip is null && tipFn is null)
+        {
+            l.ClipText = true;
+            l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            l.CustomMinimumSize = new Vector2(250, 0);
+            tip = text;
+        }
         if (tip is not null || tipFn is not null)
         {
             l.MouseFilter = MouseFilterEnum.Stop;

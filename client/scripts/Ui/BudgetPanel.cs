@@ -33,10 +33,7 @@ public partial class BudgetPanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.55f, 0.5f, 0.35f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(12);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         _body = new VBoxContainer();
         _body.AddThemeConstantOverride("separation", 6);
         AddChild(_body);
@@ -44,9 +41,10 @@ public partial class BudgetPanel : PanelContainer
         var head = new HBoxContainer();
         _body.AddChild(head);
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+        UiTheme.Title(_title);
         head.AddChild(_title);
         var close = new Button { Text = "Close (F)", FocusMode = FocusModeEnum.None };
+        UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
 

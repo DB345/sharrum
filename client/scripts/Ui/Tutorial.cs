@@ -28,27 +28,23 @@ public partial class Tutorial : PanelContainer
 
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(520, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.06f, 0.09f, 0.13f, 0.94f), BorderColor = new Color("e3c15a"), ContentMarginLeft = 14, ContentMarginRight = 14, ContentMarginTop = 10, ContentMarginBottom = 10 };
-        style.SetBorderWidthAll(2);
-        style.SetCornerRadiusAll(6);
-        AddThemeStyleboxOverride("panel", style);
+        CustomMinimumSize = new Vector2(400, 0);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold, 16));
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 6);
         AddChild(box);
         var head = new HBoxContainer();
         box.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, Modulate = new Color("ffd76a") };
-        _title.AddThemeFontSizeOverride("font_size", 17);
+        _title = UiTheme.Title(new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         head.AddChild(_title);
-        _count = new Label { Modulate = new Color(1, 1, 1, 0.6f) };
+        _count = UiTheme.Caption(new Label());
         head.AddChild(_count);
-        _text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(490, 0) };
+        _text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(370, 0) };
         box.AddChild(_text);
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         row.AddThemeConstantOverride("separation", 8);
         box.AddChild(row);
-        var skip = new Button { Text = "Skip tour", FocusMode = FocusModeEnum.None, Flat = true };
+        var skip = UiTheme.CloseButton(new Button { Text = "Skip tour", FocusMode = FocusModeEnum.None });
         skip.Pressed += Finish;
         row.AddChild(skip);
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -78,10 +74,13 @@ public partial class Tutorial : PanelContainer
         Place();
     }
 
+    /// <summary>Where the card goes given its size; bottom centre when unset.</summary>
+    public Func<Vector2, Vector2>? Placement;
+
     private void Place()
     {
         var v = GetViewportRect().Size;
-        Position = new Vector2((v.X - Size.X) / 2, v.Y - Size.Y - 96);
+        Position = Placement?.Invoke(Size) ?? new Vector2((v.X - Size.X) / 2, v.Y - Size.Y - 96);
     }
 
     private void Finish()

@@ -30,7 +30,7 @@ public partial class Main
         box.AddChild(_host);
         _code = new LineEdit { PlaceholderText = "Private seat code", Secret = true };
         box.AddChild(_code);
-        _connection = new Label { Text = Shortcuts, Modulate = new Color(1, 1, 1, 0.78f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _connection = Ui.UiTheme.Caption(new Label { Text = Shortcuts, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
         _footer.AddChild(_connection);
         _network.Pressed += NetworkMenu;
         _join.Confirmed += ConnectCampaign;

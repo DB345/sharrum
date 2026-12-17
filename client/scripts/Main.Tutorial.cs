@@ -46,6 +46,7 @@ public partial class Main
             new("Over to you", "That is the core of it. Watch the alerts at the top left; they lead to whatever needs a decision. Good luck."),
         }, _tutorialStep);
         _tutorialStep = 0;
+        _tutorial.Placement = TutorialPlace;
         _tutorial.Finished += () =>
         {
             _tutorial = null;

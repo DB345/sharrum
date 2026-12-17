@@ -239,3 +239,11 @@ The political view shares the terrain and weather base. National tint defaults t
 
 - The map's world-sized sea backdrop was a `ColorRect` with the default mouse filter (Stop), so it swallowed every click and mouse motion meant for the map: provinces couldn't be selected and drag-panning never started. It now ignores the mouse. `--click-probe` is a self-test for this kind of bug. It injects real clicks and drags and checks that every visible button is the control the cursor reaches.
 - Left-drag pans the map (a press and release within 6 px is still a click, so selection moves to button release). Right and middle drag still pan. A panel just opened is raised above the other panels, so the one on top is the one that takes clicks.
+
+## 2026-12-17 · Interface look
+
+- One theme for every screen (`client/scripts/Ui/UiTheme.cs`). It sets a navy palette, gold for headings and the chosen tab, blue for selection, and styles for buttons, tabs, scroll bars, dialogs and tooltips. It is merged into the engine's default theme, because a theme set on the window does not reach controls under a `CanvasLayer`. Panels add only an accent colour (`UiTheme.Window`). Button variations: `NavButton` (top bar), `ModeButton` (map modes), `GhostButton` (close and quiet actions), `PrimaryButton` (one main action, such as Play as).
+- The interface uses Inter (`client/fonts/Inter.ttf`, SIL Open Font License, text in `client/fonts/Inter-OFL.txt`). The OFL allows bundling with the game. The map keeps the engine font, which its fitted labels are measured against.
+- The top bar is one strip: the nation, the screens, alerts, and a clock pill with the date and speed. Each figure shows as a muted caption beside a bold value. Map modes and shortcuts sit on a bottom strip. The province panel reads as a fact sheet, with keys muted and values bright.
+- Screenshot: [interface.jpg](screenshots/interface.jpg).
+- Panels never half-cover another control. Each frame, `LayoutPanels` puts an open panel against the outliner when it fits beside it. A wider panel is centred, and the outliner or province panel it would overlap steps aside until the panel closes. `--click-probe` also reports any panel that doesn't fit the window and any button off screen.

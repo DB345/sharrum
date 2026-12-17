@@ -18,10 +18,7 @@ public partial class AiOverlay : PanelContainer
 
     public override void _Ready()
     {
-        var style = new StyleBoxFlat { BgColor = new Color("121a27"), BorderColor = new Color("57798c") };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(16);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Blue));
         var body = new VBoxContainer();
         AddChild(body);
         var header = new HBoxContainer();

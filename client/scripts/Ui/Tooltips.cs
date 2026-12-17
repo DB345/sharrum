@@ -40,10 +40,7 @@ public partial class Tooltips : CanvasLayer
     public override void _Ready()
     {
         _panel = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        var style = new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.10f, 0.96f), BorderColor = new Color(0.55f, 0.5f, 0.35f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(8);
-        _panel.AddThemeStyleboxOverride("panel", style);
+        _panel.AddThemeStyleboxOverride("panel", UiTheme.Box(new Color(UiTheme.Base, 0.97f), UiTheme.Gold.Darkened(0.4f), 6, 1, 10, 8));
         AddChild(_panel);
         _body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _body.AddThemeConstantOverride("separation", 2);

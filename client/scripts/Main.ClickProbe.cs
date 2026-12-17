@@ -65,6 +65,8 @@ public partial class Main
                 int expected = _map.ProvinceAt(World(pt));
                 if (expected <= 0 || OverUi(pt)) continue;
                 if (_map.ArmyAt(World(pt), _snap?.PlayerNation ?? 0) != 0 || _map.FleetAt(World(pt), _snap?.PlayerNation ?? 0) != 0) continue;
+                // a click on a unit stack opens the stack rather than selecting the province under it
+                if (_map.ExpandStackAt(World(pt))) { _map.CollapseStacks(); continue; }
                 Move(pt); yield return true;
                 Click(pt); yield return true;
                 if (_selected == expected) ok++;
@@ -139,6 +141,9 @@ public partial class Main
         foreach (var (name, open, close) in states)
         {
             open(); yield return true; yield return true;
+            foreach (var panel in new Control[] { _ledger, _budget, _trade, _tech, _energy, _corporations, _politics, _diplomacy, _military })
+                if (panel.Visible && !new Rect2(Vector2.Zero, size).Encloses(ScreenRect(panel)))
+                    GD.Print($"PROBE [{name}] panel {panel.GetType().Name} at {ScreenRect(panel)} does not fit the {size} window");
             var buttons = Controls(GetTree().Root).OfType<BaseButton>()
                 .Where(b => b.IsVisibleInTree() && !b.Disabled && b.GetViewport() == vp && b.MouseFilter != Control.MouseFilterEnum.Ignore)
                 .ToList();
@@ -149,12 +154,19 @@ public partial class Main
                 if (!GodotObject.IsInstanceValid(b) || !b.IsInsideTree() || !b.IsVisibleInTree()) continue;
                 var r = ScreenRect(b);
                 var c = r.GetCenter();
-                if (r.Size.X < 2 || r.Size.Y < 2 || c.X < 1 || c.Y < 1 || c.X > size.X - 1 || c.Y > size.Y - 1) continue;
+                if (r.Size.X < 2 || r.Size.Y < 2) continue;
                 // Skip buttons scrolled out of a clipping container: they aren't on screen.
                 bool clipped = false;
                 for (Node? n = b.GetParent(); n is not null; n = n.GetParent())
                     if (n is Control pc && pc.ClipContents && !ScreenRect(pc).HasPoint(c)) { clipped = true; break; }
                 if (clipped) continue;
+                // A button past the window's edge can never be clicked: a panel grew wider or taller than the screen.
+                if (c.X < 1 || c.Y < 1 || c.X > size.X - 1 || c.Y > size.Y - 1)
+                {
+                    bfail++; failedHere++;
+                    GD.Print($"PROBE [{name}] button '{(b is Button ob ? ob.Text : b.Name)}' is off screen at {c}");
+                    continue;
+                }
                 Move(c); yield return true; yield return true; yield return true;
                 if (!GodotObject.IsInstanceValid(b) || !b.IsVisibleInTree()) continue;
                 var hovered = vp.GuiGetHoveredControl();

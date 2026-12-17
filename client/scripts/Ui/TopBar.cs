@@ -44,7 +44,7 @@ public partial class TopBar : PanelContainer
 
     private Button _pause = null!;
     private HBoxContainer _items = null!, _alerts = null!;
-    private readonly Dictionary<string, Label> _itemLabels = new();
+    private readonly Dictionary<string, (HBoxContainer Box, Label Caption, Label Value)> _itemLabels = new();
     private WorldSnapshot? _snap;
     private static readonly string[] Priority = { "treasury", "stability", "legitimacy", "manpower", "influence", "shortages" };
 
@@ -59,19 +59,23 @@ public partial class TopBar : PanelContainer
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
+        AddThemeStyleboxOverride("panel", UiTheme.Strip(top: true));
         var stack = new VBoxContainer();
         AddChild(stack);
-        stack.AddThemeConstantOverride("separation", 0);
+        stack.AddThemeConstantOverride("separation", 2);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
         stack.AddChild(row);
 
-        _flag = new FlagView { CustomMinimumSize = new Vector2(42, 28) };
+        // who we are
+        _flag = new FlagView { CustomMinimumSize = new Vector2(39, 26), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         row.AddChild(_flag);
-        _nation = new Label { CustomMinimumSize = new Vector2(110, 0) };
+        _nation = new Label { CustomMinimumSize = new Vector2(96, 0), VerticalAlignment = VerticalAlignment.Center };
+        _nation.AddThemeFontOverride("font", UiTheme.Bold);
         _nation.AddThemeFontSizeOverride("font_size", 18);
         row.AddChild(_nation);
         _nation.MouseFilter = MouseFilterEnum.Stop;
+        _nation.MouseDefaultCursorShape = CursorShape.PointingHand;
         _nation.GuiInput += e =>
         {
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) NationClicked?.Invoke();
@@ -79,70 +83,73 @@ public partial class TopBar : PanelContainer
         Tooltips.Attach(_nation, () => _snap is null ? null : _snap.PlayerNation == 0
             ? "Observing. Select a province and press \"Play as\" to lead its nation."
             : $"You lead {_snap.Nation(_snap.PlayerNation).Name}. Click for the nation overview.");
+        row.AddChild(new VSeparator());
 
-        var strip = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, CustomMinimumSize = new Vector2(0, 33) };
-        stack.AddChild(strip);
-        _items = new HBoxContainer();
-        _items.AddThemeConstantOverride("separation", 17);
-        strip.AddChild(_items);
+        // the screens
+        void Nav(string text, string tip, Action open)
+        {
+            var b = new Button { Text = text, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "NavButton" };
+            Tooltips.Attach(b, tip);
+            b.Pressed += open;
+            row.AddChild(b);
+        }
+        Nav("Budget", "Budget and finances (F).", () => BudgetToggled?.Invoke());
+        Nav("Trade", "Trade (X): world prices, our goods, trade agreements and chokepoints.", () => TradeToggled?.Invoke());
+        Nav("Tech", "Technology (K): research focus, the tech tree, licences, gifts and world projects.", () => TechToggled?.Invoke());
+        Nav("Energy", "Energy (N): power plants, prices, links with neighbours and subsidies.", () => EnergyToggled?.Invoke());
+        Nav("Politics", "Politics (I): leader, factions, elections, government and world headlines.", () => PoliticsToggled?.Invoke());
+        Nav("Diplomacy", "Diplomacy (H): relations, treaties, rivals, blocs and the International Council.", () => DiplomacyToggled?.Invoke());
+        Nav("Army", "Army and wars (G): armies, recruitment, generals, wars and peace deals, war declarations.", () => MilitaryToggled?.Invoke());
+        Nav("Ledger", "Compare nations, corporations, resources and blocs (L). Click a column to sort.", () => LedgerToggled?.Invoke());
+
+        // alerts fill the middle
         var notices = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, HorizontalScrollMode = ScrollContainer.ScrollMode.Auto };
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever };
         row.AddChild(notices);
-        _alerts = new HBoxContainer();
+        _alerts = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _alerts.AddThemeConstantOverride("separation", 4);
         notices.AddChild(_alerts);
 
-        var budget = SmallButton("Budget", "Budget and finances (F).");
-        budget.Pressed += () => BudgetToggled?.Invoke();
-        row.AddChild(budget);
-        var trade = SmallButton("Trade", "Trade (X): world prices, our goods, trade agreements and chokepoints.");
-        trade.Pressed += () => TradeToggled?.Invoke();
-        row.AddChild(trade);
-        var tech = SmallButton("Tech", "Technology (K): research focus, the tech tree, licences, gifts and world projects.");
-        tech.Pressed += () => TechToggled?.Invoke();
-        row.AddChild(tech);
-        var energy = SmallButton("Energy", "Energy (N): power plants, prices, links with neighbours and subsidies.");
-        energy.Pressed += () => EnergyToggled?.Invoke();
-        var politics = SmallButton("Politics", "Politics (I): leader, factions, elections, government and world headlines.");
-        politics.Pressed += () => PoliticsToggled?.Invoke();
-        var diplomacy = SmallButton("Diplomacy", "Diplomacy (H): relations, treaties, rivals, blocs and the International Council.");
-        diplomacy.Pressed += () => DiplomacyToggled?.Invoke();
-        row.AddChild(energy);
-        row.AddChild(politics);
-        row.AddChild(diplomacy);
-        var army = SmallButton("Army", "Army and wars (G): armies, recruitment, generals, wars and peace deals, war declarations.");
-        army.Pressed += () => MilitaryToggled?.Invoke();
-        row.AddChild(army);
-        var ledger = SmallButton("Ledger", "Compare nations, corporations, resources and blocs (L). Click a column to sort.");
-        ledger.Pressed += () => LedgerToggled?.Invoke();
-        row.AddChild(ledger);
-
-        _date = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(104, 0), HorizontalAlignment = HorizontalAlignment.Center };
-        _date.AddThemeFontSizeOverride("font_size", 18);
-        row.AddChild(_date);
+        // the clock, in one pill
+        var clock = new PanelContainer();
+        clock.AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.Surface, UiTheme.Line, 7, 1, 4, 2));
+        row.AddChild(clock);
+        var time = new HBoxContainer();
+        time.AddThemeConstantOverride("separation", 2);
+        clock.AddChild(time);
+        _date = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(100, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _date.AddThemeFontOverride("font", UiTheme.Bold);
+        _date.AddThemeFontSizeOverride("font_size", 16);
         Tooltips.Attach(_date, () => _snap is null ? null : $"{LongDate(_snap)}\nTick {_snap.Tick}");
-
-        var slower = _slower = SmallButton("-", "Slower (-)");
+        var slower = _slower = SmallButton("−", "Slower (-)");
         slower.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) - 1);
-        row.AddChild(slower);
-        _pause = new Button { Text = "Play", FocusMode = FocusModeEnum.None };
+        _pause = new Button { Text = "Play", FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(64, 0) };
         Tooltips.Attach(_pause, () => _session == null ? "Pause or resume (Space)" : "Space toggles readiness. All active players ready advances one month.");
-        _pause.CustomMinimumSize = new Vector2(58, 0);
         _pause.Pressed += () => PauseToggled?.Invoke();
-        row.AddChild(_pause);
         var faster = _faster = SmallButton("+", "Faster (+)");
         faster.Pressed += () => SpeedChanged?.Invoke((_snap?.Speed ?? 1) + 1);
-        row.AddChild(faster);
-        _speedPips = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(64, 0) };
-        row.AddChild(_speedPips);
+        _speedPips = new Label { MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(58, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _speedPips.AddThemeColorOverride("font_color", UiTheme.Gold);
+        _speedPips.AddThemeFontSizeOverride("font_size", 12);
         Tooltips.Attach(_speedPips, () => _session != null ? string.Join("\n", _session.Seats.Select(s => s.Name + (s.Active ? s.Ready ? " · Ready" : " · Waiting" : " · Out"))) : _snap is null ? null : $"Speed {_snap.Speed} of 5 (keys 1-5)");
-        row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
+        time.AddChild(_date);
+        time.AddChild(slower);
+        time.AddChild(_pause);
+        time.AddChild(faster);
+        time.AddChild(_speedPips);
+
+        // the figures that matter, each with its breakdown
+        var strip = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever, CustomMinimumSize = new Vector2(0, 24) };
+        stack.AddChild(strip);
+        _items = new HBoxContainer();
+        _items.AddThemeConstantOverride("separation", 16);
+        strip.AddChild(_items);
     }
 
     private static Button SmallButton(string text, string tip)
     {
-        var b = new Button { Text = text, FocusMode = FocusModeEnum.None };
+        var b = new Button { Text = text, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "GhostButton", CustomMinimumSize = new Vector2(26, 0) };
         Tooltips.Attach(b, tip);
         return b;
     }
@@ -172,29 +179,36 @@ public partial class TopBar : PanelContainer
         _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
         if (_session != null) Network(_session);
 
-        foreach (var (key, label) in _itemLabels)
-            if (!snap.TopBar.Any(item => item.Key == key)) label.Hide();
+        foreach (var (key, item) in _itemLabels)
+            if (!snap.TopBar.Any(t => t.Key == key)) item.Box.Hide();
         int index = 0;
         foreach (var item in snap.TopBar.OrderBy(Rank))
         {
-            if (!_itemLabels.TryGetValue(item.Key, out var label))
+            if (!_itemLabels.TryGetValue(item.Key, out var cell))
             {
-                label = new Label { MouseFilter = MouseFilterEnum.Stop };
-                label.AddThemeFontSizeOverride("font_size", 14);
+                var box = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
+                box.AddThemeConstantOverride("separation", 5);
+                var caption = UiTheme.Caption(new Label { MouseFilter = MouseFilterEnum.Ignore });
+                var value = new Label { MouseFilter = MouseFilterEnum.Ignore };
+                value.AddThemeFontOverride("font", UiTheme.Bold);
+                value.AddThemeFontSizeOverride("font_size", 14);
+                box.AddChild(caption);
+                box.AddChild(value);
                 var key = item.Key;
-                Tooltips.Attach(label, () =>
+                Tooltips.Attach(box, () =>
                 {
                     var it = _snap?.TopBar.FirstOrDefault(t => t.Key == key);
                     return it is null ? null : new TooltipContent(it.Value is null ? $"{it.Label}: not simulated yet." : it.Hint, it.Breakdown);
                 });
-                _items.AddChild(label);
-                _itemLabels[item.Key] = label;
+                _items.AddChild(box);
+                _itemLabels[item.Key] = cell = (box, caption, value);
             }
-            label.Show();
-            if (label.GetIndex() != index) _items.MoveChild(label, index);
+            cell.Box.Show();
+            if (cell.Box.GetIndex() != index) _items.MoveChild(cell.Box, index);
             index++;
-            label.Text = $"{item.Label}: {item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—")}";
-            label.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            cell.Caption.Text = item.Label;
+            cell.Value.Text = item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—");
+            cell.Box.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
         }
 
         var visible = snap.Alerts.Where(a => !isDismissed(a)).ToList();
@@ -209,7 +223,7 @@ public partial class TopBar : PanelContainer
 
     private Button AlertIcon(Alert a)
     {
-        var b = new Button { Text = a.Severity switch { AlertSeverity.Danger => "!!", AlertSeverity.Warning => "!", AlertSeverity.Opportunity => "+", _ => "i" }, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(30, 0) };
+        var b = new Button { Text = a.Severity switch { AlertSeverity.Danger => "!!", AlertSeverity.Warning => "!", AlertSeverity.Opportunity => "+", _ => "i" }, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(26, 26), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var color = a.Severity switch
         {
             AlertSeverity.Danger => new Color(0.75f, 0.15f, 0.12f),
@@ -217,10 +231,10 @@ public partial class TopBar : PanelContainer
             AlertSeverity.Opportunity => new Color(0.2f, 0.6f, 0.3f),
             _ => new Color(0.25f, 0.45f, 0.7f),
         };
-        var style = new StyleBoxFlat { BgColor = color };
-        style.SetCornerRadiusAll(4);
-        b.AddThemeStyleboxOverride("normal", style);
-        b.AddThemeStyleboxOverride("hover", new StyleBoxFlat { BgColor = color.Lightened(0.2f) });
+        b.AddThemeStyleboxOverride("normal", UiTheme.Box(color.Darkened(0.1f), color.Lightened(0.25f), 12, 1, 6, 2));
+        b.AddThemeStyleboxOverride("hover", UiTheme.Box(color.Lightened(0.15f), color.Lightened(0.4f), 12, 1, 6, 2));
+        b.AddThemeStyleboxOverride("pressed", UiTheme.Box(color, color.Lightened(0.4f), 12, 1, 6, 2));
+        b.AddThemeFontOverride("font", UiTheme.Bold);
         Tooltips.Attach(b, () => $"{a.Title}\n{a.Description}\n\nLeft click: go there. Right click: dismiss.");
         b.GuiInput += e =>
         {

@@ -18,9 +18,7 @@ public partial class Outliner : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(220, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.92f) };
-        style.SetContentMarginAll(8);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold, 10));
         _col = new VBoxContainer();
         _col.AddThemeConstantOverride("separation", 2);
         var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -37,13 +35,14 @@ public partial class Outliner : PanelContainer
         _signature = sig;
         foreach (var c in _col.GetChildren()) c.QueueFree();
 
-        var title = new Label { Text = "OUTLINER" };
-        title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+        var title = UiTheme.Title(new Label { Text = "Outliner" });
         _col.AddChild(title);
         foreach (var section in snap.Outliner)
         {
             bool open = !_collapsed.Contains(section.Key);
-            var header = new Button { Text = $"{(open ? "▾" : "▸")} {section.Title} ({section.Entries.Length})", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+            var header = new Button { Text = $"{(open ? "▾" : "▸")}  {section.Title}   {section.Entries.Length}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+            header.AddThemeFontOverride("font", UiTheme.Bold);
+            header.AddThemeColorOverride("font_color", UiTheme.Text);
             var key = section.Key;
             header.Pressed += () =>
             {
@@ -55,12 +54,14 @@ public partial class Outliner : PanelContainer
             if (!open) continue;
             if (section.Entries.Length == 0)
             {
-                _col.AddChild(new Label { Text = "    None", Modulate = new Color(1, 1, 1, 0.45f) });
+                _col.AddChild(UiTheme.Caption(new Label { Text = "      None" }));
                 continue;
             }
             foreach (var e in section.Entries)
             {
-                var b = new Button { ClipText = true, Text = $"    {e.Label}: {e.Detail}", Flat = true, Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+                var b = new Button { ClipText = true, Text = $"   {e.Label}  ·  {e.Detail}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+                b.AddThemeColorOverride("font_color", UiTheme.Text);
+                b.AddThemeFontSizeOverride("font_size", 14);
                 int target = e.TargetProvince;
                 if (target > 0) b.Pressed += () => ProvinceClicked?.Invoke(target);
                 Tooltips.Attach(b, e.Label + " · " + e.Detail + (target > 0 ? "\nClick to view on the map." : ""));

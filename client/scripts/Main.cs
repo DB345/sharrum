@@ -47,7 +47,8 @@ public partial class Main : Node2D
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
     private Label _conditions = null!;
-    private Label _provinceTitle = null!, _provinceBody = null!, _errorLabel = null!;
+    private Label _provinceTitle = null!, _errorLabel = null!;
+    private RichTextLabel _provinceBody = null!;
     private Button _playAs = null!;
     private NationalFlags _flags = null!;
     private FlagView _flag = null!;
@@ -305,6 +306,7 @@ public partial class Main : Node2D
 
     private void BuildUi()
     {
+        Ui.UiTheme.Apply();
         AddChild(Tooltips.Create((float)_defs.GetDouble("client.tooltip_delay_s")));
         var layer = new CanvasLayer();
         AddChild(layer);
@@ -348,18 +350,23 @@ public partial class Main : Node2D
         _flag = new FlagView { CustomMinimumSize = new Vector2(60, 40) };
         head.AddChild(_flag);
         _provinceTitle = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(230, 0) };
-        _provinceTitle.AddThemeFontSizeOverride("font_size", 20);
+        _provinceTitle.AddThemeFontOverride("font", Ui.UiTheme.Bold);
+        _provinceTitle.AddThemeFontSizeOverride("font_size", 21);
+        _provinceTitle.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(_provinceTitle);
-        _conditions = new Label { Modulate = new Color("b8e0ef"), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
         Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the political and terrain maps.");
         col.AddChild(_conditions);
-        _provinceBody = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(300, 0) };
+        _provinceBody = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(300, 0), MouseFilter = Control.MouseFilterEnum.Pass };
+        _provinceBody.AddThemeConstantOverride("line_separation", 3);
         Tooltips.Attach(_provinceBody, () => _selected < 1 || _snap == null ? null :
             new TooltipContent(ProvinceEconomyText(_snap, _selected), FigureDetails.Province(_snap.ProvinceEconomy, _selected, _mapData.Province(_selected).Name)));
         col.AddChild(_provinceBody);
         BuildOverview(layer, col);
         BuildProposal(layer);
-        _playAs = new Button { FocusMode = Control.FocusModeEnum.None };
+        _playAs = new Button { FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "PrimaryButton" };
         _playAs.Pressed += () =>
         {
             if (_selected == 0 || _snap is null) return;
@@ -423,13 +430,18 @@ public partial class Main : Node2D
 
         _ai = new AiOverlay { Visible = false, Position = new Vector2(Mathf.Max(0, (vp.X - 920) / 2), 60) };
         layer.AddChild(_ai);
+        var bottom = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+        bottom.AddThemeStyleboxOverride("panel", Ui.UiTheme.Strip(top: false));
+        layer.AddChild(bottom);
+        bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        bottom.OffsetTop = -84;
         var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
-        modes.AddThemeConstantOverride("separation", 4);
+        modes.AddThemeConstantOverride("separation", 2);
         layer.AddChild(modes);
         var group = new ButtonGroup();
         foreach (var (mm, key) in ModeKeys)
         {
-            var b = new Button { Text = ShortName(mm), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None };
+            var b = new Button { Text = ShortName(mm), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "ModeButton" };
             var mode = mm;
             b.Pressed += () => SetMapMode(mode);
             Tooltips.Attach(b, $"{mm} map mode ({key})" + mm switch
@@ -458,7 +470,9 @@ public partial class Main : Node2D
             _modeButtons[mm] = b;
         }
         _modeButtons[_map.Mode].ButtonPressed = true;
-        _legend = new Label { Visible = false, Position = new Vector2(12, vp.Y - 96), Modulate = new Color(1, 1, 1, 0.85f) };
+        _legend = new Label { Visible = false, Position = new Vector2(12, vp.Y - 96) };
+        _legend.AddThemeStyleboxOverride("normal", Ui.UiTheme.Box(new Color(Ui.UiTheme.Surface, 0.92f), Ui.UiTheme.Line, 6, 1, 10, 5));
+        _legend.AddThemeFontSizeOverride("font_size", Ui.UiTheme.SmallFontSize);
         layer.AddChild(_legend);
         modes.Position = new Vector2(vp.X - modes.GetCombinedMinimumSize().X - 12, vp.Y - 42);
 
@@ -501,7 +515,7 @@ public partial class Main : Node2D
             ? "Grey-blue ring  program    Gold disc  tier I    Orange diamond  tier II    Red trefoil  tier III    Violet triangle  gap"
             : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
         _legend.ResetSize();
-        _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 83 - _legend.GetCombinedMinimumSize().Y);
+        _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 92 - _legend.GetCombinedMinimumSize().Y);
     }
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
@@ -715,14 +729,42 @@ public partial class Main : Node2D
     {
         _selected = id;
         _map.Selected = id;
-        if (id == 0)
-        {
-            _provincePanel.Visible = false;
-            return;
-        }
+        _provinceOpen = id != 0;
+        _provincePanel.Visible = _provinceOpen;
+        if (id == 0) return;
         _panelKey = default;
         RefreshProvincePanel();
-        _provincePanel.Visible = true;
+        LayoutPanels();
+    }
+
+    private bool _provinceOpen;
+
+    /// <summary>
+    /// Keeps every open panel clear of the outliner (right) and the province panel (left), so no button is ever left
+    /// half-covered: a panel sits against the outliner when it fits beside it; a wider one is centred and the side
+    /// panel it would cover steps aside until it closes.
+    /// </summary>
+    private void LayoutPanels()
+    {
+        var v = GetViewportRect().Size;
+        var outliner = new Rect2(_outliner.Position, _outliner.Size).Grow(6);
+        float right = outliner.Position.X;
+        bool outlinerClear = true, provinceClear = true;
+        foreach (var p in new Control[] { _ledger, _budget, _trade, _tech, _energy, _corporations, _politics, _diplomacy, _military })
+        {
+            if (!p.Visible) continue;
+            float w = p.Size.X;
+            bool centred = p == _ledger || p == _tech;
+            float x = w <= right - 12
+                ? centred ? Mathf.Max(12, (right - w) / 2) : right - w
+                : Mathf.Max(0, (v.X - w) / 2);
+            p.Position = new Vector2(Mathf.Round(x), p.Position.Y);
+            var rect = new Rect2(p.Position, p.Size);
+            if (rect.Intersects(outliner)) outlinerClear = false;
+            if (rect.Intersects(new Rect2(_provincePanel.Position, _provincePanel.Size).Grow(6))) provinceClear = false;
+        }
+        _outliner.Visible = outlinerClear;
+        _provincePanel.Visible = _provinceOpen && provinceClear;
     }
 
     private (int, long, long, int) _panelKey;
@@ -789,7 +831,7 @@ public partial class Main : Node2D
         var continent = m.Continent(region.Continent);
         _provinceTitle.Text = p.Name;
         _flags.Show(_flag, owner);
-        _provinceBody.Text =
+        _provinceBody.Text = Facts(
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +
             $"Controller: {controller.Name}\n" +
             (owner.Capital == id ? "Capital of " + owner.Name + "\n" : "") +
@@ -799,11 +841,49 @@ public partial class Main : Node2D
             $"Size: {p.AreaKm2:N0} km²\n" +
             $"Area: {area.Name}\nRegion: {region.Name}\nContinent: {continent.Name}\n" +
             $"Neighbours: {p.Neighbors.Count} by land" + (p.Straits.Count > 0 ? $", {p.Straits.Count} across straits" : "") + "\n\n" +
-            ProvinceEconomyText(snap, id) + DepositText(snap, id);
+            ProvinceEconomyText(snap, id) + DepositText(snap, id));
         BuildInvestButtons(snap, id);
         _playAs.Disabled = snap.Finished;
         _playAs.Text = snap.PlayerNation == owner.Id ? "Stop playing (observe)" : $"Play as {owner.Name}";
         _provincePanel.ResetSize();
+    }
+
+    /// <summary>
+    /// Sets "Key: value" lines as a fact sheet: the key muted, the value bright, a blank line as a section break.
+    /// Several facts on one line (separated by three spaces) each get a line of their own.
+    /// </summary>
+    /// <summary>
+    /// The tour card sits bottom centre; when an open panel reaches down to it, it moves to whichever bottom corner is
+    /// clear (it stays centred if neither is, being the guide the player is following).
+    /// </summary>
+    private Vector2 TutorialPlace(Vector2 size)
+    {
+        var v = GetViewportRect().Size;
+        float y = v.Y - size.Y - 96;
+        var open = new Control[] { _ledger, _budget, _trade, _tech, _energy, _corporations, _politics, _diplomacy, _military }
+            .Where(p => p.Visible).Select(p => new Rect2(p.Position, p.Size).Grow(6)).ToList();
+        foreach (float x in new[] { (v.X - size.X) / 2, 12, _outliner.Position.X - size.X - 12 })
+            if (!open.Any(r => r.Intersects(new Rect2(x, y, size.X, size.Y))))
+                return new Vector2(Mathf.Round(x), y);
+        return new Vector2(Mathf.Round((v.X - size.X) / 2), y);
+    }
+
+    private static string Facts(string text)
+    {
+        static string Esc(string t) => t.Replace("[", "[lb]");
+        string muted = Ui.UiTheme.Muted.ToHtml(false);
+        var lines = text.TrimEnd('\n').Split('\n').Select(line =>
+        {
+            if (line.Length == 0) return "[font_size=6] [/font_size]";
+            return string.Join("\n", line.Split("   ", StringSplitOptions.RemoveEmptyEntries).Select(part =>
+            {
+                int colon = part.IndexOf(": ", StringComparison.Ordinal);
+                return colon is > 0 and < 26
+                    ? $"[color=#{muted}]{Esc(part[..colon])}[/color]  {Esc(part[(colon + 2)..].Trim())}"
+                    : Esc(part.Trim());
+            }));
+        });
+        return string.Join("\n", lines);
     }
 
     private static string PoliticsText(WorldSnapshot snap, int nation, int province)
@@ -1045,6 +1125,7 @@ public partial class Main : Node2D
         PumpCampaign(delta);
         CheckCampaign();
         FollowBattle();
+        LayoutPanels();
 
         _frames++;
         ProbeClicks();

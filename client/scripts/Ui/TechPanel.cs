@@ -44,10 +44,7 @@ public partial class TechPanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.45f, 0.55f, 0.75f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(12);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Blue));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
@@ -55,16 +52,17 @@ public partial class TechPanel : PanelContainer
         var head = new HBoxContainer();
         body.AddChild(head);
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _title.AddThemeColorOverride("font_color", new Color(0.6f, 0.8f, 1f));
+        UiTheme.Title(_title, new Color(0.6f, 0.8f, 1f));
         head.AddChild(_title);
         var close = new Button { Text = "Close (K)", FocusMode = FocusModeEnum.None };
+        UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.Points));
         body.AddChild(_summary);
 
-        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 560) };
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 500) };
         body.AddChild(_tabs);
 
         // Research tab: branch columns over a details box.

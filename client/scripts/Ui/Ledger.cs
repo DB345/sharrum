@@ -38,16 +38,13 @@ public partial class Ledger : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 520);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.55f, 0.5f, 0.35f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(10);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var col = new VBoxContainer();
         AddChild(col);
         var head = new HBoxContainer();
         col.AddChild(head);
         var title = new Label { Text = "LEDGER", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+        UiTheme.Title(title);
         head.AddChild(title);
         var group = new ButtonGroup();
         foreach (string name in new[] { "Nations", "Corporations", "Resources", "Blocs" })
@@ -64,6 +61,7 @@ public partial class Ledger : PanelContainer
             head.AddChild(tab);
         }
         var close = new Button { Text = "Close (L)", FocusMode = FocusModeEnum.None };
+        UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
 

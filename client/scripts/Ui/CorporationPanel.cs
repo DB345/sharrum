@@ -34,19 +34,17 @@ public partial class CorporationPanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        var style = new StyleBoxFlat { BgColor = new Color(0.09f, 0.1f, 0.13f, 0.98f), BorderColor = new Color(0.55f, 0.5f, 0.35f) };
-        style.SetBorderWidthAll(1);
-        style.SetContentMarginAll(12);
-        AddThemeStyleboxOverride("panel", style);
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Amber));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
         var head = new HBoxContainer();
         body.AddChild(head);
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+        UiTheme.Title(_title);
         head.AddChild(_title);
         var close = new Button { Text = "Close (;)", FocusMode = FocusModeEnum.None };
+        UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
         head.AddChild(close);
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 30, 0) };
