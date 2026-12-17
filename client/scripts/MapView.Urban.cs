@@ -265,6 +265,7 @@ public partial class MapView
     /// </summary>
     private partial class SmokeLayer(MapView map) : Node2D
     {
+        private ArrayMesh? _mesh;
         public override void _Draw()
         {
             if (map._snap.Urban is not { } u || map._war.Length != u.FootprintKm2.Length) return;
@@ -301,9 +302,11 @@ public partial class MapView
             arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
             arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
             arrays[(int)Mesh.ArrayType.Color] = cols.ToArray();
-            var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            DrawMesh(mesh, null);
+            // Keep the mesh alive until the next redraw: the canvas holds only its RID, and a local ArrayMesh can be collected
+            // (and its mesh freed) before the frame renders, which shows up as "mesh is null" errors and missing smoke.
+            _mesh = new ArrayMesh();
+            _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            DrawMesh(_mesh, null);
 
             void Quad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color col)
             {
