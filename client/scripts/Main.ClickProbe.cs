@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Meridian.Client;
+
+/// <summary>
+/// `--click-probe`: a self-test for mouse input, run frame by frame with real (warped) cursor moves and injected clicks.
+/// 1. Province clicks across the open map select the province under the cursor.
+/// 2. Clicking each of our armies and fleets selects it (or opens its nested stack).
+/// 3. With no panel and with each panel open in turn, every visible, enabled button is the control the cursor reaches over its
+///    centre (nothing transparent sits on top of it).
+/// Prints PROBE lines and a summary, then quits.
+/// </summary>
+public partial class Main
+{
+    private bool _clickProbe;
+    private IEnumerator<bool>? _probe;
+
+    private static IEnumerable<Control> Controls(Node n)
+    {
+        foreach (var c in n.GetChildren())
+        {
+            if (c is Control ctl) yield return ctl;
+            foreach (var d in Controls(c)) yield return d;
+        }
+    }
+
+    private static Rect2 ScreenRect(Control c) => c.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, c.Size);
+
+    private void Move(Vector2 pt)
+    {
+        Input.WarpMouse(pt);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = pt, GlobalPosition = pt });
+    }
+
+    private static void Click(Vector2 pt, MouseButton button = MouseButton.Left)
+    {
+        Input.ParseInputEvent(new InputEventMouseButton { Position = pt, GlobalPosition = pt, ButtonIndex = button, Pressed = true });
+        Input.ParseInputEvent(new InputEventMouseButton { Position = pt, GlobalPosition = pt, ButtonIndex = button, Pressed = false });
+    }
+
+    private void ProbeClicks()
+    {
+        if (!_clickProbe || _frames < 40) return;
+        _probe ??= Probe();
+        if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }
+    }
+
+    private IEnumerator<bool> Probe()
+    {
+        var vp = GetViewport();
+        var size = vp.GetVisibleRect().Size;
+        Vector2 World(Vector2 screen) => vp.GetCanvasTransform().AffineInverse() * screen;
+        Vector2 Screen(Vector2 world) => vp.GetCanvasTransform() * world;
+        bool OverUi(Vector2 screen) => Controls(GetTree().Root).Any(c => c.IsVisibleInTree() && c.MouseFilter == Control.MouseFilterEnum.Stop && c is not ColorRect && ScreenRect(c).HasPoint(screen) && c.GetViewport() == vp);
+
+        // 1. Provinces.
+        int ok = 0, fail = 0;
+        for (int y = 160; y <= 600; y += 80)
+            for (int x = 60; x <= 1000; x += 110)
+            {
+                var pt = new Vector2(x, y);
+                int expected = _map.ProvinceAt(World(pt));
+                if (expected <= 0 || OverUi(pt)) continue;
+                if (_map.ArmyAt(World(pt), _snap?.PlayerNation ?? 0) != 0 || _map.FleetAt(World(pt), _snap?.PlayerNation ?? 0) != 0) continue;
+                Move(pt); yield return true;
+                Click(pt); yield return true;
+                if (_selected == expected) ok++;
+                else { fail++; GD.Print($"PROBE province miss at {pt}: expected {expected}, selected {_selected}, hovered {_map.Hovered}"); }
+                SelectProvince(0); _map.CollapseStacks(); yield return true;
+            }
+        GD.Print($"PROBE provinces ok {ok} fail {fail}");
+
+        // 2. Our armies and fleets.
+        int uok = 0, ufail = 0;
+        int me = _snap?.PlayerNation ?? 0;
+        foreach (var (id, fleet, pos) in _map.UnitPositions(me).ToList())
+        {
+            var pt = Screen(pos);
+            if (pt.X < 20 || pt.Y < 80 || pt.X > 1030 || pt.Y > 620 || OverUi(pt)) continue;
+            Move(pt); yield return true;
+            Click(pt); yield return true;
+            bool hit = fleet ? _fleet != 0 : _army != 0;
+            if (hit || _map.StackOpen) uok++;
+            else { ufail++; GD.Print($"PROBE unit miss: {(fleet ? "fleet" : "army")} {id} at {pt}, selected province {_selected}"); }
+            SelectArmy(0); SelectFleet(0); SelectProvince(0); _map.CollapseStacks(); yield return true;
+        }
+        GD.Print($"PROBE units ok {uok} fail {ufail}");
+        if (_military.Visible) ToggleMilitary(); // selecting an army opened it
+        // Panels on top of each other: open the army panel, then trade; trade's buttons must be reachable.
+        ToggleMilitary(); ToggleTrade(); yield return true; yield return true;
+        var tradeClose = Controls(_trade).OfType<Button>().FirstOrDefault(b => b.Text.StartsWith("Close"));
+        if (tradeClose is not null)
+        {
+            Move(ScreenRect(tradeClose).GetCenter()); yield return true; yield return true; yield return true;
+            GD.Print($"PROBE stacked panels: trade Close reachable over the army panel = {vp.GuiGetHoveredControl() == tradeClose}");
+        }
+        ToggleTrade(); ToggleMilitary(); yield return true;
+
+        // Drag to pan: left and right buttons. The map must follow the cursor, and a drag must not select anything.
+        foreach (var button in new[] { MouseButton.Left, MouseButton.Right })
+        {
+            SelectProvince(0);
+            var from = new Vector2(500, 350);
+            var before = _camera.Position;
+            Move(from); yield return true;
+            Input.ParseInputEvent(new InputEventMouseButton { Position = from, GlobalPosition = from, ButtonIndex = button, Pressed = true });
+            yield return true;
+            var at = from;
+            var mask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right;
+            for (int step = 0; step < 10; step++)
+            {
+                // Injected motion only: warping the cursor here would add a second motion event of its own.
+                var next = at + new Vector2(15, 5);
+                Input.ParseInputEvent(new InputEventMouseMotion { Position = next, GlobalPosition = next, Relative = next - at, ButtonMask = mask });
+                at = next;
+                yield return true;
+            }
+            Input.ParseInputEvent(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = button, Pressed = false });
+            yield return true; yield return true;
+            var moved = (before - _camera.Position) * _camera.Zoom.X;
+            bool panned = moved.DistanceTo(at - from) < 3;
+            GD.Print($"PROBE drag {button}: cursor moved {at - from}, map moved {moved} on screen -> {(panned ? "ok" : "FAIL")}, selected after drag {_selected}");
+            _camera.Position = before; yield return true;
+        }
+
+        // 3. Buttons, with each panel open in turn.
+        var states = new (string Name, Action Open, Action Close)[]
+        {
+            ("main", () => { }, () => { }),
+            ("budget", ToggleBudget, ToggleBudget), ("trade", ToggleTrade, ToggleTrade), ("tech", ToggleTech, ToggleTech),
+            ("energy", ToggleEnergy, ToggleEnergy), ("corporations", ToggleCorporations, ToggleCorporations),
+            ("politics", TogglePolitics, TogglePolitics), ("army", ToggleMilitary, ToggleMilitary),
+            ("diplomacy", ToggleDiplomacy, ToggleDiplomacy), ("ledger", ToggleLedger, ToggleLedger),
+        };
+        int bok = 0, bfail = 0;
+        foreach (var (name, open, close) in states)
+        {
+            open(); yield return true; yield return true;
+            var buttons = Controls(GetTree().Root).OfType<BaseButton>()
+                .Where(b => b.IsVisibleInTree() && !b.Disabled && b.GetViewport() == vp && b.MouseFilter != Control.MouseFilterEnum.Ignore)
+                .ToList();
+            int checkedHere = 0, failedHere = 0;
+            foreach (var b in buttons)
+            {
+                // Panels rebuild their rows as the game runs: skip buttons freed since the list was taken.
+                if (!GodotObject.IsInstanceValid(b) || !b.IsInsideTree() || !b.IsVisibleInTree()) continue;
+                var r = ScreenRect(b);
+                var c = r.GetCenter();
+                if (r.Size.X < 2 || r.Size.Y < 2 || c.X < 1 || c.Y < 1 || c.X > size.X - 1 || c.Y > size.Y - 1) continue;
+                // Skip buttons scrolled out of a clipping container: they aren't on screen.
+                bool clipped = false;
+                for (Node? n = b.GetParent(); n is not null; n = n.GetParent())
+                    if (n is Control pc && pc.ClipContents && !ScreenRect(pc).HasPoint(c)) { clipped = true; break; }
+                if (clipped) continue;
+                Move(c); yield return true; yield return true; yield return true;
+                if (!GodotObject.IsInstanceValid(b) || !b.IsVisibleInTree()) continue;
+                var hovered = vp.GuiGetHoveredControl();
+                checkedHere++;
+                if (hovered == b || (hovered is not null && b.IsAncestorOf(hovered))) bok++;
+                else
+                {
+                    bfail++; failedHere++;
+                    string label = b is Button bt ? bt.Text : b.Name;
+                    string what = hovered is Button hb ? $" '{hb.Text}'" : "";
+                    Node? owner = hovered;
+                    while (owner is not null && owner.GetParent() is Node up && up is not CanvasLayer) owner = up;
+                    string panel = owner is Control oc ? $" in {owner.GetType().Name} visible={oc.Visible} rect={ScreenRect(oc)}" : "";
+                    GD.Print($"PROBE [{name}] button '{label}' at {c} is covered by {hovered?.GetPath().ToString() ?? "nothing (input goes to the map)"} ({hovered?.GetType().Name}{what}){panel}");
+                }
+            }
+            GD.Print($"PROBE [{name}] buttons checked {checkedHere}, covered {failedHere}");
+            close(); yield return true;
+        }
+        GD.Print($"PROBE RESULT provinces {ok}/{ok + fail}, units {uok}/{uok + ufail}, buttons {bok}/{bok + bfail}");
+    }
+}

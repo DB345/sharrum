@@ -21,7 +21,7 @@ namespace Meridian.Client;
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
 /// Command line (after "--"): --observer, --campaign-check, --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|deterrence|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
-/// --zoom Z, --ledger, --night, --overview NATION, --burn PROVINCE (repeatable; client-only war effects preview), --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --war-torn PROVINCE [--closed-borders], --client-state NATION_ID, --hire UNITS, --resource GOOD_ID, --tooltip TOPBAR_KEY, --screenshot PATH, --quit-after-frames N.
+/// --zoom Z, --ledger, --night, --overview NATION, --burn PROVINCE (repeatable; client-only war effects preview), --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --war-torn PROVINCE [--closed-borders], --client-state NATION_ID, --hire UNITS, --resource GOOD_ID, --tooltip TOPBAR_KEY, --click-probe (mouse self-test: clicks provinces and units, drags the map and checks every visible button is reachable; prints PROBE lines and quits), --screenshot PATH, --quit-after-frames N.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -54,7 +54,8 @@ public partial class Main : Node2D
     private readonly Dictionary<string, int> _dismissedUntil = new();
     private WorldSnapshot? _snap;
     private int _selected;
-    private bool _dragging;
+    private bool _dragging, _leftDown;
+    private const float DragThreshold = 6;
     private string? _screenshotPath, _pinTooltip;
     private int _quitAfterFrames = -1;
     private int _frames;
@@ -140,6 +141,7 @@ public partial class Main : Node2D
                 case "--gallery-page": Ui.UnitGallery.Page = Next(); break;
                 case "--gallery-sky": Ui.UnitGallery.Sky = System.Enum.Parse<Ui.UnitModels.Sky>(Next(), true); break;
                 case "--perf": perf = true; break;
+                case "--click-probe": _clickProbe = true; break;
                 case "--menu": menu = true; break;
                 case "--follow-battle": followBattle = true; break;
                 case "--nuke-test": fxTests.Add((true, NextInt())); break;
@@ -501,15 +503,29 @@ public partial class Main : Node2D
         (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"), (MapMode.Intelligence, "\\"),
     };
 
+    /// <summary>
+    /// Puts a panel just opened above the other panels, so what the player sees on top is what their clicks reach. It stays
+    /// below the overlays added after the panels (menu, tutorial, briefings).
+    /// </summary>
+    private void Raise(Control panel)
+    {
+        Control[] panels = { _ledger, _budget, _trade, _tech, _energy, _corporations, _politics, _diplomacy, _military, _ai };
+        var parent = panel.GetParent();
+        int top = panels.Where(p => p.GetParent() == parent).Max(p => p.GetIndex());
+        parent.MoveChild(panel, top);
+    }
+
     private void ToggleBudget()
     {
         _budget.Visible = !_budget.Visible;
+        if (_budget.Visible) Raise(_budget);
         if (_budget.Visible && _snap is not null) _budget.Update(_snap);
     }
 
     private void ToggleTrade()
     {
         _trade.Visible = !_trade.Visible;
+        if (_trade.Visible) Raise(_trade);
         if (_trade.Visible && _snap is not null) _trade.Update(_snap);
         _map.ShowRoutes(_trade.Visible ? _snap?.PlayerTrade : null);
     }
@@ -517,30 +533,35 @@ public partial class Main : Node2D
     private void ToggleTech()
     {
         _tech.Visible = !_tech.Visible;
+        if (_tech.Visible) Raise(_tech);
         if (_tech.Visible && _snap is not null) _tech.Update(_snap);
     }
 
     private void ToggleEnergy()
     {
         _energy.Visible = !_energy.Visible;
+        if (_energy.Visible) Raise(_energy);
         if (_energy.Visible && _snap is not null) _energy.Update(_snap);
     }
 
     private void ToggleCorporations()
     {
         _corporations.Visible = !_corporations.Visible;
+        if (_corporations.Visible) Raise(_corporations);
         if (_corporations.Visible && _snap is not null) _corporations.Update(_snap);
     }
 
     private void TogglePolitics()
     {
         _politics.Visible = !_politics.Visible;
+        if (_politics.Visible) Raise(_politics);
         if (_politics.Visible && _snap is not null) _politics.Update(_snap);
     }
 
     private void ToggleMilitary()
     {
         _military.Visible = !_military.Visible;
+        if (_military.Visible) Raise(_military);
         if (_military.Visible && _snap is not null) _military.Update(_snap);
     }
 
@@ -604,6 +625,7 @@ public partial class Main : Node2D
     private void ToggleDiplomacy()
     {
         _diplomacy.Visible = !_diplomacy.Visible;
+        if (_diplomacy.Visible) Raise(_diplomacy);
         if (_diplomacy.Visible && _snap is not null) _diplomacy.Update(_snap);
     }
 
@@ -631,6 +653,7 @@ public partial class Main : Node2D
     private void ToggleLedger()
     {
         _ledger.Visible = !_ledger.Visible;
+        if (_ledger.Visible) Raise(_ledger);
         if (_ledger.Visible) _ledger.Rebuild();
     }
 
@@ -899,6 +922,7 @@ public partial class Main : Node2D
                     case Key.L: ToggleLedger(); break;
                     case Key.F8 when _link == null:
                         _ai.Visible = !_ai.Visible;
+                        if (_ai.Visible) Raise(_ai);
                         if (_ai.Visible && _snap != null) _ai.Update(_snap, _selected > 0 ? _snap.ProvinceOwner[_selected - 1] : 0);
                         break;
                     case Key.Escape:
@@ -931,24 +955,37 @@ public partial class Main : Node2D
                 _dragging = mb.Pressed;
                 if (mb.Pressed) _dragDistance = 0;
                 // a right click without a drag moves the selected army (overseas too) or sails the selected fleet
-                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _army != 0 && _snap?.PlayerNation is > 0 and var me)
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
                     int to = _map.ProvinceAt(GetGlobalMousePosition());
                     if (to > 0) Issue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
-                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
                 {
                     int zone = _map.SeaZoneAt(GetGlobalMousePosition());
                     if (zone > 0) Issue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
                 }
-                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < 6 && _wing != 0)
+                else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _wing != 0)
                 {
                     int prov = _map.ProvinceAt(GetGlobalMousePosition());
                     if (prov > 0) { if (!_military.Visible) ToggleMilitary(); _military.SetAirTarget(prov); }
                 }
                 break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } left:
             {
+                // Left button: hold and move to pan the map; a press and release without moving is a click.
+                if (left.Pressed)
+                {
+                    _leftDown = true;
+                    _dragging = true;
+                    _dragDistance = 0;
+                    break;
+                }
+                if (!_leftDown) break;
+                _leftDown = false;
+                _dragging = false;
+                Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+                if (_dragDistance >= DragThreshold) break;
                 // A nested stack opens on the first click; the next click picks a unit from it. Any other click folds it.
                 if (_map.ExpandStackAt(GetGlobalMousePosition())) break;
                 _map.CollapseStacks();
@@ -963,8 +1000,11 @@ public partial class Main : Node2D
                 _mouseOverMap = true;
                 if (_dragging)
                 {
-                    _camera.Position -= motion.Relative / _camera.Zoom.X;
                     _dragDistance += motion.Relative.Length();
+                    // Small jitters during a click don't nudge the map; once past the threshold the map follows the cursor.
+                    if (!_leftDown || _dragDistance >= DragThreshold)
+                        _camera.Position -= motion.Relative / _camera.Zoom.X;
+                    if (_leftDown) Input.SetDefaultCursorShape(_dragDistance >= DragThreshold ? Input.CursorShape.Drag : Input.CursorShape.Arrow);
                 }
                 break;
         }
@@ -982,6 +1022,13 @@ public partial class Main : Node2D
         var geo = _map.Geometry;
         _camera.Position = new Vector2(Mathf.Clamp(_camera.Position.X, 0, geo.Width), Mathf.Clamp(_camera.Position.Y, 0, geo.Height));
 
+        // A drag released over a panel never reaches the map: end it once no drag button is held.
+        if (_dragging && !Input.IsMouseButtonPressed(MouseButton.Left) && !Input.IsMouseButtonPressed(MouseButton.Right) && !Input.IsMouseButtonPressed(MouseButton.Middle))
+        {
+            _dragging = _leftDown = false;
+            Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        }
+
         // Hover: only when the mouse is over the map, not over a UI control.
         int hovered = _mouseOverMap ? _map.ProvinceAt(GetGlobalMousePosition()) : 0;
         _map.Hovered = hovered;
@@ -992,6 +1039,7 @@ public partial class Main : Node2D
         FollowBattle();
 
         _frames++;
+        ProbeClicks();
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))
         {
             GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);

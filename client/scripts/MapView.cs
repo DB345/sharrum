@@ -42,7 +42,7 @@ public partial class MapView : Node2D
         _defs = defs;
         foreach (var p in geo.Provinces) _partById[p.Id] = p;
 
-        var bg = new ColorRect { Color = DefColor("client.map.sea_color").Darkened(0.15f), Size = new Vector2(geo.Width * 3, geo.Height * 3), Position = new Vector2(-geo.Width, -geo.Height), ZIndex = -10 };
+        var bg = new ColorRect { Color = DefColor("client.map.sea_color").Darkened(0.15f), Size = new Vector2(geo.Width * 3, geo.Height * 3), Position = new Vector2(-geo.Width, -geo.Height), ZIndex = -10, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(bg);
         _sea = new MeshInstance2D();
         SetMesh(_sea, geo.SeaZones, _ => SeaColor());
@@ -682,6 +682,18 @@ public partial class MapView : Node2D
         var p = _mapData.Province(id);
         return _geo.Project(p.Lon, p.Lat);
     }
+
+    /// <summary>Where each army and fleet of a nation is drawn (map space), for tests and tooling.</summary>
+    public IEnumerable<(int Id, bool Fleet, Vector2 Pos)> UnitPositions(int owner)
+    {
+        if (_snap.MilitaryWorld is not { } mw) yield break;
+        foreach (var (a, pos) in _armies.Positions(mw)) if (a.Owner == owner) yield return (a.Id, false, pos);
+        if (!mw.Fleets.IsDefault)
+            foreach (var (f, pos) in _armies.FleetPositions(mw)) if (f.Owner == owner) yield return (f.Id, true, pos);
+    }
+
+    /// <summary>Whether a nested unit stack is open on the map.</summary>
+    public bool StackOpen => _armies.ExpandedArmyStack != 0 || _armies.ExpandedFleetStack != 0;
 
     /// <summary>Our army nearest a map point, within the marker's radius; 0 if none.</summary>
     public int ArmyAt(Vector2 pt, int owner)

@@ -13,7 +13,7 @@ public partial class Main
     private LineEdit _host = null!, _code = null!;
     private Button _network = null!;
     private Label _connection = null!;
-    private const string Shortcuts = "WASD  Pan    Wheel  Zoom    Esc  Close    Space  Pause / Ready    L  Ledger    F  Budget    H  Diplomacy    ;  Corporations";
+    private const string Shortcuts = "WASD or drag  Pan    Wheel  Zoom    Esc  Close    Space  Pause / Ready    L  Ledger    F  Budget    H  Diplomacy    ;  Corporations";
     private string _hash = "";
     private PlayerView? _lastStatus;
 
