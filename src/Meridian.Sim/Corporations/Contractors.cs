@@ -23,7 +23,7 @@ public static class Contractors
 
     public static ContractorHire? HireOf(GameState s, int nation, int corp) => s.Corporations.Hires.FirstOrDefault(h => h.Nation == nation && h.Corp == corp);
 
-    public static string? HireProblem(Simulation sim, int nation, int corp, int units)
+    public static string? HireProblem(Simulation sim, int nation, int corp, int units, bool byConcession = false)
     {
         var s = sim.State;
         var p = CorporationParams.For(sim.Content);
@@ -37,23 +37,28 @@ public static class Contractors
         if (c.Wealth < p.ContractorMinWealth) return "Too small to field an army.";
         if (Corp.Relation(p, c, nation) < p.ContractorMinRelation) return "It will not work for us.";
         if (c.Home != nation && MilitaryModel.AtWar(s, nation, c.Home)) return "We are at war with its home.";
+        if (byConcession) return BestDeposit(sim, nation).Province == 0 ? "No free resource deposit." : null;
         if (s.Nation(nation).Economy.Treasury < 3 * Fee(p, units)) return "We cannot pay three months in advance.";
         return null;
     }
 
     /// <summary>Contractors arrive at the capital, veterans already; the first month is paid now.</summary>
-    public static void Hire(Simulation sim, int nation, int corp, int units)
+    public static void Hire(Simulation sim, int nation, int corp, int units, bool byConcession = false)
     {
         var s = sim.State;
         var p = CorporationParams.For(sim.Content);
         var c = Corp.Get(s, corp)!;
         var n = s.Nation(nation);
         int at = n.Capital > 0 && s.Province(n.Capital).Owner == nation ? n.Capital : s.Provinces.First(x => x.Owner == nation).Id;
+        var deposit = byConcession ? BestDeposit(sim, nation) : default;
+        if (byConcession && deposit.Province == 0) throw new InvalidOperationException("No free resource deposit.");
         var a = Field(sim, c, nation, at, units, guard: false);
         double fee = Fee(p, units);
-        s.Corporations.Hires.Add(new ContractorHire { Nation = nation, Corp = corp, Army = a.Id, Units = units, SinceDay = Corp.Today(s), Fee = fee });
+        var hire = new ContractorHire { Nation = nation, Corp = corp, Army = a.Id, Units = units, SinceDay = Corp.Today(s), Fee = fee };
+        s.Corporations.Hires.Add(hire);
         s.Corporations.HiresTotal++;
-        Pay(n, c, fee);
+        if (byConcession) Grant(sim, p, hire, c, deposit);
+        else Pay(n, c, fee);
         Corp.AddRelation(p, c, nation, 5);
         Corp.Log(sim, "hire", corp, nation, $"{n.Name} hires {units} units of {c.Name} contractors ({fee:0.##} bn a month).");
     }
@@ -92,6 +97,38 @@ public static class Contractors
         Ai(sim, p);
     }
 
+    internal static (int Province, int Good, double Capacity) BestDeposit(Simulation sim, int nation)
+    {
+        var p = CorporationParams.For(sim.Content);
+        return Corp.OpenDeposits(sim, nation, includeUndeveloped: true)
+            .OrderByDescending(d => Corp.ConcessionIncome(p, sim.State, d.Good, d.Capacity))
+            .ThenBy(d => d.Province).ThenBy(d => d.Good)
+            .FirstOrDefault();
+    }
+
+    // Payment in kind needs no bid. The current month uses the first installment immediately.
+    private static void Grant(Simulation sim, CorporationParams p, ContractorHire h, CorporationState c, (int Province, int Good, double Capacity) deposit)
+    {
+        var s = sim.State;
+        var n = s.Nation(h.Nation);
+        var site = s.Province(deposit.Province).Deposits.First(d => d.Good == deposit.Good);
+        if (site.Capacity == 0)
+        {
+            site.Capacity = deposit.Capacity;
+            s.EconomyRevision++;
+        }
+        s.Corporations.Concessions.Add(new ConcessionState
+        {
+            Nation = n.Id, Corp = c.Id, Province = deposit.Province, Good = deposit.Good, SinceDay = Corp.Today(s)
+        });
+        s.Corporations.ConcessionsAwarded++;
+        c.Presence.TryAdd(n.Id, new PresenceState { Share = p.EntryShare });
+        h.CreditMonths = p.ContractorConcessionMonths - 1;
+        n.Politics.Legitimacy = Math.Max(0, n.Politics.Legitimacy - p.ContractorConcessionLegitimacyLoss);
+        var good = Trade.GoodsCatalog.For(sim.Content).Goods[deposit.Good].Name;
+        Corp.Log(sim, "concession", c.Id, n.Id, $"{n.Name} grants {c.Name} {good} rights in {sim.Map.Province(deposit.Province).Name} for {p.ContractorConcessionMonths} months of contractor service.");
+    }
+
     private static void Pay(NationState n, CorporationState c, double fee)
     {
         n.Economy.Treasury -= fee;
@@ -128,8 +165,10 @@ public static class Contractors
             var a = MilitaryModel.Army(s, h.Army);
             if (c is null || !n.Exists) { s.Corporations.Hires.Remove(h); if (a is not null) MilitaryActions.RemoveArmy(sim, a); continue; }
             if (a is null || a.Units.Count == 0) { End(sim, h.Nation, h.Corp, ": the unit was destroyed"); continue; }
-            if (n.Economy.Treasury < h.Fee) { End(sim, h.Nation, h.Corp, ": the fee went unpaid"); continue; }
-            Pay(n, c, h.Fee);
+            if (h.CreditMonths > 0) h.CreditMonths--;
+            else if (n.Economy.Treasury >= h.Fee) Pay(n, c, h.Fee);
+            else if (BestDeposit(sim, n.Id) is { Province: > 0 } deposit) Grant(sim, p, h, c, deposit);
+            else End(sim, h.Nation, h.Corp, ": the fee went unpaid");
         }
     }
 
@@ -248,7 +287,7 @@ public static class Contractors
     public static bool HeldAsClient(GameState s, CorporationParams p, CaptureState k)
         => k.Client && Corp.Today(s) - k.ClientSinceDay < p.ClientMinYears * 365;
 
-    /// <summary>AI governments at war and outgunned hire contractors; at peace or short of money they let them go.</summary>
+    /// <summary>AI governments at war and outgunned hire contractors; at peace they let them go.</summary>
     private static void Ai(Simulation sim, CorporationParams p)
     {
         var s = sim.State;
@@ -261,16 +300,16 @@ public static class Contractors
             var mine = w.Hires.Where(h => h.Nation == n.Id).ToList();
             bool atWar = MilitaryModel.AtWar(s, n.Id);
             foreach (var h in mine)
-                if (!atWar || n.Economy.Treasury < 2 * h.Fee) End(sim, n.Id, h.Corp, atWar ? ": the money ran out" : ": the war is over");
+                if (!atWar) End(sim, n.Id, h.Corp, ": the war is over");
             if (!atWar || mine.Count > 0) continue;
             double enemy = 0;
             for (int o = 1; o < power.Length; o++) if (o != n.Id && MilitaryModel.AtWar(s, n.Id, o)) enemy += power[o];
             if (enemy <= 0 || power[n.Id] >= p.AiHirePower * enemy) continue;
             int units = p.AiHireUnits;
-            if (n.Economy.Treasury < Fee(p, units) * p.AiHireMonths) continue;
-            var corp = w.Corporations.Where(c => HireProblem(sim, n.Id, c.Id, units) is null)
+            bool byConcession = n.Economy.Treasury < Fee(p, units) * p.AiHireMonths;
+            var corp = w.Corporations.Where(c => HireProblem(sim, n.Id, c.Id, units, byConcession) is null)
                 .OrderByDescending(c => Corp.Relation(p, c, n.Id)).ThenByDescending(c => c.Wealth).ThenBy(c => c.Id).FirstOrDefault();
-            if (corp is not null) Hire(sim, n.Id, corp.Id, units);
+            if (corp is not null) Hire(sim, n.Id, corp.Id, units, byConcession);
         }
     }
 }

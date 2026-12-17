@@ -72,4 +72,4 @@ Checklists for Phases 0–16.4 are in the archive.
 7. Run long games and look for a corporate client state (dark gold on the corporate map; the event log). Check the world's opinion and that a captured government cannot nationalize its captor.
 8. Open Politics (I) → Ideas. Check the heritage, then choose the first reform when it unlocks (3 techs gained; `--advance 2200`). Form a nation (Overview) and check that the legacy line is at half strength and the earlier reforms stay as slots.
 9. Delete `user://meridian.cfg` (or use Game → Tutorial) and play through the tour. Check the Music and Effects volumes and the war music.
-
+10. Start as Ethiopia (56) and open Corporations (;). Hire three units by signing over natural gas in Gode. Check the two-point legitimacy loss, 11 prepaid months and the new concession. Save and reload, then check that the credit counts down and the firm keeps its rights after dismissal.

@@ -103,7 +103,7 @@ public static class Corp
     public sealed record Bid(int Corp, double Amount, double Score);
 
     /// <summary>Unawarded deposits in a nation that some sector bids for: (province, good, capacity).</summary>
-    public static List<(int Province, int Good, double Capacity)> OpenDeposits(Simulation sim, int nation)
+    public static List<(int Province, int Good, double Capacity)> OpenDeposits(Simulation sim, int nation, bool includeUndeveloped = false)
     {
         var s = sim.State;
         var cat = CorporationCatalog.For(sim.Content);
@@ -114,7 +114,19 @@ public static class Corp
         {
             if (pr.Owner != nation || pr.Controller != nation) continue;
             foreach (var d in pr.Deposits)
-                if (d.Capacity > 0 && goods.Contains(d.Good) && !taken.Contains((pr.Id, d.Good))) list.Add((pr.Id, d.Good, d.Capacity));
+            {
+                if (!goods.Contains(d.Good) || taken.Contains((pr.Id, d.Good))) continue;
+                double capacity = d.Capacity;
+                if (includeUndeveloped && capacity == 0 && !pr.Flooded)
+                {
+                    // A contractor can open a dormant site at the normal initial mine expansion scale.
+                    var trade = Trade.TradeParams.For(sim.Content);
+                    double potential = (Trade.GoodsCatalog.For(sim.Content).Deposit(pr.Id, d.Good)?.Potential ?? 0)
+                        * s.Market.PotentialFactor * Technology.TechModel.Extraction(s.Nation(nation).Tech);
+                    capacity = Math.Min(potential, trade.ExpandStep * trade.ExpandMinShare * potential);
+                }
+                if (capacity > 0) list.Add((pr.Id, d.Good, capacity));
+            }
         }
         return list;
     }

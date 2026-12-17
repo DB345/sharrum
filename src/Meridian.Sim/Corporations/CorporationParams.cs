@@ -56,6 +56,8 @@ public sealed class CorporationParams
     public double PmcSuppress { get; }
     public double ContractorMinWealth { get; }
     public double ContractorMinRelation { get; }
+    public int ContractorConcessionMonths { get; }
+    public double ContractorConcessionLegitimacyLoss { get; }
     public double ContractorFee { get; }
     public int ContractorMaxUnits { get; }
     public double ContractorExperience { get; }
@@ -186,6 +188,8 @@ public sealed class CorporationParams
         PmcSuppress = d.GetDouble("corporation.pmc_suppress");
         ContractorMinWealth = d.GetDouble("corporation.contractor_min_wealth");
         ContractorMinRelation = d.GetDouble("corporation.contractor_min_relation");
+        ContractorConcessionMonths = d.GetInt("corporation.contractor_concession_months");
+        ContractorConcessionLegitimacyLoss = d.GetDouble("corporation.contractor_concession_legitimacy_loss");
         ContractorFee = d.GetDouble("corporation.contractor_fee");
         ContractorMaxUnits = d.GetInt("corporation.contractor_max_units");
         ContractorExperience = d.GetDouble("corporation.contractor_experience");

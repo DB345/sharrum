@@ -36,6 +36,10 @@ namespace Meridian.Sim.Presentation
         /// <summary>Security corporations: contractor units we hire from it (0 = none), their monthly fee, and why we may not hire.</summary>
         public bool Security { get; init; }
         public int Hired { get; init; }
+        public string? HireDeposit { get; init; }
+        public int CreditMonths { get; init; }
+        public int ConcessionMonths { get; init; }
+        public double ConcessionLegitimacyLoss { get; init; }
         public double HireFee { get; init; }
         public double UnitFee { get; init; }
         public string? HireProblem { get; init; }
@@ -117,6 +121,13 @@ namespace Meridian.Sim.Corporations
                 {
                     bool present = c.Presence.TryGetValue(me, out var x);
                     var hire = Contractors.HireOf(s, me, c.Id);
+                    var problem = Contractors.HireProblem(sim, me, c.Id, 3);
+                    string? deposit = null;
+                    if (problem is not null && Contractors.HireProblem(sim, me, c.Id, 3, byConcession: true) is null)
+                    {
+                        var d = Contractors.BestDeposit(sim, me);
+                        deposit = $"{goods.Goods[d.Good].Name} in {sim.Map.Province(d.Province).Name}";
+                    }
                     return new PlayerCorpRow(c.Id, present ? x!.Share : 0, present ? x!.Influence : 0, Corp.Relation(p, c, me), present, present && x!.Regulated,
                         present ? Until(x!.CourtedUntil) : null, present ? Until(x!.PatronUntil) : null, present ? Until(x!.WithholdUntil) : null, present && x!.Pmc,
                         captor == c.Id, champion == c.Id, Corp.Banned(s, me, c.Id),
@@ -125,7 +136,8 @@ namespace Meridian.Sim.Corporations
                         Corp.ContractProblem(sim, me, c.Id), Corp.ChampionProblem(sim, me, c.Id))
                     {
                         Security = Contractors.Security(sim, c), Hired = hire?.Units ?? 0, HireFee = hire?.Fee ?? 0, UnitFee = Contractors.Fee(p, 1),
-                        HireProblem = Contractors.HireProblem(sim, me, c.Id, 3),
+                        HireProblem = problem, HireDeposit = deposit, CreditMonths = hire?.CreditMonths ?? 0,
+                        ConcessionMonths = p.ContractorConcessionMonths, ConcessionLegitimacyLoss = p.ContractorConcessionLegitimacyLoss,
                         Guards = s.Military.Armies.Where(a => a.Guard && a.Contractor == c.Id && a.Owner == me).Sum(a => a.Units.Count),
                     };
                 }).ToImmutableArray();

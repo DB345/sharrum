@@ -225,11 +225,15 @@ public partial class CorporationPanel : PanelContainer
                     () => new ChampionCorporationCommand { Nation = me, Corp = id });
             // Security firms rent out soldiers: one button each above the table.
             if (r.Hired > 0)
-                SmallButton(_security, $"End {c.Name} contract", null, $"Send its {r.Hired} contractor units home and stop paying {Money(r.HireFee)} a month.",
+                SmallButton(_security, $"End {c.Name} contract", null, $"Send its {r.Hired} contractor units home. Prepaid months remaining: {r.CreditMonths}. Granted concessions stay with the firm.",
                     () => new EndContractorsCommand { Nation = me, Corp = id });
+            else if (r.HireDeposit is { } deposit)
+                SmallButton(_security, $"Hire {p.HireUnits} {c.Name} units (sign over {deposit})", null,
+                    $"Grant extraction rights for {r.ConcessionMonths} months of service. Lose {r.ConcessionLegitimacyLoss} legitimacy per grant. Further cash shortfalls automatically grant another available deposit.",
+                    () => new HireContractorsCommand { Nation = me, Corp = id, Units = p.HireUnits, ByConcession = true });
             else if (r.Security)
                 SmallButton(_security, $"Hire {p.HireUnits} {c.Name} units ({Money(r.UnitFee * p.HireUnits)}/mo)", r.HireProblem,
-                    $"Veteran contractors arrive at the capital. They cost no manpower or upkeep, the corporation reinforces them, and they leave if the fee goes unpaid.",
+                    $"Veteran contractors arrive at the capital. They cost no manpower or upkeep, the corporation reinforces them, and cash shortfalls automatically grant a free deposit or end the contract.",
                     () => new HireContractorsCommand { Nation = me, Corp = id, Units = p.HireUnits });
         }
 

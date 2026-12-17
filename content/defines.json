@@ -1690,6 +1690,8 @@
     "contractor_min_wealth": 20.0,
     "contractor_min_relation": -20.0,
     "contractor_fee": 0.03,
+    "contractor_concession_months": 12,
+    "contractor_concession_legitimacy_loss": 2,
     "contractor_max_units": 6,
     "contractor_experience": 0.5,
     "contractor_reinforce": 0.15,

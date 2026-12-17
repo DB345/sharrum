@@ -6191,6 +6191,8 @@
         "contractor_min_wealth",
         "contractor_min_relation",
         "contractor_fee",
+        "contractor_concession_months",
+        "contractor_concession_legitimacy_loss",
         "contractor_max_units",
         "contractor_experience",
         "contractor_reinforce",
@@ -6396,6 +6398,14 @@
         },
         "contractor_min_relation": {
           "type": "number"
+        },
+        "contractor_concession_months": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contractor_concession_legitimacy_loss": {
+          "type": "number",
+          "minimum": 0
         },
         "contractor_fee": {
           "type": "number"
