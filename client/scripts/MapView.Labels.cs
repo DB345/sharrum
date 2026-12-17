@@ -15,11 +15,11 @@ namespace Meridian.Client;
 /// </summary>
 public partial class MapView
 {
-    private sealed record LabelFit(string[] Lines, Vector2 Pos, float Angle, float Size, float Track);
+    private sealed record LabelFit(string[] Lines, Vector2 Pos, float Angle, float Bend, float Size, float Track);
 
     private partial class LabelLayer(MapView map) : Node2D
     {
-        private const float LineGap = 1.0f, CapHeight = 0.74f, Margin = 0.18f;
+        private const float LineGap = 1.0f, CapHeight = 0.74f, Margin = 0.18f, EndMargin = 0.4f;
         private readonly List<Vector2> _capitals = new();
         private readonly List<(LabelFit Fit, bool Show)> _labels = new();
         private readonly List<(Ui.DeterrenceMark Mark, Vector2 Pos)> _marks = new();
@@ -69,10 +69,7 @@ public partial class MapView
                 var mark = Ui.DeterrenceIcons.Of(map._snap.Strategic?.Rows.FirstOrDefault(r => r.Nation == owner));
                 bool marked = deterrence && mark != Ui.DeterrenceMark.None;
                 if (ps.Count < minProvinces && !marked) continue;
-                // Exclude distant overseas provinces: the name belongs on the home territory.
-                var cap = capital > 0 ? m.Province(capital) : ps[0];
-                var near = ps.Where(p => Mathf.Abs(p.Lon - cap.Lon) < 60 && Mathf.Abs(p.Lat - cap.Lat) < 24).ToList();
-                if (near.Count == 0) near = ps;
+                var near = Mainland(owner, ps);
                 string name = map._snap.Nation(owner).Name.ToUpperInvariant();
                 long key = name.GetHashCode();
                 foreach (var p in near) key = key * 1_000_003 + p.Id;
@@ -86,6 +83,35 @@ public partial class MapView
         }
 
         // ------------------------------------------------------------------ layout
+
+        /// <summary>
+        /// The land a name belongs on: the largest block of owned provinces joined by land or a strait. Outlying islands and
+        /// overseas territories would stretch the mask and squeeze the real country (Chile's Pacific islands, for one).
+        /// </summary>
+        private List<ProvinceDef> Mainland(int owner, List<ProvinceDef> ps)
+        {
+            var m = map._mapData;
+            var seen = new HashSet<int>();
+            List<ProvinceDef>? best = null;
+            double bestArea = -1;
+            foreach (var start in ps)
+            {
+                if (!seen.Add(start.Id)) continue;
+                var block = new List<ProvinceDef>();
+                var queue = new Queue<ProvinceDef>();
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    var p = queue.Dequeue();
+                    block.Add(p);
+                    foreach (var q in p.Neighbors.Concat(p.Straits))
+                        if (map.OwnerOf(q) == owner && seen.Add(q)) queue.Enqueue(m.Province(q));
+                }
+                double area = block.Sum(p => (double)p.AreaKm2);
+                if (area > bestArea) { bestArea = area; best = block; }
+            }
+            return best ?? ps;
+        }
 
         private sealed class Mask
         {
@@ -111,7 +137,16 @@ public partial class MapView
             if (parts.Count == 0) return null;
             var box = parts[0].Bounds;
             foreach (var x in parts) box = box.Merge(x.Bounds);
-            float cell = Mathf.Max(box.Size.X, box.Size.Y) / 72f;
+            // Cell size from the land itself (about 2,000 cells of land), not its bounding box: one province can carry a far-off
+            // island (Easter Island in Chile's Valparaíso) that would otherwise make the cells wider than the mainland.
+            double land = 0;
+            foreach (var x in parts)
+                for (int i = 0; i < x.Indices.Length; i += 3)
+                {
+                    Vector2 a = x.Vertices[x.Indices[i]], b = x.Vertices[x.Indices[i + 1]], c = x.Vertices[x.Indices[i + 2]];
+                    land += Mathf.Abs((b - a).Cross(c - a)) / 2;
+                }
+            float cell = Mathf.Max((float)Math.Sqrt(land / 2000), Mathf.Max(box.Size.X, box.Size.Y) / 320f);
             if (cell <= 0) return null;
             var k = new Mask { Origin = box.Position - Vector2.One * cell, Cell = cell };
             k.W = (int)Mathf.Ceil(box.Size.X / cell) + 2;
@@ -152,22 +187,78 @@ public partial class MapView
             return k;
         }
 
-        /// <summary>Does a label of this size, angle and spacing stay inside the land (allowing a sliver for jagged coasts)?</summary>
-        private bool Fits(Mask k, Vector2 c, float angle, string[] lines, float size, float track)
+        /// <summary>
+        /// A point on a label's baseline curve: <paramref name="s"/> along the curve from its centre, <paramref name="n"/> across it
+        /// (positive is down the letters). The curve is a circular arc through <paramref name="c"/> with direction u and curvature
+        /// <paramref name="k"/>; zero curvature is a straight line.
+        /// </summary>
+        private static Vector2 Along(Vector2 c, Vector2 u, Vector2 v, float k, float s, float n)
         {
-            float w = lines.Max(l => Width(l, size, track)) + 2 * Margin * size;
-            float h = (CapHeight + LineGap * (lines.Length - 1)) * size + 2 * Margin * size;
+            float th = k * s;
+            if (Mathf.Abs(th) < 1e-4f) return c + u * s + v * (n + k * s * s / 2);
+            float sin = Mathf.Sin(th), cos = Mathf.Cos(th);
+            return c + u * (sin / k) + v * ((1 - cos) / k) + (-u * sin + v * cos) * n;
+        }
+
+        private float BlockHeight(string[] lines, float size) => (CapHeight + LineGap * (lines.Length - 1)) * size;
+
+        /// <summary>Does a label of this size, angle, bend and spacing stay inside the land (allowing a sliver for jagged coasts)?</summary>
+        private bool Fits(Mask k, Vector2 c, float angle, float bend, string[] lines, float size, float track)
+        {
+            float text = lines.Max(l => Width(l, size, track));
+            // More room at the ends than above and below, so neighbouring names don't run together.
+            float w = text + 2 * EndMargin * size, h = BlockHeight(lines, size) + 2 * Margin * size;
+            float curve = text > 0 ? bend / text : 0;
             var u = Vector2.FromAngle(angle);
             var v = new Vector2(-u.Y, u.X);
-            int nx = Math.Clamp((int)Mathf.Ceil(w / k.Cell) + 1, 3, 26), ny = Math.Clamp((int)Mathf.Ceil(h / k.Cell) + 1, 2, 7);
-            int misses = 0, allowed = (nx * ny) / 30;
+            int nx = Math.Clamp((int)Mathf.Ceil(w / k.Cell) + 1, 3, 30), ny = Math.Clamp((int)Mathf.Ceil(h / k.Cell) + 1, 2, 7);
+            // The letters themselves must stay on land (one stray sample allowed for jagged coasts); only the margin around
+            // them may graze the edge. That keeps neighbouring names from touching across a shared border.
+            int inner = 0, outer = 0, allowedOuter = (nx * ny) / 40;
+            float halfText = text / 2, halfH = BlockHeight(lines, size) / 2;
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++)
                 {
-                    var p = c + u * ((i / (float)(nx - 1) - 0.5f) * w) + v * ((j / (float)(ny - 1) - 0.5f) * h);
-                    if (!k.Inside(p) && ++misses > allowed) return false;
+                    float along = (i / (float)(nx - 1) - 0.5f) * w, across = (j / (float)(ny - 1) - 0.5f) * h;
+                    if (k.Inside(Along(c, u, v, curve, along, across))) continue;
+                    if (Mathf.Abs(along) <= halfText && Mathf.Abs(across) <= halfH) { if (++inner > 1) return false; }
+                    else if (++outer > allowedOuter) return false;
                 }
             return true;
+        }
+
+        private readonly record struct Candidate(float Score, string[] Lines, Vector2 Pos, float Angle, float Bend, float Size, float Dist);
+
+        /// <summary>
+        /// Readability cost of a layout: level text reads best; a tilt has to win about a sixth more size, and a vertical name
+        /// almost half more, so only tall, thin countries read vertically; a bend has to win about a tenth; a wrap about a sixth.
+        /// </summary>
+        private static float Penalty(float angle, float bend, int lines) =>
+            (angle == 0 ? 1f : 0.86f - 0.18f * Mathf.Pow(Mathf.Abs(angle) / (Mathf.Pi / 2), 2))
+            * (bend == 0 ? 1f : 0.9f - 0.06f * Mathf.Abs(bend) / Mathf.DegToRad(60))
+            * (lines > 1 ? 0.85f : 1f);
+
+        /// <summary>The largest size at which this layout fits around this centre, or 0 if it can't beat <paramref name="floor"/>.</summary>
+        private float Largest(Mask k, Vector2 c, float dist, float angle, float bend, string[] lines, float cap, float floor)
+        {
+            float penalty = Penalty(angle, bend, lines.Length);
+            // The block's height can't exceed the roomy disc around its centre (with a sliver of slack for coasts).
+            float room = 2.4f * dist * k.Cell / (CapHeight + LineGap * (lines.Length - 1) + 2 * Margin);
+            float hi = Math.Min(Math.Min(Mathf.Max(k.W, k.H) * k.Cell, cap), room), lo = 0;
+            if (hi * penalty <= floor) return 0;
+            if (Fits(k, c, angle, bend, lines, hi, 0)) return hi;
+            float need = floor / penalty;
+            if (need > 0)
+            {
+                if (!Fits(k, c, angle, bend, lines, need * 1.001f, 0)) return 0;
+                lo = need;
+            }
+            for (int it = 0; it < 7; it++)
+            {
+                float mid = (lo + hi) / 2;
+                if (Fits(k, c, angle, bend, lines, mid, 0)) lo = mid; else hi = mid;
+            }
+            return lo;
         }
 
         private LabelFit? Fit(string name, List<ProvinceDef> provinces)
@@ -179,8 +270,8 @@ public partial class MapView
             var centres = new List<int>();
             foreach (var i in order)
             {
-                if (centres.Count >= 8) break;
-                if (centres.Exists(c => (k.Centre(c) - k.Centre(i)).Length() < k.Cell * 3)) continue;
+                if (centres.Count >= 10) break;
+                if (centres.Exists(c => (k.Centre(c) - k.Centre(i)).Length() < k.Cell * Mathf.Max(3, k.Dist[order[0]]))) continue;
                 centres.Add(i);
             }
             var layouts = new List<string[]> { new[] { name } };
@@ -189,52 +280,82 @@ public partial class MapView
                 layouts.Add(Enumerable.Range(1, words.Length - 1)
                     .Select(s => new[] { string.Join(' ', words.Take(s)), string.Join(' ', words.Skip(s)) })
                     .MinBy(ls => ls.Max(l => Width(l, 1, 0)))!);
-            float maxAngle = Mathf.DegToRad(map.DefFloat("client.map.label_max_angle"));
+            // Reading angles from bottom-to-top (-90°) through level to a steep downhill slope: text never reads upside down.
+            float maxAngle = Mathf.DegToRad(Mathf.Clamp(map.DefFloat("client.map.label_max_angle"), 0, 90));
             var angles = new List<float> { 0 };
-            for (float a = Mathf.DegToRad(12.5f); a <= maxAngle + 1e-4f; a += Mathf.DegToRad(12.5f)) { angles.Add(a); angles.Add(-a); }
-            float top = Mathf.Max(k.W, k.H) * k.Cell;
-            float cap = map.DefFloat("client.map.label_max_size");
-            (float Score, string[] Lines, Vector2 Pos, float Angle, float Size) best = (0, layouts[0], k.Centre(order[0]), 0, 0);
-            foreach (var lines in layouts)
-                foreach (var angle in angles)
+            for (float a = Mathf.DegToRad(15); a <= maxAngle + 1e-4f; a += Mathf.DegToRad(15))
+            {
+                angles.Add(-a);
+                if (a < Mathf.Pi / 2 - 1e-3f) angles.Add(a);
+            }
+            // The land's own main axis, from its second moments, read in the same half-turn.
+            {
+                double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, cnt = 0;
+                for (int i = 0; i < k.In.Length; i++)
                 {
-                    // Tilted and wrapped names read less easily: a tilt must win at least a quarter more size, so compact countries stay level.
-                    float penalty = (angle == 0 ? 1f : 0.8f - 0.25f * Mathf.Pow(Mathf.Abs(angle) / Mathf.Max(maxAngle, 1e-3f), 2)) * (lines.Length > 1 ? 0.85f : 1f);
-                    foreach (var ci in centres)
+                    if (!k.In[i]) continue;
+                    var q = k.Centre(i);
+                    sx += q.X; sy += q.Y; sxx += q.X * q.X; syy += q.Y * q.Y; sxy += q.X * q.Y; cnt++;
+                }
+                double mx = sx / cnt, my = sy / cnt;
+                float axis = 0.5f * Mathf.Atan2((float)(2 * (sxy / cnt - mx * my)), (float)(sxx / cnt - mx * mx - (syy / cnt - my * my)));
+                if (axis >= Mathf.Pi / 2) axis -= Mathf.Pi;
+                if (axis < -Mathf.Pi / 2) axis += Mathf.Pi;
+                if (Mathf.Abs(axis) <= maxAngle && angles.TrueForAll(x => Mathf.Abs(x - axis) > Mathf.DegToRad(4))) angles.Add(axis);
+            }
+            // A mild pull toward the middle of the land, so names sit centred rather than wedged into a corner.
+            var mid = Vector2.Zero;
+            int land = 0;
+            for (int i = 0; i < k.In.Length; i++) if (k.In[i]) { mid += k.Centre(i); land++; }
+            mid /= land;
+            float reach = Mathf.Sqrt(land) * k.Cell;
+            float Central(Vector2 c) => 1 - 0.25f * Mathf.Min(1, (c - mid).Length() / reach);
+            float cap = map.DefFloat("client.map.label_max_size");
+            float maxBend = Mathf.DegToRad(map.DefFloat("client.map.label_max_bend"));
+            // Straight layouts first: the best angle and wrap around each candidate centre. Then, from every centre, try finer
+            // angles and bends, so a curved country (Vietnam, Norway) can find an arc through its middle.
+            var seeds = new List<Candidate>();
+            foreach (var ci in centres)
+            {
+                var c = k.Centre(ci);
+                float central = Central(c);
+                Candidate? here = null;
+                foreach (var lines in layouts)
+                    foreach (var angle in angles)
                     {
-                        var c = k.Centre(ci);
-                        // The box's height can't exceed the roomy disc around its centre (with a sliver of slack for coasts).
-                        float room = 2.4f * k.Dist[ci] * k.Cell / (CapHeight + LineGap * (lines.Length - 1) + 2 * Margin);
-                        float hi = Math.Min(Math.Min(top, cap), room), lo = 0;
-                        if (Fits(k, c, angle, lines, hi, 0)) lo = hi;
-                        else
-                        {
-                            if (hi * penalty <= best.Score) continue;
-                            // Only a label larger than the best so far can win: if that size doesn't fit here, move on.
-                            float need = best.Score / penalty;
-                            if (need > 0)
-                            {
-                                if (!Fits(k, c, angle, lines, need * 1.001f, 0)) continue;
-                                lo = need;
-                            }
-                            for (int it = 0; it < 7; it++)
-                            {
-                                float mid = (lo + hi) / 2;
-                                if (Fits(k, c, angle, lines, mid, 0)) lo = mid; else hi = mid;
-                            }
-                        }
-                        if (lo * penalty > best.Score) best = (lo * penalty, lines, c, angle, lo);
+                        float size = Largest(k, c, k.Dist[ci], angle, 0, lines, cap, (here?.Score ?? 0) / central);
+                        float score = size * Penalty(angle, 0, lines.Length) * central;
+                        if (size > 0 && score > (here?.Score ?? 0)) here = new Candidate(score, lines, c, angle, 0, size, k.Dist[ci]);
+                    }
+                if (here is { } h) seeds.Add(h);
+            }
+            if (seeds.Count == 0) return null;
+            var best = seeds.MaxBy(x => x.Score);
+            float step = Mathf.DegToRad(7.5f);
+            foreach (var seed in seeds.OrderByDescending(x => x.Score).ToList())
+            {
+                float central = Central(seed.Pos);
+                foreach (var da in new[] { 0f, -step, step })
+                {
+                    float angle = seed.Angle + da;
+                    if (angle < -Mathf.Pi / 2 - 1e-3f || angle > maxAngle + 1e-3f) continue;
+                    foreach (var bend in new[] { 0f, -maxBend / 2, maxBend / 2, -maxBend, maxBend })
+                    {
+                        if (bend == 0 && da == 0) continue;
+                        float size = Largest(k, seed.Pos, seed.Dist, angle, bend, seed.Lines, cap, best.Score / central);
+                        float score = size * Penalty(angle, bend, seed.Lines.Length) * central;
+                        if (score > best.Score) best = new Candidate(score, seed.Lines, seed.Pos, angle, bend, size, seed.Dist);
                     }
                 }
-            if (best.Size <= 0) return null;
+            }
             // Letter spacing: trade a little size for a name that spans the country, as on printed atlases.
-            float size = best.Size, track = 0;
+            float fitSize = best.Size, track = 0;
             foreach (var (t, shrink) in new[] { (0.32f, 0.92f), (0.2f, 0.95f), (0.1f, 1f) })
             {
                 float s = best.Size >= cap ? cap : best.Size * shrink;
-                if (Fits(k, best.Pos, best.Angle, best.Lines, s, t)) { size = s; track = t; break; }
+                if (Fits(k, best.Pos, best.Angle, best.Bend, best.Lines, s, t)) { fitSize = s; track = t; break; }
             }
-            return new LabelFit(best.Lines, best.Pos, best.Angle, size, track);
+            return new LabelFit(best.Lines, best.Pos, best.Angle, best.Bend, fitSize, track);
         }
 
         // ------------------------------------------------------------------ drawing
@@ -261,7 +382,7 @@ public partial class MapView
                     DrawCircle(point, 2.5f / z, ink);
                 }
             }
-            var occupied = new List<Rect2>();
+            var occupied = new List<(Rect2 Box, Vector2[] Shape)>();
             float shift = 0;
             if (map.Mode == MapMode.Deterrence)
             {
@@ -270,15 +391,19 @@ public partial class MapView
                 {
                     DrawSetTransform(pos, 0, Vector2.One / z);
                     Ui.DeterrenceIcons.Draw(this, Vector2.Zero, 9, mark);
-                    occupied.Add(new Rect2(pos * z - new Vector2(11, 11), new Vector2(22, 22)));
+                    var box = new Rect2(pos * z - new Vector2(11, 11), new Vector2(22, 22));
+                    occupied.Add((box, new[] { box.Position, box.Position + new Vector2(22, 0), box.End, box.Position + new Vector2(0, 22) }));
                 }
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 shift = 20;
             }
-            if (z > map.DefFloat("client.map.label_max_zoom")) return;
+            // Names fade out as the player zooms in to province level and are gone past label_max_zoom.
+            float fadeFrom = map.DefFloat("client.map.label_fade_zoom"), fadeTo = map.DefFloat("client.map.label_max_zoom");
+            float fade = 1 - Mathf.Clamp((z - fadeFrom) / Mathf.Max(fadeTo - fadeFrom, 1e-3f), 0, 1);
+            if (fade <= 0) return;
             float minPx = map.DefFloat("client.map.label_min_px"), maxPx = map.DefFloat("client.map.label_max_px");
             var font = Font;
-            var outline = new Color(0.05f, 0.07f, 0.1f, 0.5f);
+            var outline = new Color(0.05f, 0.07f, 0.1f, 0.5f * fade);
             foreach (var (fit, show) in _labels.Where(l => l.Show).OrderByDescending(l => l.Fit.Size))
             {
                 float fs = fit.Size * z;
@@ -287,30 +412,41 @@ public partial class MapView
                 int px = Mathf.RoundToInt(fs);
                 var u = Vector2.FromAngle(fit.Angle);
                 var v = new Vector2(-u.Y, u.X);
-                float w = fit.Lines.Max(l => Width(l, fs, fit.Track)), h = (CapHeight + LineGap * (fit.Lines.Length - 1)) * fs;
+                float w = fit.Lines.Max(l => Width(l, fs, fit.Track)), h = BlockHeight(fit.Lines, fs);
+                float curve = w > 0 ? fit.Bend / w : 0;
                 var centre = fit.Pos * z + new Vector2(0, shift);
-                var corners = new[] { u * w / 2 + v * h / 2, u * w / 2 - v * h / 2, -u * w / 2 + v * h / 2, -u * w / 2 - v * h / 2 };
-                var bounds = new Rect2(centre + corners[0], Vector2.Zero);
-                foreach (var c in corners) bounds = bounds.Expand(centre + c);
-                bounds = bounds.Grow(3);
-                if (occupied.Exists(b => b.Intersects(bounds))) continue;
-                occupied.Add(bounds);
+                // The label's true outline (following its tilt and curve), so a slanted name doesn't claim a whole square.
+                var shape = new Vector2[14];
+                for (int i = 0; i <= 6; i++)
+                {
+                    float along = (i / 6f - 0.5f) * (w + 2);
+                    shape[i] = centre + Along(Vector2.Zero, u, v, curve, along, -h / 2 - 1);
+                    shape[13 - i] = centre + Along(Vector2.Zero, u, v, curve, along, h / 2 + 1);
+                }
+                var bounds = new Rect2(shape[0], Vector2.Zero);
+                foreach (var q in shape) bounds = bounds.Expand(q);
+                if (occupied.Exists(o => o.Box.Intersects(bounds) && Geometry2D.IntersectPolygons(o.Shape, shape).Count > 0)) continue;
+                occupied.Add((bounds, shape));
                 // Large names are lightly translucent so the land and borders read through them.
-                var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)));
+                var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
                 int ol = Mathf.Max(2, px / 7);
-                DrawSetTransform(fit.Pos + new Vector2(0, shift / z), fit.Angle, Vector2.One / z);
+                var origin = fit.Pos + new Vector2(0, shift / z);
+                // Letter by letter along the curve: each sits on the arc, turned to its tangent.
                 for (int pass = 0; pass < 2; pass++)
                     for (int li = 0; li < fit.Lines.Length; li++)
                     {
                         string line = fit.Lines[li];
                         float x = -Width(line, fs, fit.Track) / 2;
-                        float y = (li - (fit.Lines.Length - 1) / 2f) * LineGap * fs + CapHeight * fs / 2;
+                        float n = (li - (fit.Lines.Length - 1) / 2f) * LineGap * fs;
                         foreach (char ch in line)
                         {
-                            var at = new Vector2(x, y);
-                            if (pass == 0) DrawStringOutline(font, at, ch.ToString(), HorizontalAlignment.Left, -1, px, ol, outline);
-                            else DrawString(font, at, ch.ToString(), HorizontalAlignment.Left, -1, px, ink);
-                            x += (Advance(ch) + fit.Track) * fs;
+                            float adv = Advance(ch) * fs, mid = x + adv / 2;
+                            var at = Along(Vector2.Zero, u, v, curve, mid, n);
+                            DrawSetTransform(origin + at / z, fit.Angle + curve * mid, Vector2.One / z);
+                            var glyph = new Vector2(-adv / 2, CapHeight * fs / 2);
+                            if (pass == 0) DrawStringOutline(font, glyph, ch.ToString(), HorizontalAlignment.Left, -1, px, ol, outline);
+                            else DrawString(font, glyph, ch.ToString(), HorizontalAlignment.Left, -1, px, ink);
+                            x += adv + fit.Track * fs;
                         }
                     }
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);

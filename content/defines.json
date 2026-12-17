@@ -515,9 +515,11 @@
       "max_zoom": 40.0,
       "pan_speed_px": 900.0,
       "zoom_step": 1.15,
-      "label_max_zoom": 3.0,
+      "label_max_zoom": 2.4,
+      "label_fade_zoom": 1.8,
       "label_min_provinces": 3,
-      "label_max_angle": 50.0,
+      "label_max_angle": 90.0,
+      "label_max_bend": 60.0,
       "label_max_size": 44.0,
       "label_min_px": 10.0,
       "label_max_px": 40.0

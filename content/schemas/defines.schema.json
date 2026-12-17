@@ -1944,6 +1944,8 @@
             "label_max_zoom",
             "label_min_provinces",
             "label_max_angle",
+            "label_max_bend",
+            "label_fade_zoom",
             "label_max_size",
             "label_min_px",
             "label_max_px"
@@ -2022,10 +2024,21 @@
               "exclusiveMinimum": 0
             },
             "label_max_angle": {
-              "$comment": "Steepest tilt (degrees) a country name may take to follow the country's shape.",
+              "$comment": "Steepest tilt (degrees) a country name may take to follow the country's shape; 90 allows vertical names read bottom to top.",
               "type": "number",
               "minimum": 0,
-              "maximum": 80
+              "maximum": 90
+            },
+            "label_max_bend": {
+              "$comment": "Largest total bend (degrees) of a curved country name following the country's shape.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 120
+            },
+            "label_fade_zoom": {
+              "$comment": "Zoom at which country names start fading; they are gone at label_max_zoom.",
+              "type": "number",
+              "exclusiveMinimum": 0
             },
             "label_max_size": {
               "$comment": "Largest country-name font size in map units (screen pixels at zoom 1).",
