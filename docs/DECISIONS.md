@@ -223,3 +223,7 @@ The political view shares the terrain and weather base. National tint defaults t
 - Reform tiers unlock on technologies *gained* during the campaign, not known ones, so rich starters get no head start. Choices are permanent; the AI scores options by measurable needs (stability, power, war, mortality).
 - Authoring is tiered: 40 hand-written majors, all 26 formations hand-written, and regional templates (region × economic profile) for the rest. A content check ensures that every country resolves to a set.
 - Formation swaps the set instead of stacking: the founder's heritage stays as a half-strength legacy, and the number of adopted reforms carries over as filled slots. A nation never holds two full sets.
+
+## 2026-12-17 · Fitted country labels
+
+- Country names are fitted to the land, not sized by area at the centroid. The search is client-side and deterministic (a raster mask plus a distance transform from the province meshes). It prefers level text, accepts a tilt only for at least ~25% more size, and wraps long names onto two lines. A name that doesn't fit at a readable size (`client.map.label_min_px`) is hidden until zoomed in rather than spilling over borders. Layouts are cached per country until its provinces change, so the startup cost (~0.3 s) is paid once.

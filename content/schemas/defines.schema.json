@@ -1942,7 +1942,11 @@
             "pan_speed_px",
             "zoom_step",
             "label_max_zoom",
-            "label_min_provinces"
+            "label_min_provinces",
+            "label_max_angle",
+            "label_max_size",
+            "label_min_px",
+            "label_max_px"
           ],
           "properties": {
             "sea_color": {
@@ -2014,6 +2018,26 @@
               "exclusiveMinimum": 0
             },
             "label_min_provinces": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "label_max_angle": {
+              "$comment": "Steepest tilt (degrees) a country name may take to follow the country's shape.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 80
+            },
+            "label_max_size": {
+              "$comment": "Largest country-name font size in map units (screen pixels at zoom 1).",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "label_min_px": {
+              "$comment": "Names whose fitted size is below this many screen pixels wait for the player to zoom in.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "label_max_px": {
               "type": "number",
               "exclusiveMinimum": 0
             },
