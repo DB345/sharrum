@@ -130,3 +130,5 @@ Run `python3 scripts/bake_atlas.py` from the root to regenerate the coastal dist
 ArmyLayer uses one transparent SubViewport per land, sea or air class from Inspection.gd. Displayed formations share the lit geometry at 12 orientation updates per second. Counts, supply, weather and pennants stay per army. Still mode freezes the view and counters remain available.
 
 Use `--unit-gallery --gallery-page pieces` to view all sixteen campaign meshes in their map viewports. Parked wings show one aircraft and a strength chip. Flying wings share meshes while following individual trajectories.
+
+Political and terrain modes draw water across the entire map extent. Sea zones still control picking, routes and visibility. Stationary models and places refresh when the map pans.

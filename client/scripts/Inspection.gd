@@ -148,8 +148,8 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         opened = true
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
-    camera.size = 3.9 if mounted else 2.55
-    focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.68,0)
+    camera.size = 4.1 if mounted else 2.89
+    focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.88,0)
     frame()
     var paint := Color("747950").darkened(clampf((3-level)*0.07,0,0.24))
     if kind == "special_forces": paint = Color("404c47")
@@ -179,6 +179,24 @@ func part(shape: int, p: Vector3, size3: Vector3, tint: Color, roll := 0.0, pitc
     var basis := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)*Basis.from_scale(size3)
     groups[shape].append([Transform3D(basis,p),tint])
 
+# Shared triplanar field pattern keeps camouflage continuous across equipment panels.
+static var fabric: Texture2D
+
+func pattern() -> Texture2D:
+    if fabric != null: return fabric
+    var noise := FastNoiseLite.new()
+    noise.seed = 531
+    noise.frequency = 0.071
+    var image := Image.create(96,96,false,Image.FORMAT_RGB8)
+    for y in range(96):
+        for x in range(96):
+            var value := noise.get_noise_2d(x,y)
+            var ink := Color("b2b8a3") if value < -0.17 else (Color("d8decf") if value < 0.09 else Color("fff9eb"))
+            image.set_pixel(x,y,ink)
+    image.generate_mipmaps()
+    fabric = ImageTexture.create_from_image(image)
+    return fabric
+
 func assemble():
     for shape in groups:
         var mesh: PrimitiveMesh
@@ -202,6 +220,11 @@ func assemble():
         mat.vertex_color_is_srgb = true
         mat.roughness = 0.73
         mat.metallic = 0.24 if shape >= 2 else 0.03
+        if not (str(last[0]).begins_with("air/") or str(last[0]).begins_with("sea/")):
+            mat.albedo_texture = pattern()
+            mat.uv1_triplanar = true
+            mat.uv1_world_triplanar = true
+            mat.uv1_scale = Vector3.ONE * 0.52
         mesh.material = mat
         var mm := MultiMesh.new()
         mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -312,7 +335,7 @@ func prepare_piece(kind: String):
     for child in stage.get_children():
         if child is DirectionalLight3D:
             child.shadow_enabled = false
-            child.light_energy = 1.62
+            child.light_energy = 1.12 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.8
             child.rotation_degrees = Vector3(-42,32,0)
     var foot := kind in ["infantry","special_forces"]
     camera.size = 2.8 if foot else 4.95
@@ -412,7 +435,7 @@ func aircraft(kind: String):
     var fighter := kind == "fighter"
     var heavy := kind in ["bomber","transport"]
     var drone := kind == "drone"
-    var metal := Color("bbc9cf") if kind != "bomber" else Color("738493")
+    var metal := Color("96aab9") if kind != "bomber" else Color("738493")
     var diameter := 0.35 if drone else (0.83 if heavy else 0.57)
     var sweep := 2.24 if fighter else (1.63 if kind=="bomber" else 0.53)
     var span := 2.17 if fighter else 2.98
@@ -429,12 +452,16 @@ func aircraft(kind: String):
         if fighter or drone:
             part(0,Vector3(-2.18,0.42,side*0.46),Vector3(0.66,0.91,0.085),metal,0.48,side*0.36)
         if not drone:
+            part(0,Vector3(-1.9,0.15,side*0.76),Vector3(0.084,0.064,0.58),Color("4a667c"))
             for engine in range(2 if heavy else 1):
                 var hub := Vector3(-0.39-engine*0.41 if heavy else -1.31,-0.12,side*(1.02+engine*1.09 if heavy else 0.39))
                 var length3 := 1.19 if heavy else 2.28
                 part(2,hub,Vector3(0.42,length3,0.42),metal,PI/2)
                 part(2,hub-Vector3.RIGHT*length3/2,Vector3(0.36,0.24,0.36),STEEL,PI/2)
                 part(2,hub+Vector3.RIGHT*length3/2,Vector3(0.31,0.042,0.31),RUBBER,PI/2)
+    if fighter:
+        for side in [-1,1]:
+            part(2,Vector3(-0.46,0.094,side*1.67),Vector3(0.092,1.12,0.092),STEEL,PI/2)
     if not fighter and not drone:
         part(0,Vector3(-2.26,0.48,0),Vector3(0.76,1.13,0.13),metal,0.48)
     if drone:

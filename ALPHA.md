@@ -1,4 +1,4 @@
-# Meridian 0.1.0-alpha.4
+# Meridian 0.1.0-alpha.5
 
 This Windows x64 preview is on chatgpt/meridian-alpha. The development branch remains separate. The game version is independent of simulation milestones and save formats. Increment the final alpha number for each test build.
 
@@ -11,3 +11,6 @@ Use **Capture Alpha.cmd** for eleven PNG files in Screens. **Host Alpha.cmd** pr
 ## From a Windows build artifact
 
 Extract all files together. Run Meridian.exe, Host.cmd or Capture.cmd. No SDK installation is needed with the packaged build.
+
+## Campaign models
+Start a campaign to open at 4× over your capital. At 3× and above, armies, fleets and air wings use 3D models of their leading class. Zoom out for counters. Use the Unit models setting for still or animated models, or counters only. Click your army to inspect its formation and switch between the model and illustration. The final four screenshot views show an army on the map, a fleet, an airbase and the sixteen models.

@@ -267,3 +267,6 @@ Share six 3D stages instead of allocating a viewport per army. Keep visibility, 
 
 ## 2026-12-17 · Alpha 4 fleets and wings
 Use distinct sea and air identifiers so transport ships and transport aircraft cannot share a mesh. Preserve flight trails, mission effects and sea wakes in the map layer.
+
+## 2026-12-17 · Alpha 5 coastlines and spacing
+Sea zone triangles leave visible gaps next to the detailed coastline. Render the ocean underneath the land continuously and separate airfields from the capital and its garrison.

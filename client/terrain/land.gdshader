@@ -181,6 +181,7 @@ void fragment() {
     vec3 detail_map = texture(paper,position/37.0).rgb;
     vec3 forms = texture(landform,uv).rgb;
     float fine = detail_map.g;
+    vec3 micro = texture(paper,position/12.3 + detail_map.rb*0.031).rgb;
     float detail = 1.0 - smoothstep(0.4,2.1,fwidth(position.x));
     float lum = dot(ground,vec3(0.30,0.55,0.15));
     float forest = 1.0-step(0.04,abs(local.a-0.392));
@@ -240,7 +241,10 @@ void fragment() {
     float chisel = (lum - 0.72)*1.54 + (forms.r-0.5)*0.76;
     float light = clamp(chisel*(0.40+0.63*ridges) + 0.18*(summit-0.5)*ridges, -0.58,0.47);
     base *= 0.91 + 0.25*meadow_mix + 0.38*(grain_map.b-0.5) + (0.28+forest*0.35)*(fine-0.5);
-    base *= 1.0+light;
+    float scree = (micro.r - 0.5)*0.41 + (micro.g - 0.5)*0.26;
+    base *= 1.0 + light + detail * scree * (0.42 + 0.68*ridges);
+    base += vec3(0.098,0.083,0.058)*detail*ridges*smoothstep(0.64,0.88,micro.b);
+    base = base / (1.0 + max(base-vec3(0.76),vec3(0.0))*0.78);
     base += vec3(0.23,0.16,0.065)*max(light,0.0) + vec3(0.018,0.038,0.072)*max(-light,0.0);
     base = mix(base,vec3(0.94,0.79,0.48),0.35*smoothstep(0.74,1.0,coast));
     float built = 0.0, glow = 0.0, fires = 0.0;

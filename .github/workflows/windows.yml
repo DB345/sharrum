@@ -40,7 +40,7 @@ jobs:
           bash scripts/export_windows.sh build/Meridian-windows.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.4-Windows-x64
+          name: Meridian-0.1.0-alpha.5-Windows-x64
           path: build/windows/
 
       - name: Render the eleven in-game views

@@ -23,6 +23,8 @@ public partial class MapView : Node2D
     private WorldSnapshot _snap = null!;
     private MapGeometry _geo = null!;
     private Defines _defs = null!;
+    // Sea zones are coarse hit regions. A continuous water surface fills their coastal gaps.
+    private readonly ColorRect _waterSurface = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private MeshInstance2D _land = null!, _sea = null!, _waste = null!;
     private BorderLayer _borders = null!;
     private HighlightLayer _highlight = null!;
@@ -49,6 +51,8 @@ public partial class MapView : Node2D
         _waste = new MeshInstance2D();
         SetMesh(_waste, new[] { geo.Wasteland }, _ => DefColor("client.map.wasteland_color"));
         _land = new MeshInstance2D();
+        _waterSurface.Size = new Vector2(geo.Width, geo.Height);
+        AddChild(_waterSurface);
         AddChild(_sea);
         AddChild(new Graticule(this));
         AddChild(_waste);
@@ -232,7 +236,9 @@ public partial class MapView : Node2D
         }
         bool decorated = _surface != null && Mode is MapMode.Political or MapMode.Terrain;
         _mist.Visible = _snap.PlayerNation != 0 && Mode is MapMode.Political or MapMode.Terrain;
-        _sea.Material = decorated ? _ocean : null;
+        _sea.Visible = !decorated;
+        _waterSurface.Visible = decorated;
+        _waterSurface.Material = decorated ? _ocean : null;
         _land.Material = decorated ? _surface : null;
         if (decorated)
         {
@@ -507,6 +513,7 @@ public partial class MapView : Node2D
         _armies.QueueRedraw();
     }
 
+    private float ArmyModelRadius => DefFloat("client.unit_model_px") * Mathf.Clamp(0.6f + (Zoom - 3) * 0.04f, 0.6f, 0.8f);
     public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
 
     // ------------------------------------------------------------------ layers
@@ -719,7 +726,7 @@ public partial class MapView : Node2D
     public int ArmyAt(Vector2 pt, int owner)
     {
         if (Contacts is not { } mw) return 0;
-        float r = (_armies.Models ? DefFloat("client.unit_model_px") * Mathf.Clamp(0.6f + (Zoom-3)*0.04f,0.6f,0.8f) : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
+        float r = (_armies.Models ? ArmyModelRadius : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
         foreach (var (a, pos) in _armies.Positions(mw))
@@ -849,7 +856,7 @@ void fragment() {
         public bool Models => map.ShowUnitModels && map.Zoom >= map.DefFloat("client.unit_model_zoom") * 0.6f;
 
         // Spacing between markers sharing a province: counters or (wider) models.
-        private float Spacing => (Models ? map.DefFloat("client.unit_model_px") * 1.25f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
+        private float Spacing => (Models ? map.ArmyModelRadius * 2.1f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
 
         public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
         {
@@ -891,7 +898,7 @@ void fragment() {
                     int holder = map.OwnerOf(a.Location);
                     bool atCapital = map.Mode == MapMode.Political && map.Zoom >= 1.4f &&
                         holder > 0 && map._snap.Nation(holder).Capital == a.Location;
-                    float offset = atCapital ? (Models ? 34f : 21f) / map.Zoom : 0;
+                    float offset = atCapital ? (Models ? 48f : 21f) / map.Zoom : 0;
                     if (a.Next > 0) offset *= 1 - (float)a.Progress;
                     if (!open) _stackSize[a.Id] = members.Count;
                     var spread = open ? Cluster(k, members.Count, spacing, spacing * (Models ? 1.05f : 0.75f)) : Vector2.Zero;
@@ -962,7 +969,7 @@ void fragment() {
         public bool ExpandAt(Vector2 pt)
         {
             if (map.Contacts is not { } mw) return false;
-            float r = (Models ? map.DefFloat("client.unit_model_px") * 0.6f : map.DefFloat("client.army_marker_px") * 1.6f) / map.Zoom;
+            float r = (Models ? map.ArmyModelRadius : map.DefFloat("client.army_marker_px") * 1.6f) / map.Zoom;
             foreach (var (a, pos) in Positions(mw))
                 if (StackSize(a.Id) > 1 && pos.DistanceTo(pt) <= r) { ExpandedArmyStack = a.Location; ExpandedFleetStack = 0; QueueRedraw(); return true; }
             foreach (var (f, pos) in FleetPositions(mw))
@@ -1012,11 +1019,15 @@ void fragment() {
         private readonly Dictionary<int, int> _facing = new();
         private float _dt;
         private ulong _lastDraw;
+        private Vector2 _cameraOrigin;
 
         public override void _Process(double delta)
         {
             // Unit models animate, so redraw every frame while they are shown.
-            if (Models && map.AnimateUnits && map.Contacts is not null) QueueRedraw();
+            if (!Models || map.Contacts is null) return;
+            var origin = GetCanvasTransform().Origin;
+            if (map.AnimateUnits || origin != _cameraOrigin) QueueRedraw();
+            _cameraOrigin = origin;
         }
 
         // Map pieces are real lit scenes, shared by class, independent of the number of armies.
@@ -1064,14 +1075,16 @@ void fragment() {
                 return;
             }
             float t = now + seed * 3.7f;
-            float width = Mathf.Clamp(32f + (map.Zoom - 3f) * 2.2f, 32f, 47f);
+            float width = Mathf.Clamp(38f + (map.Zoom - 3f) * 2.5f, 38f, 54f);
             var tint = dress == ContractorBody ? new Color("a0a8b3") : Colors.White;
             if (sky == UnitModels.Sky.Snow) tint *= new Color(1.16f, 1.2f, 1.35f);
             if (sky == UnitModels.Sky.Rain) tint *= new Color("c3ccdc");
             UnitModels.PieceEffects(this, pose, t, side, sky);
             float step = pose == UnitModels.Pose.Moving ? Mathf.Abs(Mathf.Sin(t * 7)) * 0.9f : 0;
             float kick = pose == UnitModels.Pose.Firing && Mathf.PosMod(t, 1.6f) < 0.12f ? 1f : 0;
-            DrawTextureRect(texture, new Rect2(-width/2 - kick, 5 - width*0.75f - step, width, width*0.75f), false, tint);
+            var rect = new Rect2(-width/2 - kick, 6 - width*0.75f - step, width, width*0.75f);
+            DrawTextureRect(texture, new Rect2(rect.Position + new Vector2(0.85f,1.1f),rect.Size),false,new Color("090d19a8"));
+            DrawTextureRect(texture, rect, false, tint);
         }
 
         private Vector2 Smooth(int id, Vector2 target)
@@ -1399,7 +1412,7 @@ void fragment() {
                 if (!flying)
                 {
                     // a row of parked aircraft on a strip of apron left of the province centre
-                    var apron = basePos + new Vector2(-34 - k * 30, -4) / z;
+                    var apron = basePos + new Vector2(-60, -20) / z;
                     DrawSetTransform(apron, -0.35f, Vector2.One / z);
                     DrawRect(new Rect2(-24, -17, 48, 33), new Color("172230c8"));
                     DrawLine(new(-22, 0), new(22, 0), new Color("c3c6ba65"), 1f);
@@ -1407,23 +1420,23 @@ void fragment() {
                     UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true, model: plane);
                     DrawSetTransform(apron, -0.58f, new Vector2(s, s));
                     UnitModels.Aircraft(this, w.Role, now, false, col, model: plane);
-                    Chip(apron + new Vector2(0, 6) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
-                    StackBadge(apron + new Vector2(0, -6) / z, parked[w.Location], new Vector2(12, -8));
+                    Chip(apron + new Vector2(0, 9) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                    StackBadge(apron + new Vector2(0, -6) / z, parked[w.Location], new Vector2(20, -10));
                     continue;
                 }
                 var (radius, speed) = w.Role switch
                 {
                     "bomber" => (44f, 0.45f), "transport" => (40f, 0.4f), "drone" => (22f, 0.35f), "cas" => (28f, 0.85f), _ => (34f, 1.05f)
                 };
-                radius *= unit;
+                radius *= unit * 1.13f;
                 float dir = w.Id % 2 == 0 ? 1 : -1;
                 var centre = basePos + new Vector2(k * 40, -40 - k * 16) / z;
                 var lift = new Vector2(-7, -16) / z; // planes fly above their shadows
                 for (int i = 0; i < n; i++)
                 {
                     // a loose echelon: each wingman a little behind and outside the one ahead
-                    float a = dir * (now * speed + seed * Mathf.Tau) - dir * i * 0.5f;
-                    float r = radius + i * 9f;
+                    float a = dir * (now * speed + seed * Mathf.Tau) - dir * i * 0.74f;
+                    float r = radius + i * 16f;
                     Vector2 At(float ang) => centre + new Vector2(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r * 0.62f) / z;
                     var p = At(a);
                     var tangent = new Vector2(-Mathf.Sin(a) * r, Mathf.Cos(a) * r * 0.62f) * dir;

@@ -68,7 +68,7 @@ public partial class MapView
         public override void _Process(double delta)
         {
             // redraw when the zoom or the data behind the places changes
-            var key = (map.Zoom, map._snap.Urban, map._snap.MilitaryWorld, map.ShowCities, map.ShowNight);
+            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.ShowNight);
             if (Equals(key, _drawnFor)) return;
             _drawnFor = key;
             QueueRedraw();
@@ -90,13 +90,13 @@ public partial class MapView
                     Port(i + 1);
                 }
             }
-            if (map._snap.MilitaryWorld is { AirWings.IsDefault: false } mw)
+            if (map.Contacts is { AirWings.IsDefault: false } mw)
             {
                 var bases = new HashSet<int>();
                 foreach (var w in mw.AirWings) if (w.Size > 0) bases.Add(w.Location);
                 foreach (int b in bases)
                 {
-                    var c = map.ProvinceCentre(b) + new Vector2(-40, 6) / z;
+                    var c = map.ProvinceCentre(b) + new Vector2(-66, -10) / z;
                     if (!view.HasPoint(c)) continue;
                     DrawSetTransform(c, -0.35f, Vector2.One / z);
                     Runway();
