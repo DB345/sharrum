@@ -40,7 +40,8 @@ jobs:
           bash scripts/export_windows.sh build/Meridian-windows.zip
       - name: Scan the Windows package with ClamAV
         run: bash scripts/scan_windows.sh
-      - name: Render the thirteen in-game views
+      - name: Play the US campaign and capture in-game views
+        if: always()
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           xvfb-run -a -s "-screen 0 1920x1080x24" bash scripts/capture_alpha.sh

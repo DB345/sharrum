@@ -6,9 +6,15 @@ test -s build/Meridian-windows.zip
 image=clamav/clamav:stable
 docker pull "$image"
 id=$(docker image inspect "$image" --format '{{.Id}}')
+# Refresh signatures separately. The updater has no access to the payload,
+# and the scanner has no network access. The age check remains mandatory.
+db=$(docker volume create)
+trap 'docker volume rm "$db" >/dev/null' EXIT
+docker run --rm --entrypoint freshclam -v "$db:/var/lib/clamav" "$id" --stdout ||
+    echo "Signature refresh unavailable. Checking the age of the bundled signatures."
 scan() {
     docker run --rm --network none --entrypoint clamscan \
-        -v "$PWD/build:/payload:ro" "$id" "$@"
+        -v "$db:/var/lib/clamav:ro" -v "$PWD/build:/payload:ro" "$id" "$@"
 }
 scan --version
 scan --recursive --infected --fail-if-cvd-older-than=5 \
