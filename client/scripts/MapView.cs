@@ -1244,6 +1244,30 @@ void fragment() {
                 (map.Mode != MapMode.Political || z >= 2f);
             var font = ThemeDB.FallbackFont;
 
+            if(map._snap.Strategy is {} desk)
+            {
+                foreach(var incident in desk.Crises.Where(c=>c.Place>0))
+                {
+                    var focusPoint=map.ProvinceCentre(incident.Place);
+                    float pulse=(float)(tick%2400)/2400;
+                    Color alert=new(incident.Easing?"66d3b7":incident.Closed?"ff8257":"ffce80");
+                    DrawArc(focusPoint,(22+17*pulse)/z,0,Mathf.Tau,48,new Color(alert,1-pulse),2/z,true);
+                    DrawArc(focusPoint,22/z,0,Mathf.Tau,48,new Color("09131d"),4/z,true);
+                    DrawArc(focusPoint,22/z,0,Mathf.Tau,48,alert,1.6f/z,true);
+                    foreach(int sign in new[]{1,-1})
+                        DrawLine(focusPoint+new Vector2(sign*18,0)/z,focusPoint+new Vector2(sign*29,0)/z,alert,3/z,true);
+                }
+                Vector2? last=null;
+                foreach(int objective in desk.Command.Objectives)
+                {
+                    var point=map.ProvinceCentre(objective);
+                    var tint=new Color("8debd1");
+                    if(last.HasValue && Mathf.Abs(point.X-last.Value.X)<map._geo.Width/2)
+                        DrawDashedLine(last.Value,point,tint,1.8f/z,8/z);
+                    DrawArc(point,15/z,0,Mathf.Tau,32,tint,2/z,true);
+                    last=point;
+                }
+            }
             if (Selected != 0 && Path.Length > 0 && mw.Armies.FirstOrDefault(a => a.Id == Selected) is { } sel)
             {
                 var segs = new List<Vector2>();

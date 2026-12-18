@@ -179,7 +179,7 @@ public partial class Main
     private void HearSnapshot(WorldSnapshot snap)
     {
         if (_sound is null) return;
-        _sound.SetMood(snap.PlayerMilitary is { Wars.Length: > 0 });
+        _sound.SetMood(snap.PlayerMilitary is { Wars.Length: > 0 },snap.Strategy?.Crises.Any(x=>!x.Easing)==true);
         bool fresh = false;
         foreach (var a in snap.Alerts)
             if (_alertsHeard.Add(a.Key) && a.Severity is AlertSeverity.Danger or AlertSeverity.Warning) fresh = true;

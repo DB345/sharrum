@@ -224,6 +224,7 @@ public partial class Main : Node2D
         _loaded = null;
 #if MERIDIAN_UI_TESTS
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="war") ArrangeBattle(sim);
+        if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="crisis") ArrangeCrisis(sim);
 #endif
         _mapData = sim.Map;
         _flags = new NationalFlags(_mapData);
@@ -552,7 +553,7 @@ public partial class Main : Node2D
 #if MERIDIAN_UI_TESTS
         if(_clickProbe)
         {
-            if (OS.GetEnvironment("MERIDIAN_SESSION")=="") _off.UnionWith(new[]{"Decisions","Decision pause","Briefing","Battle results","Investment news"});
+            if (OS.GetEnvironment("MERIDIAN_SESSION")=="") _off.UnionWith(new[]{"World news","Crisis pause","Contact pause","Decisions","Decision pause","Briefing","Battle results","Investment news"});
             ConfigureDeskClock();
             return;
         }
@@ -1138,7 +1139,7 @@ public partial class Main : Node2D
         {
             if (e is InputEventKey {Pressed:true,Echo:false} deskKey)
             {
-                if (deskKey.Keycode is Key.Escape or Key.F4) CloseDesk();
+                if (deskKey.Keycode is Key.Escape or Key.F4 or Key.F2) CloseDesk();
                 else if (deskKey.Keycode==Key.Space) ToggleClock();
             }
             GetViewport().SetInputAsHandled();
@@ -1150,6 +1151,7 @@ public partial class Main : Node2D
                 if (_link != null && key.Keycode is >= Key.Key1 and <= Key.Key5 or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract) return;
                 switch (key.Keycode)
                 {
+                    case Key.F2: WorldPage("Supply"); break;
                     case Key.F4: OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing"); break;
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
                     case Key.F6: _map.CycleNight(); break;

@@ -15,7 +15,7 @@ public partial class SoundBoard : Node
     private readonly Dictionary<Sfx, AudioStream> _fx = new();
     private readonly Dictionary<Sfx, ulong> _last = new();
     private float _music = 0.6f, _effects = 0.8f;
-    private bool _atWar;
+    private bool _atWar, _emergency;
     public bool Title { get; set; }
 
     public override void _Ready()
@@ -46,11 +46,16 @@ public partial class SoundBoard : Node
             if (_effects == 0) channel.Stop();
     }
 
-    public void SetMood(bool atWar) => _atWar = atWar;
+    public void SetMood(bool atWar,bool emergency=false)
+    {
+        if(emergency && !_emergency && !Title)Play(Sfx.Intel);
+        _emergency=emergency;
+        _atWar=atWar;
+    }
 
     public override void _Process(double delta)
     {
-        int target = Title ? 0 : _atWar ? 2 : 1;
+        int target = Title ? 0 : _atWar || _emergency ? 2 : 1;
         for (int i = 0; i < _score.Length; i++)
         {
             var channel = _score[i];
@@ -62,6 +67,7 @@ public partial class SoundBoard : Node
                 if (channel.Playing) channel.StreamPaused = true;
                 continue;
             }
+            channel.PitchScale = Mathf.MoveToward(channel.PitchScale, i==2 && _emergency && !_atWar ? 0.90f : 1f, (float)delta*.05f);
             channel.VolumeDb = Mathf.LinearToDb(level);
             if (channel.StreamPaused) channel.StreamPaused = false;
             if (!channel.Playing) channel.Play();

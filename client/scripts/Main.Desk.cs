@@ -80,14 +80,18 @@ public partial class Main
     {
         foreach (var child in parent.GetChildren()) {parent.RemoveChild(child);child.QueueFree();}
     }
-    private void ConfigureDeskClock() => _runner.ConfigureBriefings(
+    private void ConfigureDeskClock()
+    {
+        _runner.ConfigureAlerts(!_checkCampaign && Enabled("Contact pause"),!_checkCampaign && Enabled("Crisis pause"));
+        _runner.ConfigureBriefings(
         !_checkCampaign && Enabled("Decision pause"),
         !_checkCampaign && Enabled("Briefing") && Enabled("Monthly pause"));
+    }
 
     private void BuildDesk(CanvasLayer layer)
     {
         foreach(var k in new[]{"Briefing","Decisions","Battle results","Investment news","Alerts","History","Decision pause","Monthly pause",
-            "Economy","Military","Politics","Industry","Diplomacy","Technology"})
+            "World news","Crisis pause","Contact pause","Economy","Military","Politics","Industry","Diplomacy","Technology"})
             if (_prefs.GetValue("desk",k,k=="Monthly pause"?0:1).AsInt32()==0) _off.Add(k);
         ConfigureDeskClock();
         _veil=new ColorRect {Color=new Color("030b145f"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
@@ -114,7 +118,7 @@ public partial class Main
         _folio=Copy(headings,"",21,null,true);
         Tap(banner,"Close   ×",CloseDesk,"Return to the map (Esc)");
         var nav=Row(col,6);
-        foreach(var t in new[]{"Briefing","Decisions","Investments","Battles","History","Settings"})
+        foreach(var t in new[]{"Briefing","World","Decisions","Investments","Battles","History","Settings"})
         {
             var button=Tap(nav,t,()=>OpenDesk(t));
             button.SizeFlagsHorizontal=FillDesk;
@@ -152,13 +156,14 @@ public partial class Main
         _folio.Text=$"{nation.Name}   /   {snap.Date}" + (_link!=null?"    ·    Multiplayer":snap.Paused?"    ·    Paused":"");
         foreach(var (key,button) in _tabsDesk)
         {
-            button.Text=key+(key=="Decisions" && office.Pending!=null?"  •":"");
+            button.Text=key+(key=="World" && snap.Strategy?.Crises.Any(x=>!x.Easing)==true || key=="Decisions" && office.Pending!=null?"  •":"");
             button.AddThemeColorOverride("font_color",key==tab?Parchment:InkLight);
             button.AddThemeStyleboxOverride("normal",UiTheme.Box(new Color(key==tab?"2a4353":"101f2f"),key==tab?Parchment:new Color("263b4c"),4,1,7,5));
         }
         Wipe(_page);
         switch(tab)
         {
+            case "World": _needWorld=false; ShowWorld(snap); break;
             case "Briefing": _needBrief=false; ShowReport(office); break;
             case "Decisions": _needDecision=false; ShowChoice(office); break;
             case "Investments": ShowInvestments(office); break;
@@ -173,6 +178,7 @@ public partial class Main
         if (_seat!=s.PlayerNation || d==null)
         {
             if (_veil.Visible) CloseDesk();
+            ResetWorld();
             _seat=s.PlayerNation;
             _seenCase=_seenMonth=_seenNews=_answered=_newsId=_front=0;
             _needBrief=_needDecision=false;
@@ -181,6 +187,7 @@ public partial class Main
             if(d==null) return;
             _seenNews=d.News.LastOrDefault()?.Id??0;
         }
+        TrackWorld(s);
         var keys=new HashSet<string>();
         foreach(var a in s.Alerts)
         {
@@ -233,6 +240,7 @@ public partial class Main
         if(_snap?.Cabinet==null || _menu.Visible || _busy || _titleOpen || _checkCampaign || _snap.Finished) return;
         if(_needDecision && _snap.Cabinet.Pending!=null) {OpenDesk("Decisions");return;}
         if(_veil.Visible) return;
+        if(_needWorld){WorldPage("Supply");return;}
         if(_results.Count>0){_newsId=_results.Dequeue();OpenDesk("History");return;}
         if(_needBrief) OpenDesk("Briefing");
     }
@@ -240,6 +248,9 @@ public partial class Main
     private void ShowReport(Briefing d)
     {
         if(d.Pending!=null) Tap(_page,"Decision waiting   /   "+d.Pending.Title,()=>OpenDesk("Decisions"),gold:true);
+        var link=Row(_page);
+        Tap(link,"World affairs   /   F2",()=>WorldPage("Supply"),"Open the global market, projects and national strategy.",true);
+        Copy(link,(_snap?.Strategy?.Crises.FirstOrDefault()?.Title??"World supply stable")+"    ·    Projects, defence, talks and national goals",14,InkLight);
         if (d.Day==0)
         {
             Copy(_page,"First briefing due at the turn of the month",22,Parchment,true);
@@ -344,6 +355,7 @@ public partial class Main
         var both=Row(_page);
         var a=Sheet(both);
         Check(a,"Decisions","Critical   ·   decision popups");
+        Check(a,"World news","World crisis popups");
         Check(a,"Battle results","Important   ·   battle outcomes");
         Check(a,"Investment news","Important   ·   foreign investments");
         Check(a,"Briefing","Routine   ·   monthly briefing");
@@ -354,6 +366,8 @@ public partial class Main
         foreach(var section in new[]{"Economy","Military","Diplomacy","Industry","Politics","Technology"}) Check(b,section,section);
         if(_link==null)
         {
+            Check(_page,"Crisis pause","Pause when a world crisis breaks");
+            Check(_page,"Contact pause","Pause on new land battles");
             Check(_page,"Decision pause","Pause on a new decision");
             Check(_page,"Monthly pause","Pause on each monthly report");
         }

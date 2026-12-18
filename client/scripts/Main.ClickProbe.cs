@@ -56,6 +56,14 @@ public partial class Main
         catch(Exception e) { _clickProbe=false; GD.PrintErr("PLAY failed " + e); GetTree().Quit(1); }
     }
 
+    private static void ArrangeCrisis(Meridian.Sim.Simulation sim)
+    {
+        sim.State.PlayerNation=183;
+        MilitaryActions.DeclareWar(sim,183,80,"none");
+        Meridian.Sim.Affairs.WorldMarkets.Start(sim,0,183,true,true);
+        Meridian.Sim.Trade.TradeModel.For(sim).Clear(sim,true);
+    }
+
     private static void ArrangeBattle(Meridian.Sim.Simulation sim)
     {
         var s=sim.State;
@@ -97,6 +105,41 @@ public partial class Main
             Move(pt); yield return true;
             Click(pt);
             foreach(var f in Wait(5)) yield return f;
+        }
+        if(OS.GetEnvironment("MERIDIAN_SESSION")=="crisis")
+        {
+            _camera.Position=_map.ProvinceCentre(1997);
+            foreach(var f in Wait(6))yield return f;
+            Save("29-Hormuz");
+            Press(Key.F2);
+            foreach(var f in Wait(7))yield return f;
+            Check(_tab=="World" && _snap!.Strategy!.Crises.Any(x=>x.Closed && x.Embargo),"Closed passage and export cutoff");
+            Save("30-Crisis");
+            foreach(var f in Hit("Release reserves"))yield return f;
+            foreach(var f in Wait(4))yield return f;
+            Check(_snap!.Strategy!.Crises[0].Status=="release","Authorize oil reserve release");
+            foreach(var f in Hit("Join summit"))yield return f;
+            Check(_snap!.Strategy!.Crises[0].Votes==1,"Summit participation");
+            foreach(var f in Hit("Forces"))yield return f;
+            foreach(var f in Hit("Press attack"))yield return f;
+            Check(_snap!.Strategy!.Command.Posture==1,"Change posture");
+            Save("31-Forces");
+            foreach(var f in Hit("Cabinet"))yield return f;
+            foreach(var f in Hit("Appoint   ·   8 influence"))yield return f;
+            Check(_snap!.Strategy!.State.Minister!="Vacant","Appoint minister");
+            Save("32-Council");
+            foreach(var f in Hit("Build"))yield return f;
+            Save("33-Development");
+            foreach(var f in Hit("Treasury"))yield return f;
+            Save("34-Accounts");
+            foreach(var f in Hit("Goals"))yield return f;
+            foreach(var f in Hit("Pledge"))yield return f;
+            Check(_snap!.Strategy!.State.Promise!="","Set national goal");
+            Save("35-Commitment");
+            Press(Key.Escape);
+            foreach(var f in Wait())yield return f;
+            Check(!_veil.Visible,"Return to map");
+            yield break;
         }
         if (!war)
         {

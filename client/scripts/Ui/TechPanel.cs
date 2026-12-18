@@ -193,7 +193,19 @@ public partial class TechPanel : PanelContainer
                     var rr = r;
                     Tooltips.Attach(lab, () => new TooltipContent($"Researching {tree.Techs[rr.Target].Name}{(rr.Chosen ? " (our choice)" : " (cheapest available)")}.", rr.CostBreakdown));
                 }
-                else Cell(col, "branch complete", Known);
+                else
+                {
+                    var remaining=br.Techs.Where(i=>!p.Known[i]).ToArray();
+                    if(remaining.Length==0) Cell(col,"Branch complete",Known);
+                    else
+                    {
+                        var next=remaining.OrderBy(i=>tree.Techs[i].Requires.Count(j=>!p.Known[j])).First();
+                        var needs=tree.Techs[next].Requires.Where(j=>!p.Known[j]).Select(j=>tree.Techs[j].Name).ToArray();
+                        var info=Cell(col,needs.Length>0?"Prerequisites needed":"Awaiting a target",new Color("edb877"));
+                        info.MouseFilter=MouseFilterEnum.Stop;
+                        Tooltips.Attach(info,tree.Techs[next].Name+"  ·  "+(needs.Length==0?"Select a project below.":"Research "+string.Join(", ",needs)+" first."));
+                    }
+                }
             }
             foreach (var ti in br.Techs)
             {
