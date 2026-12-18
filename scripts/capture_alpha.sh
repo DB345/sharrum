@@ -13,5 +13,5 @@ capture() {
 capture 01-Title --capture-menu
 capture 02-Nations --capture-picker
 capture 03-World --observer
-capture 04-Province --nation 183 --capture-capital --zoom 2
+capture 04-Province --nation 84 --capture-capital --zoom 2
 capture 05-Army --nation 183 --select-army -1 --capture-army --capture-capital --zoom 2

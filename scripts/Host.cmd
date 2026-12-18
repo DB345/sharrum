@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if not exist "Host\Meridian.Headless.exe" cd ../
 echo Meridian private campaign. Use only on a trusted network.
 echo Find nation IDs under New campaign. Enter two to eight IDs, e.g. 183,1.
 echo Leave the address blank for same-PC testing or enter this PC's private LAN IPv4.

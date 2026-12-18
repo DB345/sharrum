@@ -19,7 +19,7 @@ test -s "$OUT/Meridian.exe" && ls -d "$OUT"/data_* >/dev/null 2>&1 || { echo "Ex
 mkdir -p "$OUT/content"
 cp -r content/*.json content/*.gz content/schemas "$OUT/content/"
 dotnet publish src/Meridian.Headless -c Release -r win-x64 --self-contained true -o "$OUT/Host"
-cp scripts/Host.cmd "$OUT/"
+cp scripts/Host.cmd scripts/Capture.cmd "$OUT/"
 cp docs/MULTIPLAYER.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
 Project Meridian (Windows x86_64)

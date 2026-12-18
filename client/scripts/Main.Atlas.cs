@@ -42,6 +42,7 @@ public partial class Main
     private void ShowTitle(CanvasLayer game)
     {
         _titleOpen = true;
+        _sound.Title = true;
         game.Hide();
         var layer = new CanvasLayer { Layer = 20 };
         AddChild(layer);
@@ -78,6 +79,7 @@ public partial class Main
         void Enter()
         {
             _titleOpen = false;
+            _sound.Title = false;
             layer.QueueFree();
             game.Show();
         }

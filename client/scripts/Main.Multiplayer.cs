@@ -85,6 +85,7 @@ public partial class Main
         if (_link.World == null) return;
         ApplySnapshot(_link.World);
         if (_lastStatus?.Revision == _link.Status!.Revision) return;
+        if (_lastStatus == null) _sound.Play(Ui.Sfx.Join);
         _lastStatus = _link.Status;
         _network.Text = "Leave game";
         _topBar.Network(_lastStatus);

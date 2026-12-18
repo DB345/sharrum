@@ -120,3 +120,6 @@ The launch screen uses art/dawn.webp and the dawn shader. New campaign previews 
 The default inspection card shows an illustrative scene selected from the two 2×2 WebP sheets by terrain, development, coastal location, unit family or combat status. These paintings are representative. The 3D view button switches to the independent generated model. Import Godot resources before running the headless test on a fresh checkout.
 
 Run `python3 scripts/check_map_tips.py` for static map mode coverage. In a Godot .NET session with a display, use `-- --click-probe --nation 1` with the tutorial dismissed. Look for `PROBE map tooltips 23/23`. The probe waits for the delayed overlay on each button and calls the province report for a sample province. Manually check repeated O and Z, changes of nation and observer mode.
+
+## Alpha audio
+SoundBoard crossfades three original stereo mixes by scene and conflict state. Each mix loops independently, retaining playback position when silent. Eight channels play short cues. The game uses checked-in Ogg files. To rerender audio, run python3 scripts/score.py with NumPy, SciPy and FFmpeg installed. After resource import, check with godot --headless --path client --script ../scripts/check_audio.gd.

@@ -623,6 +623,7 @@ public partial class Main : Node2D
     private void SelectArmy(int id, bool fromPanel = false, bool inspect = false)
     {
         _inspectArmy = inspect && id != 0;
+        if (_inspectArmy) _sound.Play(Sfx.Army);
         if (_inspectArmy)
         {
             SelectProvince(0);
@@ -659,6 +660,7 @@ public partial class Main : Node2D
     /// <summary>Selects one of our fleets: its route is drawn, the Navy tab shows it and right-click on a sea zone sails it.</summary>
     private void SelectFleet(int id, bool fromPanel = false)
     {
+        if (id > 0 && _fleet != id) _sound.Play(Sfx.Convoy);
         _fleet = id;
         _map.SelectedFleet = id;
         if (id != 0 && _army != 0) SelectArmy(0);
@@ -766,6 +768,7 @@ public partial class Main : Node2D
 
     private void SelectProvince(int id)
     {
+        if (id > 0 && id != _selected) _sound.Play(Sfx.Province);
         if (id > 0 && _inspectArmy) SelectArmy(0);
         _selected = id;
         _map.Selected = id;
