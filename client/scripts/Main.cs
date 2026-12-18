@@ -1262,6 +1262,15 @@ public partial class Main : Node2D
         }
 
         // Hover: only when the mouse is over the map, not over a UI control.
+        // A keyboard shortcut can put a window under a stationary pointer.
+        if (_mouseOverMap)
+        {
+            var pointer = GetViewport().GetMousePosition();
+            if (Covers(_budget) || Covers(_tech) || Covers(_politics) || Covers(_corporations) ||
+                Covers(_military) || Covers(_trade) || Covers(_energy) || Covers(_ledger) || Covers(_diplomacy))
+                _mouseOverMap = false;
+            bool Covers(Control panel) => panel.Visible && panel.GetGlobalRect().HasPoint(pointer);
+        }
         int hovered = _mouseOverMap ? _map.ProvinceAt(GetGlobalMousePosition()) : 0;
         _map.Hovered = hovered;
         PreviewOrder(hovered);

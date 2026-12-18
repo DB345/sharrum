@@ -78,9 +78,16 @@ public partial class Main
             GD.Print($"PLAY member expected={member.Id} actual={_army} province={_selected}");
             Save("16-member");
         }
-        if (_army==0) SelectArmy(member.Id,inspect:true);
+        if (_army != member.Id) { GD.PrintErr("PLAY stack selection failed"); GetTree().Quit(1); yield return true; yield break; }
+        var foreign = _snap.Nation(136).Capital;
+        _camera.Position = _map.ProvinceCentre(foreign);
+        for(int i=0;i<4;i++) yield return true;
+        Move(Screen(_map.ProvinceCentre(foreign)));
+        for(int i=0;i<8;i++) yield return true;
+        GD.Print($"PLAY Peru preview={_orderTip} target={_map.Hovered}");
+        Save("16-Peru-order");
         var target = _mapData.Provinces.Where(p=>_snap.ProvinceOwner[p.Id-1]==me && p.Id!=home)
-            .OrderBy(p=>_map.ProvinceCentre(p.Id).DistanceTo(_camera.Position)).First();
+            .OrderBy(p=>_map.ProvinceCentre(p.Id).DistanceTo(_map.ProvinceCentre(home))).First();
         _camera.Position = _map.ProvinceCentre(target.Id);
         for(int i=0;i<4;i++) yield return true;
         point = Screen(_map.ProvinceCentre(target.Id));
@@ -94,6 +101,10 @@ public partial class Main
         var a = _snap!.PlayerMilitary!.Armies.FirstOrDefault(x=>x.Id==_army);
         GD.Print($"PLAY ordered={target.Name} at={a?.LocationName} goal={a?.DestinationName} ticks={_runner.TicksRun}");
         Save("17-move");
+        if (a == null || (a.Location != target.Id && a.Destination != target.Id))
+        {
+            GD.PrintErr("PLAY movement failed"); GetTree().Quit(1); yield return true; yield break;
+        }
         Press(Key.Escape); yield return true;
         foreach(var k in new[]{Key.F,Key.K,Key.Semicolon,Key.I,Key.G})
         {

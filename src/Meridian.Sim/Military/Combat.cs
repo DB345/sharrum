@@ -155,6 +155,9 @@ public static class Combat
         return v;
     }
 
+    internal static double EffectivePower(Simulation sim, List<ArmyState> armies, bool attacking, int province, int roll)
+        => View(sim, armies, attacking, province, roll).Power;
+
     private static void Hit(Simulation sim, SideView target, double enemyPower, ref double losses, BattleState b)
     {
         var p = MilitaryParams.For(sim.Content);

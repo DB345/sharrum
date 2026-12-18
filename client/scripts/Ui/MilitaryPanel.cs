@@ -718,11 +718,11 @@ public partial class MilitaryPanel : PanelContainer
             if (!_draft.TryGetValue(war, out var chosen)) _draft[war] = chosen = new();
             chosen.RemoveWhere(c => w.Terms.All(t => (t.Kind, t.Province) != c));
             double cost = w.Terms.Where(t => chosen.Contains((t.Kind, t.Province))).Sum(t => t.Cost);
-            var grid = Grid(_wars, 6);
+            var grid = Grid(_wars, 4);
             foreach (var t in w.Terms)
             {
                 var key = (t.Kind, t.Province);
-                var cb = new CheckBox { Text = $"{t.Label} ({F(t.Cost, "0")})", ButtonPressed = chosen.Contains(key), FocusMode = FocusModeEnum.None };
+                var cb = new CheckBox { Text = $"{t.Label} ({F(t.Cost, "0.##")})", ButtonPressed = chosen.Contains(key), FocusMode = FocusModeEnum.None };
                 cb.Toggled += on =>
                 {
                     if (on) chosen.Add(key); else chosen.Remove(key);
@@ -735,8 +735,21 @@ public partial class MilitaryPanel : PanelContainer
             row.AddThemeConstantOverride("separation", 8);
             _wars.AddChild(row);
             bool likely = cost <= w.AcceptRoom + 1e-9 && w.Warscore > 0 && chosen.Count > 0;
-            Cell(row, $"Demands cost {F(cost, "0")}; they would accept up to about {F(Math.Max(0, w.AcceptRoom), "0")}.", likely ? Good : chosen.Count == 0 ? null : Bad);
+            Cell(row, $"Cost {F(cost, "0.##")}   ·   Limit ≈ {F(Math.Max(0, w.AcceptRoom), "0.##")}", likely ? Good : chosen.Count == 0 ? null : Bad);
             var terms = chosen.Select(c => new PeaceTerm { Kind = c.Kind, Province = c.Province }).ToList();
+            var territory = w.Terms.Where(t => t.Kind == "province").ToList();
+            if (territory.Count > 0)
+            {
+                var select = new Button { Text = "All held land", TooltipText = "Replace demands with all eligible occupied provinces. Review the price before offering." };
+                row.AddChild(select);
+                select.Pressed += () =>
+                {
+                    chosen.Clear();
+                    foreach (var t in territory) chosen.Add((t.Kind, t.Province));
+                    _p = null;
+                    if (_snap is not null) Update(_snap);
+                };
+            }
             Action(row, "Offer peace", chosen.Count == 0 ? "Choose terms first." : null, "Send these terms. They answer at once.",
                 () => new OfferPeaceCommand { Nation = nation, War = war, Terms = terms });
             Action(row, "White peace", null, w.WhitePeaceAccepted ? "They would accept a white peace now." : "They would probably refuse a white peace.",

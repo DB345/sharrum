@@ -34,7 +34,12 @@ namespace Meridian.Sim.Presentation
     public sealed record BombRow(int Province, double Damage);
 
     public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
-        double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice);
+        double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice)
+    {
+        public double AttackingPower { get; init; }
+        public double DefendingPower { get; init; }
+        public double BreakPoint { get; init; }
+    }
 
     public sealed record WarRow(int Id, string Name, ImmutableArray<int> Attackers, ImmutableArray<int> Defenders, string Cb, double Warscore,
         Breakdown WarscoreBreakdown, GameDate Start, int Battles, double AttackerLosses, double DefenderLosses);
@@ -359,7 +364,12 @@ namespace Meridian.Sim.Military
                 var de = b.Defenders.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
                 return new BattleRow(b.Province, sim.Map.Province(b.Province).Name, MilitaryModel.War(s, b.War)?.Name ?? "",
                     at.FirstOrDefault()?.Owner ?? 0, de.FirstOrDefault()?.Owner ?? 0, at.Sum(a => a.Units.Count), de.Sum(a => a.Units.Count),
-                    b.AttackerLosses, b.DefenderLosses, MoraleRatio(sim, at), MoraleRatio(sim, de), b.Hours, b.AttackerDice, b.DefenderDice);
+                    b.AttackerLosses, b.DefenderLosses, MoraleRatio(sim, at), MoraleRatio(sim, de), b.Hours, b.AttackerDice, b.DefenderDice)
+                {
+                    AttackingPower = Combat.EffectivePower(sim, at, true, b.Province, b.AttackerDice),
+                    DefendingPower = Combat.EffectivePower(sim, de, false, b.Province, b.DefenderDice),
+                    BreakPoint = MilitaryParams.For(sim.Content).RetreatMorale,
+                };
             }).ToImmutableArray();
             var wars = s.Military.Wars.Select(w =>
             {

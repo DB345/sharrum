@@ -416,5 +416,15 @@ public partial class Main
         _readiness.Text = $"{row.Units} units   ·   Attrition {row.Attrition.Total:0.0}% / month\n" +
             (row.SupplyCut ? "Supply cut off" : $"Supply limit {row.SupplyLimit:0.#}   ·   Local units {row.UnitsHere}") +
             "\n" + string.Join("   ·   ", row.Groups.Select(g => $"{g.Count} × {g.Type}"));
+        if (row.InBattle && _map.Contacts?.Battles.FirstOrDefault(b => b.Province == row.Location) is { } fight)
+        {
+            _unitStage.Visible = false;
+            _readiness.Text = $"BATTLE   ·   {fight.Hours} hours\n" +
+                $"Attackers   {fight.AttackerUnits} units   ·   {fight.AttackerMorale:P0} morale\n" +
+                $"Power {fight.AttackingPower:0.#}   ·   Roll {fight.AttackerDice}   ·   Lost {fight.AttackerLosses:0.00} units\n" +
+                $"Defenders   {fight.DefenderUnits} units   ·   {fight.DefenderMorale:P0} morale\n" +
+                $"Power {fight.DefendingPower:0.#}   ·   Roll {fight.DefenderDice}   ·   Lost {fight.DefenderLosses:0.00} units\n" +
+                $"Retreat at {fight.BreakPoint:P0} morale. Power includes current modifiers and rolls. Losses count full-strength equivalents.\n\n" + _readiness.Text;
+        }
     }
 }
