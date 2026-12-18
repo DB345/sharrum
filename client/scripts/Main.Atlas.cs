@@ -12,7 +12,7 @@ public partial class Main
     private bool _titleOpen, _inspectArmy;
     private PanelContainer _lowerStrip = null!, _unitCard = null!;
     private Control _cityStage = null!, _unitStage = null!;
-    private Label _formation = null!, _readiness = null!, _location = null!;
+    private Label _formationLabel = null!, _readiness = null!, _location = null!;
     private readonly ProgressBar[] _meters = new ProgressBar[3];
     private Color? _lastInk;
 
@@ -205,8 +205,8 @@ public partial class Main
         scroll.AddChild(col);
         var header = new HBoxContainer();
         col.AddChild(header);
-        _formation = UiTheme.Title(new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true });
-        header.AddChild(_formation);
+        _formationLabel = UiTheme.Title(new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true });
+        header.AddChild(_formationLabel);
         var close = new Button { Text = "×", TooltipText = "Deselect army" };
         header.AddChild(close);
         close.Pressed += () => SelectArmy(0);
@@ -243,7 +243,7 @@ public partial class Main
         var row = snap.PlayerMilitary?.Armies.FirstOrDefault(a => a.Id == _army);
         if (row == null) { SelectArmy(0); return; }
         var marker = _map.Contacts?.Armies.FirstOrDefault(a => a.Id == row.Id);
-        _formation.Text = row.Name;
+        _formationLabel.Text = row.Name;
         string state = row.Retreating ? "Retreating" : row.InBattle ? "In battle" :
             row.AtSea ? "At sea" : row.Destination > 0 ? "Marching" : "Stationed";
         _location.Text = $"{row.LocationName}   ·   {state}";
