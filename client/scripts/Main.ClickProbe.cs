@@ -89,7 +89,7 @@ public partial class Main
         }
         IEnumerable<bool> Hit(string name)
         {
-            var b=Controls(this).OfType<Button>().FirstOrDefault(x=>x.IsVisibleInTree() && x.Text==name && !x.Disabled);
+            var b=Controls(_veil.Visible ? _veil : this).OfType<Button>().FirstOrDefault(x=>x.IsVisibleInTree() && x.Text==name && !x.Disabled);
             Check(b!=null,"Reach "+name);
             if (_veil.Visible && _deskScroll.IsAncestorOf(b)) _deskScroll.EnsureControlVisible(b!);
             foreach(var f in Wait(2)) yield return f;

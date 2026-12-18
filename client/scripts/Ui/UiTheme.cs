@@ -10,15 +10,15 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public static class UiTheme
 {
-    public static readonly Color Base = new("0d1219");
-    public static readonly Color Surface = new("131a24");
-    public static readonly Color Raised = new("1b2431");
-    public static readonly Color RaisedHover = new("243042");
-    public static readonly Color Line = new("2a3748");
-    public static readonly Color Text = new("e4e8ee");
-    public static readonly Color Muted = new("8d99a8");
+    public static readonly Color Base = new("081522");
+    public static readonly Color Surface = new("0e1d2c");
+    public static readonly Color Raised = new("182e42");
+    public static readonly Color RaisedHover = new("294358");
+    public static readonly Color Line = new("304961");
+    public static readonly Color Text = new("edf1f3");
+    public static readonly Color Muted = new("a3b5c2");
     public static readonly Color Faint = new("5d6878");
-    public static readonly Color Gold = new("e2bd63");
+    public static readonly Color Gold = new("f2c778");
     public static readonly Color Blue = new("5ea8e0");
     public static readonly Color Green = new("6cc58a");
     public static readonly Color Red = new("e0675c");
@@ -65,9 +65,9 @@ public static class UiTheme
     public static StyleBoxFlat Window(Color accent, float margin = 14)
     {
         var s = Box(new Color(Surface, 0.97f), Line, 8, 1, margin, margin - 2);
-        s.BorderWidthTop = 3;
-        s.ShadowColor = new Color(0, 0, 0, 0.45f);
-        s.ShadowSize = 12;
+        s.BorderWidthTop = 2;
+        s.ShadowColor = new Color("01071090");
+        s.ShadowSize = 16;
         s.ShadowOffset = new Vector2(0, 4);
         // StyleBoxFlat has one border colour: tint it towards the accent, which shows most on the thicker top edge
         s.BorderColor = Line.Lerp(accent, 0.55f);

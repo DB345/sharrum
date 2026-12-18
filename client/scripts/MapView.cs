@@ -562,14 +562,14 @@ public partial class MapView : Node2D
                     (atlas ? 0.8f : map.DefFloat("client.map.province_border_px")) / z);
             if (_coast.Length > 0 && atlas)
             {
-                DrawMultiline(_coast, new Color("43d4d62a"), 5f / z);
-                DrawMultiline(_coast, new Color("ffe3a597"), 1.1f / z);
+                DrawMultiline(_coast, new Color("6ac7c524"), 5f / z);
+                DrawMultiline(_coast, new Color("ffe9b778"), 1.1f / z);
             }
             else if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
             if (_country.Length > 0 && atlas)
             {
-                DrawMultiline(_country, new Color("061424ab"), 2.9f / z);
-                DrawMultiline(_country, new Color(map.Mode == MapMode.Political ? "ffe5a4ed" : "ffe4aba8"), 1.15f / z);
+                DrawMultiline(_country, new Color("09172dbc"), 2.9f / z);
+                DrawMultiline(_country, new Color(map.Mode == MapMode.Political ? "ffe4aedb" : "ffe4aba8"), 1.15f / z);
             }
             else if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
         }
@@ -715,6 +715,7 @@ public partial class MapView : Node2D
         {
             if (owner > 0 && f.Owner != owner) continue;
             float d = pos.DistanceTo(pt);
+            if (_armies.Models && Mathf.Abs(pos.X-pt.X)*Zoom<=16 && (pt.Y-pos.Y)*Zoom is >=15 and <=35) d = Mathf.Min(d,r);
             if (d <= bestD) { bestD = d; best = f.Id; }
         }
         return best;
@@ -749,6 +750,7 @@ public partial class MapView : Node2D
         {
             if (owner > 0 && a.Owner != owner) continue;
             float d = pos.DistanceTo(pt);
+            if (_armies.Models && Mathf.Abs(pos.X-pt.X)*Zoom<=16 && (pt.Y-pos.Y)*Zoom is >=15 and <=35) d = Mathf.Min(d,r);
             if (d <= bestD) { bestD = d; best = a.Id; }
         }
         return best;
@@ -1161,18 +1163,30 @@ void fragment() {
 
         private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating, int rank = 0, double supply = 1, float now = 0)
         {
-            var font = ThemeDB.FallbackFont;
+            var font = Ui.UiTheme.Bold ?? ThemeDB.FallbackFont;
             DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
             string text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
-            var box = new Rect2(-w.X / 2 - 4, 11, w.X + 8, 13);
-            DrawRect(box.Grow(1), new Color("0b1425cc"));
-            DrawRect(box, new Color("16212ae6"));
-            DrawRect(box, selected ? Colors.White : battle ? new Color(1f, 0.2f, 0.1f) : col, false, selected ? 1.8f : 1f);
-            DrawString(font, new Vector2(-w.X / 2, 21.5f), text, HorizontalAlignment.Left, -1, 10, col);
-            DrawRect(new Rect2(box.Position + new Vector2(0, box.Size.Y + 1), new Vector2(box.Size.X * (float)System.Math.Clamp(strength, 0, 1), 2)), new Color(0.4f, 0.9f, 0.4f));
-            if (retreating) DrawLine(new(-6, 28), new(6, 28), Colors.White, 1.5f);
-            if (selected) DrawArc(new Vector2(0, 8), 17, 0, Mathf.Tau, 24, new Color(1, 1, 1, 0.8f), 1.4f);
+            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 12);
+            var box = new Rect2(-w.X / 2 - 8, 15, w.X + 16, 17);
+            var rim=selected?new Color("ffe1a1"):battle?new Color("fa774b"):col.Lerp(Colors.White,0.34f);
+            DrawRect(box.Grow(2), new Color("02091496"));
+            DrawRect(box, new Color("081728f5"));
+            DrawRect(box, rim, false, 1f);
+            DrawRect(new Rect2(box.Position+new Vector2(1,1),new Vector2(4,14)),col);
+            DrawString(font, new Vector2(2-w.X/2,27.5f), text, HorizontalAlignment.Left,-1,12,new Color("fff8df"));
+            var bar=new Rect2(box.Position + new Vector2(0,box.Size.Y),new Vector2(box.Size.X,2.5f));
+            DrawRect(bar,new Color("441e24"));
+            DrawRect(new Rect2(bar.Position,new Vector2(bar.Size.X*(float)System.Math.Clamp(strength,0,1),bar.Size.Y)),strength<0.4?new Color("ff9069"):new Color("6ed9b6"));
+            if(retreating) DrawLine(new(-6,38),new(6,38),Colors.White,1.5f);
+            if(selected || battle)
+            {
+                for(int j=0;j<4;j++)
+                {
+                    float arc=j*Mathf.Pi*0.5f+0.2f;
+                    DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,new Color("081422b0"),4,true);
+                    DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,rim,2,true);
+                }
+            }
             if (rank > 0) UnitModels.Chevrons(this, new Vector2(box.End.X + 5, box.End.Y - 1), rank);
             if (supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(box.Position.X - 8, box.Position.Y + 6), supply, now);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);

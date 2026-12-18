@@ -169,7 +169,7 @@ vec3 atmosphere(vec3 rgb, vec2 pos) {
     float shadow = texture(paper,p-vec2(0.009,0.012)).r;
     float density = smoothstep(0.68,0.91,field + (wisp-0.5)*0.22);
     vec3 rim = mix(vec3(0.45,0.53,0.62),vec3(1.0,0.91,0.76),smoothstep(0.36,0.94,bank.b + field-shadow));
-    return mix(rgb * (1.0-0.2*smoothstep(0.65,0.91,shadow)),rim,0.54*density);
+    return mix(rgb * (1.0-0.13*smoothstep(0.65,0.91,shadow)),rim,0.29*density);
 }
 
 void fragment() {
@@ -207,8 +207,8 @@ void fragment() {
     base = mix(base,cover.rgb,0.09);
     float opacity = political ? political_opacity : 0.0;
     float pigment = dot(COLOR.rgb,vec3(0.3,0.55,0.15));
-    vec3 tint = max(vec3(0.038),mix(vec3(pigment),COLOR.rgb,1.38))*0.69;
-    base = mix(base,tint,opacity*(1.33-0.33*opacity));
+    vec3 tint = max(vec3(0.038),mix(vec3(pigment),COLOR.rgb,1.17))*0.79;
+    base = mix(base,tint,opacity*(1.37-0.37*opacity));
     float frost = 0.0;
     if (weather) {
         if (cover.a > 0.6 && cover.a < 0.9)
@@ -224,7 +224,7 @@ void fragment() {
         vec2 wind = position - vec2(drift * 0.5, drift);
         float haze = 0.65 * clouds(wind * 0.048) + 0.35 * clouds(wind * 0.19);
         float cloud = smoothstep(0.42, 0.78, haze) * smoothstep(0.18, 0.75, local.g);
-        base = mix(base, vec3(0.87,0.93,0.98), cloud * 0.32);
+        base = mix(base, vec3(0.87,0.93,0.98), cloud * 0.22);
         // Rain falls as thin slanted streaks and snow as round flakes, each antialiased within its cell.
         vec2 rs = vec2((wind.x - 0.5 * wind.y) * 2.5, wind.y * 0.5);
         vec2 rc = floor(rs), rf = fract(rs) - 0.5;
@@ -237,16 +237,32 @@ void fragment() {
     }
     // Illuminate both natural materials and political pigment with the same shaded relief.
     float snow = smoothstep(0.52,1.0,ridges)*smoothstep(0.46,1.0,summit+0.28*frost-0.28*sand);
-    base = mix(base,vec3(0.82,0.88,0.93),snow*0.53);
+    base = mix(base,vec3(0.82,0.88,0.93),snow*0.42);
     float chisel = (lum - 0.72)*1.54 + (forms.r-0.5)*0.76;
     float light = clamp(chisel*(0.40+0.63*ridges) + 0.18*(summit-0.5)*ridges, -0.58,0.47);
-    base *= 0.91 + 0.25*meadow_mix + 0.38*(grain_map.b-0.5) + (0.28+forest*0.35)*(fine-0.5);
+    base *= 0.94 + 0.16*meadow_mix + 0.21*(grain_map.b-0.5) + (0.12+forest*0.17)*(fine-0.5);
     float scree = (micro.r - 0.5)*0.41 + (micro.g - 0.5)*0.26;
-    base *= 1.0 + light + detail * scree * (0.42 + 0.68*ridges);
+    base *= 1.0 + light * (0.78 - 0.18*opacity) + detail * scree * (0.19 + 0.49*ridges);
     base += vec3(0.098,0.083,0.058)*detail*ridges*smoothstep(0.64,0.88,micro.b);
     base = base / (1.0 + max(base-vec3(0.76),vec3(0.0))*0.78);
     base += vec3(0.23,0.16,0.065)*max(light,0.0) + vec3(0.018,0.038,0.072)*max(-light,0.0);
     base = mix(base,vec3(0.94,0.79,0.48),0.35*smoothstep(0.74,1.0,coast));
+    // Use the surveyed height texture to give ridgelines a consistent NW key and cool lee shadows.
+    vec2 step_uv = vec2(0.84,0.63)/extent;
+    float near_h = texture(landform,uv-step_uv).b;
+    float far_h = texture(landform,uv-4.5*step_uv).b;
+    float lee = smoothstep(0.02,0.34,max(near_h-forms.b,(far_h-forms.b)*0.8));
+    float crest = smoothstep(0.015,0.23,forms.b-near_h);
+    float clarity = (0.43+0.57*detail)*(1.0-opacity*0.48);
+    base *= 1.0-lee*clarity*ridges*vec3(0.48,0.33,0.22);
+    base += crest*clarity*ridges*vec3(0.18,0.14,0.09);
+    // Soft canopy clumps, with the windward edge caught by the sun.
+    float crowns = smoothstep(0.41,0.66,micro.g+0.21*(fine-0.5));
+    float trees = forest * detail * (1.0-frost) * (1.0-snow);
+    base = mix(base,base*vec3(0.51,0.77,0.68),0.48*trees*crowns);
+    base += trees*smoothstep(0.51,0.63,micro.g)*(1.0-smoothstep(0.63,0.70,micro.g))*vec3(0.059,0.074,0.027);
+    // Compress highlights on the political atlas so country names remain legible.
+    base=mix(base,base*vec3(0.91,0.94,0.96)+vec3(0.023,0.026,0.035),opacity);
     float built = 0.0, glow = 0.0, fires = 0.0;
     vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);

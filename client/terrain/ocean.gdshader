@@ -37,7 +37,7 @@ vec3 atmosphere(vec3 rgb, vec2 pos) {
     float shadow = texture(paper,p-vec2(0.009,0.012)).r;
     float density = smoothstep(0.68,0.91,field + (wisp-0.5)*0.22);
     vec3 rim = mix(vec3(0.45,0.53,0.62),vec3(1.0,0.91,0.76),smoothstep(0.36,0.94,bank.b + field-shadow));
-    return mix(rgb * (1.0-0.2*smoothstep(0.65,0.91,shadow)),rim,0.54*density);
+    return mix(rgb * (1.0-0.13*smoothstep(0.65,0.91,shadow)),rim,0.29*density);
 }
 
 void fragment() {
@@ -45,13 +45,20 @@ void fragment() {
     vec3 noise = texture(paper, position/327.0).rgb;
     float coast = texture(shore,position/extent).r;
     float depth = clamp(0.14+0.63*(earth.g-0.46)+0.38*noise.r+0.20*noise.g+0.65*coast,0.0,1.0);
-    vec3 sea = mix(vec3(0.009,0.047,0.104),vec3(0.015,0.245,0.316),depth);
-    sea = mix(sea,vec3(0.07,0.47,0.50),smoothstep(0.10,0.86,coast)*0.85);
+    vec3 sea = mix(vec3(0.018,0.064,0.125),vec3(0.052,0.217,0.313),depth);
+    sea = mix(sea,vec3(0.085,0.40,0.44),smoothstep(0.05,0.91,coast)*0.81);
     sea += vec3(0.014,0.053,0.061)*(noise.b-0.5);
     vec2 p = position/42.0 + vec2(TIME*0.001,0.0);
     float wave = texture(paper,p).b+texture(paper,p.yx*1.6).g;
-    sea += vec3(0.18,0.28,0.26)*smoothstep(1.13,1.74,wave)*coast;
-    sea += vec3(0.29,0.33,0.23)*smoothstep(0.82,1.0,coast);
+    float detail = 1.0-smoothstep(0.5,2.1,fwidth(position.x));
+    vec2 swell = vec2(position.x*0.083,position.y*0.31);
+    float chop = texture(paper, swell*0.19 + vec2(0.012,-0.037)*TIME).b;
+    float glint = smoothstep(0.68,0.93,chop*0.62+wave*0.27+0.08*sin(swell.y+TIME*0.48));
+    sea += vec3(0.12,0.21,0.20)*glint*(0.23+coast)*detail;
+    float breakers = sin(coast*39.0+noise.g*4.0-TIME*0.72);
+    sea += vec3(0.18,0.26,0.22)*smoothstep(0.73,1.0,breakers)*smoothstep(0.46,1.0,coast)*detail;
+    sea += vec3(0.085,0.16,0.17)*smoothstep(1.21,1.74,wave)*coast;
+    sea += vec3(0.19,0.26,0.21)*smoothstep(0.77,1.0,coast);
     if (weather) sea = atmosphere(sea,position);
     COLOR.rgb = sea*mix(1.0,night_dim,darkness(position));
 }
