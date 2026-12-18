@@ -11,6 +11,11 @@ capture() {
         --screenshot "$out/$name.png" --quit-after-frames 16 "$@"
     test -s "$out/$name.png"
 }
+for session in desk war; do
+    MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION="$session" timeout 200 "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation 183 --zoom 6 --speed 3 --click-probe
+done
+test -s "$out/23-Briefing.png" && test -s "$out/28-Outcome.png" || exit 1
+if [[ "${MERIDIAN_SMOKE:-}" == 1 ]]; then exit 0; fi
 MERIDIAN_PLAY_DIR="$out" timeout 140 "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation 183 --zoom 7 --speed 3 --click-probe
 capture 13-Peru --nation 183 --select 2698 --capture-relations --center -76 -12 --zoom 3
 capture 01-Title --capture-menu

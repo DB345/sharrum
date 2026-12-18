@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Meridian.Sim.Military;
 
 namespace Meridian.Client;
 
@@ -45,8 +46,117 @@ public partial class Main
     private void ProbeClicks()
     {
         if (!_clickProbe || _frames < 40) return;
-        _probe ??= OS.GetEnvironment("MERIDIAN_PLAY_DIR") is { Length: > 0 } dir ? PlaySession(dir) : Probe();
-        if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }
+        var dir=OS.GetEnvironment("MERIDIAN_PLAY_DIR");
+        var scenario=OS.GetEnvironment("MERIDIAN_SESSION");
+        _probe ??= scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
+        try
+        {
+            if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }
+        }
+        catch(Exception e) { _clickProbe=false; GD.PrintErr("PLAY failed " + e); GetTree().Quit(1); }
+    }
+
+    private static void ArrangeBattle(Meridian.Sim.Simulation sim)
+    {
+        var s=sim.State;
+        s.PlayerNation=183;
+        MilitaryActions.DeclareWar(sim,183,136,"none");
+        var catalog=MilitaryCatalog.For(sim.Content);
+        foreach(int id in new[]{183,136})
+        {
+            var a=MilitaryActions.NewArmy(sim,id,3680);
+            for(int i=0;i<7;i++) a.Units.Add(MilitaryActions.NewUnit(sim,s.Nation(id),catalog.Unit(i==0 && id==183?"armor":"infantry")));
+            a.ArrivedDay=s.Clock.Date.DayNumber;
+        }
+        MilitaryModel.Touch(s);
+        Combat.StartBattles(sim);
+        Combat.Hour(sim,0);
+    }
+
+    private IEnumerator<bool> DeskPlay(string output,bool war)
+    {
+        void Save(string name) => GetViewport().GetTexture().GetImage().SavePng($"{output}/{name}.png");
+        void Press(Key k)
+        {
+            foreach(bool down in new[]{true,false}) Input.ParseInputEvent(new InputEventKey{Keycode=k,Pressed=down});
+        }
+        IEnumerable<bool> Wait(int count=5) {for(int i=0;i<count;i++) yield return true;}
+        Vector2 Screen(Vector2 pt) => GetViewport().GetCanvasTransform()*pt;
+        void Check(bool value,string step)
+        {
+            GD.Print($"PLAY {step} = {value}   {_snap!.Date}   {_tab}");
+            if(!value){Save("play-error");throw new InvalidOperationException(step);}
+        }
+        IEnumerable<bool> Hit(string name)
+        {
+            var b=Controls(this).OfType<Button>().FirstOrDefault(x=>x.IsVisibleInTree() && x.Text==name && !x.Disabled);
+            Check(b!=null,"Reach "+name);
+            if (_veil.Visible && _deskScroll.IsAncestorOf(b)) _deskScroll.EnsureControlVisible(b!);
+            foreach(var f in Wait(2)) yield return f;
+            var pt=ScreenRect(b!).GetCenter();
+            Move(pt); yield return true;
+            Click(pt);
+            foreach(var f in Wait(5)) yield return f;
+        }
+        if (!war)
+        {
+            _camera.Position=_map.ProvinceCentre(489);
+            foreach(var f in Wait()) yield return f;
+            var pt=Screen(_map.ProvinceCentre(489));
+            Move(pt);yield return true;Click(pt);
+            foreach(var f in Wait()) yield return f;
+            Check(_selected==489,"Select Passos");
+            foreach(var f in Hit("Explore investments")) yield return f;
+            Save("19-Brazil");
+            foreach(var f in Hit("Review bid")) yield return f;
+            Save("20-Options");
+            foreach(var f in Hit("Submit 1")) yield return f;
+            foreach(var f in Wait(6)) yield return f;
+            Check(_snap!.Cabinet!.Portfolio.Any(x=>x.Company=="Quantra Systems" && x.Place.Contains("Passos")),"Guarantee Passos");
+            Save("21-Project");
+            foreach(var f in Hit("Close   ×")) yield return f;
+            Press(Key.Space);
+            for(int i=0;i<180 && _tab!="Decisions";i++) yield return true;
+            foreach(var f in Wait()) yield return f;
+            Check(_snap.Paused && _tab=="Decisions","Decision paused clock");
+            Save("22-Decision");
+            foreach(var f in Hit("Choose 1")) yield return f;
+            Check(_snap.Cabinet!.Pending==null && _tab=="Briefing","Decision and briefing");
+            Save("23-Briefing");
+            foreach(var f in Hit("Economy")) yield return f;
+            Check(_budget.Visible,"Open accounts");
+            Press(Key.F);yield return true;
+            Press(Key.F4);
+            foreach(var f in Wait()) yield return f;
+            foreach(var f in Hit("Settings")) yield return f;
+            Save("24-Settings");
+            foreach(var f in Hit("History")) yield return f;
+            Check(_tab=="History","History tab");
+            Save("25-Archive");
+        }
+        else
+        {
+            var tile=_map.ProvinceCentre(3680);
+            _camera.Position=tile;
+            foreach(var f in Wait()) yield return f;
+            var pt=Screen(tile);
+            Move(pt);yield return true;
+            foreach(var f in Wait(10)) yield return f;
+            Save("26-Field");
+            Click(pt);
+            foreach(var f in Wait(8)) yield return f;
+            Check(_tab=="Battles","Click field");
+            Save("27-Battle");
+            foreach(var f in Hit("Reinforce")) yield return f;
+            var unit=Controls(_page).OfType<Button>().FirstOrDefault(b=>b.Text.EndsWith(" units"));
+            Check(unit!=null,"Find reinforcement");
+            foreach(var f in Hit(unit!.Text)) yield return f;
+            Check(_snap!.PlayerMilitary!.Armies.Any(a=>a.Destination==3680),"Reinforcement dispatched");
+            foreach(var f in Hit("Withdraw")) yield return f;
+            foreach(var f in Hit("Confirm withdrawal")) yield return f;
+            Check(_tab=="History" && _snap.Cabinet!.News.Any(x=>x.Category=="Battle"),"Read battle outcome");
+            Save("28-Outcome");
+        }
     }
 
     private IEnumerator<bool> PlaySession(string output)

@@ -17,6 +17,7 @@ namespace Meridian.Client.Ui;
 public partial class CorporationPanel : PanelContainer
 {
     public event Action<ICommand>? CommandIssued;
+    public event Action? InvestmentRequested;
     public event Action? CloseRequested;
 
     public const int Width = 1080;
@@ -43,6 +44,9 @@ public partial class CorporationPanel : PanelContainer
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         UiTheme.Title(_title);
         head.AddChild(_title);
+        var invest=new Button{Text="Foreign investment"};
+        invest.Pressed+=()=>InvestmentRequested?.Invoke();
+        head.AddChild(invest);
         var close = new Button { Text = "Close (;)", FocusMode = FocusModeEnum.None };
         UiTheme.CloseButton(close);
         close.Pressed += () => CloseRequested?.Invoke();
@@ -239,7 +243,7 @@ public partial class CorporationPanel : PanelContainer
         _concNote.Text = p.Offers.Length == 0
             ? "No corporation is bidding for our deposits right now. Bidders appear for oil, gas, coal, uranium, lithium, cobalt, rare earths, bauxite and iron ore."
             : "Corporations bid to work our deposits: the winner pays the bid into the treasury now and keeps the income. A friendlier corporation scores higher; awarding one warms it to us.";
-        _concNote.Text += "\nForeign governments choose their bidders. Courting a firm can buy diplomatic support abroad. It gives us no automatic imports or share of foreign earnings.";
+        _concNote.Text += "\nOpen Foreign investment to sponsor a bidder abroad. Courting a company alone does not guarantee imports or dividends.";
         Header(_offers, "Province", "Deposit", "Capacity", "Income/yr", "Best bid", "Other bids", "");
         foreach (var o in p.Offers.Take(40))
         {

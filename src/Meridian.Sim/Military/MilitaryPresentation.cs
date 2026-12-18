@@ -36,6 +36,7 @@ namespace Meridian.Sim.Presentation
     public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
         double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice)
     {
+        public double AttackShare => AttackingPower+DefendingPower>0 ? AttackingPower/(AttackingPower+DefendingPower) : 0.5;
         public int BattleId { get; init; }
         public Military.LineView? AttackLine { get; init; }
         public Military.LineView? DefenseLine { get; init; }

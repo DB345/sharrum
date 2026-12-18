@@ -1,0 +1,364 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Meridian.Client.Ui;
+using Meridian.Sim.Cabinet;
+using Meridian.Sim.Core;
+using Meridian.Sim.Military;
+using Meridian.Sim.Presentation;
+
+namespace Meridian.Client;
+
+/// <summary>The national desk presents decisions, monthly accounts, investment opportunities and live field reports.</summary>
+public partial class Main
+{
+    private ColorRect _veil=null!;
+    private PanelContainer _desk=null!;
+    private VBoxContainer _page=null!;
+    private ScrollContainer _deskScroll=null!;
+    private Label _folio=null!;
+    private FlagView _deskFlag=null!;
+    private readonly Dictionary<string,Button> _tabsDesk=new();
+    private string _tab="", _filter="", _investmentNote="";
+    private int _seat,_seenMonth,_seenCase,_seenNews,_newsId,_front,_answered,_selectedSite;
+    private bool _needBrief,_needDecision;
+    private readonly Queue<int> _results=new();
+    private readonly List<(string Date,Alert Note)> _journal=new();
+    private HashSet<string> _lastNotices=new();
+    private readonly HashSet<string> _off=new();
+    private static readonly Color Parchment=new("f4d89a"), InkLight=new("b2c6d6"), Teal=new("74ddbf");
+    private const Control.SizeFlags FillDesk=Control.SizeFlags.ExpandFill;
+    private bool Enabled(string name)=>!_off.Contains(name);
+
+    private static Label Copy(Node host,string value,int size=15,Color? tint=null,bool bold=false)
+    {
+        var label=new Label { Text=value,AutowrapMode=TextServer.AutowrapMode.WordSmart,SizeFlagsHorizontal=FillDesk,
+            VerticalAlignment=VerticalAlignment.Center,MouseFilter=Control.MouseFilterEnum.Ignore };
+        label.AddThemeColorOverride("font_color",tint??UiTheme.Text);
+        label.AddThemeFontSizeOverride("font_size",size);
+        if(bold) label.AddThemeFontOverride("font",UiTheme.Bold);
+        host.AddChild(label);
+        return label;
+    }
+    private static HBoxContainer Row(Node host,int gap=10)
+    {
+        var line=new HBoxContainer { SizeFlagsHorizontal=FillDesk };
+        line.AddThemeConstantOverride("separation",gap);
+        host.AddChild(line);
+        return line;
+    }
+    private static VBoxContainer Stack(Node host,int gap=6)
+    {
+        var col=new VBoxContainer { SizeFlagsHorizontal=FillDesk };
+        col.AddThemeConstantOverride("separation",gap);
+        host.AddChild(col);
+        return col;
+    }
+    private static Button Tap(Node host,string text,Action action,string tip="",bool gold=false)
+    {
+        var button=new Button {Text=text,FocusMode=Control.FocusModeEnum.None,TooltipText=tip,
+            SizeFlagsVertical=Control.SizeFlags.ShrinkCenter,CustomMinimumSize=new Vector2(0,34)};
+        button.AddThemeFontSizeOverride("font_size",14);
+        button.AddThemeStyleboxOverride("normal",UiTheme.Box(new Color(gold?"654822":"1d364b"),new Color(gold?"d6a459":"355269"),5,1,12,6));
+        button.AddThemeStyleboxOverride("hover",UiTheme.Box(new Color(gold?"815c2e":"31526d"),Parchment,5,1,12,6));
+        if(gold) button.AddThemeColorOverride("font_color",new Color("fff1c6"));
+        button.Pressed+=action;
+        host.AddChild(button);
+        return button;
+    }
+    private static VBoxContainer Sheet(Node host,bool accent=false)
+    {
+        var frame=new PanelContainer { SizeFlagsHorizontal=FillDesk };
+        var box=UiTheme.Box(new Color(accent?"1d3446":"122539"),new Color(accent?"d9b473":"28445b"),6,1,15,10);
+        box.BorderWidthLeft=accent?4:1;
+        frame.AddThemeStyleboxOverride("panel",box);
+        host.AddChild(frame);
+        return Stack(frame,4);
+    }
+    private static void Wipe(Node parent)
+    {
+        foreach (var child in parent.GetChildren()) {parent.RemoveChild(child);child.QueueFree();}
+    }
+    private void BuildDesk(CanvasLayer layer)
+    {
+        foreach(var k in new[]{"Briefing","Decisions","Battle results","Investment news","Alerts","History","Decision pause","Monthly pause",
+            "Economy","Military","Politics","Industry","Diplomacy","Technology"})
+            if (_prefs.GetValue("desk",k,k=="Monthly pause"?0:1).AsInt32()==0) _off.Add(k);
+        _veil=new ColorRect {Color=new Color("030b145f"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
+        layer.AddChild(_veil);
+        _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _desk=new PanelContainer();
+        _veil.AddChild(_desk);
+        _desk.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        void Fit()
+        {
+            var vp=GetViewportRect().Size;
+            var size=new Vector2(Math.Min(960,vp.X-32),Math.Min(740,vp.Y-80));
+            _desk.OffsetLeft=-size.X/2;_desk.OffsetRight=size.X/2;
+            _desk.OffsetTop=-size.Y/2;_desk.OffsetBottom=size.Y/2;
+        }
+        Fit();
+        _veil.Resized+=Fit;
+        var col=Stack(_desk,10);
+        var banner=Row(col,16);
+        _deskFlag=new FlagView { CustomMinimumSize=new(58,38),SizeFlagsVertical=Control.SizeFlags.ShrinkCenter };
+        banner.AddChild(_deskFlag);
+        var headings=Stack(banner,2);
+        Copy(headings,"M E R I D I A N     /     NATIONAL  OFFICE",12,Parchment,true);
+        _folio=Copy(headings,"",21,null,true);
+        Tap(banner,"Close   ×",CloseDesk,"Return to the map (Esc)");
+        var nav=Row(col,6);
+        foreach(var t in new[]{"Briefing","Decisions","Investments","Battles","History","Settings"})
+        {
+            var button=Tap(nav,t,()=>OpenDesk(t));
+            button.SizeFlagsHorizontal=FillDesk;
+            _tabsDesk[t]=button;
+        }
+        _deskScroll=new ScrollContainer {SizeFlagsVertical=FillDesk,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
+        col.AddChild(_deskScroll);
+        _page=Stack(_deskScroll,9);
+        _topBar.DeskRequested+=()=>OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing");
+    }
+    private void CloseDesk()
+    {
+        _veil.Hide();
+        _tab="";
+        Wipe(_page);
+        _mouseOverMap=false;
+        // A pause is deliberate. Do not resume over a player who is still reviewing the map.
+    }
+    private void OpenDesk(string tab)
+    {
+        if (_snap?.Cabinet is not {} office || _titleOpen) return;
+        _tab=tab;
+        _veil.Show();
+        _veil.MoveToFront();
+        Tooltips.Hover(0,()=>null);
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        _mouseOverMap=false;
+        _deskScroll.ScrollVertical=0;
+        var snap=_snap;
+        var nation=snap.Nation(snap.PlayerNation);
+        _flags.Show(_deskFlag,nation);
+        var surface=UiTheme.Window(_map.PoliticalInk(nation.Id).Lerp(Parchment,0.6f),20);
+        surface.BgColor=new Color("091727fc");
+        _desk.AddThemeStyleboxOverride("panel",surface);
+        _folio.Text=$"{nation.Name}   /   {snap.Date}" + (_link!=null?"    ·    Multiplayer":snap.Paused?"    ·    Paused":"");
+        foreach(var (key,button) in _tabsDesk)
+        {
+            button.Text=key+(key=="Decisions" && office.Pending!=null?"  •":"");
+            button.AddThemeColorOverride("font_color",key==tab?Parchment:InkLight);
+            button.AddThemeStyleboxOverride("normal",UiTheme.Box(new Color(key==tab?"2a4353":"101f2f"),key==tab?Parchment:new Color("263b4c"),4,1,7,5));
+        }
+        Wipe(_page);
+        switch(tab)
+        {
+            case "Briefing": _needBrief=false; ShowReport(office); break;
+            case "Decisions": _needDecision=false; ShowChoice(office); break;
+            case "Investments": ShowInvestments(office); break;
+            case "Battles": ShowFront(); break;
+            case "History": ShowHistory(office); break;
+            case "Settings": DeskSettings(office); break;
+        }
+    }
+    private void UpdateDesk(WorldSnapshot s)
+    {
+        var d=s.Cabinet;
+        if (_seat!=s.PlayerNation || d==null)
+        {
+            if (_veil.Visible) CloseDesk();
+            _seat=s.PlayerNation;
+            _seenCase=_seenMonth=_seenNews=_answered=_newsId=_front=0;
+            _needBrief=_needDecision=false;
+            _filter=_investmentNote="";
+            _journal.Clear();_results.Clear();_lastNotices.Clear();
+            if(d==null) return;
+            _seenNews=d.News.LastOrDefault()?.Id??0;
+        }
+        var keys=new HashSet<string>();
+        foreach(var a in s.Alerts)
+        {
+            keys.Add(a.Key);
+            if(Enabled("History") && !_lastNotices.Contains(a.Key))
+            {
+                _journal.Insert(0,(s.Date.ToString(),a));
+                if(_journal.Count>100) _journal.RemoveAt(100);
+            }
+        }
+        _lastNotices=keys;
+        bool fresh=d.Day>0 && d.Day!=_seenMonth;
+        if(fresh)
+        {
+            _seenMonth=d.Day;
+            _needBrief=Enabled("Briefing");
+            if(_needBrief && Enabled("Monthly pause") && _link==null) _runner.Paused=true;
+        }
+        if(d.Pending is {} choice && _seenCase!=choice.Id)
+        {
+            _seenCase=choice.Id;
+            _needDecision=Enabled("Decisions");
+            if(Enabled("Decision pause") && _link==null) _runner.Paused=true;
+        }
+        bool news=false;
+        foreach(var item in d.News.Where(x=>x.Id>_seenNews))
+        {
+            _seenNews=item.Id;
+            news=true;
+            if (item.Category=="Industry") _investmentNote=item.Title+"   ·   "+item.Detail;
+            if (item.Category=="Battle" && Enabled("Battle results") || item.Category=="Industry" && Enabled("Investment news") && _tab!="Investments")
+                _results.Enqueue(item.Id);
+        }
+        if(_answered>0 && d.Pending?.Id!=_answered)
+        {
+            _answered=0;
+            if(_tab=="Decisions") OpenDesk(_needBrief?"Briefing":"History");
+        }
+        else if (_tab=="Decisions" && (d.Pending==null || fresh)) OpenDesk("Decisions");
+        else if (_tab=="Investments" && (news || fresh)) OpenDesk("Investments");
+        else if (_tab=="Battles") RefreshBattle();
+        else if (_tab=="Briefing" && fresh) OpenDesk("Briefing");
+        else if (_tab=="Settings" && _link!=null) OpenDesk("Settings");
+        if (_veil.Visible) _folio.Text=$"{s.Nation(s.PlayerNation).Name}   /   {s.Date}" + (_link!=null?"    ·    Multiplayer":s.Paused?"    ·    Paused":"");
+        if(_tab=="Battles" && _results.Count>0) { _newsId=_results.Dequeue();OpenDesk("History"); }
+    }
+
+    private void PresentDesk()
+    {
+        if(_snap?.Cabinet==null || _menu.Visible || _busy || _titleOpen || _checkCampaign || _snap.Finished) return;
+        if(_needDecision && _snap.Cabinet.Pending!=null) {OpenDesk("Decisions");return;}
+        if(_veil.Visible) return;
+        if(_results.Count>0){_newsId=_results.Dequeue();OpenDesk("History");return;}
+        if(_needBrief) OpenDesk("Briefing");
+    }
+
+    private void ShowReport(Briefing d)
+    {
+        if(d.Pending!=null) Tap(_page,"Decision waiting   /   "+d.Pending.Title,()=>OpenDesk("Decisions"),gold:true);
+        if (d.Day==0)
+        {
+            Copy(_page,"First briefing due at the turn of the month",22,Parchment,true);
+            Copy(_page,"Your cabinet will compare the closing figures with the previous month. You can sponsor a foreign investment now or change which reports interrupt play.",17,InkLight);
+            Tap(_page,"Explore foreign investments",()=>OpenDesk("Investments"));
+            return;
+        }
+        Copy(_page,$"MONTHLY BRIEFING     /     {GameDate.FromDayNumber(d.Day)}      ·      Money in $bn      ·      Changes in parentheses",14,Parchment,true);
+        foreach(var section in d.Report.Where(x=>Enabled(x.Name)))
+        {
+            var row=Row(Sheet(_page),16);
+            var key=Tap(row,section.Name,()=>OpenSection(section.Name),"Open "+section.Name);
+            key.CustomMinimumSize=new Vector2(125,36);
+            var detail=Stack(row,3);
+            Copy(detail,section.Line,15,null,true);
+            Copy(detail,section.Detail,14,InkLight);
+        }
+        if (!d.Report.Any(x=>Enabled(x.Name))) Copy(_page,"All sections hidden. Choose sections in Settings.");
+        Tap(_page,"Return to map",CloseDesk);
+    }
+    private void OpenSection(string name)
+    {
+        CloseDesk();
+        void Bring(Control panel,Action toggle){ if(!panel.Visible) toggle(); else Raise(panel); }
+        switch(name)
+        {
+            case "Economy": Bring(_budget,ToggleBudget);break;
+            case "Military": Bring(_military,ToggleMilitary);break;
+            case "Politics": Bring(_politics,TogglePolitics);break;
+            case "Industry": Bring(_trade,ToggleTrade);_trade.ShowTab(1);break;
+            case "Diplomacy": Bring(_diplomacy,ToggleDiplomacy);break;
+            case "Technology": Bring(_tech,ToggleTech);break;
+        }
+    }
+    private void ShowChoice(Briefing d)
+    {
+        if (d.Pending is not {} c)
+        {
+            Copy(_page,"No decisions waiting",23,Teal,true);
+            Copy(_page,"New questions arrive as national conditions change. Earlier decisions and their effects appear in History.",16,InkLight);
+            Tap(_page,"Review history",()=>OpenDesk("History"));
+            return;
+        }
+        var lead=Sheet(_page,true);
+        Copy(lead,"DECISION REQUIRED     /     Deadline "+c.Due,14,Parchment,true);
+        Copy(lead,c.Title,27,null,true);
+        Copy(lead,c.Story,17,InkLight);
+        foreach(var (response,i) in c.Responses.Select((x,index)=>(x,index)))
+        {
+            var card=Sheet(_page);
+            var line=Row(card);
+            var col=Stack(line);
+            Copy(col,response.Label,17,null,true);
+            Copy(col,response.Effects,15,InkLight);
+            if(response.Blocked!=null) Copy(col,response.Blocked,14,UiTheme.Amber);
+            var button=Tap(line,"Choose "+(i+1),()=>{
+                _answered=c.Id;
+                Issue(new Answer{Nation=_seat,Id=c.Id,Choice=i});
+            },response.Label,true);
+            button.Disabled=response.Blocked!=null;
+        }
+        Copy(_page,"If time advances to the deadline, the last affordable option is applied. Funding comes from the treasury. Research and reserves follow national capacity limits.",14,InkLight);
+        Tap(_page,"Review later",CloseDesk);
+    }
+    private void ShowHistory(Briefing d)
+    {
+        var priority=d.News.FirstOrDefault(x=>x.Id==_newsId);
+        _newsId=0;
+        foreach(var item in d.News.OrderByDescending(x=>x==priority).ThenByDescending(x=>x.Id))
+        {
+            var card=Sheet(_page,item==priority);
+            Copy(card,$"{item.Category.ToUpperInvariant()}   /   {GameDate.FromDayNumber(item.Day)}",13,Parchment,true);
+            Copy(card,item.Title,20,null,true);
+            Copy(card,item.Detail,15,InkLight);
+            if (item.Province>0) Tap(card,"Locate on map",()=>{CloseDesk();_camera.Position=_map.ProvinceCentre(item.Province);SetZoom(Math.Max(4,_camera.Zoom.X));SelectProvince(item.Province);});
+        }
+        Copy(_page,"NOTIFICATION HISTORY    /    Current session",14,Parchment,true);
+        foreach(var entry in _journal)
+        {
+            var row=Row(Sheet(_page));
+            var c=Stack(row);
+            Copy(c,$"{entry.Date}    {entry.Note.Title}",16,null,true);
+            Copy(c,entry.Note.Description,14,InkLight);
+            Tap(row,"Inspect",()=>{CloseDesk();OpenAlert(entry.Note);});
+        }
+    }
+    private void DeskSettings(Briefing d)
+    {
+        Copy(_page,"Interruptions",21,Parchment,true);
+        Copy(_page,"Pending decisions stay available here even if popups are disabled. A paused clock stays paused until you press Play.",15,InkLight);
+        void Check(Node parent,string name,string text)
+        {
+            var b=new CheckBox {Text=text,ButtonPressed=Enabled(name),FocusMode=Control.FocusModeEnum.None};
+            parent.AddChild(b);
+            b.Toggled+=on=>{
+                if(on) _off.Remove(name); else _off.Add(name);
+                _prefs.SetValue("desk",name,on?1:0);_prefs.Save(Preferences);
+                if(name=="Alerts") _topBar.Update(_snap!,_flags,HideNotice);
+            };
+        }
+        var both=Row(_page);
+        var a=Sheet(both);
+        Check(a,"Decisions","Critical   ·   decision popups");
+        Check(a,"Battle results","Important   ·   battle outcomes");
+        Check(a,"Investment news","Important   ·   foreign investments");
+        Check(a,"Briefing","Routine   ·   monthly briefing");
+        Check(a,"Alerts","Show routine icons on the top bar");
+        Check(a,"History","Record session alerts in history");
+        var b=Sheet(both);
+        Copy(b,"Briefing sections",16,Parchment,true);
+        foreach(var section in new[]{"Economy","Military","Diplomacy","Industry","Politics","Technology"}) Check(b,section,section);
+        if(_link==null)
+        {
+            Check(_page,"Decision pause","Pause on a new decision");
+            Check(_page,"Monthly pause","Pause on each monthly report");
+        }
+        else
+        {
+            var hold=new CheckBox{Text="Require my decision before I can mark Ready",ButtonPressed=d.Hold};
+            hold.Toggled+=on=>Issue(new Hold {Nation=_seat,Enabled=on});
+            _page.AddChild(hold);
+            Copy(_page,"This setting affects your seat. Otherwise deadlines run on the shared calendar.");
+        }
+    }
+    private bool HideNotice(Alert a)=> (!Enabled("Alerts") && a.Severity is AlertSeverity.Info or AlertSeverity.Opportunity)
+        || (_dismissedUntil.TryGetValue(a.Key,out var until) && _snap!.Date.DayNumber<until);
+}

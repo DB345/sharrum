@@ -12,6 +12,7 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public partial class TopBar : PanelContainer
 {
+    public event Action? DeskRequested;
     public event Action? NationClicked;
     public event Action? PauseToggled;
     public event Action<int>? SpeedChanged;
@@ -93,6 +94,7 @@ public partial class TopBar : PanelContainer
             b.Pressed += open;
             row.AddChild(b);
         }
+        Nav("Cabinet", "National briefing, decisions, investments and battles (F4).",()=>DeskRequested?.Invoke());
         Nav("Budget", "Budget and finances (F).", () => BudgetToggled?.Invoke());
         Nav("Trade", "Trade (X): world prices, our goods, trade agreements and chokepoints.", () => TradeToggled?.Invoke());
         Nav("Tech", "Technology (K): research focus, the tech tree, licences, gifts and world projects.", () => TechToggled?.Invoke());

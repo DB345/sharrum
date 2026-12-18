@@ -222,6 +222,9 @@ public partial class Main : Node2D
         if (args.Contains("--observer")) { _follow = nation; nation = 0; }
         var sim = _loaded ?? Simulation.NewGame(content, seed);
         _loaded = null;
+#if MERIDIAN_UI_TESTS
+        if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="war") ArrangeBattle(sim);
+#endif
         _mapData = sim.Map;
         _flags = new NationalFlags(_mapData);
         _runner = new SimRunner(sim, speed);
@@ -390,6 +393,14 @@ public partial class Main : Node2D
             if (_snap != null && _selected > 0) OpenRelations(_snap.ProvinceOwner[_selected - 1]);
         };
         col.AddChild(_relations);
+        _prospect=new Button {Text="Explore investments",Visible=false};
+        _prospect.Pressed+=()=>{
+            if(_snap==null || _selected<=0) return;
+            _selectedSite=_selected;
+            _filter=_snap.Nation(_snap.ProvinceOwner[_selected-1]).Name;
+            OpenDesk("Investments");
+        };
+        col.AddChild(_prospect);
         _cityStage = Stage(col);
         _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
@@ -536,6 +547,15 @@ public partial class Main : Node2D
         BuildCampaignMenu(layer);
         BuildNetwork(layer);
         BuildInspector(layer);
+        BuildDesk(layer);
+        _corporations.InvestmentRequested+=()=>{_filter="";_selectedSite=0;OpenDesk("Investments");};
+#if MERIDIAN_UI_TESTS
+        if(_clickProbe)
+        {
+            if (OS.GetEnvironment("MERIDIAN_SESSION")=="") _off.UnionWith(new[]{"Decisions","Decision pause","Briefing","Battle results","Investment news"});
+            return;
+        }
+#endif
         if (showTitle && _link == null) ShowTitle(layer);
         else MaybeStartTutorial(layer);
     }
@@ -784,7 +804,8 @@ public partial class Main : Node2D
         ApplyLivery(snap);
         InspectFormation(snap);
         HearSnapshot(snap);
-        _topBar.Update(snap, _flags, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
+        UpdateDesk(snap);
+        _topBar.Update(snap, _flags, HideNotice);
         _outliner.Update(snap);
         if (_proposal.Visible && !OfferAvailable(snap)) _proposal.Hide();
         if (_overview.Visible) RefreshNation(snap);
@@ -945,6 +966,7 @@ public partial class Main : Node2D
         _relations.Visible = snap.PlayerNation > 0 && owner.Id != snap.PlayerNation && !snap.Finished;
         _relations.Text = $"Diplomacy & war · {owner.Name}";
         _relations.ClipText = true;
+        _prospect.Visible=_relations.Visible;
         _flags.Show(_flag, owner);
         _provinceBody.Text = Facts(
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +
@@ -1055,11 +1077,12 @@ public partial class Main : Node2D
 
     private (int Nation, int Army, int Fleet, int Target, int Day) _moveKey;
     private System.Threading.Tasks.Task<string?>? _moveCheck;
+    private System.Threading.Tasks.Task<string?>? _forecast;
     private string? _orderTip;
     private void PreviewOrder(int province)
     {
         _orderTip = null;
-        if (_dragging) return;
+        if (_dragging || _veil.Visible) return;
         var cursor = Input.CursorShape.Arrow;
         if (_mouseOverMap && _snap is { PlayerNation: > 0 } s)
         {
@@ -1076,12 +1099,15 @@ public partial class Main : Node2D
                         _moveKey = key;
                         var army = new MoveArmyCommand { Nation = s.PlayerNation, Army = _army, Province = target };
                         var fleet = new MoveFleetCommand { Nation = s.PlayerNation, Fleet = _fleet, Zone = target };
+                        _forecast = army.Army!=0 && _map.InSight(target) && _map.Contacts?.Armies.Any(x=>x.Location==target && x.Owner!=s.PlayerNation)==true
+                            ? _runner.QueryAsync(sim=>Combat.Forecast(sim,army.Nation,army.Army,army.Province)) : null;
                         _moveCheck = _runner.QueryAsync(sim => army.Army != 0 ? army.Validate(sim) : fleet.Validate(sim));
                     }
                     if (_moveCheck is { IsCompletedSuccessfully: true } check)
                     {
                         cursor = check.Result == null ? Input.CursorShape.Cross : Input.CursorShape.Forbidden;
                         _orderTip = check.Result ?? "Right-click to issue orders";
+                        if (_forecast is { IsCompletedSuccessfully:true, Result: {} detail }) _orderTip+="\n"+detail;
                     }
                     else cursor = Input.CursorShape.Busy;
                 }
@@ -1104,12 +1130,23 @@ public partial class Main : Node2D
     public override void _UnhandledInput(InputEvent e)
     {
         if (_runner is null || _busy || _titleOpen) return;
+        if (_veil.Visible)
+        {
+            if (e is InputEventKey {Pressed:true,Echo:false} deskKey)
+            {
+                if (deskKey.Keycode is Key.Escape or Key.F4) CloseDesk();
+                else if (deskKey.Keycode==Key.Space) ToggleClock();
+            }
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } key:
                 if (_link != null && key.Keycode is >= Key.Key1 and <= Key.Key5 or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract) return;
                 switch (key.Keycode)
                 {
+                    case Key.F4: OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing"); break;
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
                     case Key.F6: _map.CycleNight(); break;
                     case Key.F3: _perf.Visible = !_perf.Visible; _perfChoice.Select(_perf.Visible ? 1 : 0); break;
@@ -1217,12 +1254,17 @@ public partial class Main : Node2D
                 _dragging = false;
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
                 if (_dragDistance >= DragThreshold) break;
+                int combatTile = _map.ProvinceAt(GetGlobalMousePosition());
+                if (_snap?.PlayerNation>0 && _map.Contacts?.Battles.FirstOrDefault(b=>b.Province==combatTile) is {} combat)
+                { EnterField(combat.BattleId);break; }
                 // A nested stack opens on the first click; the next click picks a unit from it. Any other click folds it.
                 if (_map.ExpandStackAt(GetGlobalMousePosition())) break;
                 int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 _map.CollapseStacks(); // Pick using the positions that were drawn.
-                if (army != 0) SelectArmy(army, inspect: true);
+                if (army!=0 && _map.Contacts?.Battles.FirstOrDefault(x=>x.AttackLine?.Armies.Contains(army)==true || x.DefenseLine?.Armies.Contains(army)==true) is {} clash)
+                    EnterField(clash.BattleId);
+                else if (army != 0) SelectArmy(army, inspect: true);
                 else if (fleet != 0) SelectFleet(fleet);
                 else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
@@ -1277,6 +1319,7 @@ public partial class Main : Node2D
         Tooltips.Hover(hovered, () => MapTooltip(hovered));
 
         PumpCampaign(delta);
+        PresentDesk();
         CheckCampaign();
         FollowBattle();
         LayoutPanels();

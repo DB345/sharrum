@@ -389,6 +389,12 @@ public partial class Main
         }
         _readiness = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         col.AddChild(_readiness);
+        _battleButton=new Button{Text="Open battle",Visible=false};
+        _battleButton.Pressed+=()=>{
+            var b=_map.Contacts?.Battles.FirstOrDefault(x=>x.AttackLine?.Armies.Contains(_army)==true || x.DefenseLine?.Armies.Contains(_army)==true);
+            if(b!=null) EnterField(b.BattleId);
+        };
+        col.AddChild(_battleButton);
         var orders = new Button { Text = "Composition & orders" };
         col.AddChild(orders);
         orders.Pressed += () => SelectArmy(_army);
@@ -400,6 +406,7 @@ public partial class Main
         var row = snap.PlayerMilitary?.Armies.FirstOrDefault(a => a.Id == _army);
         if (row == null) { SelectArmy(0); return; }
         var marker = _map.Contacts?.Armies.FirstOrDefault(a => a.Id == row.Id);
+        _battleButton.Visible=row.InBattle;
         _formationLabel.Text = row.Name;
         string state = row.Retreating ? "Retreating" : row.InBattle ? "In battle" :
             row.AtSea ? "At sea" : row.Destination > 0 ? "Marching" : "Stationed";

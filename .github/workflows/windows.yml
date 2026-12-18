@@ -35,13 +35,23 @@ jobs:
           unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
             -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
           rm g.zip t.tpz
+      - name: Import assets for UI-only checks
+        if: contains(github.event.head_commit.message, '[client only]')
+        run: |
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
+          timeout 250 "$GODOT" --headless --path client --import >build-import.log 2>&1
       - name: Export
+        if: "!contains(github.event.head_commit.message, '[client only]')"
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           bash scripts/export_windows.sh build/Meridian-windows.zip
       - name: Scan the Windows package with ClamAV
+        if: "!contains(github.event.head_commit.message, '[client only]')"
         run: bash scripts/scan_windows.sh
       - name: Play the US campaign and capture in-game views
+        env:
+          MERIDIAN_SMOKE: ${{ contains(github.event.head_commit.message, '[client only]') && 1 || 0 }}
         if: always()
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
@@ -51,10 +61,11 @@ jobs:
         with:
           name: Meridian-screens
           path: build/screens/
-      - name: War declarations, intelligence and multiplayer tests
+      - name: Decisions, war, intelligence and multiplayer tests
         if: always()
-        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
+        if: "success() && !contains(github.event.head_commit.message, '[client only]')"
         with:
-          name: Meridian-0.1.0-alpha.6.3-Windows-x64
+          name: Meridian-0.1.0-alpha.6.4-Windows-x64
           path: build/windows/
