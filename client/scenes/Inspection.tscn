@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/Inspection.gd" id="1"]
+
+[node name="Inspection" type="SubViewportContainer"]
+custom_minimum_size = Vector2(0, 154)
+mouse_filter = 2
+stretch = true
+script = ExtResource("1")
+
+[node name="Stage" type="SubViewport" parent="."]
+own_world_3d = true
+size = Vector2i(340, 154)
+msaa_3d = 1
+render_target_update_mode = 2

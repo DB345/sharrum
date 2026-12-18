@@ -81,10 +81,10 @@ public partial class MapView
     private void UpdateUrban()
     {
         bool urbanChanged = !ReferenceEquals(_drawnUrban, _snap.Urban);
-        bool warChanged = !ReferenceEquals(_drawnWar, _snap.MilitaryWorld) || _drawnControl != _snap.ProvinceController;
+        bool warChanged = !ReferenceEquals(_drawnWar, Contacts) || _drawnControl != _snap.ProvinceController;
         if (!urbanChanged && !warChanged) return;
         _drawnUrban = _snap.Urban;
-        _drawnWar = _snap.MilitaryWorld;
+        _drawnWar = Contacts;
         _drawnControl = _snap.ProvinceController;
         if (urbanChanged)
         {
@@ -122,7 +122,7 @@ public partial class MapView
         var control = _snap.ProvinceController;
         for (int i = 0; i < n; i++)
             if (!control.IsDefault && control[i] != 0 && control[i] != _snap.ProvinceOwner[i]) war[i] = occupied;
-        if (_snap.MilitaryWorld is { } mw)
+        if (Contacts is { } mw)
         {
             if (!mw.Occupation.IsDefault)
                 for (int i = 0; i < System.Math.Min(n, mw.Occupation.Length); i++)

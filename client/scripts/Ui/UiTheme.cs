@@ -110,6 +110,19 @@ public static class UiTheme
         return b;
     }
 
+    public static void SetLivery(Color ink)
+    {
+        var theme = ThemeDB.GetDefaultTheme();
+        foreach (var type in new[] { "Button", "OptionButton", "MenuButton" })
+        {
+            theme.SetStylebox("normal", type, Box(Raised.Lerp(ink.Darkened(0.65f), 0.4f), Line, 5, 1, 10, 4));
+            theme.SetStylebox("hover", type, Box(RaisedHover.Lerp(ink, 0.24f), ink, 5, 1, 10, 4));
+            var pressed = Box(ink.Darkened(0.54f), ink.Lerp(Gold, 0.35f), 5, 1, 10, 4);
+            theme.SetStylebox("pressed", type, pressed);
+            theme.SetStylebox("hover_pressed", type, pressed);
+        }
+    }
+
     private static Theme Build()
     {
         var t = new Theme { DefaultFont = Regular, DefaultFontSize = FontSize };

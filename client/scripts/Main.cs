@@ -77,6 +77,7 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
+        bool showTitle = _loaded == null && OS.GetCmdlineUserArgs().Length == 0;
         var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
         _checkCampaign = args.Contains("--campaign-check");
         ReadPreferences();
@@ -250,7 +251,7 @@ public partial class Main : Node2D
         SetZoom(zoom ?? Mathf.Max(fit, _minZoom));
 
         _hash = content.ContentHash;
-        BuildUi();
+        BuildUi(showTitle);
         UpdateLegend();
         if (select > 0) SelectProvince(select);
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
@@ -304,7 +305,7 @@ public partial class Main : Node2D
 
     // ------------------------------------------------------------------ UI
 
-    private void BuildUi()
+    private void BuildUi(bool showTitle)
     {
         Ui.UiTheme.Apply();
         AddChild(Tooltips.Create((float)_defs.GetDouble("client.tooltip_delay_s")));
@@ -354,6 +355,7 @@ public partial class Main : Node2D
         _provinceTitle.AddThemeFontSizeOverride("font_size", 21);
         _provinceTitle.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(_provinceTitle);
+        _cityStage = Stage(col);
         _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
         Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the political and terrain maps.");
@@ -419,6 +421,7 @@ public partial class Main : Node2D
         _diplomacy.CloseRequested += ToggleDiplomacy;
 
         _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 80) };
+        _military.ContactView = () => _map.Contacts;
         layer.AddChild(_military);
         _military.CommandIssued += c => Issue(c);
         _military.CloseRequested += ToggleMilitary;
@@ -431,6 +434,7 @@ public partial class Main : Node2D
         _ai = new AiOverlay { Visible = false, Position = new Vector2(Mathf.Max(0, (vp.X - 920) / 2), 60) };
         layer.AddChild(_ai);
         var bottom = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+        _lowerStrip = bottom;
         bottom.AddThemeStyleboxOverride("panel", Ui.UiTheme.Strip(top: false));
         layer.AddChild(bottom);
         bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
@@ -483,7 +487,9 @@ public partial class Main : Node2D
         layer.AddChild(_errorLabel);
         BuildCampaignMenu(layer);
         BuildNetwork(layer);
-        MaybeStartTutorial(layer);
+        BuildInspector(layer);
+        if (showTitle && _link == null) ShowTitle(layer);
+        else MaybeStartTutorial(layer);
     }
 
     private static string ShortName(MapMode m) => m switch
@@ -590,14 +596,21 @@ public partial class Main : Node2D
     private int _army;
 
     /// <summary>Selects one of our armies: its route is drawn, the army panel shows it and right-click moves it.</summary>
-    private void SelectArmy(int id, bool fromPanel = false)
+    private void SelectArmy(int id, bool fromPanel = false, bool inspect = false)
     {
+        _inspectArmy = inspect && id != 0;
+        if (_inspectArmy)
+        {
+            SelectProvince(0);
+            if (_military.Visible) ToggleMilitary();
+        }
         _army = id;
         _map.SelectedArmy = id;
         if (id != 0 && _fleet != 0) { _fleet = 0; _map.SelectedFleet = 0; }
         if (id != 0 && _wing != 0) { _wing = 0; _map.SelectedWing = 0; }
         UpdateArmyPath();
-        if (!fromPanel && id != 0)
+        if (_inspectArmy) InspectFormation(_snap!);
+        else if (!fromPanel && id != 0)
         {
             if (!_military.Visible) ToggleMilitary();
             _military.SelectArmy(id);
@@ -684,6 +697,8 @@ public partial class Main : Node2D
         if (!force && ReferenceEquals(snap, _snap)) return;
         _snap = snap;
         _map.Update(snap);
+        ApplyLivery(snap);
+        InspectFormation(snap);
         HearSnapshot(snap);
         _topBar.Update(snap, _flags, a => _dismissedUntil.TryGetValue(a.Key, out var until) && snap.Date.DayNumber < until);
         _outliner.Update(snap);
@@ -727,6 +742,7 @@ public partial class Main : Node2D
 
     private void SelectProvince(int id)
     {
+        if (id > 0 && _inspectArmy) SelectArmy(0);
         _selected = id;
         _map.Selected = id;
         _provinceOpen = id != 0;
@@ -761,10 +777,12 @@ public partial class Main : Node2D
             p.Position = new Vector2(Mathf.Round(x), p.Position.Y);
             var rect = new Rect2(p.Position, p.Size);
             if (rect.Intersects(outliner)) outlinerClear = false;
-            if (rect.Intersects(new Rect2(_provincePanel.Position, _provincePanel.Size).Grow(6))) provinceClear = false;
+            var side = _inspectArmy ? _unitCard : _provincePanel;
+            if (rect.Intersects(new Rect2(side.Position, side.Size).Grow(6))) provinceClear = false;
         }
         _outliner.Visible = outlinerClear;
         _provincePanel.Visible = _provinceOpen && provinceClear;
+        _unitCard.Visible = _inspectArmy && provinceClear;
     }
 
     private (int, long, long, int) _panelKey;
@@ -818,7 +836,15 @@ public partial class Main : Node2D
     {
         var snap = _snap!;
         int id = _selected;
-        _conditions.Text = _map.Conditions(id);
+        _conditions.Text = _map.Conditions(id) + (_map.InSight(id) ? "" : "   ·   Outside reconnaissance range");
+        _cityStage.Visible = _map.InSight(id);
+        if (_cityStage.Visible)
+        {
+            int density = Mathf.Clamp((int)(snap.ProvinceEconomy.Infrastructure[id - 1] * 0.6 +
+                Math.Log10(1 + snap.ProvinceEconomy.Population[id - 1]) - 4), 0, 8);
+            _cityStage.Call("inspect", "city", id, density, _map.PoliticalInk(snap.ProvinceOwner[id - 1]),
+                _map.Contacts?.Battles.Any(b => b.Province == id) == true);
+        }
         var key = (id, snap.EconomyRevision, snap.MapVersion, snap.PlayerNation);
         if (key == _panelKey) return;
         _panelKey = key;
@@ -946,7 +972,7 @@ public partial class Main : Node2D
 
     private void FollowBattle()
     {
-        if (!_followBattle || _snap?.MilitaryWorld is not { } mw || mw.Battles.IsDefaultOrEmpty) return;
+        if (!_followBattle || _map.Contacts is not { } mw || mw.Battles.IsDefaultOrEmpty) return;
         if (mw.Battles.Any(b => b.Province == _followedBattle)) return;
         _followedBattle = mw.Battles[0].Province;
         _camera.Position = _map.ProvinceCentre(_followedBattle);
@@ -964,7 +990,7 @@ public partial class Main : Node2D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_runner is null || _busy) return;
+        if (_runner is null || _busy || _titleOpen) return;
         switch (e)
         {
             case InputEventKey { Pressed: true, Echo: false } key:
@@ -1079,7 +1105,7 @@ public partial class Main : Node2D
                 _map.CollapseStacks();
                 int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
-                if (army != 0) SelectArmy(army);
+                if (army != 0) SelectArmy(army, inspect: true);
                 else if (fleet != 0) SelectFleet(fleet);
                 else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
@@ -1100,7 +1126,7 @@ public partial class Main : Node2D
 
     public override void _Process(double delta)
     {
-        if (_runner is null) return;
+        if (_runner is null || _titleOpen) return;
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;

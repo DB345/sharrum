@@ -50,6 +50,7 @@ public partial class MilitaryPanel : PanelContainer
     private VBoxContainer _wars = null!;
     private PlayerMilitary? _p;
     private MilitaryWorldSnapshot? _w;
+    internal Func<MilitaryWorldSnapshot?>? ContactView { get; set; }
     private WorldSnapshot? _snap;
     private int _army;
     // peace deal being drafted: war id -> chosen terms
@@ -489,10 +490,11 @@ public partial class MilitaryPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
-        if (ReferenceEquals(snap.PlayerMilitary, _p) && ReferenceEquals(snap.MilitaryWorld, _w) && _w is not null) return;
+        var contacts = ContactView == null ? snap.MilitaryWorld : ContactView();
+        if (ReferenceEquals(snap.PlayerMilitary, _p) && ReferenceEquals(contacts, _w) && _w is not null) return;
         _snap = snap;
         _p = snap.PlayerMilitary;
-        _w = snap.MilitaryWorld;
+        _w = contacts;
         foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _coalitions, _sanctions, _annexations, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)

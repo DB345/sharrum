@@ -40,17 +40,17 @@ public partial class MapView
         if (_fxPrimed && ShowWarEffects)
         {
             foreach (var (nation, tier) in tiers)
-                if (tier > _tiers.GetValueOrDefault(nation, tier) && TestSite(nation) is int site and > 0)
+                if (tier > _tiers.GetValueOrDefault(nation, tier) && TestSite(nation) is int site and > 0 && InSight(site))
                 { _fx.Add(true, ProvinceCentre(site)); Hear(Ui.Sfx.Nuclear); }
             foreach (var (prov, dmg) in bombs)
-                if (dmg > _bombSeen.GetValueOrDefault(prov) + 1e-6) { _fx.Add(false, ProvinceCentre(prov)); Hear(Ui.Sfx.Strike); }
+                if (InSight(prov) && dmg > _bombSeen.GetValueOrDefault(prov) + 1e-6) { _fx.Add(false, ProvinceCentre(prov)); Hear(Ui.Sfx.Strike); }
             // a new battle for one of our armies
-            if (_snap.MilitaryWorld is { Battles.IsDefault: false } mw2)
+            if (Contacts is { Battles.IsDefault: false } mw2)
                 foreach (var b in mw2.Battles)
                     if (!_battlesSeen.Contains(b.Province) && (b.Attacker == _snap.PlayerNation || b.Defender == _snap.PlayerNation)) { Hear(Ui.Sfx.Battle); break; }
         }
         _battlesSeen.Clear();
-        if (_snap.MilitaryWorld is { Battles.IsDefault: false } mw3) foreach (var b in mw3.Battles) _battlesSeen.Add(b.Province);
+        if (Contacts is { Battles.IsDefault: false } mw3) foreach (var b in mw3.Battles) _battlesSeen.Add(b.Province);
         _fxPrimed = true;
         _tiers = tiers;
         _bombSeen = bombs;

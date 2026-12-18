@@ -61,6 +61,8 @@ public partial class MapView : Node2D
         _occupation = new OccupationLayer(this);
         _armies = new ArmyLayer(this);
         AddChild(_occupation);
+        AddChild(_mist);
+        Survey();
         AddChild(_borders);
         AddChild(_routes);
         BuildFront();
@@ -146,6 +148,11 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
+        if (snap.PlayerNation != old.PlayerNation || snap.ProvinceController != old.ProvinceController || !ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld))
+        {
+            Survey();
+            _armies.QueueRedraw();
+        }
         if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
         if (snap.Date != old.Date) _lastTickMsec = Time.GetTicksMsec();
         if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
@@ -158,7 +165,7 @@ public partial class MapView : Node2D
         else if (Mode == MapMode.Deterrence && !ReferenceEquals(old.Strategic, snap.Strategic)) Refresh();
         else if (Mode == MapMode.Intelligence && !ReferenceEquals(snap.IntelMap, _drawnIntel)) Refresh();
         else if (Mode == MapMode.Supply && snap.MilitaryWorld is { } mw && mw.Supply != _drawnSupply) Refresh();
-        else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(snap.MilitaryWorld, _drawnAirWorld))) Refresh();
+        else if (Mode == MapMode.Air && (!ReferenceEquals(snap.PlayerMilitary, _drawnAir) || !ReferenceEquals(Contacts, _drawnAirWorld))) Refresh();
         else if (IsDiplomatic && !ReferenceEquals(snap.DiplomacyWorld, _drawnDiplomacy)) Refresh();
         else if (Mode == MapMode.Corporate && !ReferenceEquals(snap.CorporationsWorld, _drawnCorporate)) Refresh();
         else if (IsEconomic && snap.EconomyRevision != _drawnRevision && Time.GetTicksMsec() - _lastRefreshMs >= _defs.GetDouble("client.economy_refresh_seconds") * 1000)
@@ -221,10 +228,11 @@ public partial class MapView : Node2D
         if (Mode == MapMode.Air)
         {
             _bombs = new Dictionary<int, double>();
-            var bw = _snap.MilitaryWorld?.Bombed ?? default;
+            var bw = Contacts?.Bombed ?? default;
             if (!bw.IsDefault) foreach (var b in bw) _bombs[b.Province] = b.Damage;
         }
         bool decorated = _surface != null && Mode is MapMode.Political or MapMode.Terrain;
+        _mist.Visible = _snap.PlayerNation != 0 && Mode is MapMode.Political or MapMode.Terrain;
         _sea.Material = decorated ? _ocean : null;
         _land.Material = decorated ? _surface : null;
         if (decorated)
@@ -235,9 +243,9 @@ public partial class MapView : Node2D
         SetMesh(_land, _geo.Provinces, ProvinceColor, decorated ? _pixels!.GetHeight() : 0);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
-        _drawnSupply = _snap.MilitaryWorld?.Supply ?? default;
+        _drawnSupply = Contacts?.Supply ?? default;
         _drawnAir = _snap.PlayerMilitary;
-        _drawnAirWorld = _snap.MilitaryWorld;
+        _drawnAirWorld = Contacts;
         _occupation.Rebuild();
         _armies.QueueRedraw();
         _lastRefreshMs = Time.GetTicksMsec();
@@ -363,7 +371,7 @@ public partial class MapView : Node2D
             }
             case MapMode.Supply:
             {
-                var mw = _snap.MilitaryWorld;
+                var mw = Contacts;
                 if (OwnerOf(provinceId) == 0 || mw is null || mw.Supply.Length < provinceId) return Colors.Gray;
                 return Gradient("client.supply_colors", LogPosition("client.supply_range", mw.Supply[provinceId - 1]));
             }
@@ -542,6 +550,8 @@ public partial class MapView : Node2D
                 DrawMultiline(_coast, new Color("bee3dc50"), 3f / z);
             }
             if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
+            if (_country.Length > 0 && map.Mode == MapMode.Political)
+                DrawMultiline(_country, new Color("07142485"), 3.6f / z);
             if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
         }
     }
@@ -664,7 +674,7 @@ public partial class MapView : Node2D
     /// <summary>Our fleet nearest a map point, within the marker's radius; 0 if none.</summary>
     public int FleetAt(Vector2 pt, int owner)
     {
-        if (_snap.MilitaryWorld is not { } mw || mw.Fleets.IsDefault) return 0;
+        if (Contacts is not { } mw || mw.Fleets.IsDefault) return 0;
         float r = (_armies.Models ? DefFloat("client.unit_model_px") * 0.6f : DefFloat("client.fleet_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
@@ -686,7 +696,7 @@ public partial class MapView : Node2D
     /// <summary>Where each army and fleet of a nation is drawn (map space), for tests and tooling.</summary>
     public IEnumerable<(int Id, bool Fleet, Vector2 Pos)> UnitPositions(int owner)
     {
-        if (_snap.MilitaryWorld is not { } mw) yield break;
+        if (Contacts is not { } mw) yield break;
         foreach (var (a, pos) in _armies.Positions(mw)) if (a.Owner == owner) yield return (a.Id, false, pos);
         if (!mw.Fleets.IsDefault)
             foreach (var (f, pos) in _armies.FleetPositions(mw)) if (f.Owner == owner) yield return (f.Id, true, pos);
@@ -698,7 +708,7 @@ public partial class MapView : Node2D
     /// <summary>Our army nearest a map point, within the marker's radius; 0 if none.</summary>
     public int ArmyAt(Vector2 pt, int owner)
     {
-        if (_snap.MilitaryWorld is not { } mw) return 0;
+        if (Contacts is not { } mw) return 0;
         float r = (_armies.Models ? DefFloat("client.unit_model_px") * 0.6f : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
@@ -941,7 +951,7 @@ void fragment() {
         /// <summary>Opens the nested stack under a map point, if any; returns false when there is none.</summary>
         public bool ExpandAt(Vector2 pt)
         {
-            if (map._snap.MilitaryWorld is not { } mw) return false;
+            if (map.Contacts is not { } mw) return false;
             float r = (Models ? map.DefFloat("client.unit_model_px") * 0.6f : map.DefFloat("client.army_marker_px") * 1.6f) / map.Zoom;
             foreach (var (a, pos) in Positions(mw))
                 if (StackSize(a.Id) > 1 && pos.DistanceTo(pt) <= r) { ExpandedArmyStack = a.Location; ExpandedFleetStack = 0; QueueRedraw(); return true; }
@@ -996,7 +1006,7 @@ void fragment() {
         public override void _Process(double delta)
         {
             // Unit models animate, so redraw every frame while they are shown.
-            if (Models && map.AnimateUnits && map._snap.MilitaryWorld is not null) QueueRedraw();
+            if (Models && map.AnimateUnits && map.Contacts is not null) QueueRedraw();
         }
 
         private Vector2 Smooth(int id, Vector2 target)
@@ -1102,7 +1112,7 @@ void fragment() {
 
         public override void _Draw()
         {
-            if (map._snap.MilitaryWorld is not { } mw) return;
+            if (map.Contacts is not { } mw) return;
             ulong tick = Time.GetTicksMsec();
             _dt = _lastDraw == 0 ? 1 : System.Math.Min((tick - _lastDraw) / 1000f, 1f);
             _lastDraw = tick;

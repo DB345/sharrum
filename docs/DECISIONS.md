@@ -247,3 +247,9 @@ The political view shares the terrain and weather base. National tint defaults t
 - The top bar is one strip: the nation, the screens, alerts, and a clock pill with the date and speed. Each figure shows as a muted caption beside a bold value. Map modes and shortcuts sit on a bottom strip. The province panel reads as a fact sheet, with keys muted and values bright.
 - Screenshot: [interface.jpg](screenshots/interface.jpg).
 - Panels never half-cover another control. Each frame, `LayoutPanels` puts an open panel against the outliner when it fits beside it. A wider panel is centred, and the outliner or province panel it would overlap steps aside until the panel closes. `--click-probe` also reports any panel that doesn't fit the window and any button off screen.
+
+## 2026-12-17 · Strategic atlas
+- Keep the map camera fixed during inspections. Country color comes from political ink, with neutral observer styling and consistent warning colors.
+- A player sees controlled provinces, army and wing locations and their immediate land and coastal neighbors. Fleets reveal their zone, adjacent sea zones and their zone's coast. Observers retain the full picture. Borders, economics and diplomatic events remain public.
+- Fog limits the standard Godot interface. It is not a multiplayer security boundary. The browser, simulation, saves and network payloads remain unchanged.
+- Show actual readiness and supply. Do not infer wounded counts or time to surrender from lost strength.

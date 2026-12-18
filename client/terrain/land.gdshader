@@ -200,6 +200,10 @@ void fragment() {
     }
     vec3 tint = COLOR.rgb * (0.49 + 0.67 * lum) * (1.0 + texture_bias);
     base = mix(base, tint, opacity);
+    // Broad relief contrast and a warm key light over cool shadow.
+    float ridge = clamp((lum - 0.48) * 1.65, -0.48, 0.58);
+    base *= vec3(1.0) + ridge * vec3(0.46, 0.36, 0.25);
+    base += vec3(0.014, 0.027, 0.045) * max(0.0, -ridge);
     float built = 0.0, glow = 0.0, fires = 0.0;
     vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);

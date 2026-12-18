@@ -5,7 +5,7 @@ namespace Meridian.Client;
 public partial class MapView
 {
     // Keep procedural colours for new states and countries outside the curated palette.
-    private Color PoliticalInk(int id)
+    internal Color PoliticalInk(int id)
     {
         string key = id <= _mapData.Countries.Count && _snap.Nation(id).Name == _mapData.Country(id).Name ? _mapData.Country(id).RealRef : "";
         return new Color(key switch
