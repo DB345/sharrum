@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Project Meridian"
-config/version="0.1.0-alpha.6.2"
+config/version="0.1.0-alpha.6.3"
 run/main_scene="res://scenes/Main.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")

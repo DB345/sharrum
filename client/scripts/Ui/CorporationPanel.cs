@@ -239,6 +239,7 @@ public partial class CorporationPanel : PanelContainer
         _concNote.Text = p.Offers.Length == 0
             ? "No corporation is bidding for our deposits right now. Bidders appear for oil, gas, coal, uranium, lithium, cobalt, rare earths, bauxite and iron ore."
             : "Corporations bid to work our deposits: the winner pays the bid into the treasury now and keeps the income. A friendlier corporation scores higher; awarding one warms it to us.";
+        _concNote.Text += "\nForeign governments choose their bidders. Courting a firm can buy diplomatic support abroad. It gives us no automatic imports or share of foreign earnings.";
         Header(_offers, "Province", "Deposit", "Capacity", "Income/yr", "Best bid", "Other bids", "");
         foreach (var o in p.Offers.Take(40))
         {

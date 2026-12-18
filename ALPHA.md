@@ -1,4 +1,8 @@
-# Meridian 0.1.0-alpha.6.2
+# Meridian 0.1.0-alpha.6.3
+
+Alpha 6.3 playtest · Click an expanded formation to inspect it. With a local army or fleet selected, a crosshair permits an order and a barred cursor blocks it. Hover a land battle for morale, rolls, forces and losses. Allied control reveals land inside allied territory. Shared blocs alone no longer combine wars.
+
+In Army → Wars, demand occupied provinces including capitals. Taking the last province requires a territorial settlement without other terms. Deterrence still applies. In Budget, full upkeep is the minimum slider step to cover all three services at current GDP.
 
 This Windows x64 preview is on chatgpt/meridian-alpha. The development branch remains separate. The game version is independent of simulation milestones and save formats. Increment the final alpha number for each test build.
 

@@ -554,7 +554,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         if (goal == "disarm") TryAdd(new PeaceTerm { Kind = "disarm" });
         if (goal == "humiliate") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
         // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.
-        var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller) && s.Nation(loser).Capital != x.Id).Select(x => x.Id).ToList();
+        var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller)).Select(x => x.Id).ToList();
         var owned = new HashSet<int>(s.Provinces.Where(x => x.Owner == winner).Select(x => x.Id));
         var goalSet = new HashSet<int>(winner == w.AttackerLeader ? w.Goal : new List<int>());
         bool added = true;

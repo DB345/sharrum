@@ -127,7 +127,7 @@ public partial class BudgetPanel : PanelContainer
         return null;
     }
 
-    private static string Pct(double v) => v.ToString("P1", CultureInfo.InvariantCulture);
+    private static string Pct(double v) => (v * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
     private void ShowSliderValue(string key)
     {
@@ -184,7 +184,15 @@ public partial class BudgetPanel : PanelContainer
         foreach (var l in e.Expenses.Lines) if (l.Value != 0) sb.AppendLine($"   {l.Label,-16} {EconomyPresentation.Money(l.Value)}");
         _expenses.Visible = sb.Length > 0;
         _lines.Text = sb.ToString().TrimEnd();
-        _balance.Text = $"Income {EconomyPresentation.Money(e.Income.Total)}    Spending {EconomyPresentation.Money(e.Expenses.Total)}    Balance {(e.Balance >= 0 ? "+" : "")}{EconomyPresentation.Money(e.Balance)}/mo";
+        _balance.Text = $"Last month · Income {EconomyPresentation.Money(e.Income.Total)}    Spending {EconomyPresentation.Money(e.Expenses.Total)}    Balance {(e.Balance >= 0 ? "+" : "")}{EconomyPresentation.Money(e.Balance)}/mo";
+        if (snap.PlayerMilitary is { } forces && e.Gdp > 0)
+        {
+            double rate = Math.Ceiling(forces.FullFunding / e.Gdp / _sliders["military"].Slider.Step - 1e-9) * _sliders["military"].Slider.Step;
+            _summary.Text += $"\nFull upkeep · {rate * 100:0.##}% GDP ({EconomyPresentation.Money(rate * e.Gdp / 12)}/mo)" +
+                $"\nFunded · Army {forces.Funding:P0}   Navy {forces.Navy?.Funding:P0}   Air {forces.Air?.Funding:P0}";
+            foreach (var item in e.Sliders)
+                if (item.Key == "military" && rate > item.Max) _summary.Text += " · Above spending limit";
+        }
         _balance.Modulate = e.Balance >= 0 ? new Color(0.6f, 0.95f, 0.55f) : new Color(1f, 0.5f, 0.45f);
 
         if (!_dragging)

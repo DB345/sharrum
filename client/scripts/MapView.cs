@@ -152,7 +152,7 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
-        if (snap.PlayerNation != old.PlayerNation || snap.MapVersion != old.MapVersion || snap.ProvinceController != old.ProvinceController || !ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld))
+        if (snap.PlayerDiplomacy != old.PlayerDiplomacy || snap.PlayerNation != old.PlayerNation || snap.MapVersion != old.MapVersion || snap.ProvinceController != old.ProvinceController || !ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld))
         {
             Survey();
             _armies.QueueRedraw();

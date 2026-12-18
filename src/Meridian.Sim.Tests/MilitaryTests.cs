@@ -336,4 +336,36 @@ public class MilitaryTests
         cmd.Apply(sim);
         Assert.True(MilitaryModel.AtWar(sim.State, usa, peru));
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GlobalWarCapitalSettlement(bool all)
+    {
+        var sim = NewSim();
+        var s = sim.State;
+        int usa = Nation(sim, "USA"), peru = Nation(sim, "PER");
+        Play(sim, usa);
+        var w = MilitaryActions.DeclareWar(sim, usa, peru, "none");
+        var cap = s.Nation(peru).Capital;
+        var terms = new List<PeaceTerm>();
+        foreach (var p in s.Provinces.Where(p => p.Owner == peru && (all || p.Id == cap)))
+        {
+            p.Controller = usa;
+            terms.Add(new PeaceTerm { Kind = "province", Province = p.Id });
+        }
+        w.Warscore = 100;
+        Assert.Null(MilitaryModel.TermsProblem(sim, w, usa, terms));
+        Assert.True(MilitaryModel.PeaceAcceptance(sim, w, usa, terms).Accept);
+        MilitaryActions.MakePeace(sim, w, usa, terms);
+        Assert.Equal(usa, s.Province(cap).Owner);
+        Assert.Equal(!all, s.Nation(peru).Exists);
+        if (!all) Assert.Equal(peru, s.Province(s.Nation(peru).Capital).Owner);
+        else Assert.DoesNotContain(s.Provinces, p => p.Owner == peru);
+        var loaded = SaveGame.Deserialize(SaveGame.Serialize(s, sim.Content.ContentHash));
+        var resumed = Simulation.FromState(loaded.State, TestContent.Load());
+        StepDays(sim, 35);
+        StepDays(resumed, 35);
+        Assert.Equal(sim.StateHash(), resumed.StateHash());
+    }
+
 }

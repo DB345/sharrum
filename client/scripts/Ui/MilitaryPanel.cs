@@ -118,7 +118,7 @@ public partial class MilitaryPanel : PanelContainer
 
         var wa = Box("Wars");
         Text(wa).Text = "Warscore comes from occupied land (capital counts double), battles won and the war goal held over time. " +
-                        "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Capitals cannot be taken.";
+                        "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Hold a province to demand it, including capitals. For full annexation choose every province and no other terms.";
         wa.AddChild(new Label { Text = "Peace offers to answer:" });
         _offers = Grid(wa, 5);
         wa.AddChild(new Label { Text = "Border conflicts (undeclared: no allies called, no land taken):" });
@@ -734,7 +734,7 @@ public partial class MilitaryPanel : PanelContainer
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
             _wars.AddChild(row);
-            bool likely = cost <= w.AcceptRoom && chosen.Count > 0;
+            bool likely = cost <= w.AcceptRoom + 1e-9 && w.Warscore > 0 && chosen.Count > 0;
             Cell(row, $"Demands cost {F(cost, "0")}; they would accept up to about {F(Math.Max(0, w.AcceptRoom), "0")}.", likely ? Good : chosen.Count == 0 ? null : Bad);
             var terms = chosen.Select(c => new PeaceTerm { Kind = c.Kind, Province = c.Province }).ToList();
             Action(row, "Offer peace", chosen.Count == 0 ? "Choose terms first." : null, "Send these terms. They answer at once.",

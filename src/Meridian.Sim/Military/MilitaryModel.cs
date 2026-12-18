@@ -493,6 +493,9 @@ public static class MilitaryModel
                 var ln = s.Nation(loser);
                 double total = s.Provinces.Where(x => x.Owner == loser).Sum(x => ProvinceValue(p, s, x.Id, ln));
                 double cost = p.PeaceProvinceMin + p.PeaceProvinceCost * ProvinceValue(p, s, t.Province, ln) / Math.Max(1e-9, total);
+                // Scale all provinces together so even a many-province country fits a total victory.
+                double full = p.PeaceProvinceCost + p.PeaceProvinceMin * s.Provinces.Count(x => x.Owner == loser);
+                cost *= 100 / Math.Max(100, full);
                 if (winner == w.AttackerLeader && w.Cb == "claim" && w.Goal.Contains(t.Province)) cost *= p.PeaceGoalDiscount;
                 return cost;
             }
@@ -528,7 +531,6 @@ public static class MilitaryModel
                 if (t.Province < 1 || t.Province > s.Provinces.Count) return "No such province.";
                 var pr = s.Province(t.Province);
                 if (pr.Owner != other) return $"{sim.Map.Province(t.Province).Name} is not theirs.";
-                if (s.Nation(other).Capital == t.Province) return "Their capital cannot be taken.";
                 if (protectedState && pr.Cores.Contains(other)) return "Deterrence protects their core provinces.";
                 if (!mySide.Contains(pr.Controller)) return $"We do not hold {sim.Map.Province(t.Province).Name}.";
                 if (!provinces.Add(t.Province)) return "A province is listed twice.";
@@ -540,7 +542,7 @@ public static class MilitaryModel
             else if (t.Kind is not ("end_program" or "reparations" or "disarm" or "leave_blocs" or "regime_change" or "humiliate")) return $"Unknown term '{t.Kind}'.";
         }
         int owned = s.Provinces.Count(x => x.Owner == other);
-        if (provinces.Count > Math.Floor(owned * p.PeaceMaxShare)) return $"At most {p.PeaceMaxShare:P0} of their provinces can be taken.";
+        if (owned > 0 && provinces.Count == owned && seen.Count > 0) return "Full annexation cannot include additional terms.";
         return null;
     }
 

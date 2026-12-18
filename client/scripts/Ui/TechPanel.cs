@@ -148,7 +148,8 @@ public partial class TechPanel : PanelContainer
             _title.Text = $"TECHNOLOGY — {snap.Nation(p.Nation).Name}";
             int known = p.Known.Count(k => k);
             _summary.Text = $"{N(p.ResearchPoints, "N1")} research points a year (hover)   {tree.Eras[p.Era].Name}   {known} of {tree.Techs.Length} known   " +
-                            (p.YearsBehind > 0.5 ? $"{N(p.YearsBehind, "N0")} years behind the calendar" : "up to date");
+                            (p.YearsBehind > 0.5 ? $"{N(p.YearsBehind, "N0")} years behind the calendar" : "up to date") +
+                "\nDrag a branch slider to allocate points. Select a technology and choose Research to override the automatic target.";
         }
         BuildColumns(tree, p);
         BuildDetails(tree, p);
@@ -184,6 +185,10 @@ public partial class TechPanel : PanelContainer
                 {
                     string months = double.IsFinite(r.MonthsLeft) ? (r.MonthsLeft < 1 ? "<1 mo" : $"{N(Math.Ceiling(r.MonthsLeft))} mo") : "stalled";
                     var lab = Cell(col, $"{Pct(Math.Min(1, r.Progress / r.Cost))} · {months}", Target);
+                    var progress = new ProgressBar { MaxValue = Math.Max(1e-9, r.Cost), Value = r.Progress, ShowPercentage = false,
+                        CustomMinimumSize = new Vector2(0, 8), MouseFilter = MouseFilterEnum.Ignore };
+                    col.AddChild(progress);
+                    Cell(col, $"{N(r.Progress, "N1")} / {N(r.Cost, "N1")} RP");
                     lab.MouseFilter = MouseFilterEnum.Stop;
                     var rr = r;
                     Tooltips.Attach(lab, () => new TooltipContent($"Researching {tree.Techs[rr.Target].Name}{(rr.Chosen ? " (our choice)" : " (cheapest available)")}.", rr.CostBreakdown));

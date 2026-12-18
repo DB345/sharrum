@@ -32,8 +32,13 @@ public partial class MapView
             land.UnionWith(p.Neighbors);
             sea.UnionWith(p.SeaNeighbors);
         }
+        var allies = _snap.PlayerDiplomacy?.Nations.Where(n => n.Allied).Select(n => n.Id).ToHashSet();
         foreach (var p in _mapData.Provinces)
-            if (HolderOf(p.Id) == me) Watch(p.Id);
+        {
+            int holder = HolderOf(p.Id);
+            if (holder == me) Watch(p.Id);
+            else if (allies?.Contains(holder) == true) land.Add(p.Id);
+        }
         if (world != null)
         {
             foreach (var a in world.Armies)

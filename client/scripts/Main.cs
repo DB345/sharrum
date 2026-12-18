@@ -1053,6 +1053,45 @@ public partial class Main : Node2D
         _map.OnZoomChanged();
     }
 
+    private (int Nation, int Army, int Fleet, int Target, int Day) _moveKey;
+    private System.Threading.Tasks.Task<string?>? _moveCheck;
+    private string? _orderTip;
+    private void PreviewOrder(int province)
+    {
+        _orderTip = null;
+        if (_dragging) return;
+        var cursor = Input.CursorShape.Arrow;
+        if (_mouseOverMap && _snap is { PlayerNation: > 0 } s)
+        {
+            Vector2 pt = GetGlobalMousePosition();
+            if (_link == null && (_army != 0 || _fleet != 0))
+            {
+                int target = _army != 0 ? province : _map.SeaZoneAt(pt);
+                var key = (s.PlayerNation, _army, _fleet, target, s.Date.DayNumber);
+                if (target <= 0) cursor = Input.CursorShape.Forbidden;
+                else
+                {
+                    if (key != _moveKey)
+                    {
+                        _moveKey = key;
+                        var army = new MoveArmyCommand { Nation = s.PlayerNation, Army = _army, Province = target };
+                        var fleet = new MoveFleetCommand { Nation = s.PlayerNation, Fleet = _fleet, Zone = target };
+                        _moveCheck = _runner.QueryAsync(sim => army.Army != 0 ? army.Validate(sim) : fleet.Validate(sim));
+                    }
+                    if (_moveCheck is { IsCompletedSuccessfully: true } check)
+                    {
+                        cursor = check.Result == null ? Input.CursorShape.Cross : Input.CursorShape.Forbidden;
+                        _orderTip = check.Result ?? "Right-click to issue orders";
+                    }
+                    else cursor = Input.CursorShape.Busy;
+                }
+            }
+            else if (_map.ArmyAt(pt, s.PlayerNation) != 0 || _map.FleetAt(pt, s.PlayerNation) != 0)
+                cursor = Input.CursorShape.PointingHand;
+        }
+        Input.SetDefaultCursorShape(cursor);
+    }
+
     private bool _mouseOverMap;
     private float _dragDistance;
 
@@ -1146,11 +1185,15 @@ public partial class Main : Node2D
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
                     int to = _map.ProvinceAt(GetGlobalMousePosition());
+                    if (_link == null && _moveKey == (me, _army, 0, to, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result: not null }) break;
+                    _moveKey = default;
                     if (to > 0) Issue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
                 {
                     int zone = _map.SeaZoneAt(GetGlobalMousePosition());
+                    if (_link == null && _moveKey == (me2, 0, _fleet, zone, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result: not null }) break;
+                    _moveKey = default;
                     if (zone > 0) Issue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _wing != 0)
@@ -1176,9 +1219,9 @@ public partial class Main : Node2D
                 if (_dragDistance >= DragThreshold) break;
                 // A nested stack opens on the first click; the next click picks a unit from it. Any other click folds it.
                 if (_map.ExpandStackAt(GetGlobalMousePosition())) break;
-                _map.CollapseStacks();
                 int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
                 int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
+                _map.CollapseStacks(); // Pick using the positions that were drawn.
                 if (army != 0) SelectArmy(army, inspect: true);
                 else if (fleet != 0) SelectFleet(fleet);
                 else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
@@ -1221,6 +1264,7 @@ public partial class Main : Node2D
         // Hover: only when the mouse is over the map, not over a UI control.
         int hovered = _mouseOverMap ? _map.ProvinceAt(GetGlobalMousePosition()) : 0;
         _map.Hovered = hovered;
+        PreviewOrder(hovered);
         Tooltips.Hover(hovered, () => MapTooltip(hovered));
 
         PumpCampaign(delta);

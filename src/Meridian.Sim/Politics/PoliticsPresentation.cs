@@ -11,6 +11,12 @@ namespace Meridian.Sim.Politics;
 public sealed class PoliticsPresentation : IPresentationSource
 {
     private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
+    private static string DemandLabel(DemandDef d, FactionState f, NationState n)
+    {
+        if (d.Kind is not ("military" or "tax" or "social" or "research" or "development")) return d.Text;
+        double now = PoliticsModel.DemandMeasure(new EnergyCatalogLookup(-1), n, d);
+        return $"{d.Text} {(d.Amount < 0 ? "≤" : "≥")}{F((f.DemandBaseline + d.Amount) * 100, "0.##")}% (now {F(now * 100, "0.##")}%)";
+    }
     private static GameDate Date(int day) => GameDate.FromDayNumber(Math.Max(1, day));
     private static ImmutableArray<BreakdownLine> Lines(IEnumerable<(string Label, double Value)> l) => l.Select(x => new BreakdownLine(x.Label, x.Value)).ToImmutableArray();
 
@@ -47,7 +53,7 @@ public sealed class PoliticsPresentation : IPresentationSource
             var def = cat.Factions[f.Faction];
             if (f.Demand >= 0)
                 yield return new Alert($"demand_{def.Id}", AlertSeverity.Warning, $"{def.Name} demand",
-                    $"The {def.Name.ToLowerInvariant()} want us to: {cat.Demands[f.Demand].Text.ToLowerInvariant()}, by {Date(f.DemandDeadline)}. Meeting it pleases them; ignoring it angers them (I).", TargetNation: ctx.Nation);
+                    $"The {def.Name.ToLowerInvariant()} want us to: {DemandLabel(cat.Demands[f.Demand], f, n).ToLowerInvariant()}, by {Date(f.DemandDeadline)}. Meeting it pleases them; ignoring it angers them (I).", TargetNation: ctx.Nation);
             if (f.Satisfaction < p.FactionProtestSatisfaction)
                 yield return new Alert($"protest_{def.Id}", AlertSeverity.Danger, $"{def.Name} protest",
                     $"The {def.Name.ToLowerInvariant()} are furious (satisfaction {F(f.Satisfaction, "0")}). Unhappy factions cost stability{(def.Elite ? " and could back a coup" : "")} (I).", TargetNation: ctx.Nation);
@@ -99,7 +105,7 @@ public sealed class PoliticsPresentation : IPresentationSource
             var g = cat.Goals[a.Goal];
             double prog = PoliticsModel.Progress(g.Kind, g.Amount, a.Baseline, PoliticsModel.Measure(sim, n, g.Kind, g.Faction));
             return new OutlinerEntry(g.Name, F(prog, "P0"));
-        }).Concat(np.Factions.Where(f => f.Demand >= 0).Select(f => new OutlinerEntry($"{cat.Factions[f.Faction].Name}: {cat.Demands[f.Demand].Text}", Date(f.DemandDeadline).ToString())))
+        }).Concat(np.Factions.Where(f => f.Demand >= 0).Select(f => new OutlinerEntry($"{cat.Factions[f.Faction].Name}: {DemandLabel(cat.Demands[f.Demand], f, n)}", Date(f.DemandDeadline).ToString())))
             .ToImmutableArray();
         yield return new OutlinerSection("politics", "Agenda and demands", rows);
     }
@@ -142,7 +148,7 @@ public sealed class PoliticsPresentation : IPresentationSource
             var sat = PoliticsModel.SatisfactionTarget(cat, ep, s, n, f, avgSep);
             return new FactionRow(def.Id, def.Name, def.Color, f.Influence, f.Satisfaction,
                 new Breakdown($"{def.Name} satisfaction moves toward", PoliticsModel.Clamp100(PoliticsModel.Sum(sat)), "N0", Lines(sat)),
-                f.Demand >= 0 ? cat.Demands[f.Demand].Text : null, Date(f.DemandDeadline), f.Party, f.VoteShare, i == np.Ruling, i == np.Partner, def.Elite);
+                f.Demand >= 0 ? DemandLabel(cat.Demands[f.Demand], f, n) : null, Date(f.DemandDeadline), f.Party, f.VoteShare, i == np.Ruling, i == np.Partner, def.Elite);
         }).ToImmutableArray();
         var agenda = np.Agenda.Select(a =>
         {

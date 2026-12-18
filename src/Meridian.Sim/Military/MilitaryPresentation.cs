@@ -145,6 +145,7 @@ namespace Meridian.Sim.Presentation
         ImmutableArray<GeneralRow> Generals, ImmutableArray<TrainingRow> Training, ImmutableArray<PlayerWarRow> Wars, ImmutableArray<PeaceOfferRow> Offers,
         ImmutableArray<WarTargetRow> Targets, PlayerNavy? Navy = null, PlayerAir? Air = null, ImmutableArray<PlayerConflictRow> Conflicts = default)
     {
+        public double FullFunding { get; init; }
         public bool Reconstruction { get; init; }
         /// <summary>Last month's reconstruction bill (billions); 0 when off or unaffordable.</summary>
         public double ReconstructionCost { get; init; }
@@ -486,6 +487,8 @@ namespace Meridian.Sim.Military
                 m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets,
                 Navy(sim, n, ci), AirForce(sim, n, ci), PlayerConflicts(sim, player))
             {
+                FullFunding = Math.Max(m.Upkeep <= p.FundedFloorUnits * p.UnitUpkeep * ci ? 0 : m.Upkeep / p.LandShare,
+                    Math.Max(m.NavyUpkeep / p.NavalBudgetShare, m.AirUpkeep / p.AirBudgetShare)),
                 Reconstruction = m.Reconstruction, ReconstructionCost = m.ReconstructionCost, Damaged = DamagedShare(s, player),
                 Fled = WarDamage.Totals(s, player).Fled, Sheltered = WarDamage.Totals(s, player).Sheltered,
                 HostedAbroad = m.RefugeesHosted, RefugeeCost = m.RefugeeCost, ImmigrationPolicy = n.Politics.ImmigrationPolicy,
@@ -597,7 +600,7 @@ namespace Meridian.Sim.Military
             if (leader)
             {
                 var mine = side == 1 ? w.Attackers : w.Defenders;
-                foreach (var pr in s.Provinces.Where(x => x.Owner == enemy && mine.Contains(x.Controller) && s.Nation(enemy).Capital != x.Id))
+                foreach (var pr in s.Provinces.Where(x => x.Owner == enemy && mine.Contains(x.Controller)))
                 {
                     var t = new PeaceTerm { Kind = "province", Province = pr.Id };
                     if (Deterrence.Strategy.Protected(s, enemy, player) && pr.Cores.Contains(enemy)) continue;

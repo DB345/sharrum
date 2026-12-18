@@ -51,8 +51,8 @@ jobs:
           path: build/screens/
       - name: War declarations, intelligence and multiplayer tests
         if: always()
-        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.2-Windows-x64
+          name: Meridian-0.1.0-alpha.6.3-Windows-x64
           path: build/windows/

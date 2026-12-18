@@ -322,8 +322,7 @@ public static class MilitaryActions
     }
 
     /// <summary>
-    /// Wars whose factions overlap merge into one: they share a participant, or a nation on one side is allied with or shares a bloc with
-    /// a nation on a side of the other war. They merge only if nobody would end up on both sides and no one would fight an ally,
+    /// Wars that share an actual participant can merge. Bloc membership alone is insufficient. They merge only if nobody would end up on both sides and no one would fight an ally,
     /// and up to the size limit. The older war absorbs the newer one; warscore is averaged, weighted by participants.
     /// </summary>
     public static void MergeWars(Simulation sim)
@@ -343,7 +342,7 @@ public static class MilitaryActions
                         var b = wars[j];
                         var bAtt = flip ? b.Defenders : b.Attackers;
                         var bDef = flip ? b.Attackers : b.Defenders;
-                        if (!Overlap(s, a.Attackers, bAtt) && !Overlap(s, a.Defenders, bDef)) continue;
+                        if (!a.Attackers.Any(bAtt.Contains) && !a.Defenders.Any(bDef.Contains)) continue;
                         var att = new SortedSet<int>(a.Attackers.Concat(bAtt));
                         var def = new SortedSet<int>(a.Defenders.Concat(bDef));
                         if (att.Overlaps(def) || att.Count + def.Count > p.WarMergeMax) continue;
@@ -355,8 +354,6 @@ public static class MilitaryActions
         }
     }
 
-    private static bool Overlap(GameState s, List<int> x, List<int> y)
-        => x.Any(a => y.Any(b => a == b || DiplomacyModel.Allied(s, a, b) || DiplomacyModel.SharedBlocs(s, a, b).Any()));
 
     private static void Merge(Simulation sim, WarState a, WarState b, bool flip)
     {
@@ -592,13 +589,32 @@ public static class MilitaryActions
         if (provinces.Count > 0) Cede(sim, loser, winner, provinces);
         Log(sim, "peace", winner, loser, $"The {w.Name} ends: {ln.Name} agrees to {text}.");
         // A lost war can bring the government down (never the player's: the player is the government).
-        if (!s.IsHuman(loser) && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
+        if (!provinces.Contains(ln.Capital) && !s.IsHuman(loser) && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
         {
             var pc = PoliticsCatalog.For(sim.Content);
             PoliticsActions.ChangeGovernment(sim, ln, pc.Government("transitional"), -1, "defeat",
                 $"{ln.Name}: the government falls after defeat in the {w.Name}.", s.Rng);
         }
         EndWar(sim, w, winner == w.AttackerLeader ? "attacker" : "defender", text, provinces.Count);
+        if (provinces.Contains(ln.Capital) && !s.Provinces.Any(pr => pr.Owner == loser))
+        {
+            foreach (var other in s.Military.Wars.Where(x => x.Involves(loser)).ToList())
+                if (other.Attackers.Count == 1 && other.AttackerLeader == loser || other.Defenders.Count == 1 && other.DefenderLeader == loser)
+                    EndWar(sim, other, "white", "Belligerent annexed", 0);
+                else SeparatePeace(sim, other, loser);
+            foreach (var b in DiplomacyModel.BlocsOf(s, loser).ToList()) DiplomacyActions.Leave(sim, b, loser);
+            s.Diplomacy.Treaties.RemoveAll(t => t.A == loser || t.B == loser);
+            foreach (var a in s.Military.Armies.Where(a => a.Owner == loser).ToList()) RemoveArmy(sim, a);
+            s.Military.Fleets.RemoveAll(f => f.Owner == loser);
+            s.Military.AirWings.RemoveAll(f => f.Owner == loser);
+            s.Military.Reparations.RemoveAll(r => r.From == loser || r.To == loser);
+            ln.Military.Training.Clear();
+            ln.Military.Shipyard.Clear();
+            ln.Military.Hangar.Clear();
+            ln.Exists = false;
+            DiplomacyModel.Touch(s);
+            MilitaryModel.Touch(s);
+        }
     }
 
     /// <summary>Transfers provinces after a war, with aggressive expansion for the taker.</summary>
@@ -611,7 +627,8 @@ public static class MilitaryActions
         var tn = s.Nation(to);
         double fromGdp = Math.Max(1e-9, fn.Economy.Gdp);
         double moved = provinces.Sum(x => Math.Max(0, s.Province(x).Gdp));
-        double share = Math.Clamp(moved / fromGdp, 0, 0.95);
+        bool annexed = provinces.Count == s.Provinces.Count(x => x.Owner == from);
+        double share = annexed ? 1 : Math.Clamp(moved / fromGdp, 0, 0.95);
         foreach (var x in provinces)
         {
             var pr = s.Province(x);
@@ -638,6 +655,8 @@ public static class MilitaryActions
         double dm = Move(fe.Demand); fe.Demand -= dm; te.Demand += dm;
 
         var owned = WorldSetup.ProvincesByOwner(s);
+        if (provinces.Contains(fn.Capital) && owned[from].Count > 0)
+            fn.Capital = owned[from].OrderByDescending(x => s.Province(x).Gdp).ThenBy(x => x).First();
         EconomySystem.Aggregate(ep, sim.Map, s, fn, owned[from]);
         EconomySystem.Aggregate(ep, sim.Map, s, tn, owned[to]);
 

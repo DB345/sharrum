@@ -17,6 +17,10 @@ public partial class Main
         var owner = s.Nation(n);
         var region = _mapData.RegionOf(p);
         var title = $"{p.Name}  ·  {owner.Name}\n";
+        if (_map.Contacts?.Battles.FirstOrDefault(b => b.Province == id) is { } battle)
+            title += $"Battle · {battle.Hours} hours · Attack / Defence\nUnits {battle.AttackerUnits} / {battle.DefenderUnits}   Rolls {battle.AttackerDice} / {battle.DefenderDice}\n" +
+                $"Morale {battle.AttackerMorale:P0} / {battle.DefenderMorale:P0}   Losses {battle.AttackerLosses:0.##} / {battle.DefenderLosses:0.##}\n";
+        if (_orderTip != null) title += _orderTip + "\n";
         var e = s.ProvinceEconomy;
         var risk = s.ClimateRisks[i];
         var dw = s.DiplomacyWorld;

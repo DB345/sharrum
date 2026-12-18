@@ -63,7 +63,7 @@ public partial class Main
         _camera.Position = _map.ProvinceCentre(home);
         for(int i=0;i<4;i++) yield return true;
         Save("14-home");
-        var start = _map.UnitPositions(me).First(u=>!u.Fleet);
+        var start = _map.UnitPositions(me).Where(u=>!u.Fleet).OrderBy(u=>u.Pos.DistanceTo(_camera.Position)).First();
         var point = Screen(start.Pos);
         Move(point); yield return true;
         Click(point); yield return true; yield return true;
@@ -85,6 +85,8 @@ public partial class Main
         for(int i=0;i<4;i++) yield return true;
         point = Screen(_map.ProvinceCentre(target.Id));
         Move(point); yield return true;
+        for(int i=0;i<5;i++) yield return true;
+        GD.Print($"PLAY preview={_orderTip} target={_map.Hovered}");
         Click(point,MouseButton.Right); yield return true;
         Press(Key.Space);
         for(int i=0;i<24;i++) yield return true;

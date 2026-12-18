@@ -92,7 +92,7 @@ public partial class DiplomacyPanel : PanelContainer
         _offers = Grid(of, 4);
 
         var bl = Box("Blocs");
-        Text(bl).Text = "Members vote on newcomers (unanimous blocs need every vote). Alliances defend each other; economic unions share a common market " +
+        Text(bl).Text = "Members vote on newcomers (unanimous blocs need every vote). Allies share sight inside land they control and defend each other. economic unions share a common market " +
                         "(free trade among members); regional organisations raise members' opinion of each other. A nation may be in one alliance and one economic union.";
         _blocs = Grid(bl, 5);
 
