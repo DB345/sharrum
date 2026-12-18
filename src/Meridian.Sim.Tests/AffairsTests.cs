@@ -192,3 +192,26 @@ public partial class AffairsTests
         Assert.Equal(game.StateHash(),Restore(game).StateHash());
     }
 }
+
+public partial class AffairsTests
+{
+    [Fact]
+    public void EarlyGridStabilityAndExplanatoryLedger()
+    {
+        // Include the relevant decisions and events when an early power cost diverges.
+        var game=Game(0,2);
+        var records=new List<string>();
+        var s=game.State;
+        for(int i=2;i<=7;i++)
+        {
+            game.RunUntil(new GameDate(1999,i,1));
+            var n=s.Nations.Where(Energy.EnergySystem.Active).MaxBy(x=>Energy.EnergyModel.PriceIndex(x.Energy))!;
+            var m=s.Affairs.Get(n.Id);
+            records.Add($"{i} {n.Name} {Energy.EnergyModel.PriceIndex(n.Energy):F3} margin {n.Energy.Margin:F3}, " +
+                $"rate {m.Rate}, tax {m.Tax}, minister {m.Minister}, law {m.Statute}, shortfalls {string.Join(',',n.Trade.Shortage.Select(x=>x.ToString("F2")))}");
+        }
+        Assert.True(s.Nations.Where(Energy.EnergySystem.Active).All(n=>Energy.EnergyModel.PriceIndex(n.Energy)<=1.25),
+            string.Join(System.Environment.NewLine,records)+" events "+string.Join(", ",s.Affairs.Headlines.Select(x=>x.Title))+
+            " wars "+string.Join(", ",s.Military.Wars.Select(x=>s.Nation(x.AttackerLeader).Name+"/"+s.Nation(x.DefenderLeader).Name)));
+    }
+}
