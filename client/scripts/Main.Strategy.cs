@@ -12,14 +12,15 @@ namespace Meridian.Client;
 
 public partial class Main
 {
+    private Button? _worldButton;
     private bool _needWorld;
-    private int _worldRevision=-1,_wireSeen,_worldSite,_partnerId;
+    private int _worldRevision=-1,_wireSeen;
     private string _section="Supply",_aid="none";
     private readonly HashSet<int> _group=new();
     private static readonly Color Copper=new("ffa279");
     private void ResetWorld()
     {
-        _worldRevision=-1;_wireSeen=_worldSite=_partnerId=0;
+        _worldRevision=-1;_wireSeen=0;
         _needWorld=false;_section="Supply";_aid="none";_group.Clear();
     }
     private void TrackWorld(WorldSnapshot snap)
@@ -131,11 +132,11 @@ public partial class Main
                 {
                     var (title,tip)=k switch
                     {
-                        "release"=>("Release reserves",$"Meet up to {r.Release:P0} of demand with finite oil stocks each month. Replaces rationing as the domestic choice."),
+                        "release"=>("Release reserves",$"Meet up to {r.Release:P0} of demand with finite oil stocks each month. Use instead of rationing for this emergency."),
                         "ration"=>("Ration",$"Reduce domestic demand by {r.Ration:P0} at a cost of {r.Cost} legitimacy. Lasts until recovery."),
                         "summit"=>("Join summit",$"Spend {r.Summit} influence. {r.Quorum} countries can broker an early recovery. "+string.Join(", ",a.Voters)),
                         "cut"=>("Halt exports",$"Spend {r.Cut} influence. Stop exports of this good and risk relations with importers."),
-                        "close"=>("Close passage",$"Spend {r.Enforce} influence. Close the trade lane and disrupt regional cargoes."),
+                        "close"=>("Close passage",$"Spend {r.Enforce} influence. Close the trade lane. You may cut off your own supplies."),
                         _=>("Restore access",$"Spend {r.Open} influence to begin recovery.")
                     };
                     Tap(commands,title,()=>Issue(new Respond{Nation=_seat,Id=a.Id,Action=k}),tip,k=="release"||k=="open");
@@ -144,12 +145,12 @@ public partial class Main
         }
         Copy(_page,"Supply and prices update at the monthly clearing. A cutoff restricts exports. A closed passage also changes shipping routes.",14,InkLight);
         Copy(_page,"WATCHLIST     /     Possible disruptions",15,Parchment,true);
-        foreach(var x in d.Risks.OrderByDescending(x=>x.Origin==_seat))
+        foreach(var x in d.Risks.Where(x=>!d.Crises.Any(a=>a.Title==x.Title)).OrderByDescending(x=>x.Origin==_seat))
         {
             var line=Row(Sheet(_page));
             var info=Stack(line,1);
             Copy(info,x.Title,16,null,true);
-            Copy(info,x.Origin>0?_snap.Nation(x.Origin).Name+$" at war    ·    {x.Chance:P0} initial risk":$"Widespread domestic crises    ·    {x.Chance:P0} risk at review",13,InkLight);
+            Copy(info,x.Origin>0?"If "+_snap.Nation(x.Origin).Name+$" enters a war    ·    {x.Chance:P0} initial risk":$"If multiple countries face domestic crises    ·    {x.Chance:P0} risk at review",13,InkLight);
             if(x.CanStart) Tap(line,"Suspend exports",()=>Issue(new Respond{Nation=_seat,RiskIndex=x.Index,Action="initiate"}),$"Stop your exports during this war for {r.Cut} influence.",true);
             if(x.Place>0)Tap(line,"View region",()=>LocateWorld(x.Place));
         }
@@ -243,22 +244,21 @@ public partial class Main
     private void ShowIndustry(Folio d)
     {
         var s=_snap!;var r=d.Rules;
-        if(_worldSite<1 || s.ProvinceController[_worldSite-1]!=_seat)_worldSite=d.Site;
         var tile=Sheet(_page,true);
         var head=Row(tile);
         Copy(head,"Regional development    /    "+SiteName(d.Site),20,Parchment,true);
         if(d.Site>0)Tap(head,"Locate",()=>LocateWorld(d.Site));
-        Copy(tile,$"Projects take {r.Construction} months. Select a province on the map and use Survey here. A partner covers {r.Share:P0} and receives {r.Dividend:P0} of the public investment annually once operational.",14,InkLight);
+        Copy(tile,$"Projects take {r.Construction} months. Select a province on the map and return here to survey it. A partner covers {r.Share:P0} and receives {r.Dividend:P0} of the public investment annually once operational.",14,InkLight);
         var site=Row(tile);
         if(_selected>0 && s.ProvinceController[_selected-1]==_seat)
-            Tap(site,"Survey "+SiteName(_selected),()=>{_worldSite=_selected;_partnerId=0;Issue(new Assess{Nation=_seat,Site=_selected});},gold:true);
+            Tap(site,"Survey "+SiteName(_selected),()=>{Issue(new Assess{Nation=_seat,Site=_selected});},gold:true);
         else Tap(site,"Choose on map",CloseDesk,"Select a province and reopen F2, then Build.");
         var firm=new OptionButton{SizeFlagsHorizontal=FillDesk,FocusMode=Control.FocusModeEnum.None,ClipText=true};
         site.AddChild(firm);
         firm.AddItem("State funded",0);
         foreach(var company in d.Partners)firm.AddItem(company.Name,company.Id);
         firm.Select(Math.Max(0,firm.GetItemIndex(d.Investor)));
-        firm.ItemSelected+=index=>{_partnerId=firm.GetItemId((int)index);Issue(new Assess{Nation=_seat,Site=d.Site,Investor=_partnerId});};
+        firm.ItemSelected+=index=>{Issue(new Assess{Nation=_seat,Site=d.Site,Investor=firm.GetItemId((int)index)});};
         var stats=Row(tile);
         Figure(stats,"Treasury",$"${d.Finance.Treasury:N2}bn");
         Figure(stats,"Jobs",d.Finance.Jobs.ToString("N0"));
@@ -379,7 +379,7 @@ public partial class Main
         }
         Tap(dest,"Pick on map",CloseDesk);
         if(post.Units.Length>0)Tap(dest,"Cancel orders",()=>Order("cancel"));
-        Copy(orders,post.Status+"   "+string.Join("  →  ",post.Objectives.Select(SiteName)),14,Teal);
+        if(post.Status!="")Copy(orders,post.Status+"   "+string.Join("  →  ",post.Objectives.Select(SiteName)),14,Teal);
         Copy(orders,"Check one or more armies. Choose a province on the map, then return with F2 and open Forces. A manual order detaches that army.",14,InkLight);
         foreach(var a in forces.Armies.OrderByDescending(x=>x.Id==_army).ThenBy(x=>x.Name))
         {

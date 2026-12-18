@@ -3,7 +3,7 @@ using Meridian.Sim.Commands;
 namespace Meridian.Sim.Military;
 
 public record LineView(int Country,string Name,string Lead,string General,int Front,int Back,int Reserve,double Power,
-    double Guard,double Morale,double Supply,int Personnel,double Sky,double Carrier,double Amphibious,int[] Armies);
+    double Guard,double Morale,double Supply,int Personnel,double Sky,double Carrier,double Amphibious,int[] Armies,double Materiel,double Withdrawal);
 
 /// <summary>Read-only estimates and after-action reports from the same combat calculations used by the hourly battle.</summary>
 public static partial class Combat
@@ -25,7 +25,9 @@ public static partial class Combat
             armies.Count>0?armies.Average(x=>x.SupplyQuality):0,(int)units.Sum(u=>u.Strength*cat.Units[u.Type].Manpower),
             owners.Length==0?0.5:Air.SideSuperiority(sim,owners,province),
             sim.Map.Province(province).SeaNeighbors.Count>0 && owners.Length>0 ? Math.Min(p.NavalCarrierLandMax,p.NavalCarrierLandBonus*Naval.AirSupport(sim,owners,province)) : 0,
-            amphib?p.NavalAmphibiousPenalty:0,armies.Select(x=>x.Id).ToArray());
+            amphib?p.NavalAmphibiousPenalty:0,armies.Select(x=>x.Id).ToArray(),
+            armies.Count==0?1:armies.Average(a=>Affairs.Governance.Factor(sim,a.Owner,0)),
+            Affairs.Governance.Withdraw(sim,armies,0)?Math.Max(p.RetreatMorale,Affairs.PolicyBook.For(sim).RetreatPoint):p.RetreatMorale);
     }
 
     public static string? Forecast(Simulation sim,int nation,int army,int province)
@@ -61,6 +63,7 @@ public static partial class Combat
         string outlook=left>right*edge?"Favorable":right>left*edge?"Unfavorable":"Contested";
         return $"FORECAST   ·   {outlook}   ·   {(battle!=null?"With relief":"Us")} / {def.Name}\nPersonnel {atk.Personnel:N0} / {def.Personnel:N0}   ·   Power {power:N1} / {def.Power:N1}\n"+
             $"Morale {atk.Morale:P0} / {def.Morale:P0}   ·   Supply {atk.Supply:P0} / {def.Supply:P0}\n"+
+            $"Equipment and posture {atk.Materiel:P0} / {def.Materiel:P0}   ·   Break at {atk.Withdrawal:P0} / {def.Withdrawal:P0}\n"+
             $"Air control {atk.Sky:P0} / {def.Sky:P0}   ·   {terrain} defense {cover:P0}\n"+
             (landing?$"Landing penalty {p.NavalAmphibiousPenalty:P0}\n":"")+"Current forces and neutral rolls. Reinforcements can change the outcome.";
     }

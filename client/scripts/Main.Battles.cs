@@ -77,7 +77,7 @@ public partial class Main
                 stage.Call("inspect",v.Lead,battle.Province,2,v.Country>0?_map.PoliticalInk(v.Country):tint,true);
                 stats.Text=$"{v.Personnel:N0} personnel   ·   {men:N0} casualties\nPower {v.Power:0.#}   ·   Roll {roll}   ·   Morale {v.Morale:P0}\n"+
                     $"Front {v.Front}   ·   Support {v.Back}   ·   Reserve {v.Reserve}";
-                support.Text=$"Supply {v.Supply:P0}   ·   Air {v.Sky:P0}   ·   Carrier +{v.Carrier:P0}\nLosses {lost:0.00} unit equivalents"+
+                support.Text=$"Supply {v.Supply:P0}   ·   Air {v.Sky:P0}   ·   Carrier +{v.Carrier:P0}\nEquipment and posture {v.Materiel:P0}   ·   Break at {v.Withdrawal:P0}\nLosses {lost:0.00} unit equivalents"+
                     (v.Amphibious>0?$"   ·   Landing −{v.Amphibious:P0}":"");
             };
         }
@@ -87,7 +87,7 @@ public partial class Main
             time.Text=$"{b.Hours} h   ·   {b.War}";
             clock.Text=_link!=null?"Ready / wait":_snap!.Paused?"Play":"Pause";
             meter.Value=b.AttackShare;
-            summary.Text=$"Power   {b.AttackShare:P0}   /   {1-b.AttackShare:P0}     ·     {b.Ground}     ·     Retreat at {b.BreakPoint:P0} morale";
+            summary.Text=$"Power   {b.AttackShare:P0}   /   {1-b.AttackShare:P0}     ·     {b.Ground}     ·     Compare morale against each side’s break point";
             if(b.AttackLine is {} a) left(a,b.AttackerLosses,b.AttackerDice,b.AttackCasualties);
             if(b.DefenseLine is {} d) right(d,b.DefenderLosses,b.DefenderDice,b.DefenseCasualties);
         };

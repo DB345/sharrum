@@ -78,7 +78,7 @@ public record Folio(int Revision,int Latest,int Month,double Influence,DispatchC
             var r=p.Risks[a.Index];int g=a.Good;
             var actions=new[]{"release","ration","summit","cut","close","open"}.Where(k=>
                 new Respond{Nation=id,Id=a.Id,Action=k}.Validate(sim)==null).ToArray();
-            string why=r.Origin==0?"":s.Nation(r.Origin).Name+" and "+s.Nation(a.Rival).Name+" went to war. ";
+            string why=r.Origin==0?"":s.Nation(r.Origin).Name+" and "+(s.Nation(a.Rival).Name is "United States" or "United Kingdom"?"the ":"")+s.Nation(a.Rival).Name+" went to war. ";
             return new(a.Id,r.Place,r.Origin,r.Title,why+r.Story,GoodsCatalog.For(sim.Content).Goods[g].Name,WorldMarkets.GateName(sim,r),
                 a.Closed,a.Embargo,a.Recovered>0,a.Expires,Ratio(s.Market.Price[g]-a.StartPrice,a.StartPrice),
                 Ratio(s.Market.Supply[g]-a.StartSupply,a.StartSupply),Ratio(tr.Imports[g],tr.Demand[g]),tr.Shortage[g],a.Withheld,

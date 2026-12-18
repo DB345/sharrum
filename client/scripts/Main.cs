@@ -225,6 +225,11 @@ public partial class Main : Node2D
 #if MERIDIAN_UI_TESTS
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="war") ArrangeBattle(sim);
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="crisis") ArrangeCrisis(sim);
+        if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="iran")
+        {
+            sim.State.PlayerNation=80;
+            MilitaryActions.DeclareWar(sim,183,80,"none");
+        }
 #endif
         _mapData = sim.Map;
         _flags = new NationalFlags(_mapData);
@@ -1139,7 +1144,9 @@ public partial class Main : Node2D
         {
             if (e is InputEventKey {Pressed:true,Echo:false} deskKey)
             {
-                if (deskKey.Keycode is Key.Escape or Key.F4 or Key.F2) CloseDesk();
+                if(deskKey.Keycode==Key.F2 && _tab!="World") WorldPage("Supply");
+                else if(deskKey.Keycode==Key.F4 && _tab=="World")OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing");
+                else if (deskKey.Keycode is Key.Escape or Key.F4 or Key.F2) CloseDesk();
                 else if (deskKey.Keycode==Key.Space) ToggleClock();
             }
             GetViewport().SetInputAsHandled();

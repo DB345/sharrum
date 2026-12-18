@@ -43,7 +43,7 @@ public partial class Main
                 () => _diplomacy.Visible || _map.Mode == MapMode.Intelligence, () => FindButton(this, "Diplomacy")),
             new("Saving and settings", "F10 opens the Game menu: save and load, autosave, graphics settings for slower PCs, and this tour again.",
                 () => _menu.Visible, () => FindButton(this, "Game  F10")),
-            new("Over to you", "That is the core of it. Watch the alerts at the top left; they lead to whatever needs a decision. Good luck."),
+            new("Over to you", "Open World with F2 to manage supply shocks, army groups, construction and promises. F4 opens the cabinet. Change automatic pauses in its Settings tab."),
         }, _tutorialStep);
         _tutorialStep = 0;
         _tutorial.Placement = TutorialPlace;

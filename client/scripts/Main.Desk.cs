@@ -175,6 +175,13 @@ public partial class Main
     private void UpdateDesk(WorldSnapshot s)
     {
         var d=s.Cabinet;
+        if(_worldButton!=null)
+        {
+            bool emergency=s.Strategy?.Crises.Any(x=>!x.Easing)==true;
+            _worldButton.Visible=s.Strategy!=null;
+            _worldButton.Text=emergency?"World  •  F2":"World  F2";
+            _worldButton.AddThemeColorOverride("font_color",emergency?Copper:Parchment);
+        }
         if (_seat!=s.PlayerNation || d==null)
         {
             if (_veil.Visible) CloseDesk();

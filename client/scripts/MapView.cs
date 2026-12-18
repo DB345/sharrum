@@ -1256,6 +1256,23 @@ void fragment() {
                     DrawArc(focusPoint,22/z,0,Mathf.Tau,48,alert,1.6f/z,true);
                     foreach(int sign in new[]{1,-1})
                         DrawLine(focusPoint+new Vector2(sign*18,0)/z,focusPoint+new Vector2(sign*29,0)/z,alert,3/z,true);
+                    if(z>=2.25f && map.Mode is MapMode.Political or MapMode.Supply or MapMode.Resources or MapMode.Economy)
+                    {
+                        string title=(incident.Closed?incident.Gate+" closed":incident.Title).ToUpperInvariant();
+                        string change=incident.Good+"  "+incident.Change.ToString("+0.0%;-0.0%;0.0%")+"    /    F2";
+                        float width=Mathf.Max(font.GetStringSize(title,HorizontalAlignment.Left,-1,12).X,
+                            font.GetStringSize(change,HorizontalAlignment.Left,-1,12).X)+28;
+                        DrawSetTransform(focusPoint,0,Vector2.One/z);
+                        var plaque=new Rect2(new Vector2(48,-71),new Vector2(width,46));
+                        DrawLine(new(16,-16),new(48,-48),alert,1.5f,true);
+                        DrawRect(new Rect2(plaque.Position+new Vector2(1,3),plaque.Size),new Color("04101a80"));
+                        DrawRect(plaque,new Color("08192bf4"));
+                        DrawRect(plaque,new Color(alert,.52f),false,1);
+                        DrawRect(new Rect2(48,-71,3,46),alert);
+                        DrawString(font,new(62,-52),title,HorizontalAlignment.Left,-1,12,alert);
+                        DrawString(font,new(62,-35),change,HorizontalAlignment.Left,-1,12,new Color("f5e8c7"));
+                        DrawSetTransform(Vector2.Zero,0,Vector2.One);
+                    }
                 }
                 Vector2? last=null;
                 foreach(int objective in desk.Command.Objectives)

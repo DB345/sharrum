@@ -13,7 +13,7 @@ public partial class Main
     private LineEdit _host = null!, _code = null!;
     private Button _network = null!;
     private Label _connection = null!;
-    private const string Shortcuts = "WASD or drag  Pan    Wheel  Zoom    Esc  Close    Space  Pause / Ready    L  Ledger    F  Budget    H  Diplomacy    ;  Corporations";
+    private const string Shortcuts = "Drag  Pan    Wheel  Zoom    Space  Pause / Ready    F4  Cabinet    L  Ledger    F  Budget    H  Diplomacy";
     private string _hash = "";
     private PlayerView? _lastStatus;
 
@@ -21,6 +21,10 @@ public partial class Main
     {
         _network = new Button { Text = "Join game  F9", FocusMode = Control.FocusModeEnum.None };
         _footer.AddChild(_network);
+        var world=new Button{Text="World  F2",FocusMode=Control.FocusModeEnum.None,TooltipText="Supply crises, forces, government, regional development, talks and national goals."};
+        world.Pressed+=()=>WorldPage("Supply");
+        _footer.AddChild(world);
+        _worldButton=world;
         _join = new ConfirmationDialog { Title = "Private campaign", OkButtonText = "Join", MinSize = new(410, 205) };
         layer.AddChild(_join);
         var box = new VBoxContainer();

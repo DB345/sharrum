@@ -106,6 +106,24 @@ public partial class Main
             Click(pt);
             foreach(var f in Wait(5)) yield return f;
         }
+        if(OS.GetEnvironment("MERIDIAN_SESSION")=="iran")
+        {
+            _camera.Position=_map.ProvinceCentre(1997);
+            foreach(var f in Wait())yield return f;
+            foreach(var f in Hit("World  F2"))yield return f;
+            Check(_seat==80 && _tab=="World","Iran reviews war risks");
+            foreach(var f in Hit("Suspend exports"))yield return f;
+            Check(_snap!.Strategy!.Crises.Any(x=>x.Embargo && !x.Closed),"Embargo without closing strait");
+            foreach(var f in Hit("Close passage"))yield return f;
+            Check(_snap.Strategy.Crises.Any(x=>x.Closed && x.Embargo),"Order Hormuz closure");
+            Save("36-Iran");
+            foreach(var f in Hit("Restore access"))yield return f;
+            Check(_snap.Strategy.Crises.Any(x=>!x.Closed && x.Easing),"Restore shipping");
+            Save("37-Recovery");
+            Press(Key.Escape);
+            foreach(var f in Wait())yield return f;
+            yield break;
+        }
         if(OS.GetEnvironment("MERIDIAN_SESSION")=="crisis")
         {
             _camera.Position=_map.ProvinceCentre(1997);
