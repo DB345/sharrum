@@ -258,3 +258,6 @@ The political view shares the terrain and weather base. National tint defaults t
 - Use original illustrated overview cards with a separate live 3D option. An illustration conveys the type of place or formation and is not a geographic reconstruction.
 - Keep the starting world paused while browsing nations. Preview a capital before committing to a player seat. Make observing an explicit choice.
 - Each map button explains its color scale or scope. Each province report uses the selected mode, including resource and bloc filters.
+
+## 2026-12-17 · Alpha 2 terrain
+Bake visual relief from existing cartography so the renderer can shade ridges and shores without changing province geometry, simulation or saves.

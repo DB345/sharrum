@@ -9,7 +9,7 @@ public partial class MapView
 {
     private const int ForecastWidth = 128;
     private ShaderMaterial? _surface, _ocean;
-    private ImageTexture? _forecast, _relief, _water;
+    private ImageTexture? _forecast, _relief, _water, _landform, _grain, _shelf;
     private Image? _pixels;
     private Color[] _palette = [];
     private byte[] _readings = [];
@@ -47,6 +47,9 @@ public partial class MapView
         if (DisplayServer.GetName() == "headless") return;
         _relief = Atlas("relief.jpg");
         _water = Atlas("water.png");
+        _landform = Atlas("landform.jpg");
+        _grain = Atlas("grain.png");
+        _shelf = Atlas("shelf.png");
         int rows = (_mapData.Provinces.Count + ForecastWidth - 1) / ForecastWidth;
         // Upper half stores daily weather. Lower half stores current terrain RGB
         // and a monthly hazard code at the same column, half a texture below.
@@ -63,12 +66,18 @@ public partial class MapView
         _surface.SetShaderParameter("extent", new Vector2(_geo.Width, _geo.Height));
         _surface.SetShaderParameter("relief", _relief);
         _surface.SetShaderParameter("water", _water);
+        _surface.SetShaderParameter("landform", _landform);
+        _surface.SetShaderParameter("paper", _grain);
+        _surface.SetShaderParameter("shore", _shelf);
         _surface.SetShaderParameter("forecast", _forecast);
         _surface.SetShaderParameter("weather", ShowWeather);
         using var ocean = new Shader { Code = System.Text.Encoding.UTF8.GetString(Asset("ocean.gdshader")) };
         _ocean = new ShaderMaterial { Shader = ocean };
         _ocean.SetShaderParameter("extent", new Vector2(_geo.Width, _geo.Height));
         _ocean.SetShaderParameter("relief", _relief);
+        _ocean.SetShaderParameter("paper", _grain);
+        _ocean.SetShaderParameter("shore", _shelf);
+        _ocean.SetShaderParameter("weather", ShowWeather);
     }
 
     public void SetPoliticalOpacity(int percent)
@@ -78,6 +87,7 @@ public partial class MapView
     {
         ShowWeather = visible;
         _surface?.SetShaderParameter("weather", ShowWeather);
+        _ocean?.SetShaderParameter("weather", ShowWeather);
     }
 
     private void UpdateSurface()
@@ -107,6 +117,9 @@ public partial class MapView
             _readings[i + 3] = terrain switch
             {
                 Terrain.Forest or Terrain.Jungle => 100,
+                Terrain.Mountains => 155,
+                Terrain.Hills => 180,
+                Terrain.Tundra => 210,
                 Terrain.Desert => 255,
                 _ => 0
             };
@@ -148,5 +161,8 @@ public partial class MapView
         _pixels?.Dispose();
         _relief?.Dispose();
         _water?.Dispose();
+        _landform?.Dispose();
+        _grain?.Dispose();
+        _shelf?.Dispose();
     }
 }

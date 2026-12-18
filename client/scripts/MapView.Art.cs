@@ -12,7 +12,7 @@ public partial class MapView
         {
             "USA" => "568bc2", "CAN" => "c86362", "MEX" => "469978",
             "BRA" => "75ae61", "ARG" => "75b5c9", "GBR" => "ad4560",
-            "FRA" => "526fc0", "DEU" => "778397", "ITA" => "56a488",
+            "FRA" => "bb4651", "DEU" => "374d6d", "ITA" => "3675a0",
             "ESP" => "ddac52", "POL" => "d4879c", "RUS" => "85a989",
             "TUR" => "c15e48", "IRN" => "55a7a4", "SAU" => "408467",
             "EGY" => "d19a65", "ZAF" => "ba9161", "NGA" => "589974",
@@ -47,7 +47,7 @@ public partial class MapView
         public override void _Draw()
         {
             var g = map._geo;
-            var tint = new Color("a4d6db20");
+            var tint = new Color("a4d6db0b");
             for (int lon = -165; lon < 180; lon += 15)
             {
                 float x = g.Project(lon, 0).X;

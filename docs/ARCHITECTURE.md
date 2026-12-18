@@ -123,3 +123,6 @@ Run `python3 scripts/check_map_tips.py` for static map mode coverage. In a Godot
 
 ## Alpha audio
 SoundBoard crossfades three original stereo mixes by scene and conflict state. Each mix loops independently, retaining playback position when silent. Eight channels play short cues. The game uses checked-in Ogg files. To rerender audio, run python3 scripts/score.py with NumPy, SciPy and FFmpeg installed. After resource import, check with godot --headless --path client --script ../scripts/check_audio.gd.
+
+## Atlas textures
+Run `python3 scripts/bake_atlas.py` from the root to regenerate the coastal distance, surface grain and ridge textures. MapView.Weather supplies these and the terrain class to the shaders. The political layer shares the same lighting as terrain mode.

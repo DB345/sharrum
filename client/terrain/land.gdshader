@@ -1,7 +1,10 @@
 shader_type canvas_item;
 uniform sampler2D relief : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D landform : filter_linear_mipmap, repeat_disable;
 uniform sampler2D water : filter_linear_mipmap, repeat_disable;
 uniform sampler2D forecast : filter_nearest, repeat_disable;
+uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
+uniform sampler2D shore : filter_linear_mipmap, repeat_disable;
 uniform vec2 extent;
 uniform bool political;
 uniform float political_opacity = 0.55;
@@ -156,29 +159,56 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
     return mix(far, near, detail);
 }
 
+
+// Shared map-space coordinates keep the same cloud and its shadow on both sides of the shore.
+vec3 atmosphere(vec3 rgb, vec2 pos) {
+    vec2 p = pos / 830.0 - TIME * vec2(0.00033,0.00011);
+    vec3 bank = texture(paper,p).rgb;
+    float field = bank.r * 0.68 + bank.g * 0.32;
+    float wisp = texture(paper,p*3.7).g;
+    float shadow = texture(paper,p-vec2(0.009,0.012)).r;
+    float density = smoothstep(0.68,0.91,field + (wisp-0.5)*0.22);
+    vec3 rim = mix(vec3(0.45,0.53,0.62),vec3(1.0,0.91,0.76),smoothstep(0.36,0.94,bank.b + field-shadow));
+    return mix(rgb * (1.0-0.2*smoothstep(0.65,0.91,shadow)),rim,0.54*density);
+}
+
 void fragment() {
     vec2 uv = position / extent;
     vec3 ground = texture(relief, uv).rgb;
-    // Recover fine relief from the atlas at the current pixel footprint.
-    vec2 dx = max(vec2(1.0)/vec2(textureSize(relief,0)), fwidth(uv)) * vec2(1.4,1.0);
-    vec3 nw = texture(relief,uv-dx).rgb;
-    vec3 se = texture(relief,uv+dx).rgb;
-    float facet = dot(nw-se,vec3(0.30,0.55,0.15));
-    float crest = dot(ground-0.5*(nw+se),vec3(0.30,0.55,0.15));
     vec4 local = texture(forecast, UV);
     vec4 cover = texture(forecast, UV + vec2(0.0, 0.5));
-    float forest = step(0.2, local.a) * (1.0 - step(0.6, local.a));
-    float sand = step(0.6, local.a);
-    // Smooth value noise in place of per-texel grain, so forests read as canopy rather than pixels.
-    float fine = 0.6 * clouds(position * 4.0) + 0.4 * clouds(position * 9.3 + 7.0);
-    float detail = 1.0 - smoothstep(0.4, 2.1, fwidth(position.x));
-    float dunes = sin(position.y * 8.0 + 2.5 * sin(position.x * 1.3 + position.y));
-    float texture_bias = detail * (forest * (fine - 0.5) * 0.30 + sand * dunes * 0.055);
-    float lum = dot(ground, vec3(0.3,0.55,0.15));
-    // Both views share the same topographic base and weather. Keep borders
-    // and labels separate so reducing national tint never fades the map itself.
-    vec3 base = mix(cover.rgb, ground, 0.58) * (0.62 + 0.43 * lum) * (1.0 + texture_bias);
+    vec3 grain_map = texture(paper,position/183.0).rgb;
+    vec3 detail_map = texture(paper,position/37.0).rgb;
+    vec3 forms = texture(landform,uv).rgb;
+    float fine = detail_map.g;
+    float detail = 1.0 - smoothstep(0.4,2.1,fwidth(position.x));
+    float lum = dot(ground,vec3(0.30,0.55,0.15));
+    float forest = 1.0-step(0.04,abs(local.a-0.392));
+    float sand = step(0.94,local.a);
+    float alpine = 1.0-step(0.04,abs(local.a-0.608));
+    float hills = 1.0-step(0.04,abs(local.a-0.706));
+    float tundra = 1.0-step(0.04,abs(local.a-0.824));
+    float coast = texture(shore,uv).r;
+    float relief_strength = smoothstep(0.13,0.78,forms.g)*(1.0-smoothstep(0.23,0.88,coast));
+    float ridges = clamp(relief_strength + 0.14*hills + 0.27*alpine,0.0,1.0);
+    float summit = smoothstep(0.34,0.94,forms.b+(grain_map.b-0.5)*0.42);
+    float dry = smoothstep(0.0,0.22,ground.r-ground.b-0.056);
+    float meadow_mix = smoothstep(0.21,0.79,grain_map.r*0.7+detail_map.r*0.3);
+    vec3 meadow = mix(vec3(0.24,0.33,0.17),vec3(0.57,0.56,0.30),meadow_mix);
+    vec3 canopy = mix(vec3(0.055,0.17,0.13),vec3(0.23,0.36,0.18),grain_map.g);
+    vec3 biome = mix(meadow,canopy,clamp(forest*0.73+(1.0-dry)*(1.0-meadow_mix)*0.63,0.0,1.0));
+    biome = mix(biome,vec3(0.43,0.43,0.34),tundra*0.8);
+    float dunes = sin(position.y*3.5 + 7.0*grain_map.r + 1.3*sin(position.x*0.54));
+    vec3 ochre = mix(vec3(0.58,0.33,0.16),vec3(0.92,0.76,0.49),grain_map.r)+dunes*0.045*detail;
+    biome = mix(biome,ochre,max(sand*0.96,dry*0.7));
+    vec3 rock = mix(vec3(0.19,0.23,0.26),vec3(0.55,0.49,0.39),summit);
+    vec3 base = mix(biome,rock,ridges*(0.35+0.58*summit));
+    base = mix(base,cover.rgb,0.09);
     float opacity = political ? political_opacity : 0.0;
+    float pigment = dot(COLOR.rgb,vec3(0.3,0.55,0.15));
+    vec3 tint = max(vec3(0.038),mix(vec3(pigment),COLOR.rgb,1.38))*0.69;
+    base = mix(base,tint,opacity*(1.33-0.33*opacity));
+    float frost = 0.0;
     if (weather) {
         if (cover.a > 0.6 && cover.a < 0.9)
             base = mix(base, vec3(0.22,0.53,0.69),0.55);
@@ -186,9 +216,9 @@ void fragment() {
             base *= vec3(0.76,0.82,0.90);
         else if (cover.a > 0.1 && cover.a < 0.4)
             base = mix(base, vec3(0.83,0.53,0.19) * lum,0.45);
-        float frost = smoothstep(0.04, 1.03, local.r + (lum - 0.7) * 0.58 + (fine - 0.5) * 0.12 * detail);
+        frost = smoothstep(0.14,1.0,local.r + 0.27*(meadow_mix-0.5) + 0.29*ridges*summit);
         base = mix(base, vec3(0.81,0.47,0.16), local.b * (0.11 + 0.43 * forest));
-        base = mix(base, vec3(0.87,0.94,0.98) * (0.52 + 0.55 * lum), frost * 0.88);
+        base = mix(base,vec3(0.73,0.81,0.87),frost*mix(0.74,0.26,opacity));
         float wet = smoothstep(0.26, 0.96, local.g);
         vec2 wind = position - vec2(drift * 0.5, drift);
         float haze = 0.65 * clouds(wind * 0.048) + 0.35 * clouds(wind * 0.19);
@@ -204,18 +234,15 @@ void fragment() {
         base = mix(base, vec3(0.14,0.27,0.42), wet * 0.29);
         base += vec3(0.63,0.82,0.99) * mix(rain,flake,frost) * detail * wet * 0.55;
     }
-    vec3 tint = COLOR.rgb * (0.49 + 0.67 * lum) * (1.0 + texture_bias);
-    base = mix(base, tint, opacity);
-    // Broad relief contrast and a warm key light over cool shadow.
-    float ridge = clamp((lum - 0.48) * 1.65, -0.48, 0.58);
-    base *= vec3(1.0) + ridge * vec3(0.46, 0.36, 0.25);
-    base += vec3(0.014, 0.027, 0.045) * max(0.0, -ridge);
-    float edge = clamp(0.48*facet+0.72*crest,-0.22,0.24);
-    base *= 1.0 + edge;
-    base += vec3(0.96,0.75,0.46)*max(edge,0.0)*0.28;
-    // Preserve snowy ridges even at high political opacity.
-    float alpine = smoothstep(0.71,0.94,lum)*smoothstep(0.04,0.21,abs(facet)+abs(crest));
-    base = mix(base, ground*vec3(0.93,0.98,1.05), alpine*opacity*0.62);
+    // Illuminate both natural materials and political pigment with the same shaded relief.
+    float snow = smoothstep(0.34,0.94,ridges)*smoothstep(0.3,0.88,summit+0.28*frost-0.28*sand);
+    base = mix(base,vec3(0.82,0.88,0.93),snow*0.92);
+    float chisel = (lum - 0.72)*1.54 + (forms.r-0.5)*0.76;
+    float light = clamp(chisel*(0.42+0.87*ridges) + 0.18*(summit-0.5)*ridges, -0.69,0.71);
+    base *= 0.91 + 0.25*meadow_mix + 0.38*(grain_map.b-0.5) + (0.28+forest*0.35)*(fine-0.5);
+    base *= 1.0+light;
+    base += vec3(0.23,0.16,0.065)*max(light,0.0) + vec3(0.018,0.038,0.072)*max(-light,0.0);
+    base = mix(base,vec3(0.94,0.79,0.48),0.35*smoothstep(0.74,1.0,coast));
     float built = 0.0, glow = 0.0, fires = 0.0;
     vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);
@@ -255,5 +282,6 @@ void fragment() {
     float dark = darkness(position);
     if (dark > 0.0)
         lit = mix(lit, lit * night_dim + vec3(1.0,0.76,0.42) * glow * built * 1.15 + fire_glow * fires, dark);
+    if (weather) lit = mix(lit,atmosphere(lit,position),1.0-dark);
     COLOR.rgb = lit;
 }

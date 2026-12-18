@@ -543,17 +543,22 @@ public partial class MapView : Node2D
         public override void _Draw()
         {
             float z = map.Zoom;
-            if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0)
-                DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
-            if (_coast.Length > 0 && map.Mode is MapMode.Political or MapMode.Terrain)
+            bool atlas = map.Mode is MapMode.Political or MapMode.Terrain;
+            if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0 && (!atlas || z >= 2.6f))
+                DrawMultiline(_prov, atlas ? new Color("14202c54") : map.DefColor("client.map.province_border_color"),
+                    (atlas ? 0.8f : map.DefFloat("client.map.province_border_px")) / z);
+            if (_coast.Length > 0 && atlas)
             {
-                DrawMultiline(_coast, new Color("43d4d633"), 6f / z);
-                DrawMultiline(_coast, new Color("b5f2e35e"), 3f / z);
+                DrawMultiline(_coast, new Color("43d4d62a"), 5f / z);
+                DrawMultiline(_coast, new Color("ffe3a597"), 1.1f / z);
             }
-            if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
-            if (_country.Length > 0 && map.Mode == MapMode.Political)
-                DrawMultiline(_country, new Color("07142485"), 3.6f / z);
-            if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
+            else if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
+            if (_country.Length > 0 && atlas)
+            {
+                DrawMultiline(_country, new Color("061424ab"), 2.9f / z);
+                DrawMultiline(_country, new Color(map.Mode == MapMode.Political ? "ffe5a4ed" : "ffe4aba8"), 1.15f / z);
+            }
+            else if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
         }
     }
 

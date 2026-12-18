@@ -15,3 +15,5 @@ capture 02-Nations --capture-picker
 capture 03-World --observer
 capture 04-Province --nation 84 --capture-capital --zoom 2
 capture 05-Army --nation 183 --select-army -1 --capture-army --capture-capital --zoom 2
+capture 06-Atlas --observer --center 12.5 43 --zoom 4
+capture 07-Terrain --observer --center 11 46 --zoom 5 --mapmode terrain

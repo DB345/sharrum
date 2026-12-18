@@ -8,6 +8,8 @@ call :shot 02-Nations --capture-picker || goto fail
 call :shot 03-World --observer || goto fail
 call :shot 04-Province --nation 84 --capture-capital --zoom 2 || goto fail
 call :shot 05-Army --nation 183 --select-army -1 --capture-army --capture-capital --zoom 2 || goto fail
+call :shot 06-Atlas --observer --center 12.5 43 --zoom 4 || goto fail
+call :shot 07-Terrain --observer --center 11 46 --zoom 5 --mapmode terrain || goto fail
 start "" Screens
 exit /b
 :shot

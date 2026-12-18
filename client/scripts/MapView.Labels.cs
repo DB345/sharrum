@@ -26,7 +26,8 @@ public partial class MapView
         private readonly Dictionary<int, (long Key, LabelFit? Fit)> _cache = new();
         private readonly Dictionary<char, float> _advance = new();
 
-        private Font Font => ThemeDB.FallbackFont;
+        private readonly Font _atlasFont = GD.Load<FontFile>("res://fonts/LiberationSerif-Regular.ttf") ?? ThemeDB.FallbackFont;
+        private Font Font => _atlasFont;
 
         /// <summary>Width of a character at font size 1, without kerning: drawing goes letter by letter to allow spacing.</summary>
         private float Advance(char c)
@@ -399,11 +400,13 @@ public partial class MapView
             }
             // Names fade out as the player zooms in to province level and are gone past label_max_zoom.
             float fadeFrom = map.DefFloat("client.map.label_fade_zoom"), fadeTo = map.DefFloat("client.map.label_max_zoom");
+            if (map.Mode == MapMode.Political) (fadeFrom, fadeTo) = (3.6f, 5.1f);
             float fade = 1 - Mathf.Clamp((z - fadeFrom) / Mathf.Max(fadeTo - fadeFrom, 1e-3f), 0, 1);
             if (fade <= 0) return;
             float minPx = map.DefFloat("client.map.label_min_px"), maxPx = map.DefFloat("client.map.label_max_px");
+            maxPx = Mathf.Min(maxPx, 30f);
             var font = Font;
-            var outline = new Color(0.05f, 0.07f, 0.1f, 0.5f * fade);
+            var outline = new Color(0.05f, 0.07f, 0.1f, 0.78f * fade);
             foreach (var (fit, show) in _labels.Where(l => l.Show).OrderByDescending(l => l.Fit.Size))
             {
                 float fs = fit.Size * z;
@@ -429,7 +432,7 @@ public partial class MapView
                 occupied.Add((bounds, shape));
                 // Large names are lightly translucent so the land and borders read through them.
                 var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
-                int ol = Mathf.Max(2, px / 7);
+                int ol = Mathf.Max(2, px / 11);
                 var origin = fit.Pos + new Vector2(0, shift / z);
                 // Letter by letter along the curve: each sits on the arc, turned to its tangent.
                 for (int pass = 0; pass < 2; pass++)
