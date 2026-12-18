@@ -77,7 +77,8 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        bool showTitle = _loaded == null && OS.GetCmdlineUserArgs().Length == 0;
+        bool showTitle = _loaded == null && (OS.GetCmdlineUserArgs().Length == 0 ||
+            OS.GetCmdlineUserArgs().Contains("--capture-menu") || OS.GetCmdlineUserArgs().Contains("--capture-picker"));
         var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
         _checkCampaign = args.Contains("--campaign-check");
         ReadPreferences();
@@ -130,6 +131,7 @@ public partial class Main : Node2D
                 case "--run": run = true; break;
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
+                case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
                 case "--quit-after-frames": _quitAfterFrames = NextInt(); break;
                 case "--mapmode": mode = Next(); break;
@@ -253,6 +255,11 @@ public partial class Main : Node2D
         _hash = content.ContentHash;
         BuildUi(showTitle);
         UpdateLegend();
+        if (args.Contains("--capture-capital") && nation > 0)
+        {
+            select = _snap.Nation(nation).Capital;
+            _camera.Position = _map.ProvinceCentre(select);
+        }
         if (select > 0) SelectProvince(select);
         if (_link == null && inspect > 0) { _ai.Show(); _ai.Update(_snap, inspect); }
         if (ledger) ToggleLedger();
@@ -289,7 +296,7 @@ public partial class Main : Node2D
             if (airTarget > 0) _military.SetAirTarget(airTarget);
         }
         if (selectFleet != 0) SelectFleet(selectFleet < 0 ? (_snap.PlayerMilitary?.Navy?.Fleets.OrderByDescending(f => f.Ships).FirstOrDefault()?.Id ?? 0) : selectFleet);
-        if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy);
+        if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy, inspect: args.Contains("--capture-army"));
         if (armyTab >= 0) _military.ShowTab(armyTab);
         _runner.Paused = _link != null || !run;
         ApplySnapshot(_runner.Snapshot, force: true);
@@ -1129,7 +1136,8 @@ public partial class Main : Node2D
 
     public override void _Process(double delta)
     {
-        if (_runner is null || _titleOpen) return;
+        if (_runner is null) return;
+        if (_titleOpen) { if (_screenshotPath != null) CaptureFrame(); return; }
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
@@ -1156,6 +1164,11 @@ public partial class Main : Node2D
         FollowBattle();
         LayoutPanels();
 
+        CaptureFrame();
+    }
+
+    private void CaptureFrame()
+    {
         _frames++;
         ProbeClicks();
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))

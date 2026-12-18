@@ -3,7 +3,7 @@ name: Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [chatgpt/meridian-multiplayer]
+    branches: [chatgpt/meridian-multiplayer, chatgpt/meridian-alpha]
 
 jobs:
   windows:
@@ -37,8 +37,21 @@ jobs:
       - name: Export
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
-          scripts/export_windows.sh build/Meridian-windows.zip
+          bash scripts/export_windows.sh build/Meridian-windows.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-windows
+          name: Meridian-0.1.0-alpha.1-Windows-x64
           path: build/windows/
+
+      - name: Render the five in-game views
+        run: |
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash scripts/capture_alpha.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Meridian-screens
+          path: build/screens/
+      - name: Multiplayer session tests
+        if: always()
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests'

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+out="$PWD/build/screens"
+mkdir -p "$out"
+export LIBGL_ALWAYS_SOFTWARE=1
+capture() {
+    name="$1"
+    shift
+    timeout 150 "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- \
+        --screenshot "$out/$name.png" --quit-after-frames 16 "$@"
+    test -s "$out/$name.png"
+}
+capture 01-Title --capture-menu
+capture 02-Nations --capture-picker
+capture 03-World --observer
+capture 04-Province --nation 183 --capture-capital --zoom 2
+capture 05-Army --nation 183 --select-army -1 --capture-army --capture-capital --zoom 2

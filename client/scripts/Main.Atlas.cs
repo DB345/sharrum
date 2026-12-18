@@ -127,7 +127,7 @@ public partial class Main
             _flags.Show(flag, country);
             flag.Show();
             var capital = _mapData.Province(country.Capital);
-            detail.Text = $"{country.Name}  ·  {country.Provinces:N0} provinces\nCapital  {capital.Name}";
+            detail.Text = $"{country.Name}  ·  {country.Provinces:N0} provinces\nCapital  {capital.Name}  ·  ID {country.Id}";
             var ink = _map.PoliticalInk(selected);
             play.AddThemeStyleboxOverride("normal", UiTheme.Box(ink.Darkened(0.55f), ink.Lerp(UiTheme.Gold, 0.4f)));
             play.Disabled = false;
@@ -165,19 +165,24 @@ public partial class Main
             SetZoom(initialZoom);
             _camera.Position = initialPosition;
         };
-        Add("New campaign", () =>
+        void ChooseCountry()
         {
             col.Hide();
             sky.Hide();
             picker.Show();
             Filter(search.Text);
             search.GrabFocus();
-        }).GrabFocus();
+        }
+        Add("New campaign", ChooseCountry).GrabFocus();
         Add("Observe the world", Enter);
         Add("Load campaign & settings", () => { Enter(); OpenMenu(); });
         Add("Multiplayer", () => { Enter(); NetworkMenu(); });
         Add("Guided tour", () => { Enter(); StartTutorial(game); });
         Add("Exit", () => GetTree().Quit());
+        var version = new Label { Text = "ALPHA   /   " + ProjectSettings.GetSetting("application/config/version").AsString() };
+        version.AddThemeColorOverride("font_color", UiTheme.Gold);
+        col.AddChild(version);
+        if (OS.GetCmdlineUserArgs().Contains("--capture-picker")) ChooseCountry();
     }
 
     private static Control Stage(VBoxContainer col)

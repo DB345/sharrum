@@ -18,9 +18,13 @@ test -s "$OUT/Meridian.exe" && ls -d "$OUT"/data_* >/dev/null 2>&1 || { echo "Ex
 # The game reads its data from content/ beside the executable.
 mkdir -p "$OUT/content"
 cp -r content/*.json content/*.gz content/schemas "$OUT/content/"
+dotnet publish src/Meridian.Headless -c Release -r win-x64 --self-contained true -o "$OUT/Host"
+cp scripts/Host.cmd "$OUT/"
+cp docs/MULTIPLAYER.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
 Project Meridian (Windows x86_64)
 
+For a private game run Host.cmd on one PC. Join from Multiplayer using the printed address and your own seat code.
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.
 Saves and settings are stored in %APPDATA%\Godot\app_userdata\Project Meridian.
 Windows may warn that the publisher is unknown: choose More info, then Run anyway.
