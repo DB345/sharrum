@@ -11,6 +11,7 @@ capture() {
         --screenshot "$out/$name.png" --quit-after-frames 16 "$@"
     test -s "$out/$name.png"
 }
+MERIDIAN_PLAY_DIR="$out" timeout 140 "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation 183 --zoom 7 --speed 3 --click-probe
 capture 13-Peru --nation 183 --select 2698 --capture-relations --center -76 -12 --zoom 3
 capture 01-Title --capture-menu
 capture 02-Nations --capture-picker

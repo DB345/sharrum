@@ -45,8 +45,60 @@ public partial class Main
     private void ProbeClicks()
     {
         if (!_clickProbe || _frames < 40) return;
-        _probe ??= Probe();
+        _probe ??= OS.GetEnvironment("MERIDIAN_PLAY_DIR") is { Length: > 0 } dir ? PlaySession(dir) : Probe();
         if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }
+    }
+
+    private IEnumerator<bool> PlaySession(string output)
+    {
+        void Save(string name) => GetViewport().GetTexture().GetImage().SavePng($"{output}/{name}.png");
+        void Press(Key key)
+        {
+            foreach (bool down in new[]{ true, false })
+                Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = down });
+        }
+        Vector2 Screen(Vector2 world) => GetViewport().GetCanvasTransform() * world;
+        int me = _snap!.PlayerNation;
+        var home = _snap.Nation(me).Capital;
+        _camera.Position = _map.ProvinceCentre(home);
+        for(int i=0;i<4;i++) yield return true;
+        Save("14-home");
+        var start = _map.UnitPositions(me).First(u=>!u.Fleet);
+        var point = Screen(start.Pos);
+        Move(point); yield return true;
+        Click(point); yield return true; yield return true;
+        Save("15-stack");
+        GD.Print($"PLAY initial stack={_map.StackOpen} army={_army} province={_selected}");
+        var member = _map.UnitPositions(me).Last(u=>!u.Fleet && Screen(u.Pos).DistanceTo(point)<180);
+        if (_map.StackOpen)
+        {
+            point = Screen(member.Pos);
+            Move(point); yield return true;
+            Click(point); yield return true; yield return true;
+            GD.Print($"PLAY member expected={member.Id} actual={_army} province={_selected}");
+            Save("16-member");
+        }
+        if (_army==0) SelectArmy(member.Id,inspect:true);
+        var target = _mapData.Provinces.Where(p=>_snap.ProvinceOwner[p.Id-1]==me && p.Id!=home)
+            .OrderBy(p=>_map.ProvinceCentre(p.Id).DistanceTo(_camera.Position)).First();
+        _camera.Position = _map.ProvinceCentre(target.Id);
+        for(int i=0;i<4;i++) yield return true;
+        point = Screen(_map.ProvinceCentre(target.Id));
+        Move(point); yield return true;
+        Click(point,MouseButton.Right); yield return true;
+        Press(Key.Space);
+        for(int i=0;i<24;i++) yield return true;
+        Press(Key.Space); yield return true;
+        var a = _snap!.PlayerMilitary!.Armies.FirstOrDefault(x=>x.Id==_army);
+        GD.Print($"PLAY ordered={target.Name} at={a?.LocationName} goal={a?.DestinationName} ticks={_runner.TicksRun}");
+        Save("17-move");
+        Press(Key.Escape); yield return true;
+        foreach(var k in new[]{Key.F,Key.K,Key.Semicolon,Key.I,Key.G})
+        {
+            Press(k); yield return true; yield return true; yield return true;
+            Save($"18-{k}");
+            Press(k); yield return true;
+        }
     }
 
     private IEnumerator<bool> Probe()
