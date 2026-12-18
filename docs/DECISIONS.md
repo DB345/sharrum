@@ -275,3 +275,7 @@ Sea zone triangles leave visible gaps next to the detailed coastline. Render the
 Separate preview from commitment so players can compare states without moving the camera or issuing commands. Keep search for small islands. Briefings describe historical context at the January 1999 start, without prescribing scripted outcomes. Background reference [1999 World Factbook](https://www.gutenberg.org/ebooks/27676).
 
 2026-12-17 · Keep the input harness opt-in and Debug-only. A Chrome block on Alpha 6 has no confirmed cause. Scan the complete export with recent signatures and fail closed before distribution.
+
+## 2026-12-17 · Alpha 6.2
+
+Every existing foreign country is a potential formal war target. Keep geographic restrictions for border clashes. Reuse agency orders for temporary claims and require confirmation for declarations from either panel.

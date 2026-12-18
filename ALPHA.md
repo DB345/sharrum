@@ -1,4 +1,4 @@
-# Meridian 0.1.0-alpha.6.1
+# Meridian 0.1.0-alpha.6.2
 
 This Windows x64 preview is on chatgpt/meridian-alpha. The development branch remains separate. The game version is independent of simulation milestones and save formats. Increment the final alpha number for each test build.
 
@@ -17,3 +17,7 @@ Start a campaign to open at 4× over your capital. At 3× and above, armies, fle
 
 ## Country selection
 Choose New campaign, drag to pan and use the wheel to zoom. Click land to compare countries. Find capital centers the current selection. World view zooms back out. Search by name and press Enter or click a result for small states. Start campaign commits your choice.
+
+## Global declarations
+
+Select foreign land and choose Diplomacy & war. Use Justify war to build a network, then return when it is ready and attempt to fabricate a claim. You may also declare without a cause at a cost. Review the confirmation before committing. Army → Declare war supports country search. Treaties and truces still apply.

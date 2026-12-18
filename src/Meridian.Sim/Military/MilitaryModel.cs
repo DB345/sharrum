@@ -378,10 +378,13 @@ public static class MilitaryModel
 
     /// <summary>The casus belli this nation has against a target, best first (always ends with "none").</summary>
     public static List<string> CasusBelli(Simulation sim, int nation, int target)
+        => CasusBelli(sim, nation, target, Claims(sim.State, nation, target).Count > 0);
+
+    internal static List<string> CasusBelli(Simulation sim, int nation, int target, bool holdsCore)
     {
         var s = sim.State;
         var list = new List<string>();
-        if (s.Nation(nation).Agency.Claims.GetValueOrDefault(target) > s.Clock.Date.DayNumber || Claims(s, nation, target).Count > 0) list.Add("claim");
+        if (s.Nation(nation).Agency.Claims.GetValueOrDefault(target) > s.Clock.Date.DayNumber || holdsCore) list.Add("claim");
         if (DiplomacyModel.Sanctioned(s, target)) list.Add("council");
         if (DiplomacyModel.MilitaryRivals(s, nation, target)) list.Add("rival");
         list.Add("none");
@@ -403,6 +406,13 @@ public static class MilitaryModel
     /// <summary>Why this nation cannot declare war on the target with this casus belli (null = it can).</summary>
     public static string? WarProblem(Simulation sim, int nation, int target, string cb)
     {
+        var problem = WarBlocker(sim, nation, target);
+        if (problem != null) return problem;
+        return CasusBelli(sim, nation, target).Contains(cb) ? null : "We have no such casus belli.";
+    }
+
+    internal static string? WarBlocker(Simulation sim, int nation, int target)
+    {
         var s = sim.State;
         if (nation == target) return "Cannot declare war on ourselves.";
         if (!DiplomacyActions.Valid(s, nation) || !DiplomacyActions.Valid(s, target)) return "No such nation.";
@@ -413,7 +423,6 @@ public static class MilitaryModel
             return "We guarantee them.";
         if (HasTruce(s, nation, target)) return "We are under a truce with them.";
         if (CoBelligerents(s, nation, target)) return "We fight on the same side.";
-        if (!CasusBelli(sim, nation, target).Contains(cb)) return "We have no such casus belli.";
         return null;
     }
 

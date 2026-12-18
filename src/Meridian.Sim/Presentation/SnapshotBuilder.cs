@@ -32,6 +32,7 @@ public sealed class SnapshotBuilder
     private readonly List<(GameDate Date, CommandRejectedEvent Event)> _rejections = new();
     private readonly int _rejectedAlertDays;
     private WorldSnapshot? _last;
+    private int _nextClaimExpiry = int.MaxValue;
     private long _dipRevision = -1;
     private long _corpRevision = -1;
     private long _milRevision = -1;
@@ -87,7 +88,8 @@ public sealed class SnapshotBuilder
         var playerEnergy = econChanged || mapChanged ? Energy.EnergyPresentation.Player(_sim, player) : _last!.PlayerEnergy;
         var politicsWorld = econChanged || mapChanged ? Politics.PoliticsPresentation.World(_sim) : _last!.PoliticsWorld;
         var playerPolitics = econChanged || mapChanged ? Politics.PoliticsPresentation.Player(_sim, player) : _last!.PlayerPolitics;
-        bool dipChanged = econChanged || mapChanged || _dipRevision != _sim.State.Diplomacy.Revision;
+        bool expired = s.Clock.Date.DayNumber >= _nextClaimExpiry;
+        bool dipChanged = expired || econChanged || mapChanged || _dipRevision != _sim.State.Diplomacy.Revision;
         _dipRevision = _sim.State.Diplomacy.Revision;
         // The player breakdowns, treaty previews and map colors read the same bilateral opinions.
         using var opinions = dipChanged && player > 0 ? Diplomacy.DiplomacyModel.CacheOpinions(s) : null;
@@ -95,7 +97,10 @@ public sealed class SnapshotBuilder
         var diplomacyWorld = dipChanged ? Diplomacy.DiplomacyPresentation.World(_sim, player) : _last!.DiplomacyWorld;
         var mw = s.Military;
         var milKey = (s.EconomyRevision, mw.NextWar, mw.Wars.Count, mw.Truces.Count, s.Diplomacy.Revision, player, _mapVersion);
-        bool targetsChanged = _last is null || milKey != _milKey;
+        bool targetsChanged = expired || _last is null || milKey != _milKey;
+        if (targetsChanged)
+            _nextClaimExpiry = player > 0 ? s.Nation(player).Agency.Claims.Values.Where(day => day > s.Clock.Date.DayNumber)
+                .DefaultIfEmpty(int.MaxValue).Min() : int.MaxValue;
         _milKey = milKey;
         var supply = econChanged || mapChanged || _supply.IsDefault ? Military.MilitaryPresentation.Supply(_sim, player) : _supply;
         _supply = supply;

@@ -40,7 +40,7 @@ jobs:
           bash scripts/export_windows.sh build/Meridian-windows.zip
       - name: Scan the Windows package with ClamAV
         run: bash scripts/scan_windows.sh
-      - name: Render the twelve in-game views
+      - name: Render the thirteen in-game views
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           xvfb-run -a -s "-screen 0 1920x1080x24" bash scripts/capture_alpha.sh
@@ -49,10 +49,10 @@ jobs:
         with:
           name: Meridian-screens
           path: build/screens/
-      - name: Multiplayer session tests
+      - name: War declarations, intelligence and multiplayer tests
         if: always()
-        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests'
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.1-Windows-x64
+          name: Meridian-0.1.0-alpha.6.2-Windows-x64
           path: build/windows/

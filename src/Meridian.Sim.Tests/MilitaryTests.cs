@@ -280,4 +280,60 @@ public class MilitaryTests
         Assert.Contains(snap.TopBar, t => t.Key == "army");
         Assert.NotEmpty(pm.UnitTypes);
     }
+
+    [Fact]
+    public void GlobalWarPeruWithoutCause()
+    {
+        var sim = NewSim();
+        int usa = Nation(sim, "USA"), peru = Nation(sim, "PER");
+        Play(sim, usa);
+        var rows = MilitaryPresentation.Targets(sim, usa);
+        Assert.Equal(sim.State.Nations.Count(n => n.Exists && n.Id != usa), rows.Length);
+        var row = rows.Single(t => t.Nation == peru);
+        Assert.Null(row.Problem);
+        Assert.NotNull(row.ConflictProblem);
+        Assert.Contains("none", row.Cbs);
+        var command = new DeclareWarCommand { Nation = usa, Target = peru, Cb = "none" };
+        Assert.Null(command.Validate(sim));
+        var before = sim.State.Nation(usa).Politics.Legitimacy;
+        command.Apply(sim);
+        Assert.True(MilitaryModel.AtWar(sim.State, usa, peru));
+        Assert.Equal(Math.Max(0, before + Cat.Cb("none")!.Legitimacy), sim.State.Nation(usa).Politics.Legitimacy, 6);
+        Assert.NotNull(command.Validate(sim));
+        Assert.NotNull(MilitaryPresentation.Targets(sim, usa).Single(t => t.Nation == peru).Problem);
+    }
+
+    [Fact]
+    public void GlobalWarPeruTemporaryClaim()
+    {
+        var sim = NewSim();
+        int usa = Nation(sim, "USA"), peru = Nation(sim, "PER");
+        Play(sim, usa);
+        var cmd = new DeclareWarCommand { Nation = usa, Target = peru, Cb = "claim" };
+        Assert.NotNull(cmd.Validate(sim));
+        var us = sim.State.Nation(usa);
+        var builder = new SnapshotBuilder(sim);
+        var first = builder.Build(true, 1);
+        Assert.Contains(first.PlayerDiplomacy!.Nations, n => n.Id == peru);
+        Assert.False(first.Intelligence[peru].NetworkReady);
+        var network = new Meridian.Sim.Intelligence.IntelligenceCommand { Nation = usa, Target = peru, Action = Meridian.Sim.Intelligence.Mission.Network };
+        Assert.Null(network.Validate(sim));
+        network.Apply(sim);
+        Assert.Equal(peru, us.Agency.Focus);
+        var desk = new Meridian.Sim.Intelligence.Desk(sim, usa, peru);
+        // Seed a mature network to isolate the declaration path from monthly AI actions.
+        us.Agency.Networks[peru] = desk.Required;
+        Assert.True(builder.Build(true, 1).Intelligence[peru].NetworkReady);
+        us.Agency.Claims[peru] = sim.State.Clock.Date.DayNumber + 1;
+        sim.State.Diplomacy.Revision++;
+        Assert.Contains("claim", builder.Build(true, 1).PlayerMilitary!.Targets.Single(t => t.Nation == peru).Cbs);
+        Assert.Null(cmd.Validate(sim));
+        sim.Step();
+        Assert.DoesNotContain("claim", builder.Build(true, 1).PlayerMilitary!.Targets.Single(t => t.Nation == peru).Cbs);
+        Assert.NotNull(cmd.Validate(sim));
+        us.Agency.Claims[peru] = sim.State.Clock.Date.DayNumber + 30;
+        Assert.Null(cmd.Validate(sim));
+        cmd.Apply(sim);
+        Assert.True(MilitaryModel.AtWar(sim.State, usa, peru));
+    }
 }

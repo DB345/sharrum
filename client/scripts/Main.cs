@@ -49,6 +49,7 @@ public partial class Main : Node2D
     private Label _conditions = null!;
     private Label _provinceTitle = null!, _errorLabel = null!;
     private RichTextLabel _provinceBody = null!;
+    private Button _relations = null!;
     private Button _playAs = null!;
     private NationalFlags _flags = null!;
     private FlagView _flag = null!;
@@ -136,7 +137,7 @@ public partial class Main : Node2D
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
 #if MERIDIAN_UI_TESTS
-                case "--capture-launch": case "--capture-picker": break;
+                case "--capture-relations": case "--capture-launch": case "--capture-picker": break;
 #endif
                 case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
@@ -296,6 +297,9 @@ public partial class Main : Node2D
         if (corpTab >= 0) { ToggleCorporations(); _corporations.ShowTab(corpTab); }
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
+#if MERIDIAN_UI_TESTS
+        if (args.Contains("--capture-relations") && select > 0) OpenRelations(_snap.ProvinceOwner[select - 1]);
+#endif
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
         if (selectWing != 0)
         {
@@ -380,6 +384,12 @@ public partial class Main : Node2D
         _provinceTitle.AddThemeFontSizeOverride("font_size", 21);
         _provinceTitle.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(_provinceTitle);
+        _relations = new Button { FocusMode = Control.FocusModeEnum.None };
+        _relations.Pressed += () =>
+        {
+            if (_snap != null && _selected > 0) OpenRelations(_snap.ProvinceOwner[_selected - 1]);
+        };
+        col.AddChild(_relations);
         _cityStage = Stage(col);
         _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
@@ -442,13 +452,13 @@ public partial class Main : Node2D
 
         _diplomacy = new DiplomacyPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - DiplomacyPanel.Width - 240), 80) };
         layer.AddChild(_diplomacy);
-        _diplomacy.CommandIssued += c => Issue(c);
+        _diplomacy.CommandIssued += ReviewOrder;
         _diplomacy.CloseRequested += ToggleDiplomacy;
 
         _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 80) };
         _military.ContactView = () => _map.Contacts;
         layer.AddChild(_military);
-        _military.CommandIssued += c => Issue(c);
+        _military.CommandIssued += ReviewOrder;
         _military.CloseRequested += ToggleMilitary;
         _military.ArmySelected += id => SelectArmy(id, fromPanel: true);
         _military.FleetSelected += id => SelectFleet(id, fromPanel: true);
@@ -701,6 +711,36 @@ public partial class Main : Node2D
         if (!path.AsSpan().SequenceEqual(_map.SelectedPath)) _map.SelectedPath = path;
     }
 
+    private void OpenRelations(int id)
+    {
+        if (_snap?.PlayerDiplomacy is not { } player || !player.Nations.Any(n => n.Id == id)) return;
+        _diplomacy.Focus(id);
+        _diplomacy.Show();
+        Raise(_diplomacy);
+        _diplomacy.Update(_snap);
+    }
+
+    private void ReviewOrder(ICommand order)
+    {
+        if (order is not DeclareWarCommand war) { Issue(order); return; }
+        if (_snap == null || _snap.PlayerNation != war.Nation) return;
+        var cause = MilitaryCatalog.For(_content).Cb(war.Cb);
+        if (cause == null) return;
+        string name = _snap.Nation(war.Target).Name;
+        var dialog = new ConfirmationDialog
+        {
+            Title = $"Declare war on {name}?",
+            OkButtonText = "Declare war", MinSize = new(490,240), DialogAutowrap = true,
+            DialogText = $"{cause.Name} · {name}\n\nLegitimacy {cause.Legitimacy:+0;-0;0}    World opinion {cause.WorldOpinion:+0;-0;0}\n\n" +
+                "Their allies and guarantors may join. You could enter an existing war. Declaring war does not move your troops."
+        };
+        AddChild(dialog);
+        dialog.Confirmed += () => { if (_snap?.PlayerNation == war.Nation) Issue(war); };
+        dialog.VisibilityChanged += () => { if (!dialog.Visible) dialog.QueueFree(); };
+        dialog.PopupCentered();
+        dialog.GetCancelButton().GrabFocus();
+    }
+
     private void ToggleDiplomacy()
     {
         _diplomacy.Visible = !_diplomacy.Visible;
@@ -902,6 +942,9 @@ public partial class Main : Node2D
         var region = m.Region(area.Region);
         var continent = m.Continent(region.Continent);
         _provinceTitle.Text = p.Name;
+        _relations.Visible = snap.PlayerNation > 0 && owner.Id != snap.PlayerNation && !snap.Finished;
+        _relations.Text = $"Diplomacy & war · {owner.Name}";
+        _relations.ClipText = true;
         _flags.Show(_flag, owner);
         _provinceBody.Text = Facts(
             $"Owner: {owner.Name}{(owner.Status == "transitional" ? " (transitional administration)" : "")}\n" +

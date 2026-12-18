@@ -5,6 +5,7 @@ namespace Meridian.Sim.Intelligence;
 public sealed record OrderView(Mission Action, string Label, string Cost, string Odds, string Tip, string? Problem);
 public sealed record IntelView(string Status, ImmutableArray<OrderView> Orders)
 {
+    public bool NetworkReady { get; init; }
     public static ImmutableDictionary<int, IntelView> Build(Simulation sim, int player)
     {
         var result = ImmutableDictionary.CreateBuilder<int, IntelView>();
@@ -24,7 +25,7 @@ public sealed record IntelView(string Status, ImmutableArray<OrderView> Orders)
         {
             var desk = new Desk(sim, player, n.Id);
             string status = $"Network {desk.Months}/{desk.Required} • Focus: {focus}{group}";
-            if (a.Claims.TryGetValue(n.Id, out int until)) status += $" • Claim: {until - s.Clock.Date.DayNumber} days";
+            if (a.Claims.TryGetValue(n.Id, out int until) && until > s.Clock.Date.DayNumber) status += $" • Claim: {until - s.Clock.Date.DayNumber} days";
             if (n.Agency.GapUntil > s.Clock.Date.DayNumber)
                 status += $" • Command disrupted for {n.Agency.GapUntil - s.Clock.Date.DayNumber} days";
             bool share = desk.Months < desk.Required && !participants.Contains(n.Id);
@@ -91,7 +92,7 @@ public sealed record IntelView(string Status, ImmutableArray<OrderView> Orders)
             }
             var list = orders.MoveToImmutable();
             if (share) inactive[category] = list;
-            result[n.Id] = new(status, list);
+            result[n.Id] = new(status, list) { NetworkReady = desk.Months >= desk.Required };
         }
         return result.ToImmutable();
     }
@@ -127,4 +128,3 @@ public sealed record IntelMap(int Nation, int Focus, int Required, bool Defense,
             disrupted, movements, a.Operations, a.Incidents, a.LastTarget, a.Report);
     }
 }
-

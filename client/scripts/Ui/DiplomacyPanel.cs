@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using Meridian.Sim.Commands;
+using Meridian.Sim.Military;
+using Meridian.Sim.Intelligence;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Presentation;
 
@@ -37,6 +39,8 @@ public partial class DiplomacyPanel : PanelContainer
     private PlayerDiplomacy? _p;
     private DiplomacyWorldSnapshot? _w;
     private int _focus;
+    private VBoxContainer _war = null!;
+    private PlayerMilitary? _warView;
     private Label _strategicText = null!;
     private GridContainer _policies = null!, _powers = null!;
     private Label _intelText = null!;
@@ -79,6 +83,8 @@ public partial class DiplomacyPanel : PanelContainer
 
         _detailBox = Box("Relations");
         _detailText = Text(_detailBox);
+        _war = new VBoxContainer();
+        _detailBox.AddChild(_war);
         _detail = Grid(_detailBox, 4);
 
         var of = Box("Offers");
@@ -191,16 +197,21 @@ public partial class DiplomacyPanel : PanelContainer
     {
         _focus = nation;
         _tabs.CurrentTab = 1;
+        _detailBox.GetParent<ScrollContainer>().ScrollVertical = 0;
         _p = null; // force a rebuild
     }
 
     public void Update(WorldSnapshot snap)
     {
         _current = snap;
-        if (ReferenceEquals(snap.PlayerDiplomacy, _p) && ReferenceEquals(snap.DiplomacyWorld, _w) && _w is not null) return;
+        var military = snap.PlayerMilitary;
+        bool sameWars = military == null ? _warView == null : _warView != null && military.Targets.Equals(_warView.Targets);
+        _warView = military;
+        if (sameWars && ReferenceEquals(snap.PlayerDiplomacy, _p) && ReferenceEquals(snap.DiplomacyWorld, _w) && _w is not null) return;
         _p = snap.PlayerDiplomacy;
         _w = snap.DiplomacyWorld;
         foreach (var g in new Node[] { _nations, _detail, _offers, _blocs, _pending, _recent, _intel, _policies, _powers }) Clear(g);
+        Clear(_war);
         _target.Clear();
         _intelText.Text = "Choose a nation to direct its agency.";
         if (_w is null) return;
@@ -278,6 +289,36 @@ public partial class DiplomacyPanel : PanelContainer
         _detailText.Text = $"{n.Name} — {n.Government}, power {F(n.Power, "N0")} (ours {F(p.Power, "N0")}), capitals {F(n.DistanceKm, "N0")} km apart.\n" +
                            $"Our opinion of them {F(n.Opinion, "+0;-0;0")}: " + string.Join(", ", n.OpinionBreakdown.Lines.Select(l => $"{l.Label} {F(l.Value, "+0;-0;0")}")) + ".\n" +
                            $"Their opinion of us {F(n.TheirOpinion, "+0;-0;0")}: " + string.Join(", ", n.TheirBreakdown.Lines.Select(l => $"{l.Label} {F(l.Value, "+0;-0;0")}")) + ".";
+
+        if (snap.PlayerMilitary?.Targets.FirstOrDefault(t => t.Nation == target) is { } row)
+        {
+            var actions = new HFlowContainer();
+            _war.AddChild(actions);
+            if (snap.Intelligence.TryGetValue(target, out var agency))
+            {
+                var mission = agency.NetworkReady ? Mission.Claim : Mission.Network;
+                var order = agency.Orders.First(o => o.Action == mission);
+                bool claimed = row.Cbs.Contains("claim");
+                string? stop = row.Problem ?? (claimed ? "You already have a claim." : order.Problem);
+                Action(actions, agency.NetworkReady ? "Justify war · Fabricate claim" : "Justify war · Build network",
+                    stop, order.Tip + " " + order.Cost, () => new IntelligenceCommand { Nation = nation, Target = target, Action = mission });
+                Text(_war).Text = row.Problem ?? (claimed ? "Claim available. " + agency.Status :
+                    agency.Status + "  ·  " + order.Cost + "\n" +
+                    (agency.NetworkReady ? $"Success / exposure {order.Odds}. Attempting a claim consumes the network and can fail." :
+                    "Focus the agency here, then return when the network is ready to fabricate a claim."));
+            }
+            if (row.Cbs.Length == 1)
+                Action(actions, "Declare war", "A claim, military rivalry or Council sanction is required.", "", () => new DeclareWarCommand());
+            for (int i = 0; i < row.Cbs.Length; i++)
+            {
+                string cb = row.Cbs[i];
+                bool unjust = cb == "none";
+                Action(actions, unjust ? "Declare unjustified war" : $"Declare war · {row.CbNames[i]}",
+                    row.Problem, unjust ? "Review the legitimacy and opinion penalties before confirming." : "Review this declaration.",
+                    () => new DeclareWarCommand { Nation = nation, Target = target, Cb = cb });
+            }
+            _war.AddChild(new HSeparator());
+        }
 
         Header(_detail, "Treaty", "State", "Cost", "");
         foreach (var t in n.Treaties)

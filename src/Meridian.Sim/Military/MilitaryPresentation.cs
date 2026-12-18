@@ -434,12 +434,12 @@ namespace Meridian.Sim.Military
             {
                 if (!o.Exists || o.Id == player) continue;
                 bool near = DiplomacyActions.Touching(land, player, o.Id);
-                if (!near && !claims.Contains(o.Id) && !s.Nation(player).Rivals.Contains(o.Id) && !MilitaryModel.AtWar(s, player, o.Id)) continue;
-                var cbs = MilitaryModel.CasusBelli(sim, player, o.Id);
+                // A land border restricts local clashes, never a formal declaration.
+                var cbs = MilitaryModel.CasusBelli(sim, player, o.Id, claims.Contains(o.Id));
                 double allies = DiplomacyModel.Allies(s, o.Id).Where(x => !DiplomacyModel.Allied(s, x, player)).Sum(x => powers[x]);
                 rows.Add(new WarTargetRow(o.Id, o.Name, powers[o.Id], DiplomacyModel.Opinion(sim, player, o.Id), cbs.ToImmutableArray(),
-                    cbs.Select(c => cat.Cb(c)?.Name ?? c).ToImmutableArray(), MilitaryModel.WarProblem(sim, player, o.Id, cbs[0]), allies,
-                    Conflicts.StartProblem(sim, player, o.Id)));
+                    cbs.Select(c => cat.Cb(c)?.Name ?? c).ToImmutableArray(), MilitaryModel.WarBlocker(sim, player, o.Id), allies,
+                    near ? Conflicts.StartProblem(sim, player, o.Id) : "No shared land border."));
             }
             return rows.OrderBy(r => r.Problem is null ? 0 : 1).ThenBy(r => r.Name, StringComparer.Ordinal).ToImmutableArray();
         }

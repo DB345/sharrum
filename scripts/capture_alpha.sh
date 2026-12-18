@@ -11,6 +11,7 @@ capture() {
         --screenshot "$out/$name.png" --quit-after-frames 16 "$@"
     test -s "$out/$name.png"
 }
+capture 13-Peru --nation 183 --select 2698 --capture-relations --center -76 -12 --zoom 3
 capture 01-Title --capture-menu
 capture 02-Nations --capture-picker
 capture 12-Launch --capture-picker --capture-launch | tee build/picker.log
