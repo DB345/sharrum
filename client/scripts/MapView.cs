@@ -719,7 +719,7 @@ public partial class MapView : Node2D
     public int ArmyAt(Vector2 pt, int owner)
     {
         if (Contacts is not { } mw) return 0;
-        float r = (_armies.Models ? DefFloat("client.unit_model_px") * 0.6f : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
+        float r = (_armies.Models ? DefFloat("client.unit_model_px") * Mathf.Clamp(0.6f + (Zoom-3)*0.04f,0.6f,0.8f) : DefFloat("client.army_marker_px") * 1.6f) / Zoom;
         int best = 0;
         float bestD = r;
         foreach (var (a, pos) in _armies.Positions(mw))
@@ -846,7 +846,7 @@ void fragment() {
         }
 
         /// <summary>True when the zoom is close enough to draw unit models instead of counters.</summary>
-        public bool Models => map.ShowUnitModels && map.Zoom >= map.DefFloat("client.unit_model_zoom");
+        public bool Models => map.ShowUnitModels && map.Zoom >= map.DefFloat("client.unit_model_zoom") * 0.6f;
 
         // Spacing between markers sharing a province: counters or (wider) models.
         private float Spacing => (Models ? map.DefFloat("client.unit_model_px") * 1.25f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
@@ -1017,6 +1017,52 @@ void fragment() {
         {
             // Unit models animate, so redraw every frame while they are shown.
             if (Models && map.AnimateUnits && map.Contacts is not null) QueueRedraw();
+        }
+
+        // Map pieces are real lit scenes, shared by class, independent of the number of armies.
+        // Only request another render when a visible model changes orientation.
+        private readonly Dictionary<string, (SubViewport Stage, Node3D Mesh, Texture2D Image)> _pieces = new();
+        private readonly Dictionary<string, int> _frames = new();
+
+        public override void _Ready()
+        {
+            if (DisplayServer.GetName() == "headless") return;
+            var scene = GD.Load<PackedScene>("res://scenes/Inspection.tscn");
+            foreach (string kind in new[] { "infantry", "special_forces", "armor", "artillery", "mechanized", "air_defense" })
+            {
+                var piece = scene.Instantiate<Control>();
+                piece.Visible = false;
+                AddChild(piece);
+                var stage = piece.Call("prepare_piece", kind).AsGodotObject() as SubViewport;
+                if (stage == null) continue;
+                var mesh = piece.Get("root").AsGodotObject() as Node3D;
+                if (mesh != null) _pieces[kind] = (stage, mesh, stage.GetTexture());
+            }
+        }
+
+        private void DrawFormation(string kind, UnitModels.Pose pose, float now, float seed, Color dress, Color side, UnitModels.Sky sky)
+        {
+            if (!_pieces.TryGetValue(kind, out var piece) && !_pieces.TryGetValue("infantry", out piece))
+            {
+                UnitModels.Land(this, kind, pose, now, seed, dress, side, sky);
+                return;
+            }
+            int frame = map.AnimateUnits ? (int)(now * 12) : -1;
+            if (!_frames.TryGetValue(kind, out int previous) || previous != frame)
+            {
+                _frames[kind] = frame;
+                piece.Mesh.Rotation = new Vector3(0, map.AnimateUnits ? 0.12f * Mathf.Sin(now * 0.78f) : 0, 0);
+                piece.Stage.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            }
+            float t = now + seed * 3.7f;
+            float width = Mathf.Clamp(32f + (map.Zoom - 3f) * 2.2f, 32f, 47f);
+            var tint = dress == ContractorBody ? new Color("a0a8b3") : Colors.White;
+            if (sky == UnitModels.Sky.Snow) tint *= new Color(1.16f, 1.2f, 1.35f);
+            if (sky == UnitModels.Sky.Rain) tint *= new Color("c3ccdc");
+            UnitModels.PieceEffects(this, pose, t, side, sky);
+            float step = pose == UnitModels.Pose.Moving ? Mathf.Abs(Mathf.Sin(t * 7)) * 0.9f : 0;
+            float kick = pose == UnitModels.Pose.Firing && Mathf.PosMod(t, 1.6f) < 0.12f ? 1f : 0;
+            DrawTextureRect(piece.Image, new Rect2(-width/2 - kick, 5 - width*0.75f - step, width, width*0.75f), false, tint);
         }
 
         private Vector2 Smooth(int id, Vector2 target)
@@ -1279,7 +1325,7 @@ void fragment() {
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     var sky = map.SkyAt(a.Location);
                     var dress = a.Contractor != 0 ? ContractorBody : body;
-                    DrawModel(shown, face, () => UnitModels.Land(this, a.Lead, pose, now, Seed(a.Id), dress, col, sky));
+                    DrawModel(shown, face, () => DrawFormation(a.Lead, pose, now, Seed(a.Id), dress, col, sky));
                     Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating, UnitModels.Rank(a.Experience), a.AtSea ? 1 : a.Supply, now);
                     if (a.Contractor != 0) ContractorTag(shown, new Vector2(0, 35), a.Guard);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));

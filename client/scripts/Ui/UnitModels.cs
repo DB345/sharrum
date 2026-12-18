@@ -60,6 +60,14 @@ public static class UnitModels
     }
 
     /// <summary>Snow settling on the model and falling past it, or rain streaking down.</summary>
+    public static void PieceEffects(CanvasItem c, Pose pose, float t, Color side, Sky sky)
+    {
+        if (pose == Pose.Moving) DustTrail(c, new(-13, -1), t);
+        if (pose == Pose.Firing && Blink(t, 1.6f)) c.DrawCircle(new(16,-10), 2.4f, Flash);
+        if (sky != Sky.Clear) Weather(c, "infantry", sky, t);
+        Pennant(c, new(-13, -14), t, side);
+    }
+
     private static void Weather(CanvasItem c, string type, Sky sky, float t)
     {
         if (sky == Sky.Clear) return;

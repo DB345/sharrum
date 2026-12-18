@@ -1,5 +1,6 @@
 extends Control
 # A small, isolated 3D stage. Rebuild only when the displayed state changes.
+var map_piece := false
 var root: Node3D
 var camera: Camera3D
 var last := []
@@ -25,6 +26,7 @@ func _ready():
     camera.environment.ambient_light_energy = 0.65
 
 func _process(delta):
+    if map_piece: return
     if not $Model.is_visible_in_tree() or not root: return
     clock += delta
     frame()
@@ -99,7 +101,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     var key := [kind, location, level, accent, fighting, terrain, coastal]
     if key == last: return
     last = key
-    illustrate(kind, level, fighting, terrain, coastal)
+    if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
     if root: root.free()
     root = Node3D.new()
     $Model/Stage.add_child(root)
@@ -107,7 +109,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     camera.size = 9.0 if city else 4.8
     focus = Vector3(0, 1 if city else 0.85, 0)
     frame()
-    block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("79634e" if fighting else "657450"))
+    if not map_piece: block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("79634e" if fighting else "657450"))
     var rng := RandomNumberGenerator.new()
     rng.seed = location
     if terrain == "Desert":
@@ -137,43 +139,180 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
                     building(p+Vector3(0,floor_id*0.45,0.655),Vector3(0.85,0.16,0.04),Color("223844"))
         skyline()
         return
-    block(Vector3(0,0,0),Vector3(45,0.05,3.5),Color("514f49"))
-    var paint := Color("68704d").darkened((3-level)*0.1)
-    if kind in ["armor","mechanized","artillery"]:
-        for side in [-1,1]:
-            block(Vector3(0,0.39,side*0.82),Vector3(3.7,0.64,0.44),Color("25292a"))
-            for j in range(6):
-                var wheel := block(Vector3(-1.45+j*0.58,0.36,side*1.05),Vector3.ONE,paint)
-                var cyl := CylinderMesh.new()
-                cyl.top_radius = 0.255
-                cyl.bottom_radius = 0.255
-                cyl.height = 0.11
-                cyl.material = wheel.mesh.material
-                wheel.mesh = cyl
-                wheel.rotation.x = PI/2
-        block(Vector3(0,0.92,0),Vector3(3.95,0.52,2.2),paint)
-        block(Vector3(-0.22,1.45,0),Vector3(1.95,0.6,1.5),paint.lightened(0.08))
-        block(Vector3(0,1.46,0),Vector3(0.22,0.61,1.52),accent)
-        for j in range(6):
-            block(Vector3(-1.6+j*0.35,1.21,0.9),Vector3(0.28,0.1,0.28),paint.darkened(0.18))
-        block(Vector3(-0.55,1.82,0),Vector3(0.62,0.12,0.58),paint)
-        block(Vector3(0.34,1.83,0.47),Vector3(0.26,0.18,0.17),Color("172831"))
-        if kind == "artillery":
-            block(Vector3(2.05,2.08,0),Vector3(3.25,0.19,0.2),paint,0.43)
-        elif kind == "mechanized":
-            block(Vector3(1.28,1.49,0),Vector3(1.1,0.09,0.1),paint)
-            block(Vector3(-1.37,1.37,0),Vector3(1.14,0.56,2.05),paint)
+    if not opened and not map_piece:
+        opened = true
+        $Switch.button_pressed = true
+    var mounted := kind in ["armor","artillery","air_defense","mechanized"]
+    camera.size = 3.9 if mounted else 2.55
+    focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.68,0)
+    frame()
+    var paint := Color("747950").darkened(clampf((3-level)*0.07,0,0.24))
+    if kind == "special_forces": paint = Color("404c47")
+    var earth := Color("776852") if fighting else Color("545548")
+    if not map_piece: part(0,Vector3.ZERO,Vector3(24,0.055,5.5),earth)
+    for j in range(0 if map_piece else 120):
+        var spot := Vector3(rng.randf_range(-5,5),0.027,rng.randf_range(-2.7,2.7))
+        part(1,spot,Vector3(rng.randf_range(0.04,0.38),0.011,0.08),earth.darkened(rng.randf_range(0.05,0.32)))
+    if mounted: vehicle(kind,paint,accent)
+    for i in range(2 if mounted else 3):
+        var origin := Vector3(-2.25+i*0.74,0.03,1.38+i*0.22) if mounted else Vector3((i-1)*1.19,0.03,0.32 if i==1 else -0.32)
+        trooper(origin,paint,accent,i,fighting or kind=="special_forces")
+    if fighting and not map_piece:
+        for j in range(14):
+            part(1,Vector3(j*0.78-5,0.16,-1.82),Vector3(0.94,0.37,0.65),Color("988265"))
+    assemble()
+
+var opened := false
+var groups := {}
+const STEEL := Color("272d30")
+const RUBBER := Color("181d20")
+const GLASS := Color("254459")
+
+# Shared unit meshes, one draw per shape. Per-instance colour carries paint and insignia.
+func part(shape: int, p: Vector3, size3: Vector3, tint: Color, roll := 0.0, pitch := 0.0):
+    if not groups.has(shape): groups[shape] = []
+    var basis := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)*Basis.from_scale(size3)
+    groups[shape].append([Transform3D(basis,p),tint])
+
+func assemble():
+    for shape in groups:
+        var mesh: PrimitiveMesh
+        if shape == 0: mesh = BoxMesh.new()
+        elif shape == 1:
+            var sphere := SphereMesh.new()
+            sphere.radius = 0.5
+            sphere.height = 1
+            sphere.radial_segments = 12
+            sphere.rings = 6
+            mesh = sphere
         else:
-            block(Vector3(1.95,1.49,0),Vector3(2.5,0.14,0.15),paint,0.07)
-        block(Vector3(-0.8,2.11,-0.5),Vector3(0.035,1.13,0.035),Color("232726"))
+            var cylinder := CylinderMesh.new()
+            cylinder.height = 1
+            cylinder.radial_segments = 8 if shape == 3 else 18
+            cylinder.bottom_radius = 0.5
+            cylinder.top_radius = 0.36 if shape == 3 else 0.5
+            mesh = cylinder
+        var mat := StandardMaterial3D.new()
+        mat.vertex_color_use_as_albedo = true
+        mat.vertex_color_is_srgb = true
+        mat.roughness = 0.73
+        mat.metallic = 0.24 if shape >= 2 else 0.03
+        mesh.material = mat
+        var mm := MultiMesh.new()
+        mm.transform_format = MultiMesh.TRANSFORM_3D
+        mm.use_colors = true
+        mm.mesh = mesh
+        mm.instance_count = groups[shape].size()
+        for j in range(mm.instance_count):
+            mm.set_instance_transform(j,groups[shape][j][0])
+            mm.set_instance_color(j,groups[shape][j][1])
+        var batch := MultiMeshInstance3D.new()
+        batch.multimesh = mm
+        root.add_child(batch)
+    groups.clear()
+
+func vehicle(kind: String, paint: Color, accent: Color):
+    var wheels := kind in ["mechanized","air_defense"]
+    var shade := paint.darkened(0.32)
+    part(0,Vector3(0,0.69,0),Vector3(3.9,0.6,1.69),shade)
+    for side in [-1,1]:
+        if not wheels:
+            part(0,Vector3(0,0.39,side*0.88),Vector3(3.47,0.67,0.41),RUBBER)
+            for j in range(24):
+                part(0,Vector3(-1.72+j*0.15,0.086,side*0.9),Vector3(0.121,0.1,0.46),STEEL)
+        var count := 4 if wheels else 7
+        var d := 0.8 if wheels else 0.52
+        for j in range(count):
+            var hub := Vector3(-1.56+j*3.12/(count-1),0.04+d/2,side*0.97)
+            part(2,hub,Vector3(d,0.38,d),RUBBER,0,PI/2)
+            part(2,hub,Vector3(d*0.67,0.401,d*0.67),shade,0,PI/2)
+            part(2,hub,Vector3(d*0.31,0.43,d*0.31),paint,0,PI/2)
+        for j in range(8):
+            part(0,Vector3(-1.69+j*0.47,0.91,side*1.05),Vector3(0.45,0.26 if wheels else 0.43,0.15),[shade,paint,paint.lightened(0.1),paint][j%4])
+        part(0,Vector3(1.93,0.93,side*0.77),Vector3(0.11,0.095,0.22),Color("ffdfa0"))
+    part(0,Vector3(-0.35,1,0),Vector3(3.32,0.29,2.05),paint)
+    part(0,Vector3(1.55,0.97,0),Vector3(0.95,0.22,2.02),paint,-0.31)
+    for j in range(8):
+        part(0,Vector3(-1.92+j*0.082,1.15,0),Vector3(0.045,0.04,1.4),STEEL)
+    part(0,Vector3(-1,0.93,1.14),Vector3(0.31,0.18,0.02),accent)
+    if wheels:
+        part(0,Vector3(1.24,1.33,0),Vector3(1.13,0.75,1.84),paint)
+        part(0,Vector3(1.8,1.47,0),Vector3(0.06,0.28,1.72),GLASS)
+        part(0,Vector3(1.3,1.48,0),Vector3(0.68,0.26,1.87),GLASS)
+    if kind == "air_defense":
+        for z in [-0.58,0,0.58]:
+            for y in [1.62,2.06]:
+                var p := Vector3(-0.84,y,z)
+                part(2,p,Vector3(0.41,2.8,0.41),shade,-1.12)
+                part(2,p+Vector3(1.24,0.6,0),Vector3(0.42,0.12,0.42),Color("c5bfa0"),-1.12)
+        return
+    var gun := kind == "artillery"
+    var center := Vector3(-0.66 if wheels or gun else -0.14,1.5 if gun else 1.39,0)
+    part(2,center-Vector3.UP*0.24,Vector3(1.48,0.21,1.48),STEEL)
+    part(3,center,Vector3(1.53 if wheels else 2.62,0.79 if gun else 0.54,1.72),paint)
+    var roof := center+Vector3.UP*(0.42 if gun else 0.29)
+    part(2,roof,Vector3(0.73,0.12,0.73),shade)
+    part(0,roof+Vector3(0.12,0.12,0.19),Vector3(0.21,0.13,0.21),GLASS)
+    part(2,roof+Vector3(-0.44,0.4,-0.25),Vector3(0.027,0.98,0.027),STEEL)
+    for j in range(4):
+        part(0,center+Vector3(-0.51+j*0.27,0,0.76),Vector3(0.24,0.29,0.18),shade,-0.17)
+    var angle := 0.47 if gun else (0.27 if wheels else 0.065)
+    var axis := Vector3(cos(angle),sin(angle),0)
+    var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
+    for segment in [[length3/2,length3,0.13,paint],[0.88,1.01,0.33,shade],[length3*0.73,0.33,0.19,shade],[length3,0.23,0.19,STEEL]]:
+        part(2,center+axis*float(segment[0]),Vector3(segment[2],segment[1],segment[2]),segment[3],angle-PI/2)
+
+func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
+    var vest := cloth.darkened(0.33)
+    var crouch := low and index == 0
+    var h := 0.66 if crouch else 0.93
+    for side in [-1,1]:
+        var foot := p+Vector3(side*0.154,0,side*0.1)
+        part(1,foot+Vector3(0.035,0.08,0.055),Vector3(0.19,0.16,0.34),RUBBER)
+        part(1,foot+Vector3.UP*(h*0.32),Vector3(0.19,h*0.58,0.21),vest,side*0.12)
+        part(1,foot+Vector3.UP*(h*0.73),Vector3(0.23,h*0.65,0.26),cloth,side*0.18)
+        part(1,foot+Vector3(0,h*0.52,0.09),Vector3(0.17,0.2,0.11),STEEL)
+    var chest := p+Vector3.UP*(h+0.23)
+    part(1,chest,Vector3(0.5,0.7,0.36),cloth)
+    part(0,chest+Vector3(0,0,-0.2),Vector3(0.43,0.51,0.23),vest)
+    part(0,chest,Vector3(0.42,0.42,0.39),vest)
     for i in range(4):
-        var p := Vector3(-2.6+i*0.84,0,1.9+i%2*0.43)
-        for side in [-1,1]:
-            block(p+Vector3(side*0.1,0.25,0),Vector3(0.16,0.5,0.18),Color("343d34"))
-        block(p+Vector3.UP*0.73,Vector3(0.46,0.54,0.32),paint)
-        block(p+Vector3.UP*1.12,Vector3(0.25,0.27,0.26),Color("a78066"))
-        block(p+Vector3.UP*1.24,Vector3(0.34,0.15,0.33),paint)
-        block(p+Vector3(0.13,0.79,0.21),Vector3(0.78,0.09,0.1),Color("202423"),-0.32)
-    if fighting:
-        for i in range(10):
-            block(Vector3(i-5,0.22,2.95),Vector3(0.95,0.44,0.5),Color("998466"))
+        part(0,chest+Vector3(-0.15+i*0.1,-0.11,0.21),Vector3(0.089,0.16,0.086),cloth)
+    var head := chest+Vector3(0,0.395,0.04)
+    part(1,head,Vector3(0.267,0.34,0.28),Color("ae8161") if index!=1 else Color("825942"))
+    part(1,head+Vector3.UP*0.096,Vector3(0.355,0.25,0.37),cloth)
+    part(1,head+Vector3(0,0.018,0.11),Vector3(0.272,0.095,0.132),GLASS)
+    part(1,head+Vector3(0,-0.094,0.06),Vector3(0.26,0.142,0.24),vest)
+    var slope := -0.19 if index==1 else -0.39
+    for side in [-1,1]:
+        part(1,chest+Vector3(side*0.248,0.062,0.04),Vector3(0.18,0.41,0.22),cloth,side*0.19)
+        part(1,chest+Vector3(side*0.21,-0.038,0.204),Vector3(0.14,0.39,0.15),vest,-side*0.33,1.1)
+        part(1,chest+Vector3(side*0.16,side*0.16*slope,0.333),Vector3(0.144,0.157,0.126),STEEL)
+    part(0,chest+Vector3(0.334,0.13,0.054),Vector3(0.018,0.09,0.12),accent)
+    part(0,chest+Vector3(0,0.04,0.31),Vector3(0.72,0.105,0.084),RUBBER,slope)
+    part(0,chest+Vector3(0,-0.05,0.31),Vector3(0.098,0.18,0.074),STEEL,slope)
+    part(2,chest+Vector3(0.43,0.04+0.43*slope,0.31),Vector3(0.038,0.32,0.038),STEEL,slope-PI/2)
+
+# The map shares one transparent 3D render per class across all visible formations.
+func prepare_piece(kind: String):
+    map_piece = true
+    visible = false
+    inspect(kind,0,3,Color("d8bb78"),false)
+    var stage := $Model/Stage as SubViewport
+    stage.reparent(self)
+    stage.transparent_bg = true
+    stage.size = Vector2i(192,144)
+    stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+    camera.environment.ambient_light_energy = 1.05
+    for child in stage.get_children():
+        if child is DirectionalLight3D:
+            child.shadow_enabled = false
+            child.light_energy = 1.62
+            child.rotation_degrees = Vector3(-42,32,0)
+    var foot := kind in ["infantry","special_forces"]
+    camera.size = 2.8 if foot else 4.95
+    focus = Vector3(0,0.84,0) if foot else Vector3(0.08,1.1,0.27)
+    camera.position = focus+Vector3(4.5,4.65,9)
+    camera.look_at(focus)
+    set_process(false)
+    return stage

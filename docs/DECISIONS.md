@@ -261,3 +261,6 @@ The political view shares the terrain and weather base. National tint defaults t
 
 ## 2026-12-17 · Alpha 2 terrain
 Bake visual relief from existing cartography so the renderer can shade ridges and shores without changing province geometry, simulation or saves.
+
+## 2026-12-17 · Alpha 3 army models
+Share six 3D stages instead of allocating a viewport per army. Keep visibility, movement, stack layout and input on the map layer so hidden opponents do not acquire independent scene nodes.

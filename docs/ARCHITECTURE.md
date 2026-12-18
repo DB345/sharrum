@@ -126,3 +126,5 @@ SoundBoard crossfades three original stereo mixes by scene and conflict state. E
 
 ## Atlas textures
 Run `python3 scripts/bake_atlas.py` from the root to regenerate the coastal distance, surface grain and ridge textures. MapView.Weather supplies these and the terrain class to the shaders. The political layer shares the same lighting as terrain mode.
+
+ArmyLayer uses one transparent SubViewport per land class from Inspection.gd. Displayed formations share the lit geometry at 12 orientation updates per second. Counts, supply, weather and pennants stay per army. Still mode freezes the view and counters remain available.

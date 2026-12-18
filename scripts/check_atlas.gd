@@ -53,6 +53,16 @@ func run():
                 push_error("Old model remains after changing selection")
                 quit(1)
                 return
+    for kind in ["armor","mechanized","artillery","air_defense","infantry","special_forces"]:
+        var piece = load("res://scenes/Inspection.tscn").instantiate()
+        root.add_child(piece)
+        var view = piece.prepare_piece(kind)
+        if not view.transparent_bg or piece.root.get_child_count() < 3 or not view.get_texture():
+            push_error("Map model missing: " + kind)
+            quit(1)
+            return
+        piece.queue_free()
+        await process_frame
     for name in ["land", "ocean"]:
         var shader := Shader.new()
         shader.code = FileAccess.get_file_as_string("res://terrain/" + name + ".gdshader")

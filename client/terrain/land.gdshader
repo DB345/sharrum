@@ -218,7 +218,7 @@ void fragment() {
             base = mix(base, vec3(0.83,0.53,0.19) * lum,0.45);
         frost = smoothstep(0.14,1.0,local.r + 0.27*(meadow_mix-0.5) + 0.29*ridges*summit);
         base = mix(base, vec3(0.81,0.47,0.16), local.b * (0.11 + 0.43 * forest));
-        base = mix(base,vec3(0.73,0.81,0.87),frost*mix(0.74,0.26,opacity));
+        base = mix(base,vec3(0.73,0.81,0.87),frost*mix(0.56,0.19,opacity));
         float wet = smoothstep(0.26, 0.96, local.g);
         vec2 wind = position - vec2(drift * 0.5, drift);
         float haze = 0.65 * clouds(wind * 0.048) + 0.35 * clouds(wind * 0.19);
@@ -235,10 +235,10 @@ void fragment() {
         base += vec3(0.63,0.82,0.99) * mix(rain,flake,frost) * detail * wet * 0.55;
     }
     // Illuminate both natural materials and political pigment with the same shaded relief.
-    float snow = smoothstep(0.34,0.94,ridges)*smoothstep(0.3,0.88,summit+0.28*frost-0.28*sand);
-    base = mix(base,vec3(0.82,0.88,0.93),snow*0.92);
+    float snow = smoothstep(0.52,1.0,ridges)*smoothstep(0.46,1.0,summit+0.28*frost-0.28*sand);
+    base = mix(base,vec3(0.82,0.88,0.93),snow*0.53);
     float chisel = (lum - 0.72)*1.54 + (forms.r-0.5)*0.76;
-    float light = clamp(chisel*(0.42+0.87*ridges) + 0.18*(summit-0.5)*ridges, -0.69,0.71);
+    float light = clamp(chisel*(0.40+0.63*ridges) + 0.18*(summit-0.5)*ridges, -0.58,0.47);
     base *= 0.91 + 0.25*meadow_mix + 0.38*(grain_map.b-0.5) + (0.28+forest*0.35)*(fine-0.5);
     base *= 1.0+light;
     base += vec3(0.23,0.16,0.065)*max(light,0.0) + vec3(0.018,0.038,0.072)*max(-light,0.0);
@@ -250,7 +250,7 @@ void fragment() {
         vec3 town = city(position, u, built, glow);
         // Cities keep a trace of the national tint so borders still read through them.
         town = mix(town, tint, opacity * 0.18);
-        base = mix(base, town, built);
+        base = mix(base, town, built * (1.0 - 0.45 * opacity));
         if (u.a > 0.0) {
             // War: scorched blocks spread with intensity, and fires flicker among them.
             float war = u.a;

@@ -156,6 +156,8 @@ public partial class Main
             if (selected == 0) return;
             _map.Selected = 0;
             Issue(new SetPlayerNationCommand { Nation = selected });
+            SetZoom(4f);
+            _camera.Position = _map.ProvinceCentre(_snap!.Nation(selected).Capital);
             Enter();
         };
         back.Pressed += () =>

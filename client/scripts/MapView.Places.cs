@@ -79,7 +79,7 @@ public partial class MapView
             float z = map.Zoom;
             if (z < map.DefFloat("client.unit_model_zoom") * 0.7f || map.Mode is not (MapMode.Political or MapMode.Terrain)) return;
             var view = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(60 / z);
-            if (map.ShowCities && map._snap.Urban is { } u)
+            if (z >= map.DefFloat("client.unit_model_zoom") * 1.55f && map.ShowCities && map._snap.Urban is { } u)
             {
                 double min = map.DefFloat("urban.port_min_population");
                 for (int i = 0; i < u.UrbanPopulation.Length; i++)
@@ -102,6 +102,7 @@ public partial class MapView
                     Runway();
                 }
             }
+            if (z < map.DefFloat("client.unit_model_zoom") * 1.15f) return;
             foreach (var n in map._snap.Nations)
             {
                 if (n.Capital <= 0 || map.OwnerOf(n.Capital) != n.Id) continue;

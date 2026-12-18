@@ -131,7 +131,7 @@ public partial class Main : Node2D
                 case "--run": run = true; break;
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
-                case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
+                case "--capture-formation": case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
                 case "--quit-after-frames": _quitAfterFrames = NextInt(); break;
                 case "--mapmode": mode = Next(); break;
@@ -296,6 +296,9 @@ public partial class Main : Node2D
             if (airTarget > 0) _military.SetAirTarget(airTarget);
         }
         if (selectFleet != 0) SelectFleet(selectFleet < 0 ? (_snap.PlayerMilitary?.Navy?.Fleets.OrderByDescending(f => f.Ships).FirstOrDefault()?.Id ?? 0) : selectFleet);
+        if ((args.Contains("--capture-formation") || args.Contains("--capture-army")) &&
+            _snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault() is { } formation)
+            _camera.Position = _map.ProvinceCentre(formation.Location);
         if (selectArmy != 0) SelectArmy(selectArmy < 0 ? (_snap.PlayerMilitary?.Armies.OrderByDescending(a => a.Units).FirstOrDefault()?.Id ?? 0) : selectArmy, inspect: args.Contains("--capture-army"));
         if (armyTab >= 0) _military.ShowTab(armyTab);
         _runner.Paused = _link != null || !run;
