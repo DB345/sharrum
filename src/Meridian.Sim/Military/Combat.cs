@@ -273,14 +273,17 @@ public static partial class Combat
             return;
         }
         double score = Math.Clamp(p.BattleScoreMin + p.BattleScorePerUnit * loserLosses, p.BattleScoreMin, p.BattleScoreCap);
+        double applied = 0;
         if (war is not null)
         {
+            double before = war.BattleScore;
             bool winnerAttacks = war.Side(winner) == 1;
             war.BattleScore = Math.Clamp(war.BattleScore + (winnerAttacks ? score : -score), -p.BattleScoreMax, p.BattleScoreMax);
+            applied = Math.Abs(war.BattleScore - before);
             war.Battles++;
         }
         s.Military.BattlesFought++;
-        Report(sim,b,atk,def,attackerWon,score,voluntary);
+        Report(sim,b,atk,def,attackerWon,applied,voluntary);
         s.Military.BattleLog.Add(new BattleResult
         {
             Day = Today(s), Province = b.Province, War = b.War, Winner = winner, Loser = loser,

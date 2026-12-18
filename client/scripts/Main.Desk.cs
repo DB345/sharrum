@@ -80,11 +80,16 @@ public partial class Main
     {
         foreach (var child in parent.GetChildren()) {parent.RemoveChild(child);child.QueueFree();}
     }
+    private void ConfigureDeskClock() => _runner.ConfigureBriefings(
+        !_checkCampaign && Enabled("Decision pause"),
+        !_checkCampaign && Enabled("Briefing") && Enabled("Monthly pause"));
+
     private void BuildDesk(CanvasLayer layer)
     {
         foreach(var k in new[]{"Briefing","Decisions","Battle results","Investment news","Alerts","History","Decision pause","Monthly pause",
             "Economy","Military","Politics","Industry","Diplomacy","Technology"})
             if (_prefs.GetValue("desk",k,k=="Monthly pause"?0:1).AsInt32()==0) _off.Add(k);
+        ConfigureDeskClock();
         _veil=new ColorRect {Color=new Color("030b145f"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
         layer.AddChild(_veil);
         _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -331,6 +336,7 @@ public partial class Main
             parent.AddChild(b);
             b.Toggled+=on=>{
                 if(on) _off.Remove(name); else _off.Add(name);
+                ConfigureDeskClock();
                 _prefs.SetValue("desk",name,on?1:0);_prefs.Save(Preferences);
                 if(name=="Alerts") _topBar.Update(_snap!,_flags,HideNotice);
             };

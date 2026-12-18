@@ -553,6 +553,7 @@ public partial class Main : Node2D
         if(_clickProbe)
         {
             if (OS.GetEnvironment("MERIDIAN_SESSION")=="") _off.UnionWith(new[]{"Decisions","Decision pause","Briefing","Battle results","Investment news"});
+            ConfigureDeskClock();
             return;
         }
 #endif

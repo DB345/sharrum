@@ -36,6 +36,15 @@ public sealed class SimRunner : IDisposable
         _plan = interval == AutosaveInterval.Off ? null : new(interval, Path.GetFullPath(path));
     }
 
+    // Local presentation preferences. Stop on the issuing tick even if a slow
+    // renderer skips snapshots. Explicit fast-forward and multiplayer don't use this loop.
+    private volatile bool _pauseDecision, _pauseReport;
+    public void ConfigureBriefings(bool decisions, bool reports)
+    {
+        _pauseDecision = decisions;
+        _pauseReport = reports;
+    }
+
     private volatile bool _stop;
     private volatile bool _paused;
     private volatile int _speed;
@@ -156,6 +165,12 @@ public sealed class SimRunner : IDisposable
                 if (owed >= 1)
                 {
                     TimedStep();
+                    var state = _sim.State;
+                    if ((_pauseDecision || _pauseReport) && state.PlayerNation > 0 &&
+                        state.Cabinet.Offices.TryGetValue(state.PlayerNation, out var office) &&
+                        ((_pauseDecision && office.Pending is { } c && c.Id != snap.Cabinet?.Pending?.Id) ||
+                         (_pauseReport && office.ReportDay > 0 && office.ReportDay != snap.Cabinet?.Day)))
+                        _paused = true;
                     owed -= 1;
                     Publish();
                 }

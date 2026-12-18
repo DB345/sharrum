@@ -52,7 +52,7 @@ public partial class Main
         meter.AddThemeStyleboxOverride("fill",UiTheme.Box(new Color("ce805e"),null,3,0,0,0));
         meter.AddThemeStyleboxOverride("background",UiTheme.Box(new Color("438cc2"),null,3,0,0,0));
         _page.AddChild(meter);
-        Copy(_page,$"Effective power share   ·   {battle.Ground}   ·   Retreat at {battle.BreakPoint:P0} morale",14,InkLight);
+        var summary=Copy(_page,"",14,InkLight,true);
         var sides=Row(_page,14);
         Action<LineView,double,int,double> Line(LineView x,bool attack)
         {
@@ -62,6 +62,7 @@ public partial class Main
             var name=Copy(card,x.Name,19,null,true);
             var stage=Stage(card);
             stage.CustomMinimumSize=new(0,145);
+            stage.Call("face_line",attack);
             stage.GetNode<Button>("Switch").ButtonPressed=true;
             var general=Copy(card,"",15,Parchment,true);
             var morale=new ProgressBar{MaxValue=1,ShowPercentage=false,CustomMinimumSize=new(0,8)};
@@ -70,7 +71,7 @@ public partial class Main
             var stats=Copy(card,"",15,null);
             var support=Copy(card,"",14,InkLight);
             return (v,lost,roll,men)=>{
-                name.Text=v.Name;
+                name.Text=v.Name+(v.Country==_seat?"   ·   You":"");
                 general.Text=v.General;
                 morale.Value=v.Morale;
                 stage.Call("inspect",v.Lead,battle.Province,2,v.Country>0?_map.PoliticalInk(v.Country):tint,true);
@@ -86,6 +87,7 @@ public partial class Main
             time.Text=$"{b.Hours} h   ·   {b.War}";
             clock.Text=_link!=null?"Ready / wait":_snap!.Paused?"Play":"Pause";
             meter.Value=b.AttackShare;
+            summary.Text=$"Power   {b.AttackShare:P0}   /   {1-b.AttackShare:P0}     ·     {b.Ground}     ·     Retreat at {b.BreakPoint:P0} morale";
             if(b.AttackLine is {} a) left(a,b.AttackerLosses,b.AttackerDice,b.AttackCasualties);
             if(b.DefenseLine is {} d) right(d,b.DefenderLosses,b.DefenderDice,b.DefenseCasualties);
         };

@@ -118,7 +118,7 @@ public partial class Main
             Press(Key.Space);
             for(int i=0;i<180 && _tab!="Decisions";i++) yield return true;
             foreach(var f in Wait()) yield return f;
-            Check(_snap.Paused && _tab=="Decisions","Decision paused clock");
+            Check(_snap.Paused && _tab=="Decisions" && _snap.Date.DayNumber==_snap.Cabinet!.Day,"Decision paused on issue date");
             Save("22-Decision");
             foreach(var f in Hit("Choose 1")) yield return f;
             Check(_snap.Cabinet!.Pending==null && _tab=="Briefing","Decision and briefing");
@@ -136,12 +136,15 @@ public partial class Main
         }
         else
         {
+            // Start the battle fixture with a relief force selected. Hover, then open the contact.
+            SelectArmy(_snap!.PlayerMilitary!.Armies.First(a=>!a.InBattle && !a.AtSea && a.Location>0).Id);
             var tile=_map.ProvinceCentre(3680);
             _camera.Position=tile;
             foreach(var f in Wait()) yield return f;
             var pt=Screen(tile);
             Move(pt);yield return true;
             foreach(var f in Wait(10)) yield return f;
+            Check(_orderTip?.Contains("FORECAST")==true,"Hover relief forecast");
             Save("26-Field");
             Click(pt);
             foreach(var f in Wait(8)) yield return f;

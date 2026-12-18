@@ -18,6 +18,13 @@ func _ready():
     sun.light_color = Color("ffe3bd")
     sun.shadow_enabled = true
     $Model/Stage.add_child(sun)
+    # Low cool edge light separates kit from the ground and the far side of a turret.
+    var rim := DirectionalLight3D.new()
+    rim.rotation_degrees = Vector3(-21,156,0)
+    rim.light_color = Color("acd7ff")
+    rim.light_energy = 0.67
+    rim.light_specular = 0.48
+    $Model/Stage.add_child(rim)
     camera.environment = Environment.new()
     camera.environment.background_mode = Environment.BG_COLOR
     camera.environment.background_color = Color("7895a3")
@@ -31,9 +38,15 @@ func _process(delta):
     clock += delta
     frame()
 
+var facing := 0
+
+func face_line(attacking: bool):
+    facing = 1 if attacking else -1
+
 func frame():
     var angle := 0.52 + 0.09 * sin(clock * 0.28)
-    camera.position = focus + radius * Vector3(sin(angle), 0.59, cos(angle))
+    if facing != 0: angle = -facing * angle
+    camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
     camera.look_at(focus)
 
 func block(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0) -> MeshInstance3D:
@@ -114,7 +127,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     camera.size = 9.0 if city else 4.8
     focus = Vector3(0, 1 if city else 0.85, 0)
     frame()
-    if not map_piece: block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("79634e" if fighting else "657450"))
+    if not map_piece: block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("776a59" if fighting else "596353"))
     var rng := RandomNumberGenerator.new()
     rng.seed = location
     if terrain == "Desert":
@@ -148,16 +161,31 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         opened = true
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
-    camera.size = 4.1 if mounted else 2.89
+    camera.size = 3.68 if mounted else 2.52
     focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.88,0)
     frame()
-    var paint := Color("747950").darkened(clampf((3-level)*0.07,0,0.24))
-    if kind == "special_forces": paint = Color("404c47")
-    var earth := Color("776852") if fighting else Color("545548")
+    var paint := Color("838662").darkened(clampf((3-level)*0.07,0,0.24))
+    if kind == "special_forces": paint = Color("47565c")
+    if facing != 0:
+        paint = paint.lerp(accent,0.22)
+        if mounted and facing < 0: root.scale.x = -1.0
+    var earth := Color("917a5d") if fighting else Color("6d7157")
     if not map_piece: part(0,Vector3.ZERO,Vector3(24,0.055,5.5),earth)
     for j in range(0 if map_piece else 120):
         var spot := Vector3(rng.randf_range(-5,5),0.027,rng.randf_range(-2.7,2.7))
         part(1,spot,Vector3(rng.randf_range(0.04,0.38),0.011,0.08),earth.darkened(rng.randf_range(0.05,0.32)))
+    if not map_piece:
+        # Keep the foreground clear. Earth, stone and dry grass are instanced with the unit.
+        for i in range(82):
+            var edge := Vector3(rng.randf_range(-6.3,6.3),0,rng.randf_range(-4.8,-2.1))
+            var stone := earth.lerp(Color("4b5149"),rng.randf_range(0.15,0.9))
+            part(1,edge,Vector3(rng.randf_range(0.75,2.9),rng.randf_range(0.45,1.65),1.36),stone,rng.randf_range(-0.32,0.32))
+        for i in range(67):
+            var grass := Vector3(rng.randf_range(-5.6,5.6),0.08,rng.randf_range(-2.1,2.4))
+            if abs(grass.x)<1.8 and abs(grass.z)<1.05: continue
+            var straw := Color("b8a16a") if fighting else Color("a6a269")
+            for j in range(3):
+                part(3,grass+Vector3(0.055*j,0,0),Vector3(0.042,rng.randf_range(0.14,0.49),0.058),straw.darkened(rng.randf_range(0.0,0.36)),0.6-j*0.47)
     if mounted: vehicle(kind,paint,accent)
     for i in range(2 if mounted else 3):
         var origin := Vector3(-2.25+i*0.74,0.03,1.38+i*0.22) if mounted else Vector3((i-1)*1.19,0.03,0.32 if i==1 else -0.32)
@@ -191,7 +219,7 @@ func pattern() -> Texture2D:
     for y in range(96):
         for x in range(96):
             var value := noise.get_noise_2d(x,y)
-            var ink := Color("b2b8a3") if value < -0.17 else (Color("d8decf") if value < 0.09 else Color("fff9eb"))
+            var ink := Color("7f846f") if value < -0.24 else (Color("b59e81") if value < -0.09 else (Color("e6e7ce") if value < 0.19 else Color("fffae9")))
             image.set_pixel(x,y,ink)
     image.generate_mipmaps()
     fabric = ImageTexture.create_from_image(image)
@@ -219,7 +247,7 @@ func assemble():
         mat.vertex_color_use_as_albedo = true
         mat.vertex_color_is_srgb = true
         mat.roughness = 0.73
-        mat.metallic = 0.24 if shape >= 2 else 0.03
+        mat.metallic = 0.19 if shape >= 2 else 0.03
         if not (str(last[0]).begins_with("air/") or str(last[0]).begins_with("sea/")):
             mat.albedo_texture = pattern()
             mat.uv1_triplanar = true
@@ -258,6 +286,13 @@ func vehicle(kind: String, paint: Color, accent: Color):
         for j in range(8):
             part(0,Vector3(-1.69+j*0.47,0.91,side*1.05),Vector3(0.45,0.26 if wheels else 0.43,0.15),[shade,paint,paint.lightened(0.1),paint][j%4])
         part(0,Vector3(1.93,0.93,side*0.77),Vector3(0.11,0.095,0.22),Color("ffdfa0"))
+        # Recessed running gear, spaced skirt hinges, and towing eyes on the glacis.
+        part(0,Vector3(-0.09,1.119,side*1.059),Vector3(3.88,0.055,0.141),shade)
+        for j in range(8):
+            var cut := Vector3(-1.69+j*0.47,1.04,side*1.132)
+            part(0,cut,Vector3(0.18,0.048,0.032),STEEL)
+        part(2,Vector3(1.99,0.67,side*0.54),Vector3(0.157,0.136,0.157),shade,PI/2)
+        part(0,Vector3(1.64,1.019,side*0.56),Vector3(0.58,0.081,0.51),shade,-0.31)
     part(0,Vector3(-0.35,1,0),Vector3(3.32,0.29,2.05),paint)
     part(0,Vector3(1.55,0.97,0),Vector3(0.95,0.22,2.02),paint,-0.31)
     for j in range(8):
@@ -284,42 +319,95 @@ func vehicle(kind: String, paint: Color, accent: Color):
     part(2,roof+Vector3(-0.44,0.4,-0.25),Vector3(0.027,0.98,0.027),STEEL)
     for j in range(4):
         part(0,center+Vector3(-0.51+j*0.27,0,0.76),Vector3(0.24,0.29,0.18),shade,-0.17)
+    for side in [-1,1]:
+        part(0,center+Vector3(-0.43,0,side*0.71),Vector3(0.64,0.32,0.18),paint.darkened(0.16))
+        part(0,center+Vector3(-0.48,0.03,side*0.856),Vector3(0.098,0.18,0.02),Color("e6d5a8"))
+        for k in range(3):
+            part(2,center+Vector3(0.27+k*0.12,0.14,side*0.72),Vector3(0.086,0.24,0.086),STEEL,-0.63,side*0.66)
+        if not wheels:
+            part(0,center+Vector3(0.78,0.01,side*0.418),Vector3(0.63,0.354,0.45),paint.lightened(0.08),-0.14,side*0.36)
+    part(2,roof+Vector3(-0.26,0.09,0.33),Vector3(0.31,0.09,0.31),paint)
+    part(2,roof+Vector3(0,0.16,-0.24),Vector3(0.1,0.32,0.1),shade)
+    part(0,roof+Vector3(0.09,0.3,-0.24),Vector3(0.42,0.14,0.19),STEEL)
+    part(2,roof+Vector3(0.57,0.317,-0.24),Vector3(0.047,0.69,0.047),RUBBER,PI/2)
+    if not wheels:
+        part(0,center+Vector3(-1.02,0,0),Vector3(0.41,0.38,1.22),shade)
+        for z in [-0.38,0,0.38]:
+            part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
     var angle := 0.47 if gun else (0.27 if wheels else 0.065)
     var axis := Vector3(cos(angle),sin(angle),0)
     var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
+    part(2,center+axis*(length3-0.29),Vector3(0.147,0.084,0.147),Color("d2ceb3"),angle-PI/2)
+    part(2,center+axis*(length3+0.116),Vector3(0.114,0.01,0.114),RUBBER,angle-PI/2)
     for segment in [[length3/2,length3,0.13,paint],[0.88,1.01,0.33,shade],[length3*0.73,0.33,0.19,shade],[length3,0.23,0.19,STEEL]]:
         part(2,center+axis*float(segment[0]),Vector3(segment[2],segment[1],segment[2]),segment[3],angle-PI/2)
 
+# Lay out the limb between actual joints so a kneeling figure keeps its boot on the ground.
+func limb(a: Vector3, b: Vector3, width: float, tint: Color):
+    var along := b-a
+    if not groups.has(1): groups[1]=[]
+    var frame3 := Basis(Quaternion(Vector3.UP,along.normalized())) * Basis.from_scale(Vector3(width,along.length()+width*0.58,width*1.09))
+    groups[1].append([Transform3D(frame3,(a+b)*0.5),tint])
+
 func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
-    var vest := cloth.darkened(0.33)
-    var crouch := low and index == 0
-    var h := 0.66 if crouch else 0.93
+    var vest := cloth.darkened(0.32)
+    var web := cloth.lightened(0.19)
+    var kneel := low and index == 0
+    var h := 0.59 if kneel else (0.87 if index==2 else 0.93)
+    var chest := p+Vector3(0,h+0.23,0.072 if low else 0.016)
+    var head := chest+Vector3(0,0.393,0.092 if low else 0.053)
     for side in [-1,1]:
-        var foot := p+Vector3(side*0.154,0,side*0.1)
-        part(1,foot+Vector3(0.035,0.08,0.055),Vector3(0.19,0.16,0.34),RUBBER)
-        part(1,foot+Vector3.UP*(h*0.32),Vector3(0.19,h*0.58,0.21),vest,side*0.12)
-        part(1,foot+Vector3.UP*(h*0.73),Vector3(0.23,h*0.65,0.26),cloth,side*0.18)
-        part(1,foot+Vector3(0,h*0.52,0.09),Vector3(0.17,0.2,0.11),STEEL)
-    var chest := p+Vector3.UP*(h+0.23)
-    part(1,chest,Vector3(0.5,0.7,0.36),cloth)
-    part(0,chest+Vector3(0,0,-0.2),Vector3(0.43,0.51,0.23),vest)
-    part(0,chest,Vector3(0.42,0.42,0.39),vest)
+        var boot := p+Vector3(side*0.175,0.106,side*0.163)
+        var knee := p+Vector3(side*0.157,0.48,0.085+side*0.124)
+        if kneel:
+            boot.z += 0.187 if side==1 else -0.287
+            knee = p+Vector3(side*0.16,0.483 if side==1 else 0.117,0.382 if side==1 else -0.083)
+        part(0,boot+Vector3(0,-0.064,0.047),Vector3(0.173,0.062,0.322),RUBBER)
+        part(1,boot+Vector3(0,0,0.046),Vector3(0.189,0.161,0.35),STEEL)
+        part(2,boot+Vector3.UP*0.065,Vector3(0.184,0.187,0.201),RUBBER)
+        limb(boot+Vector3.UP*0.09,knee,0.18,cloth.darkened(0.18))
+        var hip := p+Vector3(side*0.108,h,0)
+        limb(knee,hip,0.232,cloth)
+        part(0,hip.lerp(knee,0.36)+Vector3(side*0.097,0,0),Vector3(0.083,0.16,0.18),vest)
+        part(1,knee+Vector3(0,0,0.065),Vector3(0.18,0.186,0.15),STEEL)
+        part(0,chest+Vector3(side*0.131,0.12,0.178),Vector3(0.083,0.315,0.074),web,side*0.15)
+        part(1,head+Vector3(side*0.147,0.002,0),Vector3(0.071,0.133,0.121),RUBBER)
+    part(1,chest,Vector3(0.51,0.7,0.36),cloth)
+    part(0,chest+Vector3(0,0,-0.226),Vector3(0.431,0.51,0.244),vest)
+    part(2,chest+Vector3(0,0.253,-0.258),Vector3(0.142,0.477,0.142),web,PI/2)
+    if index==2:
+        part(2,chest+Vector3(-0.187,0.474,-0.249),Vector3(0.016,0.751,0.016),STEEL,0.107)
+    part(0,chest,Vector3(0.428,0.445,0.38),vest)
+    part(0,chest+Vector3(0,-0.227,0),Vector3(0.473,0.08,0.41),RUBBER)
     for i in range(4):
-        part(0,chest+Vector3(-0.15+i*0.1,-0.11,0.21),Vector3(0.089,0.16,0.086),cloth)
-    var head := chest+Vector3(0,0.395,0.04)
+        var pouch := chest+Vector3(-0.15+i*0.1,-0.119,0.213)
+        part(0,pouch,Vector3(0.089,0.16,0.086),cloth)
+        part(0,pouch+Vector3.UP*0.05,Vector3(0.094,0.037,0.094),web)
     part(1,head,Vector3(0.267,0.34,0.28),Color("ae8161") if index!=1 else Color("825942"))
-    part(1,head+Vector3.UP*0.096,Vector3(0.355,0.25,0.37),cloth)
-    part(1,head+Vector3(0,0.018,0.11),Vector3(0.272,0.095,0.132),GLASS)
-    part(1,head+Vector3(0,-0.094,0.06),Vector3(0.26,0.142,0.24),vest)
-    var slope := -0.19 if index==1 else -0.39
+    part(1,head+Vector3.UP*0.095,Vector3(0.361,0.25,0.372),cloth)
+    part(2,head+Vector3(0,0.067,0.013),Vector3(0.359,0.037,0.39),vest)
+    part(0,head+Vector3(0,0.116,0.161),Vector3(0.072,0.071,0.049),STEEL)
+    part(1,head+Vector3(0,0.008,0.108),Vector3(0.297,0.106,0.15),RUBBER)
     for side in [-1,1]:
-        part(1,chest+Vector3(side*0.248,0.062,0.04),Vector3(0.18,0.41,0.22),cloth,side*0.19)
-        part(1,chest+Vector3(side*0.21,-0.038,0.204),Vector3(0.14,0.39,0.15),vest,-side*0.33,1.1)
-        part(1,chest+Vector3(side*0.16,side*0.16*slope,0.333),Vector3(0.144,0.157,0.126),STEEL)
-    part(0,chest+Vector3(0.334,0.13,0.054),Vector3(0.018,0.09,0.12),accent)
-    part(0,chest+Vector3(0,0.04,0.31),Vector3(0.72,0.105,0.084),RUBBER,slope)
-    part(0,chest+Vector3(0,-0.05,0.31),Vector3(0.098,0.18,0.074),STEEL,slope)
-    part(2,chest+Vector3(0.43,0.04+0.43*slope,0.31),Vector3(0.038,0.32,0.038),STEEL,slope-PI/2)
+        part(1,head+Vector3(side*0.064,0.009,0.164),Vector3(0.124,0.077,0.063),Color("5f8598"))
+    part(1,head+Vector3(0,-0.094,0.06),Vector3(0.26,0.142,0.24),vest)
+    var slope := 0.012 if low else (-0.23 if index==1 else -0.51)
+    var grip := chest+Vector3(0,0.169 if low else 0.059,0.317)
+    var axis := Vector3(cos(slope),sin(slope),0)
+    for side in [-1,1]:
+        var shoulder := chest+Vector3(side*0.232,0.193,0.028)
+        var elbow := chest+Vector3(side*0.31,0.022 if low else -0.1,0.189)
+        var hand: Vector3 = grip+axis*(side*0.16)+Vector3(0,-0.04,0.022)
+        limb(shoulder,elbow,0.181,cloth)
+        limb(elbow,hand,0.141,vest)
+        part(1,hand,Vector3(0.138,0.133,0.122),STEEL)
+    part(0,chest+Vector3(0.333,0.148,0.092),Vector3(0.027,0.084,0.12),accent)
+    part(0,grip,Vector3(0.709,0.098,0.083),RUBBER,slope)
+    part(0,grip+Vector3(0,-0.092,0),Vector3(0.089,0.178,0.073),STEEL,slope)
+    part(0,grip-axis*0.295,Vector3(0.191,0.126,0.079),STEEL,slope)
+    part(2,grip+axis*0.441,Vector3(0.038,0.31,0.038),STEEL,slope-PI/2)
+    part(2,grip+axis*0.572,Vector3(0.054,0.103,0.054),RUBBER,slope-PI/2)
+    part(2,grip-axis*0.052+Vector3.UP*0.072,Vector3(0.067,0.161,0.067),STEEL,slope-PI/2)
 
 # The map shares one transparent 3D render per class across all visible formations.
 func prepare_piece(kind: String):
@@ -329,26 +417,26 @@ func prepare_piece(kind: String):
     var stage := $Model/Stage as SubViewport
     stage.reparent(self)
     stage.transparent_bg = true
-    stage.size = Vector2i(192,144)
+    stage.size = Vector2i(256,192)
     stage.render_target_update_mode = SubViewport.UPDATE_ONCE
-    camera.environment.ambient_light_energy = 1.05
+    camera.environment.ambient_light_energy = 0.84
     for child in stage.get_children():
-        if child is DirectionalLight3D:
+        if child is DirectionalLight3D and child.rotation_degrees.x < -30:
             child.shadow_enabled = false
-            child.light_energy = 1.12 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.8
+            child.light_energy = 1.04 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.56
             child.rotation_degrees = Vector3(-42,32,0)
     var foot := kind in ["infantry","special_forces"]
-    camera.size = 2.8 if foot else 4.95
+    camera.size = 2.68 if foot else 4.63
     focus = Vector3(0,0.84,0) if foot else Vector3(0.08,1.1,0.27)
-    camera.position = focus+Vector3(4.5,4.65,9)
+    camera.position = focus+Vector3(4.13,3.75,9)
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
         camera.size = 6.34
-        camera.position = Vector3(0,10,3.1)
+        camera.position = Vector3(3.1,9.2,5.65)
     elif kind.begins_with("sea/"):
         focus = Vector3(0,0.52,0)
         camera.size = 5.24
-        camera.position = focus+Vector3(3.35,5.8,10)
+        camera.position = focus+Vector3(4.42,6.55,10)
     camera.look_at(focus)
     set_process(false)
     return stage

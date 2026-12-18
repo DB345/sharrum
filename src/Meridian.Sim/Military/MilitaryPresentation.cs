@@ -369,15 +369,17 @@ namespace Meridian.Sim.Military
             {
                 var at = b.Attackers.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
                 var de = b.Defenders.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
+                var attacking=Combat.Inspect(sim,at,true,b.Province,b.AttackerDice);
+                var defending=Combat.Inspect(sim,de,false,b.Province,b.DefenderDice);
                 return new BattleRow(b.Province, sim.Map.Province(b.Province).Name, MilitaryModel.War(s, b.War)?.Name ?? "",
                     at.FirstOrDefault()?.Owner ?? 0, de.FirstOrDefault()?.Owner ?? 0, at.Sum(a => a.Units.Count), de.Sum(a => a.Units.Count),
-                    b.AttackerLosses, b.DefenderLosses, MoraleRatio(sim, at), MoraleRatio(sim, de), b.Hours, b.AttackerDice, b.DefenderDice)
+                    b.AttackerLosses, b.DefenderLosses, attacking.Morale, defending.Morale, b.Hours, b.AttackerDice, b.DefenderDice)
                 {
                     BattleId=b.Id, AttackCasualties=b.AttackCasualties, DefenseCasualties=b.DefenseCasualties,
-                    AttackLine=Combat.Inspect(sim,at,true,b.Province,b.AttackerDice), DefenseLine=Combat.Inspect(sim,de,false,b.Province,b.DefenderDice),
+                    AttackLine=attacking, DefenseLine=defending,
                     Ground=$"{sim.Map.Province(b.Province).Terrain}  ·  defense {cat.Terrain[(int)sim.Map.Province(b.Province).Terrain].Defense:P0}",
-                    AttackingPower = Combat.EffectivePower(sim, at, true, b.Province, b.AttackerDice),
-                    DefendingPower = Combat.EffectivePower(sim, de, false, b.Province, b.DefenderDice),
+                    AttackingPower = attacking.Power,
+                    DefendingPower = defending.Power,
                     BreakPoint = MilitaryParams.For(sim.Content).RetreatMorale,
                 };
             }).ToImmutableArray();
