@@ -82,6 +82,10 @@ public sealed class WorldMarkets : ISimSystem
         int good=GoodsCatalog.For(sim.Content).IndexOf(r.Good);
         var a=new Disruption{Id=++w.Serial,Index=index,Good=good,Began=m,Expires=m+p.Duration,Rival=rival,
             Embargo=embargo,StartPrice=s.Market.Price[good],StartSupply=s.Market.Supply[good]};
+        // Freeze initial stock volumes before prices and rationing alter measured demand.
+        if(r.Good=="oil")
+            foreach(var n in s.Nations.Where(n=>n.Exists))
+                w.Reserves.TryAdd(n.Id,n.Trade.Demand[good]*p.ReserveMonths/12);
         w.Active.Add(a);
         if(closed && Controls(sim,r)) Gate(sim,a,r,true);
         string why=r.Origin==0 ? "Multiple economies are under stress." :

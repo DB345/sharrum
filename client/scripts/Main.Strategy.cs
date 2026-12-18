@@ -144,6 +144,9 @@ public partial class Main
             }
         }
         Copy(_page,"Supply and prices update at the monthly clearing. A cutoff restricts exports. A closed passage also changes shipping routes.",14,InkLight);
+        var oil=Row(Sheet(_page));
+        Copy(oil,$"Strategic oil stocks    /    {d.Finance.OilMonths:N2} months    ·    Next invoice ${d.Finance.StockInvoice:N3}bn",15,Teal,true);
+        Tap(oil,"Manage stocks",()=>WorldPage("Treasury"));
         Copy(_page,"WATCHLIST     /     Possible disruptions",15,Parchment,true);
         foreach(var x in d.Risks.Where(x=>!d.Crises.Any(a=>a.Title==x.Title)).OrderByDescending(x=>x.Origin==_seat))
         {
@@ -212,7 +215,8 @@ public partial class Main
         Copy(tile,$"Programme costs ${f.Costs:N3}    /    Additional taxes ${f.Levy:N3}    /    Bonds ${f.Bonds:N3}"+(f.Bonds>0?" due "+PrintDate(f.Due):""),14);
         Copy(tile,"Tax    "+(f.Tax==0?"Uniform":f.Tax>0?"Corporate":"Progressive")+"     /     Rates    "+(f.Rate==0?"Neutral":f.Rate>0?"Tight":"Loose")+"     /     New settings apply at the next monthly review.",14,InkLight);
         Tap(tile,"Detailed budget",()=>OpenSection("Economy"));
-        MeasureRows(d,"bonds","loosen","neutral","tighten","corporate","progressive","flat");
+        Copy(tile,$"Oil reserve {f.OilMonths:N2} months    /    Next supply invoice ${f.StockInvoice:N3}bn",14,Teal);
+        MeasureRows(d,"refill","bonds","loosen","neutral","tighten","corporate","progressive","flat");
     }
     private void ShowTargets(Folio d)
     {

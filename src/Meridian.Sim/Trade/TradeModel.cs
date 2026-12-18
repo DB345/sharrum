@@ -249,6 +249,29 @@ public sealed class TradeModel
         // can cut civilian demand or draw a finite domestic stock (flows are annual).
         var events = state.Affairs.Active;
         var book = events.Count == 0 ? null : Affairs.PolicyBook.For(sim);
+        int oilIndex=-1;
+        double[]? replenishment=null;
+        if(dynamics && state.Affairs.Governments.Values.Any(z=>z.StockOrder))
+        {
+            int oil=cat.IndexOf("oil");
+            if(!events.Any(a=>a.Good==oil && a.Recovered==0))
+            {
+                oilIndex=oil;
+                replenishment=new double[n];
+                var policy=Affairs.PolicyBook.For(sim);
+                // Order is in annual units. Limit the commitment at the price ceiling.
+                double ceiling=cat.Goods[oil].BasePrice*p.PriceCeiling;
+                foreach(var (id,ministry) in state.Affairs.Governments)
+                {
+                    if(!ministry.StockOrder || !alive[id-1])continue;
+                    var buyer=state.Nation(id);
+                    double need=buyer.Trade.Demand[oil];
+                    double headroom=policy.ReserveMonths*need-state.Affairs.Reserves.GetValueOrDefault(id)*12;
+                    if(headroom<=0){ministry.StockOrder=false;continue;}
+                    replenishment[id-1]=Math.Min(Math.Min(headroom,need*policy.ReplenishRate),Math.Max(0,buyer.Economy.Treasury)*12/ceiling);
+                }
+            }
+        }
         double[]? cuts = null;
         double[]? stocks = null;
         if (book != null)
@@ -298,7 +321,7 @@ public sealed class TradeModel
             d0 *= adapt;
             di *= adapt;
             // All demand (final and inputs) responds to price: users economise, recycle and substitute.
-            double total = d0 + di;
+            double total = d0 + di + (gi==oilIndex ? replenishment!.Sum() : 0);
             double target = s <= 0 ? hi : total <= 0 ? lo : g.BasePrice * Math.Pow(total / s, 1 / g.Elasticity);
             target = Math.Clamp(target, lo, hi);
             double price = m.Price[gi] > 0 ? m.Price[gi] : g.BasePrice;
@@ -349,6 +372,7 @@ public sealed class TradeModel
                         if(dynamics) events.First(a=>a.Good==gi && Affairs.WorldMarkets.Fraction(a,book!.Risks[a.Index],i+1,book,Cabinet.CabinetSystem.Month(state))==cuts[index]).Withheld+=held;
                     }
                 }
+                if(gi==oilIndex)d+=replenishment![i];
                 double own = Math.Min(s, d);
                 _own[i] = own;
                 _remS[i] = alive[i] ? s - own : 0;
@@ -399,6 +423,19 @@ public sealed class TradeModel
                 t.Production[gi] = produced;
                 t.Utilization[gi] = s > 0 ? Math.Clamp(produced / s, 0, 1) : 1;
                 double delivered = consumed + (stocks?[i*G+gi] ?? 0);
+                if(gi==oilIndex && replenishment![i]>0)
+                {
+                    // Unfilled government bids never count as a civilian shortage.
+                    double cargo=Math.Clamp(delivered-d,0,replenishment[i]);
+                    if(cargo>0)
+                    {
+                        var government=state.Affairs.Get(ns.Id);
+                        double next=state.Affairs.Reserves.GetValueOrDefault(ns.Id)+cargo/12;
+                        state.Affairs.Reserves[ns.Id]=next;
+                        government.StockInvoice+=cargo*price/12;
+                        if(next*12>=d*Affairs.PolicyBook.For(sim).ReserveMonths)government.StockOrder=false;
+                    }
+                }
                 double shortage = d > 1e-12 ? Math.Clamp((d - delivered) / d, 0, 1) : 0;
                 t.Shortage[gi] = shortage;
                 t.ExportValue += t.Exports[gi] * price;
@@ -411,7 +448,7 @@ public sealed class TradeModel
                 }
                 for (int u = 0; u < _u; u++) t.Penalty[u] += g.Shortage[u] * shortage;
                 t.ShortageStability += g.Stability * shortage;
-                supplyW += s; demandW += d; traded += t.Exports[gi]; unmet += Math.Max(0, d - delivered);
+                supplyW += s; demandW += Math.Max(d,delivered); traded += t.Exports[gi]; unmet += Math.Max(0, d - delivered);
 
                 // Suppliers of this nation's imports.
                 int best = 0;

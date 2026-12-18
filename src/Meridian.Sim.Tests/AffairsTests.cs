@@ -218,3 +218,37 @@ public partial class AffairsTests
         Assert.DoesNotContain("taiwan",game.State.Market.ClosedChokepoints);
     }
 }
+
+public partial class AffairsTests
+{
+    [Fact]
+    public void ReservePurchaseIsDeliveredAndInvoicedOnlyOnce()
+    {
+        var sim=Game(149);
+        var s=sim.State;
+        var n=s.Nation(149);
+        var oil=GoodsCatalog.For(sim.Content).IndexOf("oil");
+        n.Economy.Treasury=n.Economy.Gdp;
+        s.Affairs.Reserves[149]=0;
+        var cmd=new Enact{Nation=149,Key="refill"};
+        Assert.Null(cmd.Validate(sim));cmd.Apply(sim);
+        TradeModel.For(sim).Clear(sim,true);
+        var volume=s.Affairs.Reserves[149];
+        var ministry=s.Affairs.Get(149);
+        Assert.True(volume>0);
+        Assert.Equal(volume*s.Market.Price[oil],ministry.StockInvoice,8);
+        Assert.Equal(n.Trade.Demand[oil]+volume*12,n.Trade.Production[oil]-n.Trade.Exports[oil]+n.Trade.Imports[oil],5);
+        var bill=ministry.StockInvoice;
+        var next=Restore(sim);
+        new Governance().OnMonth(sim);
+        new Governance().OnMonth(next);
+        Assert.Equal(sim.StateHash(),next.StateHash());
+        Assert.Equal(0,ministry.StockInvoice);
+        Assert.Equal(bill,n.Economy.ProgramSpending,8);
+        var shock=WorldMarkets.Start(sim,0,183,true,true);
+        TradeModel.For(sim).Clear(sim,true);
+        Assert.Equal(volume,s.Affairs.Reserves[149]);
+        Assert.Equal(0,ministry.StockInvoice);
+        Assert.True(shock.Closed);
+    }
+}

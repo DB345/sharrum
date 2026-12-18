@@ -3,6 +3,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "ReplenishRate",
     "Duration",
     "Recovery",
     "Cooldown",
@@ -63,7 +64,6 @@
     "ReserveCall",
     "CallCost",
     "CallMonths",
-    "SupplyMonths",
     "ProductionRate",
     "CampaignUse",
     "BattleUse",
@@ -79,18 +79,21 @@
     "TargetTech",
     "TargetJobs",
     "TargetAccords",
-    "TargetEnergy",
     "TargetPower",
     "Installment",
     "LegislativeTime",
     "ReleaseShare",
     "NewsLimit",
-    "WarReview",
     "FactoryBoost",
     "CorruptionPenalty",
     "Risks"
   ],
   "properties": {
+    "ReplenishRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
     "Duration": {
       "type": "integer",
       "minimum": 1
@@ -374,11 +377,6 @@
       "type": "integer",
       "minimum": 1
     },
-    "SupplyMonths": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 100
-    },
     "ProductionRate": {
       "type": "number",
       "minimum": 0,
@@ -450,11 +448,6 @@
       "type": "integer",
       "minimum": 1
     },
-    "TargetEnergy": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 100
-    },
     "TargetPower": {
       "type": "number",
       "minimum": 0,
@@ -475,10 +468,6 @@
       "maximum": 100
     },
     "NewsLimit": {
-      "type": "integer",
-      "minimum": 1
-    },
-    "WarReview": {
       "type": "integer",
       "minimum": 1
     },

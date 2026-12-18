@@ -40,6 +40,8 @@ public sealed partial class Ministry
     public double Currency {get;set;}=1;
     public double LastBasket {get;set;}
     public int Mobilized {get;set;}
+    public bool StockOrder {get;set;}
+    public double StockInvoice {get;set;}
     public double Principal {get;set;}
     public int Maturity {get;set;}
     public int LastAuction {get;set;}
@@ -80,7 +82,7 @@ public sealed partial class Governance : ISimSystem
     public static readonly string[] Bills=["research","welfare","procurement","integrity","charter"];
     public static readonly string[] Promises=["growth","science","jobs","trade","debt","stability"];
     public static readonly string[] Ministers=["Treasury","Defence","Science"];
-    public static readonly string[] Options=["lobby","loosen","neutral","tighten","progressive","corporate","flat","bonds","mobilize","relief","security"];
+    public static readonly string[] Options=["refill","lobby","loosen","neutral","tighten","progressive","corporate","flat","bonds","mobilize","relief","security"];
     public static int Month(GameState s)=>CabinetSystem.Month(s);
 
     public static double Vote(NationState n,Ministry m,PolicyBook p)
@@ -122,6 +124,15 @@ public sealed partial class Governance : ISimSystem
         var e=n.Economy;
         Measure Q(string title,string detail,double cost=0,double influence=0,string? reason=null) =>
             new(key,title,detail,cost,influence,reason??(cost>0 && e.Treasury<cost?"Treasury too low":influence>n.Diplomacy.Influence?"Insufficient influence":null));
+        if(key=="refill")
+        {
+            int oil=GoodsCatalog.For(sim.Content).IndexOf("oil");
+            double target=n.Trade.Demand[oil]*p.ReserveMonths/12;
+            return Q(m.StockOrder?"Cancel purchases":"Rebuild oil reserves",
+                $"Buy up to {p.ReplenishRate:P0} of monthly use at the clearing price until reserves reach {p.ReserveMonths:N1} months. Buyers get priority over stockpiles. Invoices appear next month.",
+                reason:m.StockOrder?null:s.Affairs.Active.Any(x=>x.Good==oil && x.Recovered==0)?"Oil emergency underway":
+                WorldMarkets.Reserve(s,id,p,oil)>=target?"Stocks full":e.Treasury<=0?"Treasury empty":null);
+        }
         if(WorksTypes.Contains(key))
         {
             if(province<1 || province>s.Provinces.Count) return Q(key,"Select a province",reason:"No site");
@@ -219,6 +230,7 @@ public sealed partial class Governance : ISimSystem
         else if(Ministers.Contains(key)){m.Minister=Array.IndexOf(Ministers,key);m.CabinetUntil=t+p.Term;}
         else switch(key)
         {
+            case "refill":m.StockOrder=!m.StockOrder;break;
             case "lobby": m.Proposal=m.Proposal! with {Lobbied=true};break;
             case "tighten": case "loosen":case "neutral": m.Rate=key=="tighten"?1:key=="loosen"?-1:0;m.LastPolicy=t;break;
             case "corporate":case "progressive":case "flat":m.Tax=key=="corporate"?1:key=="progressive"?-1:0;m.LastTax=t;break;

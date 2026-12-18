@@ -78,7 +78,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Tax reforms", e.PolicyRevenue),
                 new BreakdownLine("Resource royalties", e.Royalties),
                 new BreakdownLine("Administration", -e.SpendAdministration),
-                new BreakdownLine("Legislation, occupation and partners", -e.ProgramSpending),
+                new BreakdownLine("Programs, partners and reserve purchases", -e.ProgramSpending),
                 new BreakdownLine("Military", -e.SpendMilitary),
                 new BreakdownLine("Development", -e.SpendDevelopment),
                 new BreakdownLine("Research", -e.SpendResearch),
@@ -210,7 +210,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Resource royalties", e.Royalties))),
             new Breakdown("Spending (billions per month)", e.Expenses, "N2", ImmutableArray.Create(
                 new BreakdownLine("Administration", e.SpendAdministration),
-                new BreakdownLine("Legislation, occupation and partners", e.ProgramSpending),
+                new BreakdownLine("Programs, partners and reserve purchases", e.ProgramSpending),
                 new BreakdownLine("Military", e.SpendMilitary),
                 new BreakdownLine("Development", e.SpendDevelopment),
                 new BreakdownLine("Research", e.SpendResearch),

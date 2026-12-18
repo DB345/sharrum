@@ -1,4 +1,5 @@
 {
+  "ReplenishRate": 0.08,
   "Duration": 4,
   "Recovery": 2,
   "Cooldown": 8,
@@ -59,7 +60,6 @@
   "ReserveCall": 0.2,
   "CallCost": 0.0015,
   "CallMonths": 6,
-  "SupplyMonths": 4.0,
   "ProductionRate": 0.12,
   "CampaignUse": 0.14,
   "BattleUse": 0.018,
@@ -75,13 +75,11 @@
   "TargetTech": 3,
   "TargetJobs": 2,
   "TargetAccords": 2,
-  "TargetEnergy": 0.5,
   "TargetPower": 0.05,
   "Installment": 0.0003,
   "LegislativeTime": 3,
   "ReleaseShare": 0.3,
   "NewsLimit": 24,
-  "WarReview": 6,
   "FactoryBoost": 0.12,
   "CorruptionPenalty": 0.07,
   "Risks": [

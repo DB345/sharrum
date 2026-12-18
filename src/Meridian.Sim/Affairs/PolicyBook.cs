@@ -31,6 +31,7 @@ public sealed class PolicyBook
     public required int CreditCount { get; init; }
     public required int PauseDays { get; init; }
     public required double ReserveMonths { get; init; }
+    public required double ReplenishRate { get; init; }
     public required double ReleaseRate { get; init; }
     public required double RationRate { get; init; }
     public required double RationCost { get; init; }
@@ -81,7 +82,6 @@ public sealed class PolicyBook
     public required double ReserveCall { get; init; }
     public required double CallCost { get; init; }
     public required int CallMonths { get; init; }
-    public required double SupplyMonths { get; init; }
     public required double ProductionRate { get; init; }
     public required double CampaignUse { get; init; }
     public required double BattleUse { get; init; }
@@ -97,13 +97,11 @@ public sealed class PolicyBook
     public required int TargetTech { get; init; }
     public required int TargetJobs { get; init; }
     public required int TargetAccords { get; init; }
-    public required double TargetEnergy { get; init; }
     public required double TargetPower { get; init; }
     public required double Installment { get; init; }
     public required int LegislativeTime { get; init; }
     public required double ReleaseShare { get; init; }
     public required int NewsLimit { get; init; }
-    public required int WarReview { get; init; }
     public required double FactoryBoost { get; init; }
     public required double CorruptionPenalty { get; init; }
 }

@@ -50,7 +50,7 @@ public record CommandPost(int[] Units,int[] Objectives,string Status,int Priorit
 public record Administration(string Minister,string Law,string Bill,double Vote,int Due,bool Lobby,
     string Promise,string Progress,double GoalFraction,int Wins,int Deals,string Election,int Mode);
 public record Accounts(double Treasury,double Gdp,double Balance,double Interest,double Price,double Exchange,
-    double Flow,double Costs,double Levy,double Jobs,double Payroll,double Dividends,double Bonds,int Due,double Science,int Tax,int Rate);
+    double Flow,double Costs,double Levy,double Jobs,double Payroll,double Dividends,double Bonds,int Due,double Science,int Tax,int Rate,double OilMonths,double StockInvoice);
 public record RulesView(double Release,double Ration,double Cost,double Enforce,double Cut,double Open,double Summit,int Quorum,
     int Construction,double Share,double Dividend,double Required,int Weeks,double Benchmark,int Months,double Spread,int Term,double Push,double Retreat);
 public record Folio(int Revision,int Latest,int Month,double Influence,DispatchCard[] Crises,Incident[] Risks,Dispatch[] News,
@@ -104,8 +104,9 @@ public record Folio(int Revision,int Latest,int Month,double Influence,DispatchC
             m.Statute!=""?m.Statute+" until "+CabinetSystem.DateOf(m.LawUntil):"None",m.Proposal?.Kind??"",
             Governance.Vote(n,m,p),m.Proposal?.Due??0,m.Proposal?.Lobbied==true,promise,progress,fraction,m.Wins,m.Deals,
             n.Politics.NextElectionDay>s.Clock.Date.DayNumber?Core.GameDate.FromDayNumber(n.Politics.NextElectionDay).ToString():"No scheduled vote",m.Reconstruction);
+        int oil=GoodsCatalog.For(sim.Content).IndexOf("oil");
         var accounts=new Accounts(e.Treasury,e.Gdp,e.Balance,Math.Max(0,e.InterestRate+e.RateShift),m.Inflation,m.Currency,
-            m.CashFlow,e.ProgramSpending,e.PolicyRevenue,m.Jobs,m.Wages,m.Dividends,m.Principal,m.Maturity,m.Research,m.Tax,m.Rate);
+            m.CashFlow,e.ProgramSpending,e.PolicyRevenue,m.Jobs,m.Wages,m.Dividends,m.Principal,m.Maturity,m.Research,m.Tax,m.Rate,Ratio(WorldMarkets.Reserve(s,id,p,oil)*12,tr.Demand[oil]),m.StockInvoice);
         int site=m.Site>0&&s.Province(m.Site).Controller==id?m.Site:n.Capital;
         int firm=m.Site==site?m.Investor:0;
         var measures=Governance.WorksTypes.Concat(Governance.Ministers).Concat(Governance.Bills)

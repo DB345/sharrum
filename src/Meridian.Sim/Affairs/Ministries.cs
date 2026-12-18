@@ -82,7 +82,8 @@ public sealed partial class Governance
                     Report(won?"Promise kept":"Promise broken",GoalTitle(goal.Kind)+" • "+GoalValue(goal.Kind,progress)+" of "+GoalValue(goal.Kind,goal.Goal)+$". Legitimacy {(won?"+":"−")}{p.GoalReward}.");
                 }
             }
-            e.ProgramSpending=m.Statute==""?0:e.Gdp*p.Installment;
+            e.ProgramSpending=m.StockInvoice+(m.Statute==""?0:e.Gdp*p.Installment);
+            m.StockInvoice=0;
             e.Audit=m.Statute=="integrity"?p.CorruptionPenalty:0;
             if(m.Statute=="charter"){Trust(p.ApprovalCost/12);n.Diplomacy.Influence=Math.Min(DiplomacyParams.For(sim.Content).InfluenceMax,n.Diplomacy.Influence+p.Trust/12);}
             m.Jobs=0;m.Dividends=0;m.Factories=0;m.Capacity.Clear();
@@ -187,6 +188,8 @@ public sealed partial class Governance
             cmd.Apply(sim);return true;
         }
         if(m.Proposal is {Lobbied:false} b && b.Due==t+1 && Vote(n,m,p)<p.WhipTarget && Vote(n,m,p)+p.VoteBonus>=p.WhipTarget)Act("lobby");
+        if(!m.StockOrder && sim.State.Affairs.Reserves.ContainsKey(n.Id) && n.Economy.Treasury>n.Economy.Gdp*p.TreasuryBuffer)
+            Act("refill");
         if((t+n.Id)%p.Term!=0)return;
         var e=n.Economy;
         bool cash=e.Treasury>e.Gdp*(p.TreasuryBuffer+p.PlantCost) && e.DefaultMonthsLeft==0;
