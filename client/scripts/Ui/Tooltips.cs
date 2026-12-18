@@ -112,6 +112,7 @@ public partial class Tooltips : CanvasLayer
     }
 
     private int _mapKey;
+    internal static string? VisibleText => _instance?._panel.Visible == true ? _instance._shown?.Text : null;
     private Func<TooltipContent?>? _mapSource;
 
     private void Begin(Func<TooltipContent?> content)
@@ -186,14 +187,14 @@ public partial class Tooltips : CanvasLayer
             var title = new Label { Text = b.Title };
             title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
             _body.AddChild(title);
-            var grid = new GridContainer { Columns = 2 };
+            var grid = new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
             grid.AddThemeConstantOverride("h_separation", 24);
             _body.AddChild(grid);
             foreach (var line in b.Lines) AddRow(grid, line.Label, line.Value, b, signed: b.Additive && b.Lines.Length > 1);
             if (b.Additive && b.Lines.Length > 1)
             {
-                _body.AddChild(new HSeparator());
-                var total = new GridContainer { Columns = 2 };
+                _body.AddChild(new HSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
+                var total = new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
                 total.AddThemeConstantOverride("h_separation", 24);
                 _body.AddChild(total);
                 AddRow(total, "Total", b.Total, b, signed: false);

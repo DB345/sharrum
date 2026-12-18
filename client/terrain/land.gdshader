@@ -159,6 +159,12 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
 void fragment() {
     vec2 uv = position / extent;
     vec3 ground = texture(relief, uv).rgb;
+    // Recover fine relief from the atlas at the current pixel footprint.
+    vec2 dx = max(vec2(1.0)/vec2(textureSize(relief,0)), fwidth(uv)) * vec2(1.4,1.0);
+    vec3 nw = texture(relief,uv-dx).rgb;
+    vec3 se = texture(relief,uv+dx).rgb;
+    float facet = dot(nw-se,vec3(0.30,0.55,0.15));
+    float crest = dot(ground-0.5*(nw+se),vec3(0.30,0.55,0.15));
     vec4 local = texture(forecast, UV);
     vec4 cover = texture(forecast, UV + vec2(0.0, 0.5));
     float forest = step(0.2, local.a) * (1.0 - step(0.6, local.a));
@@ -204,6 +210,12 @@ void fragment() {
     float ridge = clamp((lum - 0.48) * 1.65, -0.48, 0.58);
     base *= vec3(1.0) + ridge * vec3(0.46, 0.36, 0.25);
     base += vec3(0.014, 0.027, 0.045) * max(0.0, -ridge);
+    float edge = clamp(0.48*facet+0.72*crest,-0.22,0.24);
+    base *= 1.0 + edge;
+    base += vec3(0.96,0.75,0.46)*max(edge,0.0)*0.28;
+    // Preserve snowy ridges even at high political opacity.
+    float alpine = smoothstep(0.71,0.94,lum)*smoothstep(0.04,0.21,abs(facet)+abs(crest));
+    base = mix(base, ground*vec3(0.93,0.98,1.05), alpine*opacity*0.62);
     float built = 0.0, glow = 0.0, fires = 0.0;
     vec3 fire_glow = vec3(0.0);
     vec4 u = texture(urban, UV);

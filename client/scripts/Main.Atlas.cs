@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Godot;
 using Meridian.Client.Ui;
+using Meridian.Sim.Commands;
 using Meridian.Sim.Presentation;
 
 namespace Meridian.Client;
@@ -20,8 +21,8 @@ public partial class Main
         Color ink = snap.PlayerNation > 0 ? _map.PoliticalInk(snap.PlayerNation) : new Color("416889");
         if (_lastInk == ink) return;
         _lastInk = ink;
-        var accent = ink.Lerp(UiTheme.Gold, 0.36f);
-        var surface = new Color("091524").Lerp(ink.Darkened(0.52f), 0.47f);
+        var accent = ink.Lerp(UiTheme.Gold, 0.67f);
+        var surface = new Color("091524").Lerp(ink.Darkened(0.65f), 0.34f);
         foreach (var strip in new PanelContainer[] { _topBar, _lowerStrip })
         {
             var style = UiTheme.Strip(strip == _topBar);
@@ -44,11 +45,20 @@ public partial class Main
         game.Hide();
         var layer = new CanvasLayer { Layer = 20 };
         AddChild(layer);
+        var sky = new TextureRect
+        {
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            Texture = GD.Load<Texture2D>("res://art/dawn.webp"),
+            Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/dawn.gdshader") }
+        };
+        layer.AddChild(sky);
+        sky.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var shade = new TextureRect
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             Texture = new GradientTexture2D { Gradient = new Gradient {
-                Colors = new[] { new Color("06111fff"), new Color("091523f5"), new Color("07142111") },
+                Colors = new[] { new Color("06111ff5"), new Color("091523a8"), new Color("07142100") },
                 Offsets = new float[] { 0, 0.32f, 1 } } }
         };
         layer.AddChild(shade);
@@ -74,11 +84,96 @@ public partial class Main
         Button Add(string name, Action action)
         {
             var b = new Button { Text = name, CustomMinimumSize = new Vector2(0,44) };
+            b.Alignment = HorizontalAlignment.Left;
+            b.AddThemeStyleboxOverride("normal", UiTheme.Box(new Color("091623cc"), new Color("ac94586b"), 3, 1, 18, 7));
+            b.AddThemeStyleboxOverride("hover", UiTheme.Box(new Color("21384aef"), UiTheme.Gold, 3, 1, 18, 7));
+            b.AddThemeColorOverride("font_hover_color", UiTheme.Gold);
             b.Pressed += action;
             col.AddChild(b);
             return b;
         }
-        Add("Begin campaign", () => { Enter(); MaybeStartTutorial(game); }).GrabFocus();
+        var initialPosition = _camera.Position;
+        var initialZoom = _camera.Zoom.X;
+        var picker = new PanelContainer { Visible = false };
+        picker.AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold, 18));
+        center.AddChild(picker);
+        var choices = new VBoxContainer { CustomMinimumSize = new Vector2(320,0) };
+        choices.AddThemeConstantOverride("separation", 9);
+        picker.AddChild(choices);
+        choices.AddChild(UiTheme.Title(new Label { Text = "C H O O S E   A   N A T I O N" }));
+        var search = new LineEdit { PlaceholderText = "Search countries", ClearButtonEnabled = true };
+        choices.AddChild(search);
+        var list = new ItemList { CustomMinimumSize = new Vector2(0, Mathf.Clamp(GetViewportRect().Size.Y - 385, 110, 315)) };
+        choices.AddChild(list);
+        var summary = new HBoxContainer();
+        choices.AddChild(summary);
+        var flag = new FlagView { CustomMinimumSize = new Vector2(72,48) };
+        summary.AddChild(flag);
+        var detail = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        summary.AddChild(detail);
+        var play = new Button { Text = "Start campaign", CustomMinimumSize = new Vector2(0,42) };
+        choices.AddChild(play);
+        var back = new Button { Text = "Back to main menu" };
+        choices.AddChild(back);
+        var countries = _snap!.Nations.Where(n => n.Exists && n.Provinces > 0 && n.Capital > 0)
+            .OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        NationSnapshot[] results = countries;
+        int selected = 0;
+        void Preview(long index)
+        {
+            if (index < 0 || index >= results.Length) return;
+            var country = results[(int)index];
+            selected = country.Id;
+            _flags.Show(flag, country);
+            flag.Show();
+            var capital = _mapData.Province(country.Capital);
+            detail.Text = $"{country.Name}  ·  {country.Provinces:N0} provinces\nCapital  {capital.Name}";
+            var ink = _map.PoliticalInk(selected);
+            play.AddThemeStyleboxOverride("normal", UiTheme.Box(ink.Darkened(0.55f), ink.Lerp(UiTheme.Gold, 0.4f)));
+            play.Disabled = false;
+            SetZoom(Mathf.Max(initialZoom * 4, 1.2f));
+            _camera.Position = _map.ProvinceCentre(country.Capital) - new Vector2(185 / _camera.Zoom.X, 0);
+            _map.Selected = country.Capital;
+        }
+        void Filter(string query)
+        {
+            results = countries.Where(n => n.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+            list.Clear();
+            foreach (var n in results) list.AddItem(n.Name);
+            if (results.Length > 0) { list.Select(0); Preview(0); return; }
+            selected = 0;
+            _map.Selected = 0;
+            flag.Hide();
+            detail.Text = "No matching countries";
+            play.Disabled = true;
+        }
+        list.ItemSelected += Preview;
+        search.TextChanged += Filter;
+        play.Pressed += () =>
+        {
+            if (selected == 0) return;
+            _map.Selected = 0;
+            Issue(new SetPlayerNationCommand { Nation = selected });
+            Enter();
+        };
+        back.Pressed += () =>
+        {
+            picker.Hide();
+            col.Show();
+            sky.Show();
+            _map.Selected = 0;
+            SetZoom(initialZoom);
+            _camera.Position = initialPosition;
+        };
+        Add("New campaign", () =>
+        {
+            col.Hide();
+            sky.Hide();
+            picker.Show();
+            Filter(search.Text);
+            search.GrabFocus();
+        }).GrabFocus();
+        Add("Observe the world", Enter);
         Add("Load campaign & settings", () => { Enter(); OpenMenu(); });
         Add("Multiplayer", () => { Enter(); NetworkMenu(); });
         Add("Guided tour", () => { Enter(); StartTutorial(game); });
@@ -111,6 +206,7 @@ public partial class Main
         _location = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         col.AddChild(_location);
         _unitStage = Stage(col);
+        col.AddChild(new HSeparator());
         string[] names = { "Strength", "Morale", "Supply" };
         Color[] colors = { UiTheme.Blue, UiTheme.Green, UiTheme.Gold };
         for (int i = 0; i < 3; i++)
@@ -120,6 +216,10 @@ public partial class Main
             line.AddChild(new Label { Text = names[i], CustomMinimumSize = new Vector2(94,0) });
             var bar = new ProgressBar { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             bar.AddThemeStyleboxOverride("fill", UiTheme.Box(colors[i].Darkened(0.34f), null, 3, 0, 0, 0));
+            string help = i == 0 ? "Average remaining strength across the units in this army." :
+                i == 1 ? "Current morale relative to the formation’s maximum." :
+                "Supply quality along this formation’s route. Low supply increases attrition.";
+            Tooltips.Attach(bar, help);
             line.AddChild(bar);
             _meters[i] = bar;
         }
@@ -147,6 +247,8 @@ public partial class Main
         _meters[0].Value = row.Strength * 100;
         _meters[1].Value = row.Morale * 100;
         _meters[2].Value = row.Supply * 100;
+        _location.AddThemeColorOverride("font_color", row.InBattle || row.Retreating ? UiTheme.Amber : UiTheme.Text);
+        _readiness.AddThemeColorOverride("font_color", row.SupplyCut ? UiTheme.Red : UiTheme.Text);
         _readiness.Text = $"{row.Units} units   ·   Attrition {row.Attrition.Total:0.0}% / month\n" +
             (row.SupplyCut ? "Supply cut off" : $"Supply limit {row.SupplyLimit:0.#}   ·   Local units {row.UnitsHere}") +
             "\n" + string.Join("   ·   ", row.Groups.Select(g => $"{g.Count} × {g.Type}"));

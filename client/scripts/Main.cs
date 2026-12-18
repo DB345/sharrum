@@ -439,20 +439,33 @@ public partial class Main : Node2D
         layer.AddChild(bottom);
         bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         bottom.OffsetTop = -84;
-        var modes = new HBoxContainer { Position = new Vector2(vp.X - 600, vp.Y - 42) };
+        var strip = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        layer.AddChild(strip);
+        strip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        strip.OffsetLeft = 12;
+        strip.OffsetRight = -12;
+        strip.OffsetTop = -43;
+        strip.OffsetBottom = -1;
+        var modes = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         modes.AddThemeConstantOverride("separation", 2);
-        layer.AddChild(modes);
+        strip.AddChild(modes);
         var group = new ButtonGroup();
         foreach (var (mm, key) in ModeKeys)
         {
             var b = new Button { Text = ShortName(mm), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "ModeButton" };
             var mode = mm;
             b.Pressed += () => SetMapMode(mode);
-            Tooltips.Attach(b, $"{mm} map mode ({key})" + mm switch
+            Tooltips.Attach(b, $"{mm} map mode ({key})" + (mm switch
             {
                 MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
-                MapMode.Terrain or MapMode.Political => "\nF7 toggles seasonal weather. F6 cycles night: a live day-night line, the whole world at night, then off. Zoom in to see cities, industry and transport grow. Select a province for local conditions.",
+                MapMode.Climate => "\nClimate zones. Hover for current conditions. Press R again for hazards.",
+                MapMode.Elevation => "\nLowland, upland and highland terrain. Hover for the local classification.",
+                MapMode.Regions => "\nAreas grouped by region. Press C again for continents.",
+                MapMode.Continents => "\nContinental boundaries. Hover for the continent and region.",
+                MapMode.Political => "\nNational ownership. Stripes show control by another power. Haze hides distant military contacts. F6 cycles night and F7 toggles weather.",
+                MapMode.Terrain => "\nLand cover and relief. F7 toggles seasonal weather. F6 cycles night: a live day-night line, the whole world at night, then off. Zoom in to see cities, industry and transport grow. Select a province for local conditions.",
                 MapMode.Development => "\nAverage of infrastructure, industry and human capital.",
                 MapMode.Population => "\nPeople per km², log scale.",
                 MapMode.Resources => "\nWorked deposits. Press O again to step through goods.",
@@ -469,7 +482,7 @@ public partial class Main : Node2D
                 MapMode.Intelligence => "\nOur spy networks: teal threads being built (pulsing: the current focus), green eyes on finished networks. Orange: our claims; red: nations that caught our agents; violet: disrupted nuclear command; fists: insurgents and separatists. Covert operations flash on their target. Orders are in Diplomacy (H).",
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
-            });
+            }));
             modes.AddChild(b);
             _modeButtons[mm] = b;
         }
@@ -478,7 +491,7 @@ public partial class Main : Node2D
         _legend.AddThemeStyleboxOverride("normal", Ui.UiTheme.Box(new Color(Ui.UiTheme.Surface, 0.92f), Ui.UiTheme.Line, 6, 1, 10, 5));
         _legend.AddThemeFontSizeOverride("font_size", Ui.UiTheme.SmallFontSize);
         layer.AddChild(_legend);
-        modes.Position = new Vector2(vp.X - modes.GetCombinedMinimumSize().X - 12, vp.Y - 42);
+
 
         _footer = new HBoxContainer { Position = new Vector2(12, vp.Y - 77) };
         _footer.AddThemeConstantOverride("separation", 12);
@@ -506,7 +519,11 @@ public partial class Main : Node2D
         if (mode == MapMode.Resources && _map.Mode == MapMode.Resources) _map.CycleResourceGood();
         else if (mode == MapMode.Blocs && _map.Mode == MapMode.Blocs) _map.CycleBlocKind();
         else _map.SetMode(mode);
-        if (_modeButtons.TryGetValue(mode, out var b)) b.ButtonPressed = true;
+        if (_modeButtons.TryGetValue(mode, out var b))
+        {
+            b.ButtonPressed = true;
+            if (b.GetParent().GetParent() is ScrollContainer strip) strip.EnsureControlVisible(b);
+        }
         UpdateLegend();
     }
 
@@ -527,8 +544,8 @@ public partial class Main : Node2D
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
     {
         (MapMode.Political, "Q"), (MapMode.Terrain, "E"), (MapMode.Climate, "R"), (MapMode.Risk, "R twice"), (MapMode.Elevation, "T"), (MapMode.Regions, "C"),
-        (MapMode.Continents, "C"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
-        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z"), (MapMode.Blocs, "Z"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"), (MapMode.Intelligence, "\\"),
+        (MapMode.Continents, "C twice"), (MapMode.Economy, "Y"), (MapMode.Development, "U"), (MapMode.Population, "P"), (MapMode.Resources, "O"), (MapMode.Technology, "J"), (MapMode.Power, "V"), (MapMode.Government, "M"), (MapMode.Separatism, "B"),
+        (MapMode.Opinion, "Z"), (MapMode.Relations, "Z twice"), (MapMode.Blocs, "Z three times"), (MapMode.Supply, "."), (MapMode.Air, ","), (MapMode.Corporate, "/"), (MapMode.Deterrence, "'"), (MapMode.Intelligence, "\\"),
     };
 
     /// <summary>
@@ -843,7 +860,8 @@ public partial class Main : Node2D
             int density = Mathf.Clamp((int)(snap.ProvinceEconomy.Infrastructure[id - 1] * 0.6 +
                 Math.Log10(1 + snap.ProvinceEconomy.Population[id - 1]) - 4), 0, 8);
             _cityStage.Call("inspect", "city", id, density, _map.PoliticalInk(snap.ProvinceOwner[id - 1]),
-                _map.Contacts?.Battles.Any(b => b.Province == id) == true);
+                _map.Contacts?.Battles.Any(b => b.Province == id) == true,
+                _mapData.Province(id).Terrain.ToString(), _mapData.Province(id).Coastal);
         }
         var key = (id, snap.EconomyRevision, snap.MapVersion, snap.PlayerNation);
         if (key == _panelKey) return;
@@ -940,21 +958,6 @@ public partial class Main : Node2D
         var lines = m.Deposits.Where(d => d.Province == id)
             .Select(d => $"  {m.Goods[d.Good].Name}: {d.Capacity:N1} of {d.Potential:N1} units/yr worked").ToList();
         return lines.Count == 0 ? "" : "\nDeposits:\n" + string.Join("\n", lines);
-    }
-
-    private TooltipContent? MapTooltip(int id)
-    {
-        if (id == 0 || _snap is null) return null;
-        var p = _mapData.Province(id);
-        var owner = _snap.Nation(_snap.ProvinceOwner[id - 1]);
-        if (_map.Mode == MapMode.Risk)
-        {
-            var risk = _snap.ClimateRisks[id - 1];
-            return $"{p.Name} · {owner.Name}\n{_map.Conditions(id)}\nExposure  {risk.Hazards}\nHeat productivity  {risk.HeatFactor:P1}    Harvest  {risk.HarvestFactor:P1}";
-        }
-        if (_map.Mode is MapMode.Economy or MapMode.Development or MapMode.Population)
-            return new TooltipContent(ProvinceEconomyText(_snap, id), FigureDetails.Province(_snap.ProvinceEconomy, id, p.Name));
-        return $"{p.Name}\n{owner.Name}\n{p.Terrain}, {p.Climate}, {p.AreaKm2:N0} km²\n{_map.Conditions(id)}";
     }
 
     // ------------------------------------------------------------------ input & camera

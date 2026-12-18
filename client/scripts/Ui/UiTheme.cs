@@ -113,6 +113,10 @@ public static class UiTheme
     public static void SetLivery(Color ink)
     {
         var theme = ThemeDB.GetDefaultTheme();
+        var activeMode = Box(ink.Darkened(0.58f), ink.Lerp(Gold, 0.6f), 4, 1, 5, 3);
+        theme.SetStylebox("pressed", "ModeButton", activeMode);
+        theme.SetStylebox("hover_pressed", "ModeButton", activeMode);
+        theme.SetColor("font_pressed_color", "ModeButton", new Color("ffe6ab"));
         foreach (var type in new[] { "Button", "OptionButton", "MenuButton" })
         {
             theme.SetStylebox("normal", type, Box(Raised.Lerp(ink.Darkened(0.65f), 0.4f), Line, 5, 1, 10, 4));
@@ -178,8 +182,8 @@ public static class UiTheme
 
         // the bottom map-mode switch: compact, the chosen mode lit
         t.SetTypeVariation("ModeButton", "Button");
-        t.SetStylebox("normal", "ModeButton", Box(new Color(0, 0, 0, 0), null, 4, 0, 7, 3));
-        t.SetStylebox("hover", "ModeButton", Box(RaisedHover, null, 4, 0, 7, 3));
+        t.SetStylebox("normal", "ModeButton", Box(new Color(0, 0, 0, 0), null, 4, 0, 5, 3));
+        t.SetStylebox("hover", "ModeButton", Box(RaisedHover, null, 4, 0, 5, 3));
         t.SetStylebox("pressed", "ModeButton", Box(new Color("23415e"), Blue, 4, 1, 7, 3));
         t.SetStylebox("hover_pressed", "ModeButton", Box(new Color("23415e"), Blue, 4, 1, 7, 3));
         t.SetColor("font_color", "ModeButton", Muted);

@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. Recent unnumbered additions: [supply lines, veterancy, war damage, refugees and rebuilding](WARFARE.md); the intelligence map mode, a first-run tutorial and synthesised music and sound (see [URBAN.md](URBAN.md)). [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
-Graphics branch · Strategic atlas, launch menu, national palette, local fog and 3D inspection cards. See ARCHITECTURE.md.
+Graphics branch · Animated main menu and searchable nation selection, illustrated and 3D inspection cards, geographic shading, local fog and 23 mode-specific tooltips. See ARCHITECTURE.md.
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.
 

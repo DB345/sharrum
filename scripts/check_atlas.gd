@@ -7,6 +7,32 @@ func _initialize():
 func run():
     var stage = load("res://scenes/Inspection.tscn").instantiate()
     root.add_child(stage)
+    var dawn = load("res://art/dawn.webp")
+    var title = load("res://art/dawn.gdshader")
+    if not dawn or dawn.get_width() < 1280 or not title:
+        push_error("Title artwork or material missing")
+        quit(1)
+        return
+    title.get_shader_uniform_list()
+    var tiles := {}
+    for spec in [["city", 0, false, "Plains", false], ["city", 5, false, "Plains", true],
+        ["city", 4, false, "Mountains", false], ["city", 5, false, "Desert", false],
+        ["armor", 3, false, "", false], ["infantry", 3, false, "", false],
+        ["artillery", 3, false, "", false], ["mechanized", 3, true, "", false]]:
+        stage.inspect(spec[0], 1, spec[1], Color.BLUE, spec[2], spec[3], spec[4])
+        var tile = stage.get_node("Painting").texture
+        tiles[[tile.atlas.resource_path, tile.region.position]] = true
+    if tiles.size() != 8:
+        push_error("Illustrations missing")
+        quit(1)
+        return
+    for enabled in [true, false, true]:
+        stage.get_node("Switch").button_pressed = enabled
+        await process_frame
+        if stage.get_node("Model").visible != enabled or stage.get_node("Painting").visible == enabled:
+            push_error("Inspection toggle failed")
+            quit(1)
+            return
     for kind in ["city", "armor", "infantry", "artillery", "mechanized"]:
         for level in [0, 3, 8] if kind == "city" else [0, 3]:
             stage.inspect(kind, 1, level, Color.BLUE, true)
@@ -34,5 +60,5 @@ func run():
             push_error("Invalid shader: " + name)
             quit(1)
             return
-    print("Atlas scenes, cache, batching, replacement and shaders passed")
+    print("Title, eight illustrations, toggle, scenes, cache, batching, replacement and shaders passed")
     quit()

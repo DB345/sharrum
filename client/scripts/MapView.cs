@@ -255,6 +255,8 @@ public partial class MapView : Node2D
         UpdateUrbanVisibility();
     }
 
+    internal string BombReport(int id) => _bombs.TryGetValue(id, out var damage) ? $"\nBomb damage  {damage:N2}" : "";
+
     public Color ProvinceColor(int provinceId)
     {
         var p = _mapData.Province(provinceId);
@@ -545,8 +547,8 @@ public partial class MapView : Node2D
                 DrawMultiline(_prov, map.DefColor("client.map.province_border_color"), map.DefFloat("client.map.province_border_px") / z);
             if (_coast.Length > 0 && map.Mode is MapMode.Political or MapMode.Terrain)
             {
-                DrawMultiline(_coast, new Color("74bfcb38"), 6f / z);
-                DrawMultiline(_coast, new Color("bee3dc50"), 3f / z);
+                DrawMultiline(_coast, new Color("43d4d633"), 6f / z);
+                DrawMultiline(_coast, new Color("b5f2e35e"), 3f / z);
             }
             if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
             if (_country.Length > 0 && map.Mode == MapMode.Political)
@@ -602,7 +604,11 @@ public partial class MapView : Node2D
         {
             float w = map.DefFloat("client.map.highlight_px") / map.Zoom;
             if (Hovered != 0 && Hovered != Selected) Outline(Hovered, map.DefColor("client.map.hover_color"), w);
-            if (Selected != 0) Outline(Selected, map.DefColor("client.map.selected_color"), w * 1.3f);
+            if (Selected != 0)
+            {
+                Outline(Selected, new Color("231b10b0"), w * 2.6f);
+                Outline(Selected, new Color("ffda77"), w * 1.3f);
+            }
         }
 
         private void Outline(int id, Color c, float w)

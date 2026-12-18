@@ -205,12 +205,15 @@ public partial class Main
         _ai.Position = new(Math.Max(0,(v.X - 920) / 2), 80);
         foreach (var panel in new Control[] { _budget, _trade, _energy, _corporations, _politics, _diplomacy, _military })
             panel.Position = new(Math.Max(12,v.X - panel.GetCombinedMinimumSize().X - 240),82);
-        var modes = (Control)_modeButtons.Values.First().GetParent();
-        modes.Position = new(v.X - modes.GetCombinedMinimumSize().X - 12, v.Y - 42);
         _footer.Position = new(12,v.Y - 77);
         UpdateLegend();
         _provincePanel.GetChild<Control>(0).CustomMinimumSize = new(350, Math.Max(180,v.Y - 204));
         _provincePanel.ResetSize();
+        if (_unitCard != null)
+        {
+            _unitCard.GetChild<Control>(0).CustomMinimumSize = new(350, Math.Clamp(v.Y - 204, 180, 540));
+            _unitCard.ResetSize();
+        }
     }
 
     private static readonly int[] Volumes = { 0, 25, 50, 75, 100 };

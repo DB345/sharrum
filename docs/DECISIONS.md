@@ -253,3 +253,8 @@ The political view shares the terrain and weather base. National tint defaults t
 - A player sees controlled provinces, army and wing locations and their immediate land and coastal neighbors. Fleets reveal their zone, adjacent sea zones and their zone's coast. Observers retain the full picture. Borders, economics and diplomatic events remain public.
 - Fog limits the standard Godot interface. It is not a multiplayer security boundary. The browser, simulation, saves and network payloads remain unchanged.
 - Show actual readiness and supply. Do not infer wounded counts or time to surrender from lost strength.
+
+## Atlas artwork and navigation
+- Use original illustrated overview cards with a separate live 3D option. An illustration conveys the type of place or formation and is not a geographic reconstruction.
+- Keep the starting world paused while browsing nations. Preview a capital before committing to a player seat. Make observing an explicit choice.
+- Each map button explains its color scale or scope. Each province report uses the selected mode, including resource and bloc filters.

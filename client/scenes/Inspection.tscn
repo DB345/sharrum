@@ -2,14 +2,38 @@
 
 [ext_resource type="Script" path="res://scripts/Inspection.gd" id="1"]
 
-[node name="Inspection" type="SubViewportContainer"]
-custom_minimum_size = Vector2(0, 154)
+[node name="Inspection" type="Control"]
+custom_minimum_size = Vector2(0, 172)
 mouse_filter = 2
-stretch = true
 script = ExtResource("1")
 
-[node name="Stage" type="SubViewport" parent="."]
+[node name="Model" type="SubViewportContainer" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+
+[node name="Stage" type="SubViewport" parent="Model"]
 own_world_3d = true
-size = Vector2i(340, 154)
+size = Vector2i(340, 172)
 msaa_3d = 1
 render_target_update_mode = 2
+
+[node name="Painting" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Switch" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_right = -6.0
+offset_top = 6.0
+offset_bottom = 34.0
+text = "3D view"
+tooltip_text = "Switch between the illustration and live model"
+toggle_mode = true

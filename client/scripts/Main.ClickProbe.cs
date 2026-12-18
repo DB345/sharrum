@@ -56,6 +56,28 @@ public partial class Main
         Vector2 Screen(Vector2 world) => vp.GetCanvasTransform() * world;
         bool OverUi(Vector2 screen) => Controls(GetTree().Root).Any(c => c.IsVisibleInTree() && c.MouseFilter == Control.MouseFilterEnum.Stop && c is not ColorRect && ScreenRect(c).HasPoint(screen) && c.GetViewport() == vp);
 
+        // Exercise the content callbacks and the real delayed hover panel in every mode.
+        var original = _map.Mode;
+        int tips = 0;
+        var sample = _mapData.Provinces.First(p => _snap!.ProvinceOwner[p.Id - 1] > 0);
+        foreach (var mode in Enum.GetValues<MapMode>())
+        {
+            _map.SetMode(mode);
+            var button = _modeButtons[mode];
+            if (button.GetParent().GetParent() is ScrollContainer strip) strip.EnsureControlVisible(button);
+            yield return true;
+            Move(ScreenRect(button).GetCenter());
+            yield return true;
+            ulong until = Time.GetTicksMsec() + (ulong)(_defs.GetDouble("client.tooltip_delay_s") * 1000) + 500;
+            bool Shown() => Ui.Tooltips.VisibleText?.StartsWith($"{mode} map mode", StringComparison.Ordinal) == true;
+            while (!Shown() && Time.GetTicksMsec() < until) yield return true;
+            if (Shown() && MapTooltip(sample.Id)?.Text?.Contains(sample.Name) == true) tips++;
+            else GD.Print($"PROBE tooltip FAIL {mode}");
+        }
+        GD.Print($"PROBE map tooltips {tips}/{_modeButtons.Count}");
+        _map.SetMode(original);
+        UpdateLegend();
+
         // 1. Provinces.
         int ok = 0, fail = 0;
         for (int y = 160; y <= 600; y += 80)

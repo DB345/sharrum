@@ -31,5 +31,11 @@ void fragment() {
     float ocean = smoothstep(0.01, 0.12, earth.b - earth.r);
     COLOR.rgb = mix(COLOR.rgb, mix(vec3(0.018,0.098,0.17),vec3(0.09,0.48,0.52),pow(shelf,1.35)), ocean * 0.87);
     COLOR.rgb += vec3(0.02,0.083,0.094) * ocean * smoothstep(0.35,0.89,earth.b);
+    // Subtle moving reflections fade before their wavelength becomes subpixel.
+    float visible = 1.0-smoothstep(0.7,2.0,fwidth(position.y));
+    float ripple = sin(position.y*2.7 + sin(position.x*0.41+TIME*0.35) + TIME*0.53);
+    float wave = sin(position.x*0.99 - position.y*1.74 - TIME*0.41);
+    float glint = smoothstep(1.52,2.0,ripple+wave);
+    COLOR.rgb += vec3(0.045,0.09,0.10)*glint*visible*shelf*ocean;
     COLOR.rgb *= mix(1.0, night_dim, darkness(position));
 }

@@ -1,4 +1,4 @@
-extends SubViewportContainer
+extends Control
 # A small, isolated 3D stage. Rebuild only when the displayed state changes.
 var root: Node3D
 var camera: Camera3D
@@ -8,14 +8,15 @@ var focus := Vector3.ZERO
 var radius := 10.0
 
 func _ready():
+    $Switch.toggled.connect(show_model)
     camera = Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    $Stage.add_child(camera)
+    $Model/Stage.add_child(camera)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -38, 0)
     sun.light_color = Color("ffe3bd")
     sun.shadow_enabled = true
-    $Stage.add_child(sun)
+    $Model/Stage.add_child(sun)
     camera.environment = Environment.new()
     camera.environment.background_mode = Environment.BG_COLOR
     camera.environment.background_color = Color("7895a3")
@@ -24,7 +25,7 @@ func _ready():
     camera.environment.ambient_light_energy = 0.65
 
 func _process(delta):
-    if not is_visible_in_tree() or not root: return
+    if not $Model.is_visible_in_tree() or not root: return
     clock += delta
     frame()
 
@@ -71,13 +72,37 @@ func skyline():
         root.add_child(group)
     batches.clear()
 
-func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool):
-    var key := [kind, location, level, accent, fighting]
+func show_model(enable: bool):
+    $Model.visible = enable
+    $Painting.visible = not enable
+    $Switch.text = "Artwork" if enable else "3D view"
+
+func illustrate(kind: String, level: int, fighting: bool, terrain: String, coastal: bool):
+    var city := kind == "city"
+    var sheet: Texture2D = preload("res://art/provinces.webp") if city else preload("res://art/forces.webp")
+    var index := 1
+    if city:
+        if terrain == "Desert": index = 3
+        elif coastal and level >= 4: index = 2
+        elif level >= 3 or terrain == "Mountains": index = 0
+    elif fighting: index = 2
+    elif kind == "artillery": index = 3
+    elif kind in ["armor","mechanized"]: index = 0
+    var tile := AtlasTexture.new()
+    tile.atlas = sheet
+    var half := sheet.get_size() * 0.5
+    tile.region = Rect2(Vector2(index % 2, index >> 1) * half, half).grow(-3)
+    tile.filter_clip = true
+    $Painting.texture = tile
+
+func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool, terrain := "", coastal := false):
+    var key := [kind, location, level, accent, fighting, terrain, coastal]
     if key == last: return
     last = key
+    illustrate(kind, level, fighting, terrain, coastal)
     if root: root.free()
     root = Node3D.new()
-    $Stage.add_child(root)
+    $Model/Stage.add_child(root)
     var city := kind == "city"
     camera.size = 9.0 if city else 4.8
     focus = Vector3(0, 1 if city else 0.85, 0)
@@ -85,7 +110,13 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("79634e" if fighting else "657450"))
     var rng := RandomNumberGenerator.new()
     rng.seed = location
+    if terrain == "Desert":
+        block(Vector3(0,-0.06,0),Vector3(60,0.1,60),Color("bf9965"))
     if city:
+        for x in range(-7,8):
+            building(Vector3(x*1.55,0,2.12),Vector3(1.55,0.15,0.2),Color("bea888"))
+        for x in [-0.54,0.54]:
+            building(Vector3(x,0.24,1),Vector3(0.09,0.17,2.4),Color("bea888"))
         block(Vector3(0,0,1), Vector3(42,0.03,2), Color("276378"))
         block(Vector3(0,0.09,0), Vector3(1.25,0.16,40), Color("b0a38d"))
         for x in range(-8,9):
@@ -123,6 +154,10 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         block(Vector3(0,0.92,0),Vector3(3.95,0.52,2.2),paint)
         block(Vector3(-0.22,1.45,0),Vector3(1.95,0.6,1.5),paint.lightened(0.08))
         block(Vector3(0,1.46,0),Vector3(0.22,0.61,1.52),accent)
+        for j in range(6):
+            block(Vector3(-1.6+j*0.35,1.21,0.9),Vector3(0.28,0.1,0.28),paint.darkened(0.18))
+        block(Vector3(-0.55,1.82,0),Vector3(0.62,0.12,0.58),paint)
+        block(Vector3(0.34,1.83,0.47),Vector3(0.26,0.18,0.17),Color("172831"))
         if kind == "artillery":
             block(Vector3(2.05,2.08,0),Vector3(3.25,0.19,0.2),paint,0.43)
         elif kind == "mechanized":

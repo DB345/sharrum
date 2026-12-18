@@ -113,3 +113,10 @@ Main.Atlas.cs owns the launch overlay, national styling and compact army inspect
 MapView.Sight.cs derives Contacts from the immutable military snapshot and rebuilds the fog mesh only when visible territory changes. Map markers, picking, battle effects, urban war intensity and the military panel use that projection. Hidden contact data still exists in the client. Public reports and debug views are outside this filter.
 
 Run `godot --headless --path client --script ../scripts/check_atlas.gd` to exercise the two inspection modes, cache invalidation, skyline batching and terrain shader loading.
+
+### Atlas presentation and verification
+The launch screen uses art/dawn.webp and the dawn shader. New campaign previews a capital on the actual map. Search and preview are local. Start campaign sends SetPlayerNationCommand. Back restores the original camera. Observer, multiplayer, load/settings and the guided tour remain separate choices.
+
+The default inspection card shows an illustrative scene selected from the two 2×2 WebP sheets by terrain, development, coastal location, unit family or combat status. These paintings are representative. The 3D view button switches to the independent generated model. Import Godot resources before running the headless test on a fresh checkout.
+
+Run `python3 scripts/check_map_tips.py` for static map mode coverage. In a Godot .NET session with a display, use `-- --click-probe --nation 1` with the tutorial dismissed. Look for `PROBE map tooltips 23/23`. The probe waits for the delayed overlay on each button and calls the province report for a sample province. Manually check repeated O and Z, changes of nation and observer mode.
