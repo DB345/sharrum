@@ -1,0 +1,559 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "Duration",
+    "Recovery",
+    "Cooldown",
+    "Escalate",
+    "WarRepeat",
+    "Disruptions",
+    "WaterCount",
+    "CreditCount",
+    "PauseDays",
+    "ReserveMonths",
+    "ReleaseRate",
+    "RationRate",
+    "RationCost",
+    "SummitCost",
+    "SummitSize",
+    "ReopenCost",
+    "CloseCost",
+    "CutCost",
+    "DiplomaticHit",
+    "Decay",
+    "AiPledge",
+    "PlantMonths",
+    "PlantCost",
+    "PlantExpansion",
+    "PlantWorkers",
+    "CapacityMax",
+    "PrivateShare",
+    "Ownership",
+    "ProjectLimit",
+    "LabGain",
+    "Development",
+    "BondShare",
+    "BondYears",
+    "BondSpread",
+    "RateStep",
+    "StressPass",
+    "NormalInflation",
+    "PolicyDrag",
+    "ApprovalCost",
+    "TreasuryBuffer",
+    "GovernmentCost",
+    "LobbyCost",
+    "VoteBonus",
+    "LegitimacyWeight",
+    "WhipTarget",
+    "FailedVote",
+    "CabinetBonus",
+    "Term",
+    "Aid",
+    "Loan",
+    "AccordMonths",
+    "Trust",
+    "Breach",
+    "AccordScore",
+    "DealCost",
+    "CreditScore",
+    "ResponseMonths",
+    "ReserveCall",
+    "CallCost",
+    "CallMonths",
+    "SupplyMonths",
+    "ProductionRate",
+    "CampaignUse",
+    "BattleUse",
+    "MinimumSupply",
+    "RetreatPoint",
+    "Push",
+    "LossRisk",
+    "Relief",
+    "Coercion",
+    "YearsGoal",
+    "GoalReward",
+    "TargetGrowth",
+    "TargetTech",
+    "TargetJobs",
+    "TargetAccords",
+    "TargetEnergy",
+    "TargetPower",
+    "Installment",
+    "LegislativeTime",
+    "ReleaseShare",
+    "NewsLimit",
+    "WarReview",
+    "FactoryBoost",
+    "CorruptionPenalty",
+    "Risks"
+  ],
+  "properties": {
+    "Duration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Recovery": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Cooldown": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Escalate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "WarRepeat": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "Disruptions": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "WaterCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "CreditCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "PauseDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ReserveMonths": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ReleaseRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "RationRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "RationCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SummitCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SummitSize": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ReopenCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CloseCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CutCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "DiplomaticHit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Decay": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "AiPledge": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "PlantMonths": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "PlantCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "PlantExpansion": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "PlantWorkers": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "CapacityMax": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "PrivateShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "Ownership": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ProjectLimit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "LabGain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Development": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "BondShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "BondYears": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "BondSpread": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "RateStep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "StressPass": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "NormalInflation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "PolicyDrag": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ApprovalCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "TreasuryBuffer": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "GovernmentCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "LobbyCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "VoteBonus": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "LegitimacyWeight": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "WhipTarget": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "FailedVote": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CabinetBonus": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Term": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Aid": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Loan": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "AccordMonths": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Trust": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Breach": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "AccordScore": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "DealCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CreditScore": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ResponseMonths": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ReserveCall": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "CallCost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "CallMonths": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "SupplyMonths": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "ProductionRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CampaignUse": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "BattleUse": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "MinimumSupply": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "RetreatPoint": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "Push": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "LossRisk": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Relief": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Coercion": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "YearsGoal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "GoalReward": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "TargetGrowth": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "TargetTech": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "TargetJobs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "TargetAccords": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "TargetEnergy": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "TargetPower": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Installment": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "LegislativeTime": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ReleaseShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "NewsLimit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "WarReview": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "FactoryBoost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "CorruptionPenalty": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "Risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "Title",
+          "Good",
+          "Origin",
+          "Place",
+          "Channel",
+          "Chance",
+          "Impact",
+          "Others",
+          "Shipping",
+          "Story"
+        ],
+        "properties": {
+          "Title": {
+            "type": "string"
+          },
+          "Good": {
+            "type": "string"
+          },
+          "Origin": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "Place": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "Channel": {
+            "type": "string"
+          },
+          "Chance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "Impact": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "Others": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "Shipping": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "Story": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

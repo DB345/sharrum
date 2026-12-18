@@ -63,7 +63,7 @@ jobs:
           path: build/screens/
       - name: Decisions, war, intelligence and multiplayer tests
         if: always()
-        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         if: "success() && !contains(github.event.head_commit.message, '[client only]')"
         with:

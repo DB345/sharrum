@@ -62,6 +62,7 @@ public sealed class Simulation
         yield return new Corporations.CorporationAiSystem();
         yield return new EnvironmentModel.ClimateSystem();
         yield return new EnvironmentModel.CrisisSystem();
+        yield return new Affairs.WorldMarkets();
         yield return new Trade.WorkforceSystem();
         yield return new Economy.EconomySystem();
         yield return new Energy.EnergySystem();

@@ -243,6 +243,32 @@ public sealed class TradeModel
             }
         }
 
+        // Emergency export controls affect only the exportable surplus. Governments
+        // can cut civilian demand or draw a finite domestic stock (flows are annual).
+        var events = state.Affairs.Active;
+        var book = events.Count == 0 ? null : Affairs.PolicyBook.For(sim);
+        double[]? cuts = null;
+        double[]? stocks = null;
+        if (book != null)
+        {
+            cuts = new double[n*G];
+            stocks = new double[n*G];
+            foreach (var a in events)
+            {
+                var risk = book.Risks[a.Index];
+                if (dynamics) a.Withheld = 0;
+                for (int i=0;i<n;i++)
+                {
+                    if(!alive[i]) continue;
+                    int index=i*G+a.Good;
+                    cuts[index]=Math.Max(cuts[index],Affairs.WorldMarkets.Fraction(a,risk,i+1,book,Cabinet.CabinetSystem.Month(state)));
+                    if (a.Recovered!=0 || !a.Plans.TryGetValue(i+1,out string? plan)) continue;
+                    if (plan=="ration") _base[index]*=1-book.RationRate;
+                    if (plan=="release" && dynamics)
+                        stocks[index]=Math.Min(state.Affairs.Reserves.GetValueOrDefault(i+1)*12,(_base[index]+_inputDemand[index])*book.ReleaseRate);
+                }
+            }
+        }
         // 3. Prices.
         if (m.Adaptation.Length != G) m.Adaptation = new double[G];
         for (int gi = 0; gi < G; gi++)
@@ -252,7 +278,15 @@ public sealed class TradeModel
             for (int i = 0; i < n; i++)
             {
                 if (!alive[i]) continue;
-                s += _supply[i * G + gi];
+                int index=i*G+gi;
+                s += _supply[index];
+                if (cuts!=null)
+                {
+                    double previous = m.Price[gi]>0 ? m.Price[gi]/g.BasePrice : 1;
+                    double domestic = (_base[index]+_inputDemand[index])*Math.Pow(previous,-g.Elasticity)*Math.Exp(m.Adaptation[gi]);
+                    s -= cuts[index]*Math.Max(0,_supply[index]-domestic);
+                    s += stocks![index];
+                }
                 d0 += _base[i * G + gi];
                 di += _inputDemand[i * G + gi];
             }
@@ -295,6 +329,23 @@ public sealed class TradeModel
                 var t = state.Nations[i].Trade;
                 t.Imports[gi] = t.Exports[gi] = t.AgreementImports[gi] = 0;
                 double s = _supply[i * G + gi], d = _demand[i * G + gi];
+                if (cuts!=null)
+                {
+                    int index=i*G+gi;
+                    double draw=Math.Min(d,stocks![index]);
+                    if (draw>0)
+                    {
+                        state.Affairs.Reserves[i+1]=Math.Max(0,state.Affairs.Reserves[i+1]-draw/12);
+                        d-=draw;
+                    }
+                    double held=cuts[index]*Math.Max(0,s-d);
+                    if (held>0)
+                    {
+                        s-=held;
+                        _supply[index]=s;
+                        if(dynamics) events.First(a=>a.Good==gi && Affairs.WorldMarkets.Fraction(a,book!.Risks[a.Index],i+1,book,Cabinet.CabinetSystem.Month(state))==cuts[index]).Withheld+=held;
+                    }
+                }
                 double own = Math.Min(s, d);
                 _own[i] = own;
                 _remS[i] = alive[i] ? s - own : 0;

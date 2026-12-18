@@ -49,6 +49,7 @@ public sealed class GameState
     public long CommandsRejected { get; set; }
 
     /// <summary>The nation the human plays (0 = observer). AI systems skip it.</summary>
+    public Affairs.Statecraft Affairs { get; set; } = new();
     public Cabinet.CabinetState Cabinet { get; set; } = new();
     public int PlayerNation { get; set; }
 
