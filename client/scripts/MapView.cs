@@ -499,6 +499,12 @@ public partial class MapView : Node2D
         return 0;
     }
 
+    public void PreviewCountry(int id)
+    {
+        _highlight.Nation = id;
+        _highlight.QueueRedraw();
+    }
+
     public int Hovered { get => _highlight.Hovered; set { if (_highlight.Hovered != value) { _highlight.Hovered = value; _highlight.QueueRedraw(); } } }
     public int Selected { get => _highlight.Selected; set { if (_highlight.Selected != value) { _highlight.Selected = value; _highlight.QueueRedraw(); } } }
 
@@ -610,11 +616,16 @@ public partial class MapView : Node2D
     /// <summary>Hover and selection outlines.</summary>
     private partial class HighlightLayer(MapView map) : Node2D
     {
-        public int Hovered, Selected;
+        public int Hovered, Selected, Nation;
 
         public override void _Draw()
         {
             float w = map.DefFloat("client.map.highlight_px") / map.Zoom;
+            if (Nation > 0)
+            {
+                Outline(Nation, new Color("251809cc"), w * 3, true);
+                Outline(Nation, new Color("ffdc7b"), w * 1.55f, true);
+            }
             if (Hovered != 0 && Hovered != Selected) Outline(Hovered, map.DefColor("client.map.hover_color"), w);
             if (Selected != 0)
             {
@@ -623,12 +634,17 @@ public partial class MapView : Node2D
             }
         }
 
-        private void Outline(int id, Color c, float w)
+        private void Outline(int id, Color c, float w, bool nation = false)
         {
             var segs = new List<Vector2>();
             foreach (var b in map._geo.Borders)
             {
-                if (b.A != id && b.B != id) continue;
+                if (nation)
+                {
+                    bool Owns(int p) => p > 0 && p <= map._mapData.Provinces.Count && map.OwnerOf(p) == id;
+                    if (Owns(b.A) == Owns(b.B)) continue;
+                }
+                else if (b.A != id && b.B != id) continue;
                 for (int i = 0; i + 1 < b.Points.Length; i++)
                 {
                     if (Mathf.Abs(b.Points[i].X - b.Points[i + 1].X) > map._geo.Width / 2) continue;

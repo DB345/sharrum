@@ -131,7 +131,7 @@ public partial class Main : Node2D
                 case "--run": run = true; break;
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
-                case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
+                case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-launch": case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
                 case "--quit-after-frames": _quitAfterFrames = NextInt(); break;
                 case "--mapmode": mode = Next(); break;
@@ -1182,6 +1182,7 @@ public partial class Main : Node2D
     private void CaptureFrame()
     {
         _frames++;
+        _pickerProbe?.Invoke(_frames);
         ProbeClicks();
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))
         {

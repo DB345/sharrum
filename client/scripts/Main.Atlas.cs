@@ -9,6 +9,7 @@ namespace Meridian.Client;
 
 public partial class Main
 {
+    private Action<int>? _pickerProbe;
     private bool _titleOpen, _inspectArmy;
     private PanelContainer _lowerStrip = null!, _unitCard = null!;
     private Control _cityStage = null!, _unitStage = null!;
@@ -64,7 +65,13 @@ public partial class Main
         };
         layer.AddChild(shade);
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var center = new CenterContainer();
+        var surface = new Control { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        shade.AddChild(surface);
+        surface.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var hover = new Label { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        hover.AddThemeStyleboxOverride("normal", UiTheme.Box(new Color("071528ed"),UiTheme.Gold,3,1,5));
+        surface.AddChild(hover);
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
         center.OffsetRight = Mathf.Min(510, GetViewportRect().Size.X);
@@ -96,65 +103,166 @@ public partial class Main
         }
         var initialPosition = _camera.Position;
         var initialZoom = _camera.Zoom.X;
-        var picker = new PanelContainer { Visible = false };
+        var picker = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
         picker.AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold, 18));
         center.AddChild(picker);
         var choices = new VBoxContainer { CustomMinimumSize = new Vector2(320,0) };
         choices.AddThemeConstantOverride("separation", 9);
         picker.AddChild(choices);
         choices.AddChild(UiTheme.Title(new Label { Text = "C H O O S E   A   N A T I O N" }));
-        var search = new LineEdit { PlaceholderText = "Search countries", ClearButtonEnabled = true };
+        var hint = new Label { Text = "Click a country   ·   Drag to pan   ·   Scroll to zoom" };
+        hint.AddThemeFontSizeOverride("font_size",13);
+        choices.AddChild(hint);
+        var search = new LineEdit { PlaceholderText = "Find a country or island", ClearButtonEnabled = true };
         choices.AddChild(search);
-        var list = new ItemList { CustomMinimumSize = new Vector2(0, Mathf.Clamp(GetViewportRect().Size.Y - 385, 110, 315)) };
+        var list = new ItemList { CustomMinimumSize = new Vector2(0,96), Visible = false };
         choices.AddChild(list);
         var summary = new HBoxContainer();
         choices.AddChild(summary);
-        var flag = new FlagView { CustomMinimumSize = new Vector2(72,48) };
+        var flag = new FlagView { CustomMinimumSize = new Vector2(72,48), Visible = false };
         summary.AddChild(flag);
         var detail = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         summary.AddChild(detail);
+        var date = new Label { Text = "JANUARY 1999" };
+        date.AddThemeColorOverride("font_color",UiTheme.Gold);
+        choices.AddChild(date);
+        var brief = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0,105) };
+        choices.AddChild(brief);
+        var nav = new HBoxContainer();
+        choices.AddChild(nav);
+        var world = new Button { Text = "World view", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var locate = new Button { Text = "Find capital", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        nav.AddChild(world);
+        nav.AddChild(locate);
         var play = new Button { Text = "Start campaign", CustomMinimumSize = new Vector2(0,42) };
         choices.AddChild(play);
         var back = new Button { Text = "Back to main menu" };
         choices.AddChild(back);
         var countries = _snap!.Nations.Where(n => n.Exists && n.Provinces > 0 && n.Capital > 0)
             .OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        NationSnapshot[] results = countries;
+        var byId = countries.ToDictionary(n => n.Id);
+        NationSnapshot[] results = Array.Empty<NationSnapshot>();
         int selected = 0;
-        void Preview(long index)
+        void PositionMap(Vector2 point)
         {
-            if (index < 0 || index >= results.Length) return;
-            var country = results[(int)index];
+            _camera.Position = point.Clamp(Vector2.Zero, new Vector2(_map.Geometry.Width, _map.Geometry.Height));
+            _camera.ForceUpdateScroll();
+        }
+        void World()
+        {
+            var size = GetViewportRect().Size;
+            float left = Mathf.Min(405, size.X * 0.45f);
+            SetZoom(Mathf.Min((size.X-left)/_map.Geometry.Width,size.Y/_map.Geometry.Height));
+            PositionMap(initialPosition - new Vector2(left / (2 * _camera.Zoom.X),0));
+        }
+        void Locate()
+        {
+            if (!byId.TryGetValue(selected, out var n)) return;
+            SetZoom(n.Provinces <= 2 ? 6f : 1.9f);
+            PositionMap(_map.ProvinceCentre(n.Capital) - new Vector2(198 / _camera.Zoom.X, 0));
+        }
+        void Select(int id)
+        {
+            if (!byId.TryGetValue(id, out var country)) return;
             selected = country.Id;
+            _map.PreviewCountry(selected);
             _flags.Show(flag, country);
             flag.Show();
             var capital = _mapData.Province(country.Capital);
-            detail.Text = $"{country.Name}  ·  {country.Provinces:N0} provinces\nCapital  {capital.Name}  ·  ID {country.Id}";
+            detail.Text = $"{country.Name}  ·  ID {country.Id}\n{capital.Name}  ·  {country.Provinces:N0} " + (country.Provinces == 1 ? "province" : "provinces");
+            brief.Text = Briefing1999(_mapData.Country(id).RealRef);
             var ink = _map.PoliticalInk(selected);
             play.AddThemeStyleboxOverride("normal", UiTheme.Box(ink.Darkened(0.55f), ink.Lerp(UiTheme.Gold, 0.4f)));
-            play.Disabled = false;
-            SetZoom(Mathf.Max(initialZoom * 4, 1.2f));
-            _camera.Position = _map.ProvinceCentre(country.Capital) - new Vector2(185 / _camera.Zoom.X, 0);
-            _map.Selected = country.Capital;
+            play.Disabled = locate.Disabled = false;
+            search.Clear();
+            list.Hide();
+            search.ReleaseFocus();
         }
-        void Filter(string query)
+        void Match(long index)
         {
-            results = countries.Where(n => n.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (index < 0 || index >= results.Length) return;
+            Select(results[(int)index].Id);
+            Locate();
+        }
+        list.ItemSelected += Match;
+        search.TextChanged += query =>
+        {
+            query = query.Trim();
+            results = query.Length == 0 ? Array.Empty<NationSnapshot>() :
+                countries.Where(n => n.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(n => n.Name.StartsWith(query,StringComparison.OrdinalIgnoreCase)).ToArray();
             list.Clear();
             foreach (var n in results) list.AddItem(n.Name);
-            if (results.Length > 0) { list.Select(0); Preview(0); return; }
-            selected = 0;
-            _map.Selected = 0;
-            flag.Hide();
-            detail.Text = "No matching countries";
-            play.Disabled = true;
+            if (query.Length != 0 && results.Length == 0) { list.AddItem("No matching countries"); list.SetItemDisabled(0,true); }
+            list.Visible = query.Length != 0;
+        };
+        search.TextSubmitted += _ => Match(0);
+        world.Pressed += World;
+        locate.Pressed += Locate;
+        MouseButton held = MouseButton.None;
+        float distance = 0;
+        int CountryAt(Vector2 screen)
+        {
+            int province = _map.ProvinceAt(_map.GetGlobalTransformWithCanvas().AffineInverse() * screen);
+            return province > 0 ? _snap!.ProvinceOwner[province-1] : 0;
         }
-        list.ItemSelected += Preview;
-        search.TextChanged += Filter;
+        void ClearHover()
+        {
+            hover.Hide();
+            _map.Hovered = 0;
+        }
+        surface.MouseExited += ClearHover;
+        surface.GuiInput += input =>
+        {
+            if (input is InputEventMouseMotion motion)
+            {
+                if (held != MouseButton.None)
+                {
+                    distance += motion.Relative.Length();
+                    if (distance >= 5) PositionMap(_camera.Position - motion.Relative / _camera.Zoom.X);
+                    ClearHover();
+                }
+                else if (byId.TryGetValue(CountryAt(motion.Position), out var n))
+                {
+                    hover.Text = "  " + n.Name + "  ";
+                    hover.ResetSize();
+                    hover.Position = (motion.Position + new Vector2(14,16)).Clamp(Vector2.Zero, surface.Size - hover.Size);
+                    hover.Show();
+                }
+                else ClearHover();
+            }
+            if (input is not InputEventMouseButton b) return;
+            if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && b.Pressed)
+            {
+                var offset = b.Position - surface.Size/2;
+                var anchor = _camera.Position + offset / _camera.Zoom.X;
+                SetZoom(_camera.Zoom.X * (b.ButtonIndex == MouseButton.WheelUp ? _zoomStep : 1 / _zoomStep));
+                PositionMap(anchor - offset / _camera.Zoom.X);
+                ClearHover();
+            }
+            else if (b.ButtonIndex is MouseButton.Left or MouseButton.Middle or MouseButton.Right)
+            {
+                if (b.Pressed) { held = b.ButtonIndex; distance = 0; ClearHover(); }
+                else if (held == b.ButtonIndex)
+                {
+                    held = MouseButton.None;
+                    if (distance < 5 && b.ButtonIndex == MouseButton.Left) Select(CountryAt(b.Position));
+                }
+            }
+        };
+        void ClosePicker()
+        {
+            _map.PreviewCountry(0);
+            held = MouseButton.None;
+            ClearHover();
+            surface.Hide();
+            picker.Hide();
+            center.OffsetRight = Mathf.Min(510, GetViewportRect().Size.X);
+        }
         play.Pressed += () =>
         {
             if (selected == 0) return;
-            _map.Selected = 0;
+            ClosePicker();
             Issue(new SetPlayerNationCommand { Nation = selected });
             SetZoom(4f);
             _camera.Position = _map.ProvinceCentre(_snap!.Nation(selected).Capital);
@@ -162,20 +270,27 @@ public partial class Main
         };
         back.Pressed += () =>
         {
-            picker.Hide();
+            ClosePicker();
             col.Show();
             sky.Show();
-            _map.Selected = 0;
             SetZoom(initialZoom);
-            _camera.Position = initialPosition;
+            PositionMap(initialPosition);
         };
         void ChooseCountry()
         {
             col.Hide();
             sky.Hide();
+            surface.Show();
+            center.OffsetRight = 405;
             picker.Show();
-            Filter(search.Text);
-            search.GrabFocus();
+            search.Clear();
+            list.Hide();
+            selected = 0;
+            flag.Hide();
+            detail.Text = "No country selected";
+            brief.Text = "Explore the map and choose a country to see its starting challenges. You can compare countries before committing.";
+            play.Disabled = locate.Disabled = true;
+            World();
         }
         Add("New campaign", ChooseCountry).GrabFocus();
         Add("Observe the world", Enter);
@@ -186,7 +301,43 @@ public partial class Main
         var version = new Label { Text = "ALPHA   /   " + ProjectSettings.GetSetting("application/config/version").AsString() };
         version.AddThemeColorOverride("font_color", UiTheme.Gold);
         col.AddChild(version);
-        if (OS.GetCmdlineUserArgs().Contains("--capture-picker")) ChooseCountry();
+        if (OS.GetCmdlineUserArgs().Contains("--capture-picker"))
+        {
+            ChooseCountry();
+            // Drive the real picker through the viewport for the release screenshot.
+            _pickerProbe = frame =>
+            {
+                var pt = GetViewportRect().Size * 0.65f;
+                if (frame == 2) Click(pt,MouseButton.WheelUp);
+                if (frame == 3)
+                {
+                    if (_camera.Zoom.X <= _minZoom) throw new InvalidOperationException("Picker zoom failed");
+                    Input.ParseInputEvent(new InputEventMouseButton { Position = pt, ButtonIndex = MouseButton.Left, Pressed = true });
+                }
+                if (frame == 4)
+                    Input.ParseInputEvent(new InputEventMouseMotion { Position = pt + new Vector2(62,0), Relative = new Vector2(62,0), ButtonMask = MouseButtonMask.Left });
+                if (frame == 5) Input.ParseInputEvent(new InputEventMouseButton { Position = pt + new Vector2(62,0), ButtonIndex = MouseButton.Left, Pressed = false });
+                if (frame == 6)
+                {
+                    if (selected != 0 || distance < 5) throw new InvalidOperationException("Picker drag failed");
+                    search.Text = "France";
+                    search.EmitSignal(LineEdit.SignalName.TextChanged, "France");
+                    Match(0);
+                }
+                if (frame == 8)
+                {
+                    var point = _map.GetGlobalTransformWithCanvas() * _map.Geometry.Project(12.48,41.90);
+                    Click(point);
+                }
+                if (frame == 15 && !_titleOpen && _snap?.PlayerNation == 84) GD.Print("Picker campaign started as Italy");
+                if (frame == 11)
+                {
+                    if (selected != 84 || play.Disabled) throw new InvalidOperationException($"Map click selected {selected}");
+                    GD.Print("Picker verified drag, zoom, search and map selection");
+                    if (OS.GetCmdlineUserArgs().Contains("--capture-launch")) Click(ScreenRect(play).GetCenter());
+                }
+            };
+        }
     }
 
     private static Control Stage(VBoxContainer col)

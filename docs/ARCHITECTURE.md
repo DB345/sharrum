@@ -132,3 +132,5 @@ ArmyLayer uses one transparent SubViewport per land, sea or air class from Inspe
 Use `--unit-gallery --gallery-page pieces` to view all sixteen campaign meshes in their map viewports. Parked wings show one aircraft and a strength chip. Flying wings share meshes while following individual trajectories.
 
 Political and terrain modes draw water across the entire map extent. Sea zones still control picking, routes and visibility. Stationary models and places refresh when the map pans.
+
+The title picker routes pointer input through a full-size Control under the menu panel. MapView.ProvinceAt resolves current ownership through the snapshot. PreviewCountry outlines national boundaries until dismissal. Main.Briefings.cs provides opening context keyed by RealRef, independent of simulation content.

@@ -12,6 +12,9 @@ capture() {
 }
 capture 01-Title --capture-menu
 capture 02-Nations --capture-picker
+capture 12-Launch --capture-picker --capture-launch | tee build/picker.log
+grep -q 'Picker verified drag, zoom, search and map selection' build/picker.log
+grep -q 'Picker campaign started as Italy' build/picker.log
 capture 03-World --observer
 capture 04-Province --nation 84 --capture-capital --zoom 2
 capture 05-Army --nation 183 --select-army -1 --capture-army --zoom 7

@@ -270,3 +270,6 @@ Use distinct sea and air identifiers so transport ships and transport aircraft c
 
 ## 2026-12-17 · Alpha 5 coastlines and spacing
 Sea zone triangles leave visible gaps next to the detailed coastline. Render the ocean underneath the land continuously and separate airfields from the capital and its garrison.
+
+## 2026-12-17 · Alpha 6 opening map
+Separate preview from commitment so players can compare states without moving the camera or issuing commands. Keep search for small islands. Briefings describe historical context at the January 1999 start, without prescribing scripted outcomes. Background reference [1999 World Factbook](https://www.gutenberg.org/ebooks/27676).
