@@ -46,6 +46,31 @@ func block(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0) -> MeshInstan
     root.add_child(item)
     return item
 
+# Collect the skyline into one GPU instance batch per material.
+var batches := {}
+
+func building(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0):
+    if not batches.has(tint): batches[tint] = []
+    var basis := Basis(Vector3.BACK, slope) * Basis.from_scale(dims)
+    batches[tint].append(Transform3D(basis, pos))
+
+func skyline():
+    for tint in batches:
+        var group := MultiMeshInstance3D.new()
+        var batch := MultiMesh.new()
+        batch.transform_format = MultiMesh.TRANSFORM_3D
+        var cube := BoxMesh.new()
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = tint
+        cube.material = mat
+        batch.mesh = cube
+        batch.instance_count = batches[tint].size()
+        for i in range(batch.instance_count):
+            batch.set_instance_transform(i, batches[tint][i])
+        group.multimesh = batch
+        root.add_child(group)
+    batches.clear()
+
 func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool):
     var key := [kind, location, level, accent, fighting]
     if key == last: return
@@ -71,14 +96,15 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
                 var h := rng.randf_range(0.48, 1.15 + level * 0.33)
                 var p := Vector3(x*1.55,0,z*1.8+0.1)
                 var wall := Color("d9be98") if h < 2 else Color("547184")
-                block(p+Vector3.UP*h/2,Vector3(1.08,h,1.3),wall)
+                building(p+Vector3.UP*h/2,Vector3(1.08,h,1.3),wall)
                 if h < 2:
                     for side in [-1,1]:
-                        block(p+Vector3(side*0.29,h+0.13,0),Vector3(0.69,0.09,1.42),Color("a44e34"),-side*0.47)
+                        building(p+Vector3(side*0.29,h+0.13,0),Vector3(0.69,0.09,1.42),Color("a44e34"),-side*0.47)
                 else:
-                    block(p+Vector3.UP*h,Vector3(1.14,0.12,1.36),accent)
+                    building(p+Vector3.UP*h,Vector3(1.14,0.12,1.36),accent)
                 for floor_id in range(1,int(h/0.48)+1):
-                    block(p+Vector3(0,floor_id*0.45,0.655),Vector3(0.85,0.16,0.04),Color("223844"))
+                    building(p+Vector3(0,floor_id*0.45,0.655),Vector3(0.85,0.16,0.04),Color("223844"))
+        skyline()
         return
     block(Vector3(0,0,0),Vector3(45,0.05,3.5),Color("514f49"))
     var paint := Color("68704d").darkened((3-level)*0.1)
@@ -97,7 +123,13 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         block(Vector3(0,0.92,0),Vector3(3.95,0.52,2.2),paint)
         block(Vector3(-0.22,1.45,0),Vector3(1.95,0.6,1.5),paint.lightened(0.08))
         block(Vector3(0,1.46,0),Vector3(0.22,0.61,1.52),accent)
-        block(Vector3(1.95,1.49,0),Vector3(2.5,0.14,0.15),paint,0.07)
+        if kind == "artillery":
+            block(Vector3(2.05,2.08,0),Vector3(3.25,0.19,0.2),paint,0.43)
+        elif kind == "mechanized":
+            block(Vector3(1.28,1.49,0),Vector3(1.1,0.09,0.1),paint)
+            block(Vector3(-1.37,1.37,0),Vector3(1.14,0.56,2.05),paint)
+        else:
+            block(Vector3(1.95,1.49,0),Vector3(2.5,0.14,0.15),paint,0.07)
         block(Vector3(-0.8,2.11,-0.5),Vector3(0.035,1.13,0.035),Color("232726"))
     for i in range(4):
         var p := Vector3(-2.6+i*0.84,0,1.9+i%2*0.43)

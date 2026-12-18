@@ -111,3 +111,5 @@ Save version 8 initializes older campaigns with empty weather history. Each mont
 Main.Atlas.cs owns the launch overlay, national styling and compact army inspector. Selecting an army on the map opens its card. Composition & orders opens the existing military panel. Launch flags, loaded games and automatic network seats bypass the title. Inspection.tscn uses isolated SubViewports with procedural meshes built by Inspection.gd. Input state controls a cached scene and the camera moves only while visible.
 
 MapView.Sight.cs derives Contacts from the immutable military snapshot and rebuilds the fog mesh only when visible territory changes. Map markers, picking, battle effects, urban war intensity and the military panel use that projection. Hidden contact data still exists in the client. Public reports and debug views are outside this filter.
+
+Run `godot --headless --path client --script ../scripts/check_atlas.gd` to exercise the two inspection modes, cache invalidation, skyline batching and terrain shader loading.

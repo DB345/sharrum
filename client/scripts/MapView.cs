@@ -148,14 +148,13 @@ public partial class MapView : Node2D
     {
         var old = _snap;
         _snap = snap;
-        if (snap.PlayerNation != old.PlayerNation || snap.ProvinceController != old.ProvinceController || !ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld))
+        if (snap.PlayerNation != old.PlayerNation || snap.MapVersion != old.MapVersion || snap.ProvinceController != old.ProvinceController || !ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld))
         {
             Survey();
             _armies.QueueRedraw();
         }
         if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
         if (snap.Date != old.Date) _lastTickMsec = Time.GetTicksMsec();
-        if (!ReferenceEquals(snap.MilitaryWorld, old.MilitaryWorld) || snap.PlayerNation != old.PlayerNation) _armies.QueueRedraw();
         UpdateUrban();
         UpdateFront();
         DetectFx();
