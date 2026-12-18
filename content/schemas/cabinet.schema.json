@@ -1,0 +1,911 @@
+{
+  "type": "object",
+  "properties": {
+    "Interval": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Deadline": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Delay": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Cooldown": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Archive": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "AiInterval": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Shortage": {
+      "type": "number"
+    },
+    "Stress": {
+      "type": "integer"
+    },
+    "DebtRatio": {
+      "type": "number"
+    },
+    "EarlyEnd": {
+      "type": "integer"
+    },
+    "FutureStart": {
+      "type": "integer"
+    },
+    "ProjectYears": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "UrgentChance": {
+      "type": "number"
+    },
+    "Margin": {
+      "type": "number"
+    },
+    "Preferred": {
+      "type": "number"
+    },
+    "PartnerShare": {
+      "type": "number"
+    },
+    "PartnerSupply": {
+      "type": "number"
+    },
+    "PartnerCost": {
+      "type": "number"
+    },
+    "GuaranteeCost": {
+      "type": "number"
+    },
+    "PressureCost": {
+      "type": "integer"
+    },
+    "PressureOpinion": {
+      "type": "integer"
+    },
+    "OpinionDecay": {
+      "type": "integer"
+    },
+    "JointOpinion": {
+      "type": "integer"
+    },
+    "MinRelation": {
+      "type": "integer"
+    },
+    "ScoreBoost": {
+      "type": "number"
+    },
+    "MaxProjects": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ForecastEdge": {
+      "type": "number"
+    },
+    "Events": {
+      "type": "array",
+      "minItems": 50,
+      "items": {
+        "type": "object",
+        "properties": {
+          "Trigger": {
+            "type": "string",
+            "enum": [
+              "debt",
+              "deficit",
+              "early",
+              "follow",
+              "future",
+              "normal",
+              "opening",
+              "peace",
+              "shortage",
+              "unrest",
+              "war"
+            ]
+          },
+          "Title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "Story": {
+            "type": "string",
+            "minLength": 1
+          },
+          "Options": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "Label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "Policy": {
+                  "type": "string",
+                  "enum": [
+                    "aid",
+                    "audit",
+                    "borrow",
+                    "build",
+                    "envoy",
+                    "finish",
+                    "force",
+                    "ignore",
+                    "mobilize",
+                    "ratify",
+                    "recruit",
+                    "relief",
+                    "repay",
+                    "save",
+                    "science",
+                    "stand",
+                    "talk"
+                  ]
+                }
+              },
+              "required": [
+                "Label",
+                "Policy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "Trigger",
+          "Title",
+          "Story",
+          "Options"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "Policies": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "science": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "save": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "aid": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "repay": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "borrow": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "talk": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "ignore": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "force": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "envoy": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "mobilize": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "recruit": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "relief": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "stand": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "finish": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        },
+        "ratify": {
+          "type": "object",
+          "properties": {
+            "Cash": {
+              "type": "integer"
+            },
+            "Legitimacy": {
+              "type": "integer"
+            },
+            "Influence": {
+              "type": "integer"
+            },
+            "Development": {
+              "type": "integer"
+            },
+            "Research": {
+              "type": "integer"
+            },
+            "Reserves": {
+              "type": "integer"
+            },
+            "Debt": {
+              "type": "integer"
+            },
+            "Follow": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "Cash",
+            "Legitimacy",
+            "Influence",
+            "Development",
+            "Research",
+            "Reserves",
+            "Debt",
+            "Follow"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "build",
+        "science",
+        "save",
+        "aid",
+        "repay",
+        "borrow",
+        "talk",
+        "ignore",
+        "audit",
+        "force",
+        "envoy",
+        "mobilize",
+        "recruit",
+        "relief",
+        "stand",
+        "finish",
+        "ratify"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "Interval",
+    "Deadline",
+    "Delay",
+    "Cooldown",
+    "Archive",
+    "AiInterval",
+    "Shortage",
+    "Stress",
+    "DebtRatio",
+    "EarlyEnd",
+    "FutureStart",
+    "ProjectYears",
+    "UrgentChance",
+    "Margin",
+    "Preferred",
+    "PartnerShare",
+    "PartnerSupply",
+    "PartnerCost",
+    "GuaranteeCost",
+    "PressureCost",
+    "PressureOpinion",
+    "OpinionDecay",
+    "JointOpinion",
+    "MinRelation",
+    "ScoreBoost",
+    "MaxProjects",
+    "ForecastEdge",
+    "Events",
+    "Policies"
+  ],
+  "additionalProperties": false
+}

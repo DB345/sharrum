@@ -254,6 +254,7 @@ public sealed class WorldSnapshot
     public Politics.FormationOption? Formation { get; init; }
     public required long Tick { get; init; }
     public ImmutableDictionary<(int, string), Decision> Decisions { get; init; } = ImmutableDictionary<(int, string), Decision>.Empty;
+    public Cabinet.Briefing? Cabinet { get; init; }
     public required GameDate Date { get; init; }
     public required bool Paused { get; init; }
     public required int Speed { get; init; }

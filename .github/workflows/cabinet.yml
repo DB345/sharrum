@@ -1,0 +1,15 @@
+name: Campaign checks
+on:
+  push:
+    branches: [chatgpt/meridian-alpha]
+  workflow_dispatch:
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Validate decisions, combat, trade, diplomacy, multiplayer and persistence
+        run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests|FullyQualifiedName~TradeTests|FullyQualifiedName~CorporationTests'

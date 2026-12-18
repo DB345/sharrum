@@ -8,7 +8,7 @@ namespace Meridian.Sim.Military;
 /// supply, terrain (only the side that came in suffers the defender's terrain) and a dice roll renewed every few hours.
 /// A side whose morale breaks retreats; the winner gains battle warscore.
 /// </summary>
-public static class Combat
+public static partial class Combat
 {
     private static int Today(GameState s) => s.Clock.Date.DayNumber;
 
@@ -178,6 +178,7 @@ public static class Combat
             total += lost;
             double men = lost * cat.Units[x.U.Type].Manpower;
             s.Nation(x.A.Owner).Military.LossesThisMonth += men;
+            if (b.Attackers.Contains(x.A.Id)) b.AttackCasualties+=men; else b.DefenseCasualties+=men;
             var war = MilitaryModel.War(s, b.War);
             if (war is not null)
             {
@@ -252,7 +253,7 @@ public static class Combat
         foreach (var a in armies) a.Units.RemoveAll(u => u.Strength < p.MinUnitStrength);
     }
 
-    private static void End(Simulation sim, BattleState b, bool attackerWon, List<ArmyState> atk, List<ArmyState> def)
+    private static void End(Simulation sim, BattleState b, bool attackerWon, List<ArmyState> atk, List<ArmyState> def, bool voluntary=false)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
@@ -279,6 +280,7 @@ public static class Combat
             war.Battles++;
         }
         s.Military.BattlesFought++;
+        Report(sim,b,atk,def,attackerWon,score,voluntary);
         s.Military.BattleLog.Add(new BattleResult
         {
             Day = Today(s), Province = b.Province, War = b.War, Winner = winner, Loser = loser,

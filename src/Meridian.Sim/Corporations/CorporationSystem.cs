@@ -114,7 +114,16 @@ public sealed class CorporationSystem : ISimSystem
             var holder = Corp.Get(s, k.Corp);
             // Land that changed hands voids the concession; the new owner auctions it again.
             if (d is null || holder is null || pr.Owner != k.Nation) { w.Concessions.Remove(k); continue; }
-            income[k.Corp] = income.GetValueOrDefault(k.Corp) + Corp.ConcessionIncome(p, s, k.Good, d.Capacity) / 12;
+            double receipts = Corp.ConcessionIncome(p, s, k.Good, d.Capacity) / 12;
+            var project = s.Cabinet.Projects.FirstOrDefault(x => x.Province == pr.Id && x.Good == k.Good && x.Firm == k.Corp);
+            if (project != null && Cabinet.Ventures.Active(s,project) && pr.Controller==k.Nation && !pr.Flooded && !Military.MilitaryModel.AtWar(s,k.Nation,project.Sponsor))
+            {
+                double royalty = receipts * project.Share;
+                receipts -= royalty;
+                s.Nation(project.Sponsor).Economy.Treasury += royalty;
+                project.Dividend += royalty;
+            }
+            income[k.Corp] = income.GetValueOrDefault(k.Corp) + receipts;
         }
         var cartel = new HashSet<int>(w.Cartels.SelectMany(k => k.Members));
         foreach (var c in w.Corporations)

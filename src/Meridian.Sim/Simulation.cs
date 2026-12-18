@@ -74,6 +74,7 @@ public sealed class Simulation
         yield return new Corporations.CorporationSystem();
         yield return new Intelligence.IntelligenceSystem();
         yield return new Deterrence.DeterrenceSystem();
+        yield return new Cabinet.CabinetSystem();
     }
 
     /// <summary>Starts a new campaign at time.start_date.</summary>

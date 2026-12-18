@@ -121,6 +121,7 @@ public sealed class SnapshotBuilder
         var ctx = new PresentationContext(_sim, player, _mapVersion, rev);
         var snap = new WorldSnapshot
         {
+            Cabinet = Cabinet.Briefing.Build(_sim,player,corpChanged ? null : _last?.Cabinet?.Sites),
             Formation = mapChanged || nations != _last!.Nations || player != _last.PlayerNation
                 ? Politics.FormNationCommand.Option(_sim, player) : _last.Formation,
             Decisions = _viewer.HasValue ? System.Collections.Immutable.ImmutableDictionary<(int, string), Decision>.Empty : _sim.Ai.Snapshot(),

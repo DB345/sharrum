@@ -71,6 +71,7 @@ public sealed class MultiplayerSession
         if (!s.Nation(id).Exists || s.Clock.IsFinished) return "Play has ended.";
         if (order.Action == "ready")
         {
+            if (!_ready.Contains(id) && s.Cabinet.Offices.GetValueOrDefault(id) is { HoldReady: true, Pending: not null }) return "Resolve the pending cabinet decision before marking ready.";
             if (!_ready.Add(id)) _ready.Remove(id);
             if (s.HumanNations.All(n => !s.Nation(n).Exists || _ready.Contains(n)))
             {

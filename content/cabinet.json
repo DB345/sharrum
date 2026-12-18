@@ -1,0 +1,1286 @@
+{
+  "Interval": 4,
+  "Deadline": 2,
+  "Delay": 3,
+  "Cooldown": 12,
+  "Archive": 48,
+  "AiInterval": 8,
+  "Shortage": 0.05,
+  "Stress": 55,
+  "DebtRatio": 0.6,
+  "EarlyEnd": 2000,
+  "FutureStart": 2025,
+  "ProjectYears": 10,
+  "UrgentChance": 0.6,
+  "Margin": 0.3,
+  "Preferred": 0.55,
+  "PartnerShare": 0.18,
+  "PartnerSupply": 0.3,
+  "PartnerCost": 0.45,
+  "GuaranteeCost": 0.85,
+  "PressureCost": 12,
+  "PressureOpinion": -8,
+  "OpinionDecay": 1,
+  "JointOpinion": 6,
+  "MinRelation": 0,
+  "ScoreBoost": 1.6,
+  "MaxProjects": 4,
+  "ForecastEdge": 1.2,
+  "Events": [
+    {
+      "Trigger": "opening",
+      "Title": "First hundred days",
+      "Story": "Cabinet has room for one early commitment. Regional leaders want visible results before the next budget.",
+      "Options": [
+        {
+          "Label": "Invest in the regions",
+          "Policy": "build"
+        },
+        {
+          "Label": "Fund a national laboratory",
+          "Policy": "science"
+        },
+        {
+          "Label": "Hold the money in reserve",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "The rollover auction",
+      "Story": "Bond dealers want a larger cash buffer before the next issue. The investment ministry objects to another freeze.",
+      "Options": [
+        {
+          "Label": "Retire a slice of debt",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Issue development bonds",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Postpone capital works",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "Pension reserve shortfall",
+      "Story": "The pension trustee has marked down its bonds. Retirees are organizing a march on the capital.",
+      "Options": [
+        {
+          "Label": "Protect pensioners",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Seek a cross-party guarantee",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Respect the existing cap",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "Credit watch",
+      "Story": "Credit analysts question whether the treasury can keep refinancing its debt. A public audit could help.",
+      "Options": [
+        {
+          "Label": "Open the books",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Fund a debt buyback",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Refuse outside oversight",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "An empty payroll account",
+      "Story": "Several districts face late public wages. The unions want a national advance.",
+      "Options": [
+        {
+          "Label": "Make a bridge payment",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Offer a wage compact",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Let arrears accumulate",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "The budget leak",
+      "Story": "A leaked deficit forecast has rattled lenders. Cabinet must respond before markets open.",
+      "Options": [
+        {
+          "Label": "Commission a public review",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Shift borrowing into infrastructure",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Announce a spending freeze",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "Bank rescue weekend",
+      "Story": "A regional lender needs liquidity. Depositors have begun queuing before dawn.",
+      "Options": [
+        {
+          "Label": "Protect small accounts",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Arrange a private rescue",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Allow a restructuring",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Railways under strain",
+      "Story": "Freight trains are backing up behind troop transports. More sidings could ease pressure on the civilian network.",
+      "Options": [
+        {
+          "Label": "Build passing loops",
+          "Policy": "build"
+        },
+        {
+          "Label": "Prioritize military crews",
+          "Policy": "mobilize"
+        },
+        {
+          "Label": "Keep the civilian timetable",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Field hospitals",
+      "Story": "Military surgeons are treating casualties in converted schools. Relief agencies want access.",
+      "Options": [
+        {
+          "Label": "Deploy medical reserves",
+          "Policy": "relief"
+        },
+        {
+          "Label": "Negotiate neutral access",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Leave treatment to local units",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "The reserve call",
+      "Story": "Front commanders have requested trained replacements. Factory managers warn that a call-up will hurt production.",
+      "Options": [
+        {
+          "Label": "Offer enlistment bonuses",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Call reservists early",
+          "Policy": "mobilize"
+        },
+        {
+          "Label": "Decline the request",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Displaced families",
+      "Story": "Families fleeing the fighting have crowded municipal shelters. Local councils ask for help.",
+      "Options": [
+        {
+          "Label": "Open emergency housing",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Seek international aid",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Keep the present allocation",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Letters from the front",
+      "Story": "A group of officers has publicly criticized supply shortages. The general staff wants the letters suppressed.",
+      "Options": [
+        {
+          "Label": "Hold open hearings",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Recruit logistics specialists",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Suppress the report",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Prisoner exchange",
+      "Story": "A neutral delegation offers to negotiate the return of captured personnel.",
+      "Options": [
+        {
+          "Label": "Arrange an exchange",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Fund family liaison offices",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Reject mediation",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "The procurement scandal",
+      "Story": "An inspector has found duplicate invoices for military equipment. Commanders fear delays if the contracts are suspended.",
+      "Options": [
+        {
+          "Label": "Bring in civilian auditors",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Build state repair depots",
+          "Policy": "build"
+        },
+        {
+          "Label": "Keep the contracts running",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "A march on parliament",
+      "Story": "Students are calling for a public response to falling trust in government.",
+      "Options": [
+        {
+          "Label": "Hold a televised hearing",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Fund youth placements",
+          "Policy": "build"
+        },
+        {
+          "Label": "Clear the square",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "Regional walkout",
+      "Story": "Several mayors have stopped attending national meetings. They demand more control of public investment.",
+      "Options": [
+        {
+          "Label": "Devolve local grants",
+          "Policy": "build"
+        },
+        {
+          "Label": "Convene a summit",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Enforce attendance",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "The disputed count",
+      "Story": "Local election observers report inconsistent tallies. Both sides claim victory.",
+      "Options": [
+        {
+          "Label": "Fund a recount",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Negotiate a provisional council",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Certify immediately",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "Broadcast strike",
+      "Story": "Public broadcasters say their editorial independence is under threat. The evening news is off air.",
+      "Options": [
+        {
+          "Label": "Guarantee independent review",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Offer a pay deal",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Order a return to work",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "The bottleneck",
+      "Story": "A shortage is slowing deliveries. Suppliers are offering access to a pooled reserve in return for diplomatic support.",
+      "Options": [
+        {
+          "Label": "Join the relief pool",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Finance alternative production",
+          "Policy": "build"
+        },
+        {
+          "Label": "Let prices ration supply",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "Warehouse hoarding",
+      "Story": "Distributors are withholding scarce inventory. Small manufacturers demand an investigation.",
+      "Options": [
+        {
+          "Label": "Audit inventories",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Send inspectors with police",
+          "Policy": "force"
+        },
+        {
+          "Label": "Let distributors clear their stocks",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "Materials substitution",
+      "Story": "Factories are testing alternatives to a scarce input. A public grant would accelerate certification.",
+      "Options": [
+        {
+          "Label": "Sponsor testing",
+          "Policy": "science"
+        },
+        {
+          "Label": "Build a pilot line",
+          "Policy": "build"
+        },
+        {
+          "Label": "Wait for private trials",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "The priority list",
+      "Story": "Municipal hospitals and exporters have competing claims on restricted deliveries.",
+      "Options": [
+        {
+          "Label": "Shield essential services",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Negotiate voluntary quotas",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Enforce central allocation",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "Border survey dispute",
+      "Story": "Two maps disagree over the location of an old customs post. Patrols are waiting for instructions.",
+      "Options": [
+        {
+          "Label": "Request mediation",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Finance a new survey",
+          "Policy": "science"
+        },
+        {
+          "Label": "Publish a unilateral boundary",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The diplomatic cable",
+      "Story": "A private assessment of foreign leaders has reached the press. Embassies want guidance.",
+      "Options": [
+        {
+          "Label": "Send private apologies",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Review secure communications",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Defend the assessment",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The observers mission",
+      "Story": "A regional organization wants election observers. Sending a qualified delegation could build influence.",
+      "Options": [
+        {
+          "Label": "Send a full delegation",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Train observers locally",
+          "Policy": "build"
+        },
+        {
+          "Label": "Decline this round",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The demobilization debate",
+      "Story": "Local employers want released service personnel retrained for civilian jobs. The army wants to retain its training cadre.",
+      "Options": [
+        {
+          "Label": "Fund retraining",
+          "Policy": "build"
+        },
+        {
+          "Label": "Retain volunteers",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Delay the change",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The rescue corridor",
+      "Story": "Aid groups want a permanent transit hub for emergency flights. Aviation officials warn of costs.",
+      "Options": [
+        {
+          "Label": "Equip a relief terminal",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Build a shared airfield",
+          "Policy": "build"
+        },
+        {
+          "Label": "Leave transit to private firms",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Industrial bribery inquiry",
+      "Story": "A contractor is accused of buying access to a cabinet committee. The chair denies wrongdoing.",
+      "Options": [
+        {
+          "Label": "Publish the contracts",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Broker a settlement",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Seal the evidence",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Power grid failure",
+      "Story": "An overloaded substation has left a manufacturing district without power. Technicians propose a redesigned grid.",
+      "Options": [
+        {
+          "Label": "Rebuild the substation",
+          "Policy": "build"
+        },
+        {
+          "Label": "Test smart switching",
+          "Policy": "science"
+        },
+        {
+          "Label": "Authorize rotating outages",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Floodplain evacuation",
+      "Story": "Floodwater is rising outside the provincial capital. Emergency officials want shelter funds released tonight.",
+      "Options": [
+        {
+          "Label": "Open shelters",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Construct drainage works",
+          "Policy": "build"
+        },
+        {
+          "Label": "Rely on local volunteers",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The failed harvest",
+      "Story": "A dry season has left farms short of cash for planting. Growers are threatening to abandon fields.",
+      "Options": [
+        {
+          "Label": "Offer seed grants",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Test drought-resistant varieties",
+          "Policy": "science"
+        },
+        {
+          "Label": "Let lenders negotiate",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The ports cartel",
+      "Story": "Dock operators have been charging coordinated handling fees. Traders want competition restored.",
+      "Options": [
+        {
+          "Label": "Open an antitrust case",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Build a public terminal",
+          "Policy": "build"
+        },
+        {
+          "Label": "Keep the concessions intact",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The factory closure",
+      "Story": "A major employer is preparing to close a plant. A local cooperative wants to take it over.",
+      "Options": [
+        {
+          "Label": "Back the cooperative",
+          "Policy": "build"
+        },
+        {
+          "Label": "Guarantee redundancy pay",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Allow the closure",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Seismic warning",
+      "Story": "A tremor has exposed cracks in old apartment buildings. An engineering board recommends urgent action.",
+      "Options": [
+        {
+          "Label": "Fund structural repairs",
+          "Policy": "build"
+        },
+        {
+          "Label": "Relocate residents",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Defer inspections",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A leak at headquarters",
+      "Story": "A confidential intelligence assessment has appeared in a newspaper. The source is unknown.",
+      "Options": [
+        {
+          "Label": "Commission an inquiry",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Replace the security detail",
+          "Policy": "force"
+        },
+        {
+          "Label": "Dispute the story",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A patent dispute",
+      "Story": "Two laboratories claim ownership of the same discovery. Both threaten to block licensing.",
+      "Options": [
+        {
+          "Label": "Purchase open rights",
+          "Policy": "science"
+        },
+        {
+          "Label": "Broker a licensing agreement",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Let the courts decide",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Consular emergency",
+      "Story": "Citizens stranded abroad need travel documents. The consular service is short of staff.",
+      "Options": [
+        {
+          "Label": "Send a mobile team",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Charter transport",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Refer them to local authorities",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The freight strike",
+      "Story": "Truck drivers want better rest facilities and a wage guarantee. Supermarkets report thinning stocks.",
+      "Options": [
+        {
+          "Label": "Build rest facilities",
+          "Policy": "build"
+        },
+        {
+          "Label": "Mediate the dispute",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Requisition trucks",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Training academy",
+      "Story": "A group of officers wants a national military academy. University rectors want a civilian technology institute instead.",
+      "Options": [
+        {
+          "Label": "Fund officer training",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Fund civilian research",
+          "Policy": "science"
+        },
+        {
+          "Label": "Retain existing schools",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The whistleblower",
+      "Story": "An analyst claims an agency bypassed its legal mandate. An inquiry would consume political capital.",
+      "Options": [
+        {
+          "Label": "Invite independent scrutiny",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Offer parliamentary oversight",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Classify all records",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "An invitation to host",
+      "Story": "An international trade exhibition needs a new venue. Civic leaders are competing for the contract.",
+      "Options": [
+        {
+          "Label": "Host a national pavilion",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Improve the convention district",
+          "Policy": "build"
+        },
+        {
+          "Label": "Withdraw from consideration",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The housing queue",
+      "Story": "Rents near the capital are rising faster than wages. Local councils propose a national building fund.",
+      "Options": [
+        {
+          "Label": "Finance construction",
+          "Policy": "build"
+        },
+        {
+          "Label": "Offer rent assistance",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Freeze new commitments",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The scholarship list",
+      "Story": "Talented graduates are moving abroad. Universities want a national research fellowship.",
+      "Options": [
+        {
+          "Label": "Fund fellowships",
+          "Policy": "science"
+        },
+        {
+          "Label": "Negotiate exchanges",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Leave hiring to employers",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A purchasing consortium",
+      "Story": "Manufacturers propose a public purchasing office. Small firms fear being shut out of contracts.",
+      "Options": [
+        {
+          "Label": "Create an open registry",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Finance shared facilities",
+          "Policy": "build"
+        },
+        {
+          "Label": "Reject the scheme",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The rail concession",
+      "Story": "A foreign operator wants a long lease on the main line. The public railway has a counterproposal.",
+      "Options": [
+        {
+          "Label": "Recapitalize the railway",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Tender the lease openly",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Extend the current lease",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Emergency drills",
+      "Story": "The civil defence office reports that local emergency teams lack trained coordinators.",
+      "Options": [
+        {
+          "Label": "Train reservists",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Equip municipal rescue teams",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Keep voluntary drills",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A regional summit",
+      "Story": "Neighbouring governments are drafting a transit charter. Our delegation has been offered the chair.",
+      "Options": [
+        {
+          "Label": "Lead the negotiations",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Sponsor a technical study",
+          "Policy": "science"
+        },
+        {
+          "Label": "Remain an observer",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The broken pipeline",
+      "Story": "Fuel has leaked near a river crossing. The operator disputes responsibility for the cleanup.",
+      "Options": [
+        {
+          "Label": "Finance cleanup crews",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Order a safety review",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Wait for a court ruling",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Open archives",
+      "Story": "Historians want access to sealed state records. The security service raises objections.",
+      "Options": [
+        {
+          "Label": "Establish an archive commission",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Consult affected families",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Renew the closure order",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "early",
+      "Title": "Midnight rollover",
+      "Story": "The turn of the millennium could disrupt government computer systems. Engineers want time for a full rehearsal.",
+      "Options": [
+        {
+          "Label": "Test government networks",
+          "Policy": "science"
+        },
+        {
+          "Label": "Fund backup facilities",
+          "Policy": "build"
+        },
+        {
+          "Label": "Trust existing checks",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "early",
+      "Title": "The first broadband tender",
+      "Story": "Telecom firms want a public guarantee to connect smaller towns. Universities propose a research network first.",
+      "Options": [
+        {
+          "Label": "Connect local exchanges",
+          "Policy": "build"
+        },
+        {
+          "Label": "Start with universities",
+          "Policy": "science"
+        },
+        {
+          "Label": "Wait for market demand",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "future",
+      "Title": "Autonomous freight",
+      "Story": "Driverless freight operators are asking for national safety certification. Unions want a transition plan.",
+      "Options": [
+        {
+          "Label": "Sponsor safety trials",
+          "Policy": "science"
+        },
+        {
+          "Label": "Fund retraining",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Let regional rules stand",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "future",
+      "Title": "Orbital traffic rules",
+      "Story": "New satellite networks are competing for orbital access. A treaty draft needs a sponsor.",
+      "Options": [
+        {
+          "Label": "Lead the working group",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund tracking research",
+          "Policy": "science"
+        },
+        {
+          "Label": "Decline sponsorship",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The cost overrun",
+      "Story": "The first phase of the works programme is complete, but contractors need extra funds to finish the last section.",
+      "Options": [
+        {
+          "Label": "Finish construction",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Investigate the invoices",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Cancel the last section",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "From lab to factory",
+      "Story": "A public research team has delivered a promising prototype. Production firms want support for scaling it up.",
+      "Options": [
+        {
+          "Label": "Finance production",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Share the design abroad",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Publish the findings only",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "A delegation returns",
+      "Story": "The mission has secured a draft cooperation agreement. Partners want our government to fund a secretariat.",
+      "Options": [
+        {
+          "Label": "Open a permanent office",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Submit it for scrutiny",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Decline the commitment",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "A challenge in court",
+      "Story": "A civil liberties group has challenged the emergency powers used by cabinet. A judgment is imminent.",
+      "Options": [
+        {
+          "Label": "Offer compensation",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Accept a public hearing",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Defend the order",
+          "Policy": "ignore"
+        }
+      ]
+    }
+  ],
+  "Policies": {
+    "build": {
+      "Cash": -4,
+      "Legitimacy": 0,
+      "Influence": 0,
+      "Development": 4,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": 53
+    },
+    "science": {
+      "Cash": -3,
+      "Legitimacy": 0,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 2,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": 54
+    },
+    "save": {
+      "Cash": 0,
+      "Legitimacy": -1,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "aid": {
+      "Cash": -3,
+      "Legitimacy": 2,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "repay": {
+      "Cash": -6,
+      "Legitimacy": 1,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": -6,
+      "Follow": -1
+    },
+    "borrow": {
+      "Cash": 0,
+      "Legitimacy": -1,
+      "Influence": 0,
+      "Development": 6,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 6,
+      "Follow": -1
+    },
+    "talk": {
+      "Cash": 0,
+      "Legitimacy": 2,
+      "Influence": -4,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "ignore": {
+      "Cash": 0,
+      "Legitimacy": -2,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "audit": {
+      "Cash": -1,
+      "Legitimacy": 1,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "force": {
+      "Cash": 0,
+      "Legitimacy": -3,
+      "Influence": 4,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": 56
+    },
+    "envoy": {
+      "Cash": -2,
+      "Legitimacy": 0,
+      "Influence": 6,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": 55
+    },
+    "mobilize": {
+      "Cash": 0,
+      "Legitimacy": -2,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 4,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "recruit": {
+      "Cash": -4,
+      "Legitimacy": 0,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 5,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "relief": {
+      "Cash": -2,
+      "Legitimacy": 1,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 2,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "stand": {
+      "Cash": 0,
+      "Legitimacy": -1,
+      "Influence": 0,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "finish": {
+      "Cash": -2,
+      "Legitimacy": 1,
+      "Influence": 0,
+      "Development": 2,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    },
+    "ratify": {
+      "Cash": -3,
+      "Legitimacy": 1,
+      "Influence": 5,
+      "Development": 0,
+      "Research": 0,
+      "Reserves": 0,
+      "Debt": 0,
+      "Follow": -1
+    }
+  }
+}

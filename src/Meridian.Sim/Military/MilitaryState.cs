@@ -209,6 +209,8 @@ public sealed class NationMilitary
 /// <summary>An engagement in one province, resolved in hourly sub-steps.</summary>
 public sealed class BattleState
 {
+    public double AttackCasualties { get; set; }
+    public double DefenseCasualties { get; set; }
     public int Id { get; set; }
     public int Province { get; set; }
     public int War { get; set; }

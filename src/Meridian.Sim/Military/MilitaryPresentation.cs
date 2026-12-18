@@ -36,6 +36,12 @@ namespace Meridian.Sim.Presentation
     public sealed record BattleRow(int Province, string ProvinceName, string War, int Attacker, int Defender, int AttackerUnits, int DefenderUnits,
         double AttackerLosses, double DefenderLosses, double AttackerMorale, double DefenderMorale, int Hours, int AttackerDice, int DefenderDice)
     {
+        public int BattleId { get; init; }
+        public Military.LineView? AttackLine { get; init; }
+        public Military.LineView? DefenseLine { get; init; }
+        public double AttackCasualties { get; init; }
+        public double DefenseCasualties { get; init; }
+        public string Ground { get; init; } = "";
         public double AttackingPower { get; init; }
         public double DefendingPower { get; init; }
         public double BreakPoint { get; init; }
@@ -366,6 +372,9 @@ namespace Meridian.Sim.Military
                     at.FirstOrDefault()?.Owner ?? 0, de.FirstOrDefault()?.Owner ?? 0, at.Sum(a => a.Units.Count), de.Sum(a => a.Units.Count),
                     b.AttackerLosses, b.DefenderLosses, MoraleRatio(sim, at), MoraleRatio(sim, de), b.Hours, b.AttackerDice, b.DefenderDice)
                 {
+                    BattleId=b.Id, AttackCasualties=b.AttackCasualties, DefenseCasualties=b.DefenseCasualties,
+                    AttackLine=Combat.Inspect(sim,at,true,b.Province,b.AttackerDice), DefenseLine=Combat.Inspect(sim,de,false,b.Province,b.DefenderDice),
+                    Ground=$"{sim.Map.Province(b.Province).Terrain}  ·  defense {cat.Terrain[(int)sim.Map.Province(b.Province).Terrain].Defense:P0}",
                     AttackingPower = Combat.EffectivePower(sim, at, true, b.Province, b.AttackerDice),
                     DefendingPower = Combat.EffectivePower(sim, de, false, b.Province, b.DefenderDice),
                     BreakPoint = MilitaryParams.For(sim.Content).RetreatMorale,

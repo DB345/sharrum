@@ -301,6 +301,27 @@ public sealed class TradeModel
                 _remN[i] = alive[i] ? d - own : 0;
                 t.Demand[gi] = d;
             }
+            // Serve contracted first refusal only after domestic demand. Preserve flow accounting and route restrictions.
+            foreach (var k in state.Cabinet.Projects)
+            {
+                if (k.Good!=gi || !Cabinet.Ventures.Active(state,k)) continue;
+                int e=k.Host-1, i=k.Sponsor-1, edge=e*n+i;
+                var pr=state.Province(k.Province);
+                if (pr.Controller!=k.Host || pr.Flooded || Military.MilitaryModel.AtWar(state,k.Host,k.Sponsor)
+                    || _gravity[edge]<=0 || _embargo?[edge]==true || (_cut?[edge] ?? 1)<=0) continue;
+                double cap=pr.Deposits.FirstOrDefault(d=>d.Good==gi)?.Capacity ?? 0;
+                double f=Math.Min(Math.Min(_remS[e],_remN[i]),cap*k.Supply*(_cut?[edge] ?? 1));
+                if (f<=0) continue;
+                _f[edge]+=f;
+                _remS[e]-=f;
+                _remN[i]-=f;
+                var ti=state.Nations[i].Trade;
+                ti.Imports[gi]+=f;
+                state.Nations[e].Trade.Exports[gi]+=f;
+                ti.AgreementImports[gi]+=f;
+                ti.ImportCosts+=f*price*(p.AgreementPremium+_transport[edge]*g.Bulk);
+                k.Shipped+=f/12;
+            }
             Allocate(state, partners, alive, p, g, price, agreementsOnly: true, useGravity: true);
             Allocate(state, partners, alive, p, g, price, agreementsOnly: false, useGravity: true);
             Allocate(state, partners, alive, p, g, price, agreementsOnly: false, useGravity: false);
