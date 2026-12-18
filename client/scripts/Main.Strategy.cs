@@ -155,7 +155,7 @@ public partial class Main
         }
         if(d.News.Length==0)return;
         Copy(_page,"INTERNATIONAL DISPATCHES",15,Parchment,true);
-        foreach(var item in d.News.Reverse())
+        foreach(var item in d.News.AsEnumerable().Reverse())
         {
             var entry=Sheet(_page);
             Copy(entry,GameDate.FromDayNumber(item.Day)+"    /    "+item.Title,15,Parchment,true);
