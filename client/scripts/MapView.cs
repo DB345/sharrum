@@ -1028,7 +1028,7 @@ void fragment() {
         {
             if (DisplayServer.GetName() == "headless") return;
             var scene = GD.Load<PackedScene>("res://scenes/Inspection.tscn");
-            foreach (string kind in new[] { "infantry", "special_forces", "armor", "artillery", "mechanized", "air_defense" })
+            foreach (string kind in UnitModels.Classes)
             {
                 var piece = scene.Instantiate<Control>();
                 piece.Visible = false;
@@ -1040,19 +1040,28 @@ void fragment() {
             }
         }
 
-        private void DrawFormation(string kind, UnitModels.Pose pose, float now, float seed, Color dress, Color side, UnitModels.Sky sky)
+        private Texture2D? Piece(string kind, float now)
         {
-            if (!_pieces.TryGetValue(kind, out var piece) && !_pieces.TryGetValue("infantry", out piece))
-            {
-                UnitModels.Land(this, kind, pose, now, seed, dress, side, sky);
-                return;
-            }
+            if (!_pieces.TryGetValue(kind, out var piece)) return null;
             int frame = map.AnimateUnits ? (int)(now * 12) : -1;
             if (!_frames.TryGetValue(kind, out int previous) || previous != frame)
             {
                 _frames[kind] = frame;
-                piece.Mesh.Rotation = new Vector3(0, map.AnimateUnits ? 0.12f * Mathf.Sin(now * 0.78f) : 0, 0);
+                float turn = map.AnimateUnits ? Mathf.Sin(now * 0.78f) : 0;
+                piece.Mesh.Rotation = kind.StartsWith("air/", System.StringComparison.Ordinal)
+                    ? new Vector3(turn * 0.18f, 0, 0) : new Vector3(0, turn * 0.12f, 0);
                 piece.Stage.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            }
+            return piece.Image;
+        }
+
+        private void DrawFormation(string kind, UnitModels.Pose pose, float now, float seed, Color dress, Color side, UnitModels.Sky sky)
+        {
+            var texture = Piece(kind, now) ?? Piece("infantry", now);
+            if (texture == null)
+            {
+                UnitModels.Land(this, kind, pose, now, seed, dress, side, sky);
+                return;
             }
             float t = now + seed * 3.7f;
             float width = Mathf.Clamp(32f + (map.Zoom - 3f) * 2.2f, 32f, 47f);
@@ -1062,7 +1071,7 @@ void fragment() {
             UnitModels.PieceEffects(this, pose, t, side, sky);
             float step = pose == UnitModels.Pose.Moving ? Mathf.Abs(Mathf.Sin(t * 7)) * 0.9f : 0;
             float kick = pose == UnitModels.Pose.Firing && Mathf.PosMod(t, 1.6f) < 0.12f ? 1f : 0;
-            DrawTextureRect(piece.Image, new Rect2(-width/2 - kick, 5 - width*0.75f - step, width, width*0.75f), false, tint);
+            DrawTextureRect(texture, new Rect2(-width/2 - kick, 5 - width*0.75f - step, width, width*0.75f), false, tint);
         }
 
         private Vector2 Smooth(int id, Vector2 target)
@@ -1256,7 +1265,7 @@ void fragment() {
                     int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
                     bool rough = map.RoughSea(f.Zone);
                     DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
-                        now, Seed(f.Id), col, rough), UnitModels.ShipPitch(now, Seed(f.Id), rough));
+                        now, Seed(f.Id), col, rough, Piece("sea/" + f.Lead, now) ?? Piece("sea/destroyer", now)), UnitModels.ShipPitch(now, Seed(f.Id), rough));
                     Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating);
                     StackBadge(shown, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(14, -6));
                     continue;
@@ -1386,24 +1395,19 @@ void fragment() {
                 var col = ColourOf(w.Owner);
                 int n = System.Math.Clamp(w.Size, 1, 3);
                 float seed = Seed(w.Id);
+                var plane = Piece("air/" + w.Role, flying ? now : 0) ?? Piece("air/fighter", now);
                 if (!flying)
                 {
                     // a row of parked aircraft on a strip of apron left of the province centre
                     var apron = basePos + new Vector2(-34 - k * 30, -4) / z;
                     DrawSetTransform(apron, -0.35f, Vector2.One / z);
-                    DrawRect(new Rect2(-17, -10, 32, 20), new Color(0.27f, 0.28f, 0.28f, 0.85f));
-                    DrawLine(new(-14, 0), new(12, 0), new Color(1, 1, 1, 0.25f), 0.8f);
-                    for (int i = 0; i < n; i++)
-                    {
-                        var at = apron + new Vector2(-8 + i * 9, -4 + (i % 2) * 6).Rotated(-0.35f) / z * 0.9f;
-                        DrawSetTransform(at + new Vector2(1.5f, 2f) / z, -1.2f, new Vector2(s, s) * 0.62f);
-                        UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true);
-                        DrawSetTransform(at, -1.2f, new Vector2(s, s) * 0.72f);
-                        UnitModels.Aircraft(this, w.Role, now, false, col, silhouette: outline);
-                        DrawSetTransform(at, -1.2f, new Vector2(s, s) * 0.62f);
-                        UnitModels.Aircraft(this, w.Role, now, false, col);
-                    }
-                    Chip(apron + new Vector2(0, -6) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                    DrawRect(new Rect2(-24, -17, 48, 33), new Color("172230c8"));
+                    DrawLine(new(-22, 0), new(22, 0), new Color("c3c6ba65"), 1f);
+                    DrawSetTransform(apron + new Vector2(2, 2) / z, -0.58f, new Vector2(s, s));
+                    UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true, model: plane);
+                    DrawSetTransform(apron, -0.58f, new Vector2(s, s));
+                    UnitModels.Aircraft(this, w.Role, now, false, col, model: plane);
+                    Chip(apron + new Vector2(0, 6) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
                     StackBadge(apron + new Vector2(0, -6) / z, parked[w.Location], new Vector2(12, -8));
                     continue;
                 }
@@ -1426,7 +1430,7 @@ void fragment() {
                     float heading = tangent.Angle();
                     // shadow on the ground, then a fading contrail, then the plane
                     DrawSetTransform(p, heading, new Vector2(s, s));
-                    UnitModels.Aircraft(this, w.Role, now, true, col, shadow: true);
+                    UnitModels.Aircraft(this, w.Role, now, true, col, shadow: true, model: plane);
                     DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                     if (w.Role is "fighter" or "bomber")
                     {
@@ -1440,9 +1444,9 @@ void fragment() {
                         DrawPolylineColors(trail, colours, 1.4f / z);
                     }
                     DrawSetTransform(p + lift, heading, new Vector2(s, s) * 1.12f);
-                    UnitModels.Aircraft(this, w.Role, now, true, col, silhouette: outline);
+                    UnitModels.Aircraft(this, w.Role, now, true, col, silhouette: outline, model: plane);
                     DrawSetTransform(p + lift, heading, new Vector2(s, s));
-                    UnitModels.Aircraft(this, w.Role, now, true, col);
+                    UnitModels.Aircraft(this, w.Role, now, true, col, model: plane);
                     if (i == 0)
                     {
                         DrawSetTransform(p + lift, 0, Vector2.One / z);

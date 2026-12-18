@@ -15,12 +15,43 @@ public partial class UnitGallery : Control
     private static readonly string[] Missions = { "superiority", "cas", "bombing", "supply", "interdiction" };
     private static readonly string[] Ships = { "carrier", "destroyer", "submarine", "transport", "patrol" };
 
-    public override void _Ready() => Size = GetViewportRect().Size;
+    public override void _Ready()
+    {
+        Size = GetViewportRect().Size;
+        if (Page != "pieces") return;
+        var scene = GD.Load<PackedScene>("res://scenes/Inspection.tscn");
+        Vector2 cell = Size / 4;
+        for (int i = 0; i < UnitModels.Classes.Length; i++)
+        {
+            string kind = UnitModels.Classes[i];
+            var piece = scene.Instantiate<Control>();
+            piece.Hide();
+            AddChild(piece);
+            var stage = (SubViewport)piece.Call("prepare_piece", kind).AsGodotObject();
+            var origin = new Vector2(i % 4, i / 4) * cell;
+            var texture = new TextureRect { Texture = stage.GetTexture(), Position = origin + new Vector2(0,3),
+                Size = cell - new Vector2(0,32), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+            AddChild(texture);
+            var label = new Label { Text = kind.Replace("air/cas","Close air support").Replace("air/","Air · ")
+                .Replace("sea/","Sea · ").Replace("_"," ").ToUpperInvariant(), HorizontalAlignment = HorizontalAlignment.Center,
+                Position = origin + new Vector2(0,cell.Y-33), Size = new Vector2(cell.X,26) };
+            label.AddThemeColorOverride("font_color",new Color("eed8ad"));
+            AddChild(label);
+        }
+    }
 
     public override void _Process(double delta) => QueueRedraw();
 
     public override void _Draw()
     {
+        if (Page == "pieces")
+        {
+            DrawRect(new Rect2(Vector2.Zero,Size),new Color("0b1622"));
+            for (int i=0;i<16;i++)
+                DrawRect(new Rect2(new Vector2(i%4,i/4)*Size/4,Size/4).Grow(-2),new Color(i<6?"25322e":i<11?"263744":"142d42"));
+            return;
+        }
         if (Page == "supply") { DrawSupply(); return; }
         DrawRect(new Rect2(Vector2.Zero, Size), new Color("2f3a2b"));
         float t = Time.GetTicksMsec() / 1000f;

@@ -53,7 +53,9 @@ func run():
                 push_error("Old model remains after changing selection")
                 quit(1)
                 return
-    for kind in ["armor","mechanized","artillery","air_defense","infantry","special_forces"]:
+    for kind in ["armor","mechanized","artillery","air_defense","infantry","special_forces",
+        "air/fighter","air/cas","air/bomber","air/transport","air/drone",
+        "sea/patrol","sea/carrier","sea/destroyer","sea/transport","sea/submarine"]:
         var piece = load("res://scenes/Inspection.tscn").instantiate()
         root.add_child(piece)
         var view = piece.prepare_piece(kind)

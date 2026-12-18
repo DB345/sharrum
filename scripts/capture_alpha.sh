@@ -18,3 +18,6 @@ capture 05-Army --nation 183 --select-army -1 --capture-army --zoom 7
 capture 06-Atlas --observer --center 12.5 43 --zoom 4
 capture 07-Terrain --observer --center 11 46 --zoom 5 --mapmode terrain
 capture 08-Formation --nation 84 --capture-formation --zoom 10
+capture 09-Fleet --nation 183 --capture-sea --zoom 7
+capture 10-Air --nation 183 --capture-air --zoom 10
+capture 11-Models --observer --unit-gallery --gallery-page pieces

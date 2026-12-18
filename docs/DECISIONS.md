@@ -264,3 +264,6 @@ Bake visual relief from existing cartography so the renderer can shade ridges an
 
 ## 2026-12-17 · Alpha 3 army models
 Share six 3D stages instead of allocating a viewport per army. Keep visibility, movement, stack layout and input on the map layer so hidden opponents do not acquire independent scene nodes.
+
+## 2026-12-17 · Alpha 4 fleets and wings
+Use distinct sea and air identifiers so transport ships and transport aircraft cannot share a mesh. Preserve flight trails, mission effects and sea wakes in the map layer.

@@ -11,6 +11,9 @@ call :shot 05-Army --nation 183 --select-army -1 --capture-army --zoom 7 || goto
 call :shot 06-Atlas --observer --center 12.5 43 --zoom 4 || goto fail
 call :shot 07-Terrain --observer --center 11 46 --zoom 5 --mapmode terrain || goto fail
 call :shot 08-Formation --nation 84 --capture-formation --zoom 10 || goto fail
+call :shot 09-Fleet --nation 183 --capture-sea --zoom 7 || goto fail
+call :shot 10-Air --nation 183 --capture-air --zoom 10 || goto fail
+call :shot 11-Models --observer --unit-gallery --gallery-page pieces || goto fail
 start "" Screens
 exit /b
 :shot

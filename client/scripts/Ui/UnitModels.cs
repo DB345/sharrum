@@ -9,6 +9,13 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public static class UnitModels
 {
+    internal static readonly string[] Classes = {
+        "infantry", "special_forces", "armor", "mechanized",
+        "artillery", "air_defense", "air/fighter", "air/cas",
+        "air/bomber", "air/transport", "air/drone", "sea/carrier",
+        "sea/destroyer", "sea/submarine", "sea/patrol", "sea/transport"
+    };
+
     public enum Pose { Idle, Moving, Firing }
     public enum Sky { Clear, Rain, Snow }
 
@@ -100,7 +107,7 @@ public static class UnitModels
     public static float ShipPitch(float t, float seed, bool rough) => Mathf.Sin(t * (rough ? 1.9f : 0.9f) + seed * 5.1f) * (rough ? 0.16f : 0.03f);
 
     /// <summary>Draws a ship model; moving ships push a bow wave and trail a wake, idle ones bob.</summary>
-    public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side, bool rough = false)
+    public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side, bool rough = false, Texture2D? model = null)
     {
         float tt = t + seed * 2.9f;
         float bob = Mathf.Sin(tt * 1.7f) * (pose == Pose.Moving ? 0.4f : 0.8f) * (rough ? 2.2f : 1f);
@@ -147,6 +154,13 @@ public static class UnitModels
             c.DrawPolyline(pts, new Color(1, 1, 1, 0.3f * (1 - k)), 0.8f);
         }
         var o = new Vector2(0, bob);
+        if (model != null)
+        {
+            float width = type switch { "carrier" => 45f, "patrol" => 29f, "submarine" => 35f, _ => 40f };
+            c.DrawTextureRect(model, new Rect2(-width/2, bob-width*0.54f, width, width*0.75f), false);
+            Pennant(c, o + new Vector2(-12,-10), tt, side);
+            return;
+        }
         switch (type)
         {
             case "carrier":
@@ -191,8 +205,20 @@ public static class UnitModels
     /// An aircraft seen from above, nose along +x, about 22 units long (the caller rotates it to its heading).
     /// Flying adds a small engine glow; the side colour marks the tail and wingtips.
     /// </summary>
-    public static void Aircraft(CanvasItem c, string role, float t, bool flying, Color side, bool shadow = false, Color? silhouette = null)
+    public static void Aircraft(CanvasItem c, string role, float t, bool flying, Color side, bool shadow = false, Color? silhouette = null, Texture2D? model = null)
     {
+        if (model != null)
+        {
+            float span = role switch { "bomber" or "transport" => 38, "drone" => 26, _ => 34 };
+            var tint = silhouette ?? (shadow ? new Color(0,0,0,0.38f) : Colors.White);
+            c.DrawTextureRect(model, new Rect2(-span/2,-span*0.375f,span,span*0.75f),false,tint);
+            if (!shadow && silhouette == null)
+            {
+                c.DrawLine(new(-span*0.29f,-0.45f),new(-span*0.19f,-0.45f),side,1.35f);
+                if (flying && role == "fighter") c.DrawCircle(new(-span*0.31f,0),0.96f+Mathf.Sin(t*31)*0.24f,Flash);
+            }
+            return;
+        }
         if (silhouette is not null) shadow = true;
         var body = silhouette ?? (shadow ? new Color(0, 0, 0, 0.22f) : Airframe);
         var line = shadow ? body : Airframe.Darkened(0.3f);
