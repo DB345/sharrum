@@ -64,7 +64,7 @@ public sealed class WorldMarkets : ISimSystem
         if(close)
         {
             a.ControlsClosure=!gates.Contains(r.Channel);
-            if(a.ControlsClosure) gates.Add(r.Channel);
+            if(a.ControlsClosure) { gates.Add(r.Channel); gates.Sort(StringComparer.Ordinal); }
         }
         else if(a.ControlsClosure) gates.Remove(r.Channel);
         a.Closed=close;
@@ -144,7 +144,8 @@ public sealed class WorldMarkets : ISimSystem
             if(!rng.Chance(r.Chance*(monthly && r.Origin>0?p.WarRepeat:1))) continue;
             bool automated=r.Origin>0 && !s.IsHuman(r.Origin);
             bool cut=automated && rng.Chance(r.Chance);
-            Start(sim,i,rival,cut,automated && rng.Chance(p.Escalate));
+            Start(sim,i,rival,cut,automated && rng.Chance(p.Escalate) && Controls(sim,r)
+                && TradeRoutes.RetainsAccess(sim,r.Origin,r.Channel));
         }
     }
     public void OnMonth(Simulation sim)
@@ -173,20 +174,23 @@ public sealed class WorldMarkets : ISimSystem
                 (a.Closed && !Controls(sim,r))) { Ease(sim,a,"The original cause has ended.");continue; }
             if(now>=a.Expires){ Ease(sim,a,"Exporters and shippers agreed to restore deliveries.");continue; }
             var rng=s.Rng.Derive(0x48524d5aUL+(ulong)(now*10000+a.Id));
-            if(!a.Closed && !s.IsHuman(r.Origin) && Controls(sim,r) && rng.Chance(p.Escalate))
+            if(r.Origin>0 && !a.Closed && !s.IsHuman(r.Origin) && Controls(sim,r) && rng.Chance(p.Escalate)
+                && TradeRoutes.RetainsAccess(sim,r.Origin,r.Channel))
             {
                 Gate(sim,a,r,true);
                 Print(sim,"Crisis",GateName(sim,r)+" closes","Commercial traffic must reroute. Suppliers have suspended additional exports.",r.Place);
             }
             foreach(var n in s.Nations.Where(n=>n.Exists && !s.IsHuman(n.Id) && n.Id!=r.Origin && n.Trade.Demand[a.Good]>0))
             {
+                if(a.Recovered>0)break;
                 if(n.Trade.Shortage[a.Good]<=0) continue;
                 if(!a.Plans.ContainsKey(n.Id))
                 {
                     var action=new Respond{Nation=n.Id,Id=a.Id,Action=a.Good==GoodsCatalog.For(sim.Content).IndexOf("oil")?"release":"ration"};
+                    if(action.Validate(sim)!=null) action.Action="ration";
                     if(action.Validate(sim)==null) action.Apply(sim);
                 }
-                if(a.Recovered==0 && rng.Chance(p.AiPledge))
+                if(rng.Chance(p.AiPledge))
                 {
                     var pledge=new Respond{Nation=n.Id,Id=a.Id,Action="summit"};
                     if(pledge.Validate(sim)==null) pledge.Apply(sim);
@@ -200,7 +204,7 @@ public sealed class WorldMarkets : ISimSystem
     {
         double cut=r.Origin==0?r.Impact:id==r.Origin?(a.Embargo?1:r.Impact*p.ReleaseShare):
             r.Others.Contains(id)?r.Shipping*(a.Closed || r.Channel==""?1:p.ReleaseShare):0;
-        if(a.Recovered>0) cut*=Math.Clamp((a.Expires-now)/(double)p.Recovery,0,1);
+        if(a.Recovered>0) cut*=Math.Clamp((a.Expires-now)/(double)(p.Recovery+1),0,1);
         return cut;
     }
     public static double Reserve(GameState s,int id,PolicyBook p,int oil)

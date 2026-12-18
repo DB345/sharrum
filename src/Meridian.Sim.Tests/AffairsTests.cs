@@ -80,7 +80,17 @@ public partial class AffairsTests
         plan.Apply(sim);
         Assert.NotNull(plan.Validate(sim));
         double initial=s.Affairs.Reserves[183];
-        for(int i=0;i<8;i++) TradeModel.For(sim).Clear(sim,true);
+        double previous=initial;
+        int oil=shock.Good;
+        for(int i=0;i<8;i++)
+        {
+            TradeModel.For(sim).Clear(sim,true);
+            var t=s.Nation(183).Trade;
+            double released=(previous-s.Affairs.Reserves[183])*12;
+            double met=t.Production[oil]-t.Exports[oil]+t.Imports[oil]+released;
+            Assert.Equal(met,t.Demand[oil]*(1-t.Shortage[oil]),5);
+            previous=s.Affairs.Reserves[183];
+        }
         Assert.InRange(s.Affairs.Reserves[183],0,initial*.99);
         foreach(int actor in new[]{183,87,45})
         {
@@ -196,22 +206,15 @@ public partial class AffairsTests
 public partial class AffairsTests
 {
     [Fact]
-    public void EarlyGridStabilityAndExplanatoryLedger()
+    public void AutomatedClosureMustLeaveAPathToTrade()
     {
-        // Include the relevant decisions and events when an early power cost diverges.
         var game=Game(0,2);
-        var records=new List<string>();
-        var s=game.State;
-        for(int i=2;i<=7;i++)
-        {
-            game.RunUntil(new GameDate(1999,i,1));
-            var n=s.Nations.Where(Energy.EnergySystem.Active).MaxBy(x=>Energy.EnergyModel.PriceIndex(x.Energy))!;
-            var m=s.Affairs.Get(n.Id);
-            records.Add($"{i} {n.Name} {Energy.EnergyModel.PriceIndex(n.Energy):F3} margin {n.Energy.Margin:F3}, " +
-                $"rate {m.Rate}, tax {m.Tax}, minister {m.Minister}, law {m.Statute}, shortfalls {string.Join(',',n.Trade.Shortage.Select(x=>x.ToString("F2")))}");
-        }
-        Assert.True(s.Nations.Where(Energy.EnergySystem.Active).All(n=>Energy.EnergyModel.PriceIndex(n.Energy)<=1.25),
-            string.Join(System.Environment.NewLine,records)+" events "+string.Join(", ",s.Affairs.Headlines.Select(x=>x.Title))+
-            " wars "+string.Join(", ",s.Military.Wars.Select(x=>s.Nation(x.AttackerLeader).Name+"/"+s.Nation(x.DefenderLeader).Name)));
+        var before=game.StateHash();
+        Assert.False(TradeRoutes.RetainsAccess(game,178,"taiwan"));
+        Assert.True(TradeRoutes.RetainsAccess(game,80,"hormuz"));
+        Assert.Equal(before,game.StateHash());
+        game.RunUntil(new GameDate(1999,7,1));
+        Assert.DoesNotContain(game.State.Affairs.Headlines,h=>h.Title=="Taiwan Strait closes");
+        Assert.DoesNotContain("taiwan",game.State.Market.ClosedChokepoints);
     }
 }

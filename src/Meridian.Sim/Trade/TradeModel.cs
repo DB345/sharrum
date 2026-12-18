@@ -335,6 +335,7 @@ public sealed class TradeModel
                 {
                     int index=i*G+gi;
                     double draw=Math.Min(d,stocks![index]);
+                    stocks[index]=draw;
                     if (draw>0)
                     {
                         state.Affairs.Reserves[i+1]=Math.Max(0,state.Affairs.Reserves[i+1]-draw/12);
@@ -352,7 +353,8 @@ public sealed class TradeModel
                 _own[i] = own;
                 _remS[i] = alive[i] ? s - own : 0;
                 _remN[i] = alive[i] ? d - own : 0;
-                t.Demand[gi] = d;
+                // Stocks meet domestic demand without becoming new production or trade.
+                t.Demand[gi] = _demand[i*G+gi];
             }
             // Serve contracted first refusal only after domestic demand. Preserve flow accounting and route restrictions.
             foreach (var k in state.Cabinet.Projects)
@@ -396,7 +398,8 @@ public sealed class TradeModel
                 double consumed = _own[i] + t.Imports[gi];
                 t.Production[gi] = produced;
                 t.Utilization[gi] = s > 0 ? Math.Clamp(produced / s, 0, 1) : 1;
-                double shortage = d > 1e-12 ? Math.Clamp((d - consumed) / d, 0, 1) : 0;
+                double delivered = consumed + (stocks?[i*G+gi] ?? 0);
+                double shortage = d > 1e-12 ? Math.Clamp((d - delivered) / d, 0, 1) : 0;
                 t.Shortage[gi] = shortage;
                 t.ExportValue += t.Exports[gi] * price;
                 t.ImportValue += t.Imports[gi] * price;
@@ -408,7 +411,7 @@ public sealed class TradeModel
                 }
                 for (int u = 0; u < _u; u++) t.Penalty[u] += g.Shortage[u] * shortage;
                 t.ShortageStability += g.Stability * shortage;
-                supplyW += s; demandW += d; traded += t.Exports[gi]; unmet += Math.Max(0, d - consumed);
+                supplyW += s; demandW += d; traded += t.Exports[gi]; unmet += Math.Max(0, d - delivered);
 
                 // Suppliers of this nation's imports.
                 int best = 0;

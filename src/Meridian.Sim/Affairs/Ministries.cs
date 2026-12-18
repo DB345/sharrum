@@ -149,8 +149,9 @@ public sealed partial class Governance
             m.LastBasket=basket;
             double pressure=p.NormalInflation+shock-m.Rate*p.RateStep;
             m.Inflation=m.Months==1?p.NormalInflation:m.Inflation+(pressure-m.Inflation)*p.StressPass;
-            m.Currency=1/(1+Math.Max(-p.ReleaseShare,m.Inflation-p.NormalInflation+e.DebtRatio*p.RateStep));
-            e.RateShift=m.Rate*p.RateStep+Math.Max(0,1-m.Currency)*p.StressPass-(m.Minister==0?p.RateStep:0);
+            // The existing sovereign rating already prices ordinary debt. Add only excess debt risk.
+            m.Currency=1/(1+Math.Max(-p.ReleaseShare,m.Inflation-p.NormalInflation+Math.Max(0,e.DebtRatio-1)*p.RateStep));
+            e.RateShift=m.Rate*p.RateStep+Math.Max(0,1-m.Currency-p.RateStep)*p.StressPass-(m.Minister==0?p.RateStep:0);
             e.OutputDrag=(m.Mobilized>t?p.PolicyDrag:0)+(m.Tax==1?p.PolicyDrag:0);
             e.PolicyRevenue=m.Tax switch{1=>(e.Manufacturing+e.Services)*p.PolicyDrag/12,-1=>e.Gdp*p.PolicyDrag*p.ReleaseShare/12,_=>0};
             if(m.Tax<0 || m.Statute=="welfare")
@@ -199,6 +200,19 @@ public sealed partial class Governance
         if(e.Balance<0 && m.Tax==0)Act(e.DebtRatio>1?"corporate":"progressive");
         if(!cash && war && e.DefaultMonthsLeft==0 && e.DebtRatio<1 && e.Treasury<e.Gdp*p.PlantCost)Act("bonds");
         if(!cash || n.Capital<1)return;
+        // Try a single affordable offer to an established trading partner.
+        if(!war && n.Diplomacy.Influence>=p.GovernmentCost+p.DealCost)
+        {
+            foreach(var other in TradeActions.Partners(sim.State.Market,n.Id).OrderBy(x=>x))
+            {
+                if(!DiplomacyActions.Valid(sim.State,other) || DiplomacyModel.Opinion(sim,n.Id,other)<p.AccordScore)continue;
+                string support=sim.State.Nation(other).Economy.DefaultMonthsLeft>0?"grant":"none";
+                var deal=new Negotiate{Nation=n.Id,Other=other,Kind="research",Support=support};
+                if(deal.Validate(sim)!=null)continue;
+                deal.Apply(sim);
+                break;
+            }
+        }
         string project=war?"arsenal":WorksTypes[(t/p.Term+n.Id)%(WorksTypes.Length-2)];
         var partner=sim.State.Corporations.Corporations.FirstOrDefault(c=>c.Home==n.Id);
         if(partner==null || !Act(project,n.Capital,partner.Id))Act(project,n.Capital);

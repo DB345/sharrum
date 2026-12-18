@@ -78,6 +78,27 @@ public sealed class TradeRoutes
         return 0;
     }
 
+    /// <summary>Preview only the initiator's routes with the extra closure, without changing any cached routes.</summary>
+    public static bool RetainsAccess(Simulation sim,int nation,string channel)
+    {
+        int home=Origin(sim,nation);
+        if(home==0 || channel.Length==0)return false;
+        var s=sim.State;
+        var graph=new Graph(sim.Map,TradeParams.For(sim.Content),s.Market.ClosedChokepoints.Append(channel).ToArray(),
+            sim.Content.Defines.GetDouble("climate.arctic_latitude"),
+            1-s.Climate.Stage*sim.Content.Defines.GetDouble("climate.arctic_discount"));
+        int count=graph.NodeCount;
+        var dist=new double[count];
+        graph.Dijkstra(home-1,dist,new int[count],new int[count],new bool[count]);
+        foreach(var n in s.Nations)
+        {
+            if(n.Id==nation || !n.Exists || Military.MilitaryModel.AtWar(s,nation,n.Id))continue;
+            int destination=Origin(sim,n.Id);
+            if(destination>0 && double.IsFinite(dist[destination-1]))return true;
+        }
+        return false;
+    }
+
     private TradeRoutes(Simulation sim, long fingerprint)
     {
         Fingerprint = fingerprint;

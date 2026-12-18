@@ -44,19 +44,12 @@ public sealed partial class Ministry
     public int Maturity {get;set;}
     public int LastAuction {get;set;}
     public int Reconstruction {get;set;}
-    public double Pressure {get;set;}
     public double Jobs {get;set;}
     public double Wages {get;set;}
-    public double ActualOutput {get;set;}
-    public double Benefits {get;set;}
-    public double Adoption {get;set;}
-    public int LastKnown {get;set;}
-    public double Capital {get;set;}
     public int LastPolicy {get;set;}
     public int LastTax {get;set;}
     public double LastTreasury {get;set;}
     public double CashFlow {get;set;}
-    public int Baseline {get;set;}
     public int LastElection {get;set;}
     public int LastGovernment {get;set;}
 }
@@ -141,7 +134,7 @@ public sealed partial class Governance : ISimSystem
                 occupied && key is not ("rebuild" or "constabulary")?"Only relief or security works under occupation":
                 key=="port" && sim.Map.Province(province).SeaNeighbors.Count==0?"Requires a coast":
                 key=="rebuild" && site.WarDamage+site.BombDamage<=0?"No damage":
-                districts.Any(x=>x.Place==province && x.Kind==key && key!="rebuild")?"Already built or ordered":
+                districts.Any(x=>x.Place==province && x.Kind==key)?"Already built or ordered":
                 districts.Count(x=>x.Owner==id && x.Completion>t)>=p.ProjectLimit?"Queue full":
                 districts.Count(x=>x.Place==province)>=p.CapacityMax?"Site full":
                 firm!=0 && (company==null || company.Wealth<cash*p.PrivateShare || Corp.Banned(s,id,firm) || company.Home!=id && company.Relations.GetValueOrDefault(id)<=0)?"Partner unavailable":null;
@@ -188,12 +181,12 @@ public sealed partial class Governance : ISimSystem
             "loosen" or "neutral" or "tighten"=>Q(key=="loosen"?"Ease rates":key=="tighten"?"Tighten rates":"Neutral rates",
                 key=="neutral"?"Return to market rates":$"{(key=="loosen"?"−":"+")}{p.RateStep:P1} borrowing cost. {(key=="loosen"?"Higher":"Lower")} inflation pressure.",reason:rate),
             "corporate" or "progressive" or "flat"=>Q(key=="corporate"?"Corporate levy":key=="progressive"?"Progressive bands":"Uniform tax",
-                key=="flat"?"Return to standard collection":key=="corporate"?"Raise revenue from manufacturing and services at a cost to producers.":"Shift the burden to high incomes and improve household support.",reason:tax),
+                key=="flat"?"Return to standard collection":key=="corporate"? $"Add {p.PolicyDrag:P1} tax on manufacturing and services. Those sectors also lose {p.PolicyDrag:P1} output.":$"Raise an extra {p.PolicyDrag*p.ReleaseShare:P2} of GDP per year and improve household support.",reason:tax),
             "bonds"=>Q("Issue public bonds",$"+${e.Gdp*p.BondShare:N2}bn to cash and debt. Principal due in {p.BondYears} years.",reason:e.DefaultMonthsLeft>0||m.LastAuction>t||m.Principal>0?"Bond issue unavailable":null),
             "mobilize"=>Q("Mobilize reserves",$"+{p.ReserveCall:P0} of manpower pool up to the cap. Lower output for {p.CallMonths} months.",e.Gdp*p.CallCost,0,
                  m.Mobilized>t?"Already mobilized":n.Military.Manpower>=n.Military.ManpowerMax?"Pool full":null),
             "relief" or "security"=>Q(key=="relief"?"Civil administration":"Military rule",
-                key=="relief"?"Spend on occupied provinces to repair damage and ease separatism.":"Prioritize security. Local hostility rises and damaged infrastructure takes longer to recover.",
+                key=="relief"?$"Spend ${e.Gdp*p.Installment:N3}bn per month while governing disputed provinces to repair damage and ease separatism.":"Prioritize security. Local hostility rises and damaged infrastructure takes longer to recover.",
                 0,p.DealCost),_=>null
         };
     }
