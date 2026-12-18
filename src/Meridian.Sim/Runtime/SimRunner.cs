@@ -38,6 +38,8 @@ public sealed class SimRunner : IDisposable
 
     // Local presentation preferences. Stop on the issuing tick even if a slow
     // renderer skips snapshots. Explicit fast-forward and multiplayer don't use this loop.
+    private volatile bool _pauseContact, _pauseWorld;
+    public void ConfigureAlerts(bool contact,bool world){_pauseContact=contact;_pauseWorld=world;}
     private volatile bool _pauseDecision, _pauseReport;
     public void ConfigureBriefings(bool decisions, bool reports)
     {
@@ -164,8 +166,12 @@ public sealed class SimRunner : IDisposable
                 last = now;
                 if (owed >= 1)
                 {
-                    TimedStep();
                     var state = _sim.State;
+                    int first=state.Military.NextBattle, serial=state.Affairs.Serial;
+                    TimedStep();
+                    if(state.PlayerNation>0 && ((_pauseWorld && serial!=state.Affairs.Serial) ||
+                        (_pauseContact && Affairs.Governance.Contact(state,state.PlayerNation,first))))
+                        _paused=true;
                     if ((_pauseDecision || _pauseReport) && state.PlayerNation > 0 &&
                         state.Cabinet.Offices.TryGetValue(state.PlayerNation, out var office) &&
                         ((_pauseDecision && office.Pending is { } c && c.Id != snap.Cabinet?.Pending?.Id) ||

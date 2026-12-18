@@ -117,6 +117,9 @@ public sealed partial class Governance
         side.Count>0 && side.All(x=>sim.State.Affairs.Governments.GetValueOrDefault(x.Owner)?.Posture==-1)
             && ratio<=PolicyBook.For(sim).RetreatPoint;
 
+    public static bool Contact(GameState s,int id,int first)=>s.Military.Battles.Any(b=>b.Id>=first &&
+        b.Attackers.Concat(b.Defenders).Any(a=>MilitaryModel.Army(s,a)?.Owner==id));
+
     public void OnDay(Simulation sim)
     {
         var s=sim.State;

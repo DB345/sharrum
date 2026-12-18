@@ -17,13 +17,38 @@ internal static class MultiplayerHost
             Console.Error.WriteLine("Usage: --host nationId,nationId[,more...] [local-IP]");
             return 2;
         }
-        var sim = Simulation.NewGame(ContentLoader.Load(contentDir), 1);
+        var content=ContentLoader.Load(contentDir);
+        Simulation sim;
         MultiplayerSession session;
         try
         {
-            session = new MultiplayerSession(sim, args[1].Split(',').Select(x => int.TryParse(x, out int n) ? n : 0).ToArray());
+            var seats=args[1].Split(',').Select(x=>int.TryParse(x,out int n)?n:0).ToArray();
+            string? name=System.Environment.GetEnvironmentVariable("MERIDIAN_SLOT")?.Trim();
+            if(!string.IsNullOrEmpty(name) && (name.Length>48 || !name.All(c=>char.IsAsciiLetterOrDigit(c)||c is '_' or '-')))
+                throw new ArgumentException("Slot names accept up to 48 letters, numbers, underscores and hyphens.");
+            string? path=string.IsNullOrEmpty(name)?null:Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),"Meridian","Host","campaign-"+name+".json");
+            if(path!=null && File.Exists(path))
+            {
+                var save=SaveGame.Read(path);
+                if(save.ContentHash!=content.ContentHash)throw new ArgumentException("Campaign content differs. Open with the original build.");
+                sim=Simulation.FromState(save.State,content);
+                session=MultiplayerSession.Restore(sim,seats);
+                Console.WriteLine("Resuming "+sim.State.Clock.Date);
+            }
+            else
+            {
+                sim=Simulation.NewGame(content,1);
+                session=new MultiplayerSession(sim,seats);
+            }
+            if(path!=null)
+            {
+                session.CheckpointWarning=message=>Console.Error.WriteLine(message);
+                session.SavePath=path;
+                session.Checkpoint(path);
+                Console.WriteLine("Saving to "+path);
+            }
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when(ex is ArgumentException or InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
         {
             Console.Error.WriteLine(ex.Message);
             return 2;

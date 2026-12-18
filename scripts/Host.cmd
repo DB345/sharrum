@@ -5,7 +5,10 @@ if not exist "Host\Meridian.Headless.exe" cd ../
 echo Meridian private campaign. Use only on a trusted network.
 echo Find nation IDs under New campaign. Enter two to eight IDs, e.g. 183,1.
 echo Leave the address blank for same-PC testing or enter this PC's private LAN IPv4.
-echo Keep the window open. Closing it ends the campaign. Host saves are not yet supported.
+echo A named slot autosaves and resumes with the same IDs in the same order.
+echo Blank starts a temporary session. Keep this window open while playing.
+set "MERIDIAN_SLOT="
+set /p "MERIDIAN_SLOT=Save slot (letters and numbers, optional): "
 set "SEATS="
 set "LAN="
 set /p "SEATS=Nation IDs: "

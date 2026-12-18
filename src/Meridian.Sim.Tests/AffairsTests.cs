@@ -93,3 +93,102 @@ public partial class AffairsTests
         Assert.DoesNotContain("hormuz",s.Market.ClosedChokepoints);
     }
 }
+
+public partial class AffairsTests
+{
+    [Fact]
+    public void BudgetPromiseAndFactorySurviveVotingAndSave()
+    {
+        var game=Game();
+        var s=game.State;
+        var n=s.Nation(183);
+        n.Economy.Treasury=n.Economy.Gdp;
+        n.Diplomacy.Influence=100;
+        var p=PolicyBook.For(game);
+        foreach(var key in new[]{"jobs","academy","research","lobby","Science","bonds","tighten","progressive"})
+        {
+            var cmd=new Enact{Nation=183,Key=key,Province=n.Capital};
+            Assert.Null(cmd.Validate(game));
+            cmd.Apply(game);
+        }
+        var copy=Restore(game);
+        foreach(var sim in new[]{game,copy})sim.RunUntil(new GameDate(1999,7,1));
+        Assert.Equal(game.StateHash(),copy.StateHash());
+        var desk=Folio.Build(game,183)!;
+        Assert.True(desk.Finance.Science>0);
+        Assert.True(desk.Finance.Jobs>0);
+        Assert.True(desk.Finance.Levy>0);
+        Assert.True(desk.State.GoalFraction>0);
+        Assert.Equal("",desk.State.Bill);
+        Assert.True(desk.Projects.Single().Completion<=desk.Month);
+        Assert.True(p.Term>0);
+    }
+
+    [Fact]
+    public void HumanTermsRequireConsentAndHostReissuesReadyVotes()
+    {
+        var game=Game(0);
+        var host=new MultiplayerSession(game,183,136);
+        var s=game.State;
+        var n=s.Nation(183);
+        n.Diplomacy.Influence=100;n.Economy.Treasury=n.Economy.Gdp;
+        var before=s.Nation(136).Economy.Treasury;
+        var kind=Accords.Treaties.First(x=>Accords.Quote(game,183,136,x,"loan").Problem==null);
+        var proposal=new Negotiate{Nation=183,Kind=kind,Other=136,Support="loan"};
+        var status=host.Visit(136,new("ready",0));
+        status=host.Visit(183,new("command",status.Revision,Command:proposal));
+        Assert.Null(status.Error);
+        Assert.False(status.Seats.Single(x=>x.Id==136).Ready);
+        Assert.Equal(before,s.Nation(136).Economy.Treasury);
+        status=host.Visit(136,new("command",status.Revision,Command:new Negotiate{Nation=136,Other=183,Action="accept"}));
+        Assert.Null(status.Error);
+        Assert.True(before<s.Nation(136).Economy.Treasury);
+        Assert.Single(s.Affairs.Deals);
+        status=host.Visit(183,new("ready",status.Revision));
+        string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+        try
+        {
+            host.Checkpoint(path);
+            var copy=Simulation.Load(path,game.Content);
+            Assert.Equal(game.StateHash(),copy.StateHash());
+            Assert.Throws<ArgumentException>(()=>MultiplayerSession.Restore(copy,[136,183]));
+            var lobby=MultiplayerSession.Restore(copy,[183,136]);
+            Assert.All(lobby.Visit(183).Seats,x=>Assert.False(x.Ready));
+            Assert.Single(lobby.Exchange(136,new("view",-1)).World!.Strategy!.Deals);
+        }
+        finally {File.Delete(path);}
+    }
+
+    [Fact]
+    public void WeeklyWarTurnsPreviewAndManualOrdersRespectPlayerControl()
+    {
+        var game=Game(0);
+        var s=game.State;
+        var lobby=new MultiplayerSession(game,183,136);
+        MilitaryActions.DeclareWar(game,183,80,"none");
+        var a=s.Military.Armies.First(x=>x.Owner==183 && x.Units.Count>0 && !x.AtSea && !x.Guard);
+        var order=new Operations{Nation=183,Action="start",Units=[a.Id],Value=a.Location};
+        Assert.Null(order.Validate(game));
+        order.Apply(game);
+        var before=game.StateHash();
+        Assert.Contains(a.Id,Folio.Build(game,183)!.Command.Units);
+        Assert.Empty(Folio.Build(game,136)!.Command.Units);
+        Assert.Equal(before,game.StateHash());
+        var move=new MoveArmyCommand{Nation=183,Army=a.Id,Province=a.Location};
+        move.Apply(game);
+        Assert.Empty(s.Affairs.Get(183).Forces);
+        var stance=new Operations{Nation=183,Action="posture",Value=1};
+        Assert.Null(stance.Validate(game));stance.Apply(game);
+        Assert.True(Governance.Factor(game,183,0)>1);
+        s.Affairs.Get(183).Stores[0]=0;
+        Assert.True(Governance.Factor(game,183,0)<1);
+        var hold=new Operations{Nation=183,Action="hold"};
+        var view=lobby.Visit(183,new("command",0,Command:hold));
+        Assert.Null(view.Error);
+        int day=s.Clock.Date.DayNumber;
+        view=lobby.Visit(183,new("ready",view.Revision));
+        view=lobby.Visit(136,new("ready",view.Revision));
+        Assert.InRange(s.Clock.Date.DayNumber-day,1,PolicyBook.For(game).PauseDays);
+        Assert.Equal(game.StateHash(),Restore(game).StateHash());
+    }
+}

@@ -68,6 +68,25 @@ public sealed class MultiplayerSession
         s.HumanNations = nations.ToArray();
     }
 
+    private MultiplayerSession(Simulation sim) => _sim=sim;
+
+    // A checkpoint never serializes the lobby, access codes, ready votes or transport revisions.
+    public static MultiplayerSession Restore(Simulation sim,int[] seats)
+    {
+        var s=sim.State;
+        if(s.PlayerNation!=0 || s.PendingCommands.Count!=0 || seats.Length<2 ||
+           !s.HumanNations.SequenceEqual(seats) || seats.Distinct().Count()!=seats.Length ||
+           seats.Any(id=>id<=0 || id>s.Nations.Count))
+            throw new ArgumentException("This slot belongs to a different campaign. Use the original seats in the same order.");
+        return new MultiplayerSession(sim);
+    }
+    public void Checkpoint(string path)
+    {
+        lock(_gate) _sim.Save(path);
+    }
+    public Action<string>? CheckpointWarning {get;set;}
+    public string? SavePath {get;set;}
+
     public PlayerView Visit(int nation, PlayerOrder? order = null)
     {
         lock (_gate)
@@ -75,6 +94,12 @@ public sealed class MultiplayerSession
             var s = _sim.State;
             if (!s.HumanNations.Contains(nation)) throw new UnauthorizedAccessException();
             string? error = order == null ? null : Submit(nation, order);
+            if(SavePath!=null && order!=null && error==null)
+            {
+                try { Checkpoint(SavePath); }
+                catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+                { CheckpointWarning?.Invoke("Campaign not saved. "+ex.Message); }
+            }
             var e = s.Nation(nation).Economy;
             return new(nation, _revision, s.Clock.Date.ToString(), s.Clock.IsFinished,
                 e.TaxRate, e.Gdp, e.Treasury,
@@ -112,7 +137,16 @@ public sealed class MultiplayerSession
             if (s.HumanNations.All(n => !s.Nation(n).Exists || _ready.Contains(n)))
             {
                 int month = s.Clock.Date.Month;
-                while (!s.Clock.IsFinished && s.Clock.Date.Month == month) _sim.Step();
+                int serial=s.Affairs.Serial, first=s.Military.NextBattle;
+                var holds=s.HumanNations.Where(x=>s.Nation(x).Exists && s.Affairs.Governments.GetValueOrDefault(x)?.HoldTurn==true).ToArray();
+                int days=0;
+                while (!s.Clock.IsFinished && s.Clock.Date.Month == month)
+                {
+                    _sim.Step();days++;
+                    if(holds.Length==0)continue;
+                    if(serial!=s.Affairs.Serial || holds.Any(n=>Affairs.Governance.Contact(s,n,first)) ||
+                        days>=Affairs.PolicyBook.For(_sim).PauseDays && holds.Any(n=>MilitaryModel.AtWar(s,n)))break;
+                }
                 _ready.Clear();
                 foreach (int seat in s.HumanNations) _minimumRevision[seat] = _revision + 1;
             }
@@ -135,6 +169,11 @@ public sealed class MultiplayerSession
             _sim.Enqueue(command);
             _sim.ApplyPendingCommands();
             _ready.Remove(id);
+            if(command is Affairs.Negotiate deal && s.IsHuman(deal.Other))
+            {
+                _ready.Remove(deal.Other);
+                _minimumRevision[deal.Other]=_revision+1;
+            }
             if (command is OfferTreatyCommand treaty && s.IsHuman(treaty.Target))
             {
                 _ready.Remove(treaty.Target);
