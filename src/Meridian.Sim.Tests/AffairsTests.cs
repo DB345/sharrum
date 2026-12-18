@@ -33,6 +33,7 @@ public partial class AffairsTests
         var seal=new Respond{Nation=80,Id=a.Id,Action="close"};
         Assert.Null(seal.Validate(game));
         seal.Apply(game);
+        Assert.False(a.Cleared);
         Assert.Contains("hormuz",s.Market.ClosedChokepoints);
         Assert.NotNull(seal.Validate(game));
         var loaded=Restore(game);
@@ -42,6 +43,7 @@ public partial class AffairsTests
         Assert.True(s.Market.Price[oil]>other.State.Market.Price[oil]);
         Assert.True(s.Market.Supply[oil]<other.State.Market.Supply[oil]);
         Assert.True(s.Market.Unmet[oil]>other.State.Market.Unmet[oil]);
+        Assert.True(a.Cleared);
         Assert.True(a.Withheld>0);
         Assert.Equal(0,s.Nation(80).Trade.Exports[oil],6);
         Assert.Equal(s.Nations.Sum(n=>n.Trade.Imports[oil]),s.Nations.Sum(n=>n.Trade.Exports[oil]),6);

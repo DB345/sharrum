@@ -26,22 +26,27 @@ import sys
 root = Path(sys.argv[1])
 dll, = root.glob("data_*/Meridian.Client.dll")
 data = dll.read_bytes()
-for symbol in ("ParseInputEvent", "WarpMouse", "ProbeClicks", "_pickerProbe", "--click-probe", "--capture-launch"):
+for symbol in ("ParseInputEvent", "WarpMouse", "ProbeClicks", "ArrangeCrisis", "_pickerProbe", "--click-probe", "--capture-launch"):
     if any(symbol.encode(enc) in data for enc in ("ascii", "utf-16le")):
         raise SystemExit(f"UI test code in release: {symbol}")
 print("Verified release client excludes mouse test harness")
 CHECK
-cp docs/MULTIPLAYER.md "$OUT/"
+cp docs/MULTIPLAYER.md ALPHA.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
-Project Meridian 0.1.0-alpha.6.4 (Windows x86_64)
+Project Meridian 0.1.0-alpha.6.5 (Windows x86_64)
 
+Run Meridian.exe. Keep the content folder and the data_* folder beside it.
+F2 opens World. Read ALPHA.md for an opening playtest and the controls.
+Supply tracks trade disruptions, oil reserves and international responses.
+Forces sets field orders, equipment priorities, wartime posture and multiplayer turn length.
+Choose a province, then use Build to survey it or Talks to approach its owner.
 F4 opens Cabinet. Review decisions, read monthly accounts, invest abroad and follow battles.
 Space resumes after a decision. Adjust popups and pauses in Cabinet > Settings.
 Select an army and hover visible opposition to compare forces. Click a battle to follow it.
-Keep a separate copy of older saves. This build writes format 9.
+Keep a separate copy of older saves. This build writes format 10.
 
 For a private game run Host.cmd on one PC. Join from Multiplayer using the printed address and your own seat code.
-Run Meridian.exe. Keep the content folder and the data_* folder beside it.
+Name a save slot to resume later with the same country list. Use a trusted LAN only.
 Saves and settings are stored in %APPDATA%\Godot\app_userdata\Project Meridian.
 This preview is unsigned. If a security tool blocks it, stop and report the warning.
 TXT

@@ -13,6 +13,10 @@ jobs:
           dotnet-version: 8.0.x
       - name: Validate decisions, combat, trade, diplomacy, multiplayer and persistence
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~EnergyTests.FirstMonthsStayCloseTo1999|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests|FullyQualifiedName~TradeTests|FullyQualifiedName~CorporationTests'
+      - name: Play a turn on loopback and resume the host
+        run: |
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          timeout 150 python3 scripts/check_host.py
   regression:
     if: contains(github.event.head_commit.message, '[long checks]')
     runs-on: ubuntu-latest

@@ -281,7 +281,7 @@ public sealed class TradeModel
             foreach (var a in events)
             {
                 var risk = book.Risks[a.Index];
-                if (dynamics) a.Withheld = 0;
+                if (dynamics) {a.Withheld = 0; a.Cleared=true;}
                 for (int i=0;i<n;i++)
                 {
                     if(!alive[i]) continue;

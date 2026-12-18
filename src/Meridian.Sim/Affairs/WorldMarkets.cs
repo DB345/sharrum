@@ -32,6 +32,7 @@ public sealed class Disruption
     public bool Closed {get;set;}
     public bool ControlsClosure {get;set;}
     public bool Embargo {get;set;}
+    public bool Cleared {get;set;}
     public double StartPrice {get;set;}
     public double StartSupply {get;set;}
     public double Withheld {get;set;}
@@ -68,6 +69,7 @@ public sealed class WorldMarkets : ISimSystem
         }
         else if(a.ControlsClosure) gates.Remove(r.Channel);
         a.Closed=close;
+        a.Cleared=false;
         TradeRoutes.Invalidate(sim);
         s.EconomyRevision++;
     }
@@ -102,6 +104,7 @@ public sealed class WorldMarkets : ISimSystem
         var r=p.Risks[a.Index];
         Gate(sim,a,r,false);
         a.Embargo=false;
+        a.Cleared=false;
         a.Recovered=CabinetSystem.Month(sim.State);
         a.Expires=a.Recovered+p.Recovery;
         Print(sim,"Recovery",r.Title+" eases",reason+" Emergency restrictions are lifting. Expect supplies to recover over "+p.Recovery+" months.",r.Place);
@@ -283,7 +286,7 @@ public sealed class Respond : IPlayerCommand
             case "cut":
             case "close":
                 n.Diplomacy.Influence-=Action=="cut"?p.CutCost:p.CloseCost;
-                if(Action=="cut") a.Embargo=true;
+                if(Action=="cut") {a.Embargo=true;a.Cleared=false;}
                 else WorldMarkets.Gate(sim,a,r,true);
                 foreach(var other in s.Nations.Where(x=>x.Exists && x.Id!=Nation && x.Trade.Imports[a.Good]>0))
                     DiplomacyActions.AddModifier(s,other.Id,Nation,"export_ban",-p.DiplomaticHit,p.Decay);

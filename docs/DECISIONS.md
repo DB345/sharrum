@@ -287,3 +287,10 @@ Every existing foreign country is a potential formal war target. Keep geographic
 - Compare land battle strength using neutral rolls in forecasts and the live roll in battle. The morale display uses the same strength-weighted threshold as retreat. Show the strongest deployed frontline unit first.
 - Foreign bids need a domestic or friendly eligible firm. Host consent, domestic supply, the route and the actual concession constrain each return.
 - Keep one shared offscreen render for each map class. Reserve space for ground formations before placing parked aircraft.
+
+## 2026-12-18 · Alpha 6.5
+
+- Give each supply risk a cause, a seeded chance and a cooldown. Keep home supply, suspended exports and route closure independent. AI governments preview routes before closing a passage. Each player can still accept the cost of isolation.
+- Count reserve releases toward domestic consumption. Pay for restocking from real deliveries with consumer demand served first.
+- Keep national orders in the simulation and present them in World. Armies use one shared objective queue per country and leave it on manual orders. Players can pause at contact.
+- A named host checkpoint stores the campaign and seat assignments. Restarting issues new codes and clears ready votes.

@@ -41,7 +41,7 @@ public sealed class Assess : IPlayerCommand
 
 public record Company(int Id,string Name);
 public record DispatchCard(int Id,int Place,int Origin,string Title,string Story,string Good,string Gate,
-    bool Closed,bool Embargo,bool Easing,int End,double Change,double SupplyChange,double ImportShare,double Shortage,
+    bool Closed,bool Embargo,bool Easing,bool Cleared,int End,double Change,double SupplyChange,double ImportShare,double Shortage,
     double Lost,double GlobalGap,double Reserve,double Cut,string Status,string[] Actions,int Votes,string[] Voters);
 public record Incident(int Index,string Title,string Good,int Place,int Origin,double Chance,bool CanStart);
 public record Stock(string Name,double Fraction,double Change);
@@ -80,7 +80,7 @@ public record Folio(int Revision,int Latest,int Month,double Influence,DispatchC
                 new Respond{Nation=id,Id=a.Id,Action=k}.Validate(sim)==null).ToArray();
             string why=r.Origin==0?"":s.Nation(r.Origin).Name+" and "+(s.Nation(a.Rival).Name is "United States" or "United Kingdom"?"the ":"")+s.Nation(a.Rival).Name+" went to war. ";
             return new(a.Id,r.Place,r.Origin,r.Title,why+r.Story,GoodsCatalog.For(sim.Content).Goods[g].Name,WorldMarkets.GateName(sim,r),
-                a.Closed,a.Embargo,a.Recovered>0,a.Expires,Ratio(s.Market.Price[g]-a.StartPrice,a.StartPrice),
+                a.Closed,a.Embargo,a.Recovered>0,a.Cleared,a.Expires,Ratio(s.Market.Price[g]-a.StartPrice,a.StartPrice),
                 Ratio(s.Market.Supply[g]-a.StartSupply,a.StartSupply),Ratio(tr.Imports[g],tr.Demand[g]),tr.Shortage[g],a.Withheld,
                 Ratio(s.Market.Unmet[g],s.Market.Demand[g]),r.Good=="oil"?Ratio(WorldMarkets.Reserve(s,id,p,g)*12,tr.Demand[g]):-1,
                 WorldMarkets.Fraction(a,r,id,p,now),a.Plans.GetValueOrDefault(id,""),actions,a.Pledges.Count,

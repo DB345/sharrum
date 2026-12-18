@@ -30,8 +30,8 @@ public static class SaveGame
         [5] = _ => { }, // Older campaigns start with no ongoing emergencies.
         [6] = _ => { }, // Existing games have no multiplayer seats.
         [7] = _ => { }, // Initialize weather history and heating at zero without replaying disasters.
-        [9] = _ => { }, // Existing campaigns begin without emergency limits or new orders.
         [8] = _ => { }, // The cabinet starts empty. In-progress battle casualty counters start at zero.
+        [9] = _ => { }, // Existing campaigns begin without emergency limits or new orders.
     };
 
     public static byte[] Serialize(GameState state, string contentHash)

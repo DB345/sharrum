@@ -1,4 +1,28 @@
-# Meridian 0.1.0-alpha.6.4
+# Meridian 0.1.0-alpha.6.5
+
+## Try the Gulf crisis
+
+**F2** opens World. **F4** opens the national office. **Space** controls time. Crisis popups and pauses can be changed separately in **F4 → Settings**. Contact pauses apply to new land battles.
+
+1. As the United States, select Iran, open Diplomacy & war and review the cost of declaring war. Start time. A war involving Iran has a 68% initial risk of a Gulf supply event. This is a gameplay setting. The same save and the same orders replay the same roll.
+2. An oil shock, an Iranian export ban and a Strait of Hormuz closure are separate outcomes. The last one also reroutes shipping. Look for a ring on the affected region. In **World → Supply**, compare the world oil price and available supply with the share of your own demand going unmet. Prices and delivered quantities update at the monthly market clearing.
+3. Choose either reserve releases or rationing for this event. A release can meet up to 32% of monthly demand until the stockpile runs out. Rationing curbs final demand by 18% and costs two legitimacy. Either option can be combined with a summit. Three pledges trigger early recovery. The first oil emergency fixes each country's initial stocks at 1.5 months of demand.
+4. As Iran at war, use **Suspend exports** on the watchlist or **Halt exports** during a shock. **Close passage** requires control of a relevant province. The restriction can hurt your own trade. **Restore access** starts recovery. AI governments check that some foreign trade would remain possible before closing a passage.
+5. After the emergency, **Treasury → Rebuild oil reserves** places recurring bids. Civilian and industrial demand comes first. Delivered barrels go into storage and appear in next month's program spending. Bids stop at the target or when cancelled. During a new oil emergency, purchases pause.
+
+Other risks include Taiwan's chip exports, Black Sea grain, Russian gas, Chilean lithium, Chinese rare earths, Saudi oil, Suez traffic, widespread harvest failures and frozen trade credit. Each event requires a matching conflict or sufficient economic stress. The model limits concurrent crises to three, with a cooldown after recovery.
+
+## Your national program
+
+| World tab | What to try |
+| --- | --- |
+| Forces | Select armies, pick a destination on the map, then return to send the group. Queue another province after the first. The group waits for survivors and control before advancing. A manual order detaches one army. Overseas movement uses available transports. |
+| Forces | Compare land, air and naval effectiveness. Prioritize fuel, ammunition, armor, aircraft parts or missiles. Conserve lowers consumption and withdraws earlier. Press attack costs more supplies. |
+| Cabinet | Appoint a minister, propose legislation and whip votes before the decision. Support depends on factions, legitimacy and war exhaustion. Hold one time-limited law at a time. Elections reopen appointments. Select civil or military administration for disputed territory. |
+| Treasury | Compare the monthly budget with cash movement. Change rates, taxes or borrowing. Keep funds available for outstanding bond maturities. |
+| Build | Select controlled land, choose **Survey**, then choose a project. Use state funding or share the up-front cost with an eligible firm. Compare recurring payments with jobs, industry, transport and research. |
+| Talks | Select a foreign province or a country from the dropdown. Pair a treaty with a grant or loan and check the offer. A human partner must accept. A short payment at maturity harms relations. |
+| Goals | Make a five-year promise. Reaching the target earns legitimacy and missing the deadline costs it. Compare the next research results and change branch priorities. |
 
 ## First month
 
@@ -16,7 +40,7 @@ As the US in January 1999, select Passos in Brazil or filter **Cabinet → Inves
 
 ## Units and saves
 
-Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.4 reads format 8 and writes format 9. A resumed battle counts personnel casualties from the upgrade onward.
+Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.5 reads earlier formats including 9 and writes format 10. Older campaigns begin without active world supply restrictions or new ministerial orders.
 
 Click an expanded formation to inspect it. With a local army or fleet selected, a crosshair permits an order and a barred cursor blocks it. Hover a land battle for morale, rolls, forces and losses. Allied control reveals land inside allied territory. Shared blocs alone no longer combine wars.
 
@@ -28,7 +52,7 @@ This Windows x64 preview is on chatgpt/meridian-alpha. The development branch re
 
 Extract the entire folder to a short writable path such as C:\Games\Meridian. Run **Play Alpha.cmd**. It downloads the .NET 8 SDK and Godot 4.4.1 .NET from Microsoft and Godot, checks SHA-512 sums, builds the client and imports resources in place. First launch needs internet and several GB of free space. No export templates are required. Keep the console open. If you already have a suitable development setup, run dotnet build client/Meridian.Client.csproj and launch the Godot .NET editor with client/project.godot.
 
-Use **Capture Alpha.cmd** for twelve PNG files in Screens. **Host Alpha.cmd** prepares and starts the private campaign host. You can use 84,183 for Italy and the US. Run Play Alpha again for each player. Select Multiplayer and enter the host address and a different seat code per player. Use a trusted LAN only. Host sessions are temporary and cannot be resumed. See docs/MULTIPLAYER.md.
+Use **Capture Alpha.cmd** for twelve PNG files in Screens. **Host Alpha.cmd** prepares and starts the private campaign host. You can use 84,183 for Italy and the US. Run Play Alpha again for each player. Select Multiplayer and enter the host address and a different seat code per player. Use a trusted LAN only. A named host slot can resume with the original seats. Blank slots are temporary. See docs/MULTIPLAYER.md.
 
 ## From a Windows build artifact
 

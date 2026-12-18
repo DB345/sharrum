@@ -1259,7 +1259,7 @@ void fragment() {
                     if(z>=2.25f && map.Mode is MapMode.Political or MapMode.Supply or MapMode.Resources or MapMode.Economy)
                     {
                         string title=(incident.Closed?incident.Gate+" closed":incident.Title).ToUpperInvariant();
-                        string change=incident.Good+"  "+incident.Change.ToString("+0.0%;-0.0%;0.0%")+"    /    F2";
+                        string change=incident.Good+"  "+(incident.Cleared?incident.Change.ToString("+0.0%;-0.0%;0.0%"):"Pending")+"    /    F2";
                         float width=Mathf.Max(font.GetStringSize(title,HorizontalAlignment.Left,-1,12).X,
                             font.GetStringSize(change,HorizontalAlignment.Left,-1,12).X)+28;
                         DrawSetTransform(focusPoint,0,Vector2.One/z);
