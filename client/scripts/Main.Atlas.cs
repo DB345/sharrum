@@ -9,7 +9,9 @@ namespace Meridian.Client;
 
 public partial class Main
 {
+#if MERIDIAN_UI_TESTS
     private Action<int>? _pickerProbe;
+#endif
     private bool _titleOpen, _inspectArmy;
     private PanelContainer _lowerStrip = null!, _unitCard = null!;
     private Control _cityStage = null!, _unitStage = null!;
@@ -301,6 +303,7 @@ public partial class Main
         var version = new Label { Text = "ALPHA   /   " + ProjectSettings.GetSetting("application/config/version").AsString() };
         version.AddThemeColorOverride("font_color", UiTheme.Gold);
         col.AddChild(version);
+#if MERIDIAN_UI_TESTS
         if (OS.GetCmdlineUserArgs().Contains("--capture-picker"))
         {
             ChooseCountry();
@@ -338,6 +341,7 @@ public partial class Main
                 }
             };
         }
+#endif
     }
 
     private static Control Stage(VBoxContainer col)

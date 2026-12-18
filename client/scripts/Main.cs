@@ -78,7 +78,11 @@ public partial class Main : Node2D
     public override void _Ready()
     {
         bool showTitle = _loaded == null && (OS.GetCmdlineUserArgs().Length == 0 ||
-            OS.GetCmdlineUserArgs().Contains("--capture-menu") || OS.GetCmdlineUserArgs().Contains("--capture-picker"));
+            OS.GetCmdlineUserArgs().Contains("--capture-menu")
+#if MERIDIAN_UI_TESTS
+            || OS.GetCmdlineUserArgs().Contains("--capture-picker")
+#endif
+            );
         var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
         _checkCampaign = args.Contains("--campaign-check");
         ReadPreferences();
@@ -131,7 +135,10 @@ public partial class Main : Node2D
                 case "--run": run = true; break;
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
-                case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-launch": case "--capture-menu": case "--capture-picker": case "--capture-army": case "--capture-capital": break;
+#if MERIDIAN_UI_TESTS
+                case "--capture-launch": case "--capture-picker": break;
+#endif
+                case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
                 case "--quit-after-frames": _quitAfterFrames = NextInt(); break;
                 case "--mapmode": mode = Next(); break;
@@ -146,7 +153,9 @@ public partial class Main : Node2D
                 case "--gallery-page": Ui.UnitGallery.Page = Next(); break;
                 case "--gallery-sky": Ui.UnitGallery.Sky = System.Enum.Parse<Ui.UnitModels.Sky>(Next(), true); break;
                 case "--perf": perf = true; break;
+#if MERIDIAN_UI_TESTS
                 case "--click-probe": _clickProbe = true; break;
+#endif
                 case "--menu": menu = true; break;
                 case "--follow-battle": followBattle = true; break;
                 case "--nuke-test": fxTests.Add((true, NextInt())); break;
@@ -1182,8 +1191,10 @@ public partial class Main : Node2D
     private void CaptureFrame()
     {
         _frames++;
+#if MERIDIAN_UI_TESTS
         _pickerProbe?.Invoke(_frames);
         ProbeClicks();
+#endif
         if (_screenshotPath is not null && _frames == Math.Max(3, _quitAfterFrames - 1))
         {
             GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);

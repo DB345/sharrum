@@ -38,11 +38,8 @@ jobs:
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           bash scripts/export_windows.sh build/Meridian-windows.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-0.1.0-alpha.6-Windows-x64
-          path: build/windows/
-
+      - name: Scan the Windows package with ClamAV
+        run: bash scripts/scan_windows.sh
       - name: Render the twelve in-game views
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
@@ -55,3 +52,7 @@ jobs:
       - name: Multiplayer session tests
         if: always()
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-0.1.0-alpha.6.1-Windows-x64
+          path: build/windows/

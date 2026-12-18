@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Project Meridian 0.1.0-alpha.6  -  Windows x64
+echo Project Meridian 0.1.0-alpha.6.1  -  Windows x64
 echo First launch downloads .NET 8 and Godot 4.4.1 .NET into the local build folder.
 echo No administrator access is needed. Keep this folder together.
 if not exist "content\map_geometry.bin.gz" goto fail
@@ -20,6 +20,7 @@ if not exist "%GODOT%" (
 dotnet build client\Meridian.Client.csproj --nologo || goto fail
 "%GODOT%" --headless --path client --import || goto fail
 if /i "%~1"=="capture" (
+ dotnet build client\Meridian.Client.csproj -p:MeridianUiTests=true --nologo || goto fail
  call scripts\Capture.cmd
  exit /b
 )

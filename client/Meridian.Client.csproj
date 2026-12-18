@@ -4,6 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Meridian.Client</RootNamespace>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(MeridianUiTests)' == 'true'">
+    <DefineConstants>$(DefineConstants);MERIDIAN_UI_TESTS</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="flags/nations.png" LogicalName="flags.png" />
     <EmbeddedResource Include="flags/index.txt" LogicalName="flags.txt" />

@@ -134,3 +134,5 @@ Use `--unit-gallery --gallery-page pieces` to view all sixteen campaign meshes i
 Political and terrain modes draw water across the entire map extent. Sea zones still control picking, routes and visibility. Stationary models and places refresh when the map pans.
 
 The title picker routes pointer input through a full-size Control under the menu panel. MapView.ProvinceAt resolves current ownership through the snapshot. PreviewCountry outlines national boundaries until dismissal. Main.Briefings.cs provides opening context keyed by RealRef, independent of simulation content.
+
+The client project defines MERIDIAN_UI_TESTS only for Debug builds with -p:MeridianUiTests=true. The export script checks the published assembly. scripts/scan_windows.sh scans the release folder and archive in a read-only mount. CI uploads the same folder after tests pass.

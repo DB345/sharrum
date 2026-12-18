@@ -1,3 +1,4 @@
+#if MERIDIAN_UI_TESTS
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -211,3 +212,4 @@ public partial class Main
         GD.Print($"PROBE RESULT provinces {ok}/{ok + fail}, units {uok}/{uok + ufail}, buttons {bok}/{bok + bfail}");
     }
 }
+#endif

@@ -3,6 +3,7 @@ set -euo pipefail
 out="$PWD/build/screens"
 mkdir -p "$out"
 export LIBGL_ALWAYS_SOFTWARE=1
+dotnet build client/Meridian.Client.csproj -c Debug -p:MeridianUiTests=true --nologo -v q
 capture() {
     name="$1"
     shift

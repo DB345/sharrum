@@ -19,7 +19,18 @@ test -s "$OUT/Meridian.exe" && ls -d "$OUT"/data_* >/dev/null 2>&1 || { echo "Ex
 mkdir -p "$OUT/content"
 cp -r content/*.json content/*.gz content/schemas "$OUT/content/"
 dotnet publish src/Meridian.Headless -c Release -r win-x64 --self-contained true -o "$OUT/Host"
-cp scripts/Host.cmd scripts/Capture.cmd "$OUT/"
+cp scripts/Host.cmd "$OUT/"
+python3 - "$OUT" <<'CHECK'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+dll, = root.glob("data_*/Meridian.Client.dll")
+data = dll.read_bytes()
+for symbol in ("ParseInputEvent", "WarpMouse", "ProbeClicks", "_pickerProbe", "--click-probe", "--capture-launch"):
+    if any(symbol.encode(enc) in data for enc in ("ascii", "utf-16le")):
+        raise SystemExit(f"UI test code in release: {symbol}")
+print("Verified release client excludes mouse test harness")
+CHECK
 cp docs/MULTIPLAYER.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
 Project Meridian (Windows x86_64)
@@ -27,7 +38,7 @@ Project Meridian (Windows x86_64)
 For a private game run Host.cmd on one PC. Join from Multiplayer using the printed address and your own seat code.
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.
 Saves and settings are stored in %APPDATA%\Godot\app_userdata\Project Meridian.
-Windows may warn that the publisher is unknown: choose More info, then Run anyway.
+This preview is unsigned. If a security tool blocks it, stop and report the warning.
 TXT
 rm -f "$ZIP"
 (cd "$OUT" && zip -qr "$(realpath -m "../../$ZIP")" .)
