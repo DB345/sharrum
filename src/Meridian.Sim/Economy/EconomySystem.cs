@@ -102,7 +102,8 @@ public sealed class EconomySystem : ISimSystem
         var basePrice = state.Market.BasePrice;
         double Pen(Trade.GoodUser u) => t.Penalty.Length > (int)u ? 1 - t.Penalty[(int)u] : 1;
         double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
-        km *= 1 + e.Workforce.HostBoost;
+        km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag);
+        ks *= 1 - e.OutputDrag;
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {
@@ -150,9 +151,9 @@ public sealed class EconomySystem : ISimSystem
         double month = e.Gdp / 12;
         bool inDefault = e.DefaultMonthsLeft > 0;
         e.Royalties = Math.Max(0, royalties);
-        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties;
+        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties + e.PolicyRevenue;
         e.SpendAdministration = month * p.Administration;
-        e.SpendCorruption = Math.Max(0, e.Revenue * e.Corruption);
+        e.SpendCorruption = Math.Max(0, e.Revenue * e.Corruption * (1 - e.Audit));
         e.SpendMilitary = month * e.Military;
         e.SpendDevelopment = month * e.Development;
         e.SpendResearch = month * e.Research;
@@ -160,7 +161,7 @@ public sealed class EconomySystem : ISimSystem
         e.SpendProjects = month * e.ProjectShare;
         e.SpendSubsidy = Math.Max(0, e.EnergySubsidyCost) / 12;
         e.SpendPower = Math.Max(0, e.PowerBuildMonthly);
-        e.Interest = inDefault ? 0 : e.Debt * e.InterestRate / 12;
+        e.Interest = inDefault ? 0 : e.Debt * Math.Max(0,e.InterestRate + e.RateShift) / 12;
         e.Austerity = 0;
 
         if (inDefault)

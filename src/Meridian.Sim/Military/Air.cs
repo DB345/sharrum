@@ -145,25 +145,25 @@ public static class Air
     public static double AirPower(Simulation sim, AirWingState w)
     {
         var t = MilitaryCatalog.For(sim.Content).Air[w.Type];
-        return t.Air * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
+        return Affairs.Governance.Factor(sim,w.Owner,1) * t.Air * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
     }
 
     public static double GroundPower(Simulation sim, AirWingState w)
     {
         var t = MilitaryCatalog.For(sim.Content).Air[w.Type];
-        return t.Ground * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
+        return Affairs.Governance.Factor(sim,w.Owner,1) * t.Ground * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
     }
 
     public static double BombPower(Simulation sim, AirWingState w)
     {
         var t = MilitaryCatalog.For(sim.Content).Air[w.Type];
-        return t.Bombing * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
+        return Affairs.Governance.Factor(sim,w.Owner,1) * t.Bombing * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
     }
 
     public static double SupplyPower(Simulation sim, AirWingState w)
     {
         var t = MilitaryCatalog.For(sim.Content).Air[w.Type];
-        return t.Supply * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
+        return Affairs.Governance.Factor(sim,w.Owner,1) * t.Supply * Scale(MilitaryParams.For(sim.Content), t, sim.State.Nation(w.Owner), Technology.TechCatalog.For(sim.Content), w);
     }
 
     /// <summary>Anti-air power of an army: its units' anti-air by strength and quality.</summary>

@@ -150,6 +150,7 @@ public static partial class Combat
         }
         // Air superiority, close air support and drones.
         mult *= Air.BattleMultiplier(sim, armies, province, all.Count);
+        if (armies.Count>0) mult *= armies.Average(a=>Affairs.Governance.Factor(sim,a.Owner,0));
         v.Power *= mult;
         v.Guard = 1 + (g is null ? 0 : p.GeneralPip * g.Defense + trait!.Defense);
         return v;
@@ -227,8 +228,8 @@ public static partial class Combat
             RemoveDead(sim, def);
 
             double ra = Ratio(sim, atk), rd = Ratio(sim, def);
-            bool aBroken = atk.All(a => a.Units.Count == 0) || ra <= p.RetreatMorale;
-            bool dBroken = def.All(a => a.Units.Count == 0) || rd <= p.RetreatMorale;
+            bool aBroken = atk.All(a => a.Units.Count == 0) || ra <= p.RetreatMorale || Affairs.Governance.Withdraw(sim,atk,ra);
+            bool dBroken = def.All(a => a.Units.Count == 0) || rd <= p.RetreatMorale || Affairs.Governance.Withdraw(sim,def,rd);
             if (aBroken || dBroken) End(sim, b, attackerWon: aBroken && dBroken ? ra > rd : dBroken, atk, def);
             else if (b.Hours >= p.BattleMaxHours) End(sim, b, attackerWon: false, atk, def);
         }

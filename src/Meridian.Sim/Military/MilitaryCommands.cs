@@ -42,6 +42,11 @@ public sealed class MoveArmyCommand : IPlayerCommand
     public void Apply(Simulation sim)
     {
         var a = MilitaryModel.Army(sim.State, Army)!;
+        if(sim.State.Affairs.Governments.TryGetValue(Nation,out var m) && m.Forces.Remove(Army))
+        {
+            if(m.Forces.Count==0){m.Objectives.Clear();m.OrderReport="Manual command";}
+            sim.State.Affairs.Revision++;
+        }
         MilitaryActions.Move(sim, a, Province);
         a.Objective = 0;
     }
@@ -455,4 +460,3 @@ public sealed class ReconstructionCommand : IPlayerCommand
         MilitaryModel.Touch(sim.State);
     }
 }
-

@@ -40,7 +40,8 @@ public static class TechModel
         if (pol != 1) lines.Add(new("× Government and leader", pol));
         double dip = e.DiplomacyResearch;
         if (dip != 1) lines.Add(new("× Research agreements, unions and tech race", dip));
-        return (basePts * hc * mods * pol * dip, lines);
+        if (e.ResearchBonus>0) lines.Add(new("× Universities, cabinet and grants", 1+e.ResearchBonus));
+        return (basePts * hc * mods * pol * dip * (1+e.ResearchBonus), lines);
     }
 
     /// <summary>Cost at the anchor year, before penalties and discounts.</summary>

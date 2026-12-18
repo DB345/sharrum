@@ -20,6 +20,12 @@ public sealed class NationEconomy
     public double Treasury { get; set; }
     public double Debt { get; set; }
     /// <summary>Average yearly interest rate on the debt; moves toward the market rate as debt rolls over.</summary>
+    public double ProgramSpending { get; set; }
+    public double PolicyRevenue { get; set; }
+    public double RateShift { get; set; }
+    public double ResearchBonus { get; set; }
+    public double Audit { get; set; }
+    public double OutputDrag { get; set; }
     public double InterestRate { get; set; }
     public int Rating { get; set; }
     public int DefaultMonthsLeft { get; set; }
@@ -143,7 +149,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
+    public double Expenses => ProgramSpending + SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 

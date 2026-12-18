@@ -158,7 +158,7 @@ public static class Naval
             if (t.Attack <= 0 && t.Air <= 0) continue;
             sum += ((t.Attack + t.Defense) / 2 + p.NavalAirWeight * t.Air) * ShipQuality(p, tc, t, n) * sh.Strength;
         }
-        return sum;
+        return sum * Affairs.Governance.Factor(sim,f.Owner,2);
     }
 
     /// <summary>How hard a fleet can blockade: the blockade value of its ships by strength.</summary>
@@ -486,7 +486,7 @@ public static class Naval
             foreach (var sh in f.Ships)
             {
                 var t = cat.Ships[sh.Type];
-                double q = ShipQuality(p, tc, t, n) * sh.Strength;
+                double q = ShipQuality(p, tc, t, n) * sh.Strength * Affairs.Governance.Factor(sim,f.Owner,2);
                 fire += (t.Attack + p.NavalAirWeight * t.Air) * q;
                 if (t.Attack > 0 || t.Air > 0) power += ((t.Attack + t.Defense) / 2 + p.NavalAirWeight * t.Air) * q;
             }

@@ -74,9 +74,11 @@ public sealed class EconomyPresentation : IPresentationSource
         var e = n.Economy;
         yield return new TopBarItem("treasury", "Treasury", e.Treasury, new Breakdown("Last month (billions)", e.Balance, "N2",
             ImmutableArray.Create(
-                new BreakdownLine("Taxes", e.Revenue - e.Royalties),
+                new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue),
+                new BreakdownLine("Tax reforms", e.PolicyRevenue),
                 new BreakdownLine("Resource royalties", e.Royalties),
                 new BreakdownLine("Administration", -e.SpendAdministration),
+                new BreakdownLine("Legislation, occupation and partners", -e.ProgramSpending),
                 new BreakdownLine("Military", -e.SpendMilitary),
                 new BreakdownLine("Development", -e.SpendDevelopment),
                 new BreakdownLine("Research", -e.SpendResearch),
@@ -203,10 +205,12 @@ public sealed class EconomyPresentation : IPresentationSource
             e.Treasury, e.Debt, e.DebtRatio, p.RatingNames[e.Rating], e.InterestRate, EconomyModel.MarketRate(p, e.Rating),
             e.DevelopmentFund, e.AutoInvest, e.DefaultMonthsLeft, e.Austerity,
             e.Stability, new Breakdown("Stability is moving toward", stab.Sum(l => l.Value), "+0.00;-0.00;0.00", stab.Select(l => new BreakdownLine(l.Label, l.Value)).ToImmutableArray()),
-            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue - e.Royalties),
+            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue),
+                new BreakdownLine("Tax reforms", e.PolicyRevenue),
                 new BreakdownLine("Resource royalties", e.Royalties))),
             new Breakdown("Spending (billions per month)", e.Expenses, "N2", ImmutableArray.Create(
                 new BreakdownLine("Administration", e.SpendAdministration),
+                new BreakdownLine("Legislation, occupation and partners", e.ProgramSpending),
                 new BreakdownLine("Military", e.SpendMilitary),
                 new BreakdownLine("Development", e.SpendDevelopment),
                 new BreakdownLine("Research", e.SpendResearch),
