@@ -137,13 +137,14 @@ public partial class Main
         else
         {
             // Start the battle fixture with a relief force selected. Hover, then open the contact.
-            SelectArmy(_snap!.PlayerMilitary!.Armies.First(a=>!a.InBattle && !a.AtSea && a.Location>0).Id);
+            SelectArmy(_snap!.PlayerMilitary!.Armies.First(a=>!a.InBattle && !a.AtSea && a.Location>0).Id,inspect:true);
             var tile=_map.ProvinceCentre(3680);
             _camera.Position=tile;
             foreach(var f in Wait()) yield return f;
             var pt=Screen(tile);
             Move(pt);yield return true;
             foreach(var f in Wait(10)) yield return f;
+            GD.Print($"PLAY hovered {_map.Hovered}, forecast {_orderTip}");
             Check(_orderTip?.Contains("FORECAST")==true,"Hover relief forecast");
             Save("26-Field");
             Click(pt);

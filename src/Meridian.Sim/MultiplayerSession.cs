@@ -1,4 +1,5 @@
 using Meridian.Sim.Commands;
+using Meridian.Sim.Military;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Economy;
@@ -6,7 +7,40 @@ using Meridian.Sim.Economy;
 namespace Meridian.Sim;
 
 public record PlayerOrder(string Action, int Revision, int Target = 0, double Rate = 0, ICommand? Command = null);
-public record CampaignFrame(PlayerView Status, WorldSnapshot? World);
+public record CampaignFrame(PlayerView Status, WorldSnapshot? World, MovementPreview? Preview = null);
+
+/// <summary>Read-only movement feedback shared by the host and local runner. Only a visible enemy can supply a forecast.</summary>
+public record MovementPreview(string? Blocked, string? Forecast = null)
+{
+    public static MovementPreview Read(Simulation sim, int seat, ICommand? command)
+    {
+        if (command is not IPlayerCommand owner || owner.Nation != seat) return new("Wrong seat.");
+        if (command is MoveFleetCommand fleet) return new(fleet.Validate(sim));
+        if (command is not MoveArmyCommand move) return new("Select an army or a fleet.");
+        var reason = move.Validate(sim);
+        int tile = move.Province;
+        if (reason != null || !Observed(sim, seat, tile)) return new(reason);
+        return new(null, Combat.Forecast(sim, seat, move.Army, tile));
+    }
+
+    // Mirror the land contacts in MapView.Survey. An ally shares only the ground it holds.
+    private static bool Observed(Simulation sim, int seat, int tile)
+    {
+        var state = sim.State;
+        if (tile <= 0 || tile > state.Provinces.Count) return false;
+        int Holder(int p) => state.Province(p).Controller is > 0 and var id ? id : state.Province(p).Owner;
+        int holder = Holder(tile);
+        if (holder == seat || holder > 0 && DiplomacyModel.Allied(state, holder, seat)) return true;
+        var province = sim.Map.Province(tile);
+        if (province.Neighbors.Any(n => Holder(n) == seat)) return true;
+        bool Nearby(int p) => p == tile || province.Neighbors.Contains(p);
+        var forces = state.Military;
+        return forces.Armies.Any(a => a.Owner == seat && a.Units.Count > 0 && Nearby(a.Location))
+            || forces.AirWings.Any(w => w.Owner == seat && w.Size > 0 && Nearby(w.Location))
+            || forces.Fleets.Any(f => f.Owner == seat && f.Ships.Count > 0 && province.SeaNeighbors.Contains(f.Location));
+    }
+}
+
 public record SeatView(int Id, string Name, bool Ready, bool Active);
 public record OfferView(int Id, string From, string Kind);
 public record PlayerView(int Nation, int Revision, string Date, bool Finished, double TaxRate,
@@ -56,7 +90,9 @@ public sealed class MultiplayerSession
     {
         lock (_gate)
         {
-            var status = Visit(nation, order.Action == "view" ? null : order);
+            var status = Visit(nation, order.Action is "view" or "preview" ? null : order);
+            if (order.Action == "preview" && order.Revision == status.Revision)
+                return new(status, null, MovementPreview.Read(_sim, nation, order.Command));
             if (order.Revision == status.Revision) return new(status, null);
             if (!_builders.TryGetValue(nation, out var builder))
                 _builders[nation] = builder = new SnapshotBuilder(_sim, nation);

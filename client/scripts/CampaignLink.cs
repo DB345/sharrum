@@ -17,7 +17,17 @@ internal sealed class CampaignLink : IDisposable
     private readonly HttpClient _http;
     private readonly Queue<ICommand?> _orders = new();
     private Task<CampaignFrame>? _request;
+    private sealed record Hover(ICommand Command, TaskCompletionSource<MovementPreview> Reply);
+    private Hover? _queued, _sent;
     private double _delay;
+
+    // A quick sweep across the map replaces waiting previews. Real orders have priority.
+    public Task<MovementPreview> Preview(ICommand command)
+    {
+        _queued?.Reply.TrySetCanceled();
+        _queued = new Hover(command, new(TaskCreationOptions.RunContinuationsAsynchronously));
+        return _queued.Reply.Task;
+    }
     private int _revision = -1;
     public WorldSnapshot? World { get; private set; }
     public PlayerView? Status { get; private set; }
@@ -59,6 +69,11 @@ internal sealed class CampaignLink : IDisposable
             try
             {
                 var frame = _request.GetAwaiter().GetResult();
+                if (_sent != null)
+                {
+                    if (frame.Preview != null) _sent.Reply.TrySetResult(frame.Preview);
+                    else _sent.Reply.TrySetCanceled();
+                }
                 if (Failed || frame.Status.Revision != _revision || frame.Status.Error != null)
                     Message = frame.Status.Error;
                 if (Status != null && Status.Date != frame.Status.Date && _orders.Count > 0)
@@ -73,19 +88,34 @@ internal sealed class CampaignLink : IDisposable
             }
             catch (Exception e)
             {
+                _sent?.Reply.TrySetCanceled();
+                _queued?.Reply.TrySetCanceled();
+                _queued = null;
                 Failed = true;
                 _orders.Clear();
                 Message = e.Message;
             }
             _request = null;
+            _sent = null;
             _delay = Failed ? 3 : 1;
         }
         _delay -= delta;
         if (_orders.TryDequeue(out var command))
             _request = Fetch(new PlayerOrder(command == null ? "ready" : "command", _revision, Command: command));
+        else if (_queued != null && !Failed)
+        {
+            _sent = _queued;
+            _queued = null;
+            _request = Fetch(new PlayerOrder("preview", _revision, Command: _sent.Command));
+        }
         else if (_delay <= 0)
             _request = Fetch(new PlayerOrder("view", _revision));
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        _sent?.Reply.TrySetCanceled();
+        _queued?.Reply.TrySetCanceled();
+        _http.Dispose();
+    }
 }

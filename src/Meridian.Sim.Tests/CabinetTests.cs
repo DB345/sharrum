@@ -85,6 +85,31 @@ public class CabinetTests
     }
 
     [Fact]
+    public void HostPreviewsRespectSightOwnershipAndReadiness()
+    {
+        var sim=Start(0);
+        var network=new MultiplayerSession(sim,183,136);
+        var s=sim.State;
+        MilitaryActions.DeclareWar(sim,183,136,"none");
+        var army=s.Military.Armies.First(a=>a.Owner==183 && a.Location==s.Nation(183).Capital);
+        var enemy=MilitaryActions.NewArmy(sim,136,3680);
+        enemy.Units.Add(MilitaryActions.NewUnit(sim,s.Nation(136),MilitaryCatalog.For(sim.Content).Unit("infantry")));
+        MilitaryModel.Touch(s);
+        var ready=network.Visit(183,new("ready",0));
+        var move=new MoveArmyCommand{Nation=183,Army=army.Id,Province=3680};
+        var before=sim.StateHash();
+        var request=new PlayerOrder("preview",ready.Revision,Command:move);
+        var peek=network.Exchange(183,request);
+        Assert.Contains("FORECAST",peek.Preview!.Forecast);
+        Assert.Equal(ready.Revision,peek.Status.Revision);
+        Assert.True(peek.Status.Seats.Single(x=>x.Id==183).Ready);
+        Assert.NotNull(network.Exchange(136,request).Preview!.Blocked);
+        move.Province=s.Nation(136).Capital;
+        Assert.Null(network.Exchange(183,request).Preview!.Forecast);
+        Assert.Equal(before,sim.StateHash());
+    }
+
+    [Fact]
     public void ForecastUsesNoRandomNumbersAndWithdrawalReportsLoss()
     {
         var sim=Start();

@@ -13,3 +13,26 @@ jobs:
           dotnet-version: 8.0.x
       - name: Validate decisions, combat, trade, diplomacy, multiplayer and persistence
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests|FullyQualifiedName~TradeTests|FullyQualifiedName~CorporationTests'
+  regression:
+    if: contains(github.event.head_commit.message, '[long checks]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Full simulation suite including ten-year determinism and save compatibility
+        run: bash scripts/test.sh -c Release
+  observer:
+    if: contains(github.event.head_commit.message, '[long checks]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Observe through 2050
+        run: |
+          mkdir -p reports
+          dotnet run -c Release --project src/Meridian.Headless -- --seed 1 --until 2050-01-01 --report reports/latest.json
+          test -s reports/latest.json

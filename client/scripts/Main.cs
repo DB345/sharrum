@@ -1077,8 +1077,8 @@ public partial class Main : Node2D
     }
 
     private (int Nation, int Army, int Fleet, int Target, int Day) _moveKey;
-    private System.Threading.Tasks.Task<string?>? _moveCheck;
-    private System.Threading.Tasks.Task<string?>? _forecast;
+    private System.Threading.Tasks.Task<MovementPreview>? _moveCheck;
+    private int _previewRevision = -1;
     private string? _orderTip;
     private void PreviewOrder(int province)
     {
@@ -1088,27 +1088,29 @@ public partial class Main : Node2D
         if (_mouseOverMap && _snap is { PlayerNation: > 0 } s)
         {
             Vector2 pt = GetGlobalMousePosition();
-            if (_link == null && (_army != 0 || _fleet != 0))
+            if ((_army != 0 || _fleet != 0) && (_link == null || _link.World != null && !_link.Failed))
             {
                 int target = _army != 0 ? province : _map.SeaZoneAt(pt);
                 var key = (s.PlayerNation, _army, _fleet, target, s.Date.DayNumber);
                 if (target <= 0) cursor = Input.CursorShape.Forbidden;
                 else
                 {
-                    if (key != _moveKey)
+                    int revision = _link?.Status?.Revision ?? -1;
+                    if (key != _moveKey || revision != _previewRevision || _moveCheck?.IsCanceled == true)
                     {
                         _moveKey = key;
-                        var army = new MoveArmyCommand { Nation = s.PlayerNation, Army = _army, Province = target };
-                        var fleet = new MoveFleetCommand { Nation = s.PlayerNation, Fleet = _fleet, Zone = target };
-                        _forecast = army.Army!=0 && _map.InSight(target) && _map.Contacts?.Armies.Any(x=>x.Location==target && x.Owner!=s.PlayerNation)==true
-                            ? _runner.QueryAsync(sim=>Combat.Forecast(sim,army.Nation,army.Army,army.Province)) : null;
-                        _moveCheck = _runner.QueryAsync(sim => army.Army != 0 ? army.Validate(sim) : fleet.Validate(sim));
+                        _previewRevision = revision;
+                        ICommand command = _army != 0
+                            ? new MoveArmyCommand { Nation = s.PlayerNation, Army = _army, Province = target }
+                            : new MoveFleetCommand { Nation = s.PlayerNation, Fleet = _fleet, Zone = target };
+                        _moveCheck = _link != null ? _link.Preview(command)
+                            : _runner.QueryAsync(sim => MovementPreview.Read(sim, s.PlayerNation, command));
                     }
                     if (_moveCheck is { IsCompletedSuccessfully: true } check)
                     {
-                        cursor = check.Result == null ? Input.CursorShape.Cross : Input.CursorShape.Forbidden;
-                        _orderTip = check.Result ?? "Right-click to issue orders";
-                        if (_forecast is { IsCompletedSuccessfully:true, Result: {} detail }) _orderTip+="\n"+detail;
+                        cursor = check.Result.Blocked == null ? Input.CursorShape.Cross : Input.CursorShape.Forbidden;
+                        _orderTip = check.Result.Blocked ?? "Right-click to issue orders";
+                        if (_army != 0 && _map.InSight(target) && check.Result.Forecast is {} detail) _orderTip += "\n" + detail;
                     }
                     else cursor = Input.CursorShape.Busy;
                 }
@@ -1223,14 +1225,14 @@ public partial class Main : Node2D
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
                     int to = _map.ProvinceAt(GetGlobalMousePosition());
-                    if (_link == null && _moveKey == (me, _army, 0, to, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result: not null }) break;
+                    if (_previewRevision == (_link?.Status?.Revision ?? -1) && _moveKey == (me, _army, 0, to, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result.Blocked: not null }) break;
                     _moveKey = default;
                     if (to > 0) Issue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
                 {
                     int zone = _map.SeaZoneAt(GetGlobalMousePosition());
-                    if (_link == null && _moveKey == (me2, 0, _fleet, zone, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result: not null }) break;
+                    if (_previewRevision == (_link?.Status?.Revision ?? -1) && _moveKey == (me2, 0, _fleet, zone, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result.Blocked: not null }) break;
                     _moveKey = default;
                     if (zone > 0) Issue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
                 }
