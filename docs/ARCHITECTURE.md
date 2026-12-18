@@ -138,3 +138,11 @@ The title picker routes pointer input through a full-size Control under the menu
 The client project defines MERIDIAN_UI_TESTS only for Debug builds with -p:MeridianUiTests=true. The export script checks the published assembly. scripts/scan_windows.sh scans the release folder and archive in a read-only mount. CI uploads the same folder after tests pass.
 
 MilitaryPresentation builds global war targets using one core ownership lookup. SnapshotBuilder refreshes the list at claim expiry. Diplomacy and Army submit the same validated commands through Main.ReviewOrder. Intelligence preparation remains a monthly agency action with a separate risky operation.
+
+## Alpha 6.4 national cabinet
+
+CabinetSystem runs after monthly accounting. Rules, decision text, triggers, policies, cooldowns and project terms live in content/cabinet.json and its schema. GameState.Cabinet stores prior figures, current report, dated decisions, follow-up queue, dispatches, projects, offers and readiness preferences. Format 9 initializes these and new battle counters empty when loading an older campaign. Briefing.Build filters the view by seat. Only the local real-time runner applies pause preferences. Headless advancement remains independent of rendering.
+
+Ventures revalidates sponsorship against live bids, host and sponsor resources and ownership. Corporation settlement shares realized income. TradeModel allocates eligible priority volumes before normal exports. Combat.Inspect reads the same line used for damage. MovementPreview is a read-only request with nation and visibility checks. CampaignLink coalesces pending hover requests behind actual orders. No preview advances a turn or changes readiness.
+
+Main.Desk presents prioritized windows over the map. Main.Battles and Main.Investments use snapshot data and send normal commands. Inspection.gd batches joints, equipment and deck fittings by shape and uses custom swept surfaces for wings and hulls. scripts/check_atlas.gd validates all model classes. scripts/capture_alpha.sh plays a rendered US economic session and a staged relief and withdrawal scenario with mouse and key input in a debug build. The release build excludes the input harness. Add [long checks] to a branch commit message to run the full suite and the 2050 observer in parallel with the focused checks.

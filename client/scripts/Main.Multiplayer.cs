@@ -95,6 +95,7 @@ public partial class Main
     private void Issue(ICommand command)
     {
         if (_snap?.Finished == true) return;
+        _moveKey = default;
         if (_link == null) _runner.Enqueue(command);
         else _link.Send(command);
     }

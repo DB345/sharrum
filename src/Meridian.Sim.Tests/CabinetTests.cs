@@ -1,3 +1,7 @@
+using System.IO.Compression;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Security.Cryptography;
 using Meridian.Sim.Cabinet;
 using Meridian.Sim.Core;
 using Meridian.Sim.Military;
@@ -13,6 +17,32 @@ public class CabinetTests
         var sim=Simulation.NewGame(TestContent.Load(),61);
         sim.State.PlayerNation=player;
         return sim;
+    }
+
+    [Fact]
+    public void VersionEightResumesWithAnEmptyDeskAndSavesTheFirstDecision()
+    {
+        var game=Start();
+        using var source=new MemoryStream(SaveGame.Serialize(game.State,game.Content.ContentHash));
+        using var reader=new GZipStream(source, CompressionMode.Decompress);
+        var file=JsonNode.Parse(reader)!.AsObject();
+        var state=file["state"]!.AsObject();
+        Assert.True(state.Remove("cabinet"));
+        file["version"]=8;
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(state,SimJson.Options);
+        file["stateHash"]=Convert.ToHexString(SHA256.HashData(bytes),0,16).ToLowerInvariant();
+        using var payload=new MemoryStream();
+        using (var writer=new GZipStream(payload,CompressionLevel.Fastest,true))
+            JsonSerializer.Serialize(writer,file);
+        var loaded=SaveGame.Deserialize(payload.ToArray());
+        Assert.Equal(8,loaded.OriginalVersion);
+        Assert.Empty(loaded.State.Cabinet.Offices);
+        var resumed=Simulation.FromState(loaded.State,game.Content);
+        resumed.RunUntil(new GameDate(1999,2,1));
+        Assert.NotNull(resumed.State.Cabinet.Get(183).Pending);
+        var current=SaveGame.Deserialize(SaveGame.Serialize(resumed.State,game.Content.ContentHash));
+        Assert.Equal(SaveGame.CurrentVersion,current.OriginalVersion);
+        Assert.Equal(resumed.StateHash(),Simulation.FromState(current.State,game.Content).StateHash());
     }
 
     [Fact]

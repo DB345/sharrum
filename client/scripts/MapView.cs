@@ -669,6 +669,7 @@ public partial class MapView : Node2D
 
     /// <summary>The fleet the player has selected (its route is drawn); 0 for none.</summary>
     public int SelectedFleet { get => _armies.SelectedFleet; set { if (_armies.SelectedFleet != value) { _armies.SelectedFleet = value; _armies.QueueRedraw(); } } }
+    public int WingAt(Vector2 point) => _armies.WingAt(point);
     public int SelectedWing { get => _armies.SelectedWing; set { if (_armies.SelectedWing != value) { _armies.SelectedWing = value; _armies.QueueRedraw(); } } }
 
     /// <summary>The route of the selected fleet, as sea zones.</summary>
@@ -804,6 +805,17 @@ void fragment() {
         public int[] Path = System.Array.Empty<int>();
         public int SelectedFleet;
         public int SelectedWing;
+        private readonly List<(int Wing, Vector2 Pos)> _airTargets = new();
+
+        public int WingAt(Vector2 point)
+        {
+            foreach (var (wing, pos) in _airTargets)
+            {
+                var d = (point - pos) * map.Zoom;
+                if (d.LengthSquared() <= 25*25 || (Mathf.Abs(d.X) <= 17 && d.Y is >= 16 and <= 43)) return wing;
+            }
+            return 0;
+        }
         public int[] FleetPath = System.Array.Empty<int>();
 
         // Stacks: markers standing still in the same province (or sea zone) nest into one marker with a "+N" badge until
@@ -1220,6 +1232,7 @@ void fragment() {
 
         public override void _Draw()
         {
+            _airTargets.Clear();
             if (map.Contacts is not { } mw) return;
             ulong tick = Time.GetTicksMsec();
             _dt = _lastDraw == 0 ? 1 : System.Math.Min((tick - _lastDraw) / 1000f, 1f);
@@ -1328,7 +1341,13 @@ void fragment() {
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 StackBadge(pos, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(P - 2, -12));
             }
-            if (models && !mw.AirWings.IsDefault) AirModels(mw, false, now, showAll, view);
+            var placed = Positions(mw).ToList(); // Also reserve ground markers before laying out airbases.
+            if (models && !mw.AirWings.IsDefault)
+            {
+                var occupied = placed.Where(x => (showAll || x.Army.Owner == me) && view.HasPoint(x.Pos))
+                    .Select(x => x.Pos).ToList();
+                AirModels(mw, false, now, showAll, view, occupied);
+            }
             if (!models && !mw.AirWings.IsDefault && me > 0)
             {
                 // Our air wings: an aircraft above their base (or army) with the squadron count.
@@ -1356,7 +1375,6 @@ void fragment() {
             }
             var body = map.DefColor("client.unit_model_color");
             if (models) DrawSupplyLines(mw, me, now, view);
-            var placed = Positions(mw).ToList(); // fills the battle sides before the effects are drawn
             if (models && !mw.Battles.IsDefault) BattleEffects(mw, now, view);
             foreach (var (a, pos) in placed)
             {
@@ -1407,12 +1425,16 @@ void fragment() {
             if (models && !mw.AirWings.IsDefault) AirModels(mw, true, now, showAll, view);
         }
 
+        private static readonly Vector2[] ApronOffsets = {
+            new(-60,-20), new(60,-24), new(0,-78), new(-78,-61), new(78,-61), new(-89,34), new(89,34), new(0,-132)
+        };
+
         /// <summary>
         /// Air wings as models: wings without a mission are parked on an apron beside their base; wings on a mission circle
         /// overhead with contrails, their shadows on the ground and the mission below them (bombs, strafing, supply drops).
         /// Called twice: parked wings under the armies, flying wings over them.
         /// </summary>
-        private void AirModels(MilitaryWorldSnapshot mw, bool flyingPass, float now, bool showAll, Rect2 view)
+        private void AirModels(MilitaryWorldSnapshot mw, bool flyingPass, float now, bool showAll, Rect2 view, List<Vector2>? occupied=null)
         {
             int me = map._snap.PlayerNation;
             float z = map.Zoom;
@@ -1441,10 +1463,29 @@ void fragment() {
                 var plane = Piece("air/" + w.Role, flying ? now : 0) ?? Piece("air/fighter", now);
                 if (!flying)
                 {
-                    // a row of parked aircraft on a strip of apron left of the province centre
+                    // Try nearby slots in stable order. Airfields have a leader back to their province.
                     var apron = basePos + new Vector2(-60, -20) / z;
+                    float best = -1f;
+                    foreach (var delta in ApronOffsets)
+                    {
+                        var candidate = basePos + delta / z;
+                        float clear = 85f;
+                        foreach (var p in occupied!) clear = Mathf.Min(clear, (p-candidate).Length()*z);
+                        if (clear > best) { best=clear; apron=candidate; }
+                        if (clear >= 76f) break;
+                    }
+                    occupied!.Add(apron);
+                    if (w.Owner == me) _airTargets.Add((w.Id,apron));
+                    DrawLine(basePos,apron,new Color("0a141fb6"),2.8f/z,true);
+                    DrawLine(basePos,apron,new Color("dbd7beac"),1.0f/z,true);
                     DrawSetTransform(apron, -0.35f, Vector2.One / z);
-                    DrawRect(new Rect2(-24, -17, 48, 33), new Color("172230c8"));
+                    var landing = new Rect2(-26, -17, 52, 34);
+                    DrawRect(landing.Grow(1.4f), new Color("08121acb"));
+                    DrawRect(landing, new Color("273947ec"));
+                    DrawRect(landing,col.Lerp(Colors.White,0.35f),false,1,true);
+                    for (int lane=-1;lane<=1;lane+=2)
+                        for (int j=-2;j<=2;j++)
+                            DrawLine(new(lane*20,j*4),new(lane*24,j*4),new Color("ecdbb391"),1.5f);
                     DrawLine(new(-22, 0), new(22, 0), new Color("c3c6ba65"), 1f);
                     DrawSetTransform(apron + new Vector2(2, 2) / z, -0.58f, new Vector2(s, s));
                     UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true, model: plane);
@@ -1492,6 +1533,7 @@ void fragment() {
                     UnitModels.Aircraft(this, w.Role, now, true, col, model: plane);
                     if (i == 0)
                     {
+                        if (w.Owner == me) _airTargets.Add((w.Id,p+lift));
                         DrawSetTransform(p + lift, 0, Vector2.One / z);
                         UnitModels.MissionEffect(this, w.Mission, Mathf.PosMod(now * 0.6f + seed, 1f), -lift * z);
                     }

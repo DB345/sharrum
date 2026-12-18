@@ -21,3 +21,7 @@ The default cap in `content/defines.json` is eight. The schema permits settings 
 Run matching builds of the host and Godot project. Press F9 or choose Join game, enter the printed address and your private seat code. Your local game pauses. The regular map, panels and order controls now use the shared campaign. Hover the readiness count for the roster. Click Ready or press Space to toggle. F9 leaves the session and returns to the paused local campaign. The browser dashboard can participate alongside Godot.
 
 For local testing, MERIDIAN_SEAT and optionally MERIDIAN_HOST in the client environment join on startup. Keep them private. The host sends compressed viewer snapshots when the campaign revision changes. This is designed for trusted players with matching content. The snapshots include world data for local map and ledger rendering. They exclude the AI debug view and never include host credentials.
+
+## Alpha 6.4 cabinet
+
+Use the same Alpha 6.4 build on the host and each client. Open **F4 → Settings** in the Godot client to require an answer before you can mark Ready. Otherwise time advances by the usual vote and unanswered decisions resolve at the displayed deadline. Local popup preferences do not pause other seats. Review an investment proposal in **F4 → Investments**. A host country can accept or refuse it. The Godot client requests order previews from the host. Hovering never casts a vote or issues the order. The browser dashboard still offers the limited controls described above.

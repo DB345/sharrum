@@ -279,3 +279,11 @@ Separate preview from commitment so players can compare states without moving th
 ## 2026-12-17 · Alpha 6.2
 
 Every existing foreign country is a potential formal war target. Keep geographic restrictions for border clashes. Reuse agency orders for temporary claims and require confirmation for declarations from either panel.
+
+## 2026-12-18 · Alpha 6.4
+
+- Present one consolidated briefing per month. A decision takes priority, with a two-month deadline and a visible fallback. Local pause stops on the issuing tick. Multiplayer players can require a response before voting Ready.
+- Use one national choice every four months by default, with conditions, cooldowns and earlier follow-ups. AI evaluates the same costs. The campaign log retains the most recent 48 entries for each country. The alert list is session-only.
+- Compare land battle strength using neutral rolls in forecasts and the live roll in battle. The morale display uses the same strength-weighted threshold as retreat. Show the strongest deployed frontline unit first.
+- Foreign bids need a domestic or friendly eligible firm. Host consent, domestic supply, the route and the actual concession constrain each return.
+- Keep one shared offscreen render for each map class. Reserve space for ground formations before placing parked aircraft.

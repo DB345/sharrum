@@ -15,7 +15,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -30,6 +30,7 @@ public static class SaveGame
         [5] = _ => { }, // Older campaigns start with no ongoing emergencies.
         [6] = _ => { }, // Existing games have no multiplayer seats.
         [7] = _ => { }, // Initialize weather history and heating at zero without replaying disasters.
+        [8] = _ => { }, // The cabinet starts empty. In-progress battle casualty counters start at zero.
     };
 
     public static byte[] Serialize(GameState state, string contentHash)

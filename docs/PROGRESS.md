@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. Recent unnumbered additions: [supply lines, veterancy, war damage, refugees and rebuilding](WARFARE.md); the intelligence map mode, a first-run tutorial and synthesised music and sound (see [URBAN.md](URBAN.md)). [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
-[Alpha 0.1.0-alpha.6.3](../ALPHA.md) · Stack selection, movement previews, allied sight, funding targets, capital settlements, interactive country map and 194 opening briefings, 3D army, navy and aircraft map pieces, relief shading, coastal shallows, Windows launchers, multiplayer host, screenshot automation and original stereo score.
+[Alpha 0.1.0-alpha.6.4](../ALPHA.md) · F4 cabinet, six monthly comparisons, 57 decision cards including four follow-ups, campaign preferences, sponsored resource projects, battle forecasts and orders, new 3D miniatures, relief lighting and airfield placement. See the architecture notes for tests and save format 9.
 Graphics branch · Animated main menu and searchable nation selection, illustrated and 3D inspection cards, geographic shading, local fog and 23 mode-specific tooltips. See ARCHITECTURE.md.
 
 Keep this file short: it is read at the start of every session. When a phase is done, add one line to the table, move its full notes to `docs/archive/`, and keep only the latest two playtest checklists here.

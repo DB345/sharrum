@@ -33,7 +33,12 @@ print("Verified release client excludes mouse test harness")
 CHECK
 cp docs/MULTIPLAYER.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
-Project Meridian (Windows x86_64)
+Project Meridian 0.1.0-alpha.6.4 (Windows x86_64)
+
+F4 opens Cabinet. Review decisions, read monthly accounts, invest abroad and follow battles.
+Space resumes after a decision. Adjust popups and pauses in Cabinet > Settings.
+Select an army and hover visible opposition to compare forces. Click a battle to follow it.
+Keep a separate copy of older saves. This build writes format 9.
 
 For a private game run Host.cmd on one PC. Join from Multiplayer using the printed address and your own seat code.
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.

@@ -800,6 +800,7 @@ public partial class Main : Node2D
     private void ApplySnapshot(WorldSnapshot snap, bool force = false)
     {
         if (!force && ReferenceEquals(snap, _snap)) return;
+        if (force) _moveKey=default;
         _snap = snap;
         _map.Update(snap);
         ApplyLivery(snap);
@@ -1115,7 +1116,7 @@ public partial class Main : Node2D
                     else cursor = Input.CursorShape.Busy;
                 }
             }
-            else if (_map.ArmyAt(pt, s.PlayerNation) != 0 || _map.FleetAt(pt, s.PlayerNation) != 0)
+            else if (_map.ArmyAt(pt, s.PlayerNation) != 0 || _map.FleetAt(pt, s.PlayerNation) != 0 || _map.WingAt(pt) != 0)
                 cursor = Input.CursorShape.PointingHand;
         }
         Input.SetDefaultCursorShape(cursor);
@@ -1269,6 +1270,12 @@ public partial class Main : Node2D
                     EnterField(clash.BattleId);
                 else if (army != 0) SelectArmy(army, inspect: true);
                 else if (fleet != 0) SelectFleet(fleet);
+                else if (_map.WingAt(GetGlobalMousePosition()) is > 0 and var wing)
+                {
+                    if (!_military.Visible) ToggleMilitary();
+                    _military.SelectWing(wing);
+                    SelectWing(wing);
+                }
                 else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
                 break;
             }

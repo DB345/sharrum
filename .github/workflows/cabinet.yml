@@ -34,5 +34,5 @@ jobs:
       - name: Observe through 2050
         run: |
           mkdir -p reports
-          dotnet run -c Release --project src/Meridian.Headless -- --seed 1 --until 2050-01-01 --report reports/latest.json
+          dotnet run -c Release --project src/Meridian.Headless -- --seed 1 --until 2050-01-01 --report "$PWD/reports/latest.json"
           test -s reports/latest.json

@@ -44,6 +44,7 @@ public partial class TopBar : PanelContainer
     }
 
     private Button _pause = null!;
+    private Button _cabinet = null!;
     private HBoxContainer _items = null!, _alerts = null!;
     private readonly Dictionary<string, (HBoxContainer Box, Label Caption, Label Value)> _itemLabels = new();
     private WorldSnapshot? _snap;
@@ -87,14 +88,15 @@ public partial class TopBar : PanelContainer
         row.AddChild(new VSeparator());
 
         // the screens
-        void Nav(string text, string tip, Action open)
+        Button Nav(string text, string tip, Action open)
         {
             var b = new Button { Text = text, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "NavButton" };
             Tooltips.Attach(b, tip);
             b.Pressed += open;
             row.AddChild(b);
+            return b;
         }
-        Nav("Cabinet", "National briefing, decisions, investments and battles (F4).",()=>DeskRequested?.Invoke());
+        _cabinet=Nav("Cabinet", "National briefing, decisions, investments and battles (F4).",()=>DeskRequested?.Invoke());
         Nav("Budget", "Budget and finances (F).", () => BudgetToggled?.Invoke());
         Nav("Trade", "Trade (X): world prices, our goods, trade agreements and chokepoints.", () => TradeToggled?.Invoke());
         Nav("Tech", "Technology (K): research focus, the tech tree, licences, gifts and world projects.", () => TechToggled?.Invoke());
@@ -162,6 +164,10 @@ public partial class TopBar : PanelContainer
     public void Update(WorldSnapshot snap, NationalFlags flags, Func<Alert, bool> isDismissed)
     {
         _snap = snap;
+        bool waiting = snap.Cabinet?.Pending != null;
+        _cabinet.Disabled = snap.Cabinet == null;
+        _cabinet.Text = waiting ? "Cabinet  •" : "Cabinet";
+        _cabinet.AddThemeColorOverride("font_color", waiting ? UiTheme.Amber : UiTheme.Gold);
         if (snap.PlayerNation == 0)
         {
             _flag.Visible = false;

@@ -4,6 +4,7 @@ out="$PWD/build/screens"
 mkdir -p "$out"
 export LIBGL_ALWAYS_SOFTWARE=1
 dotnet build client/Meridian.Client.csproj -c Debug -p:MeridianUiTests=true --nologo -v q
+timeout 90 "$GODOT" --headless --path client --script ../scripts/check_atlas.gd
 capture() {
     name="$1"
     shift
