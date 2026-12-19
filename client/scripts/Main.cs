@@ -223,6 +223,7 @@ public partial class Main : Node2D
         var sim = _loaded ?? Simulation.NewGame(content, seed);
         _loaded = null;
 #if MERIDIAN_UI_TESTS
+        if (_savedSeat!=0 && OS.GetEnvironment("MERIDIAN_SESSION")=="persistence") _clickProbe=true;
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="war") ArrangeBattle(sim);
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="crisis") ArrangeCrisis(sim);
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="iran")

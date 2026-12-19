@@ -41,6 +41,17 @@ jobs:
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
           timeout 250 "$GODOT" --headless --path client --import >build-import.log 2>&1
+      - name: Exercise campaign actions in isolated test profiles
+        if: contains(github.event.head_commit.message, '[orders]')
+        run: |
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          export LIBGL_ALWAYS_SOFTWARE=1 MERIDIAN_PLAY_DIR="$PWD/build/screens"
+          mkdir -p "$MERIDIAN_PLAY_DIR"
+          failed=0
+          for scenario in persistence treaty lift; do
+            XDG_DATA_HOME="$(mktemp -d)" MERIDIAN_SESSION="$scenario" timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation 183 --zoom 7 --click-probe || failed=1
+          done
+          test "$failed" = 0
       - name: Export
         if: "!contains(github.event.head_commit.message, '[client only]')"
         run: |
@@ -52,7 +63,7 @@ jobs:
       - name: Play the US campaign and capture in-game views
         env:
           MERIDIAN_SMOKE: ${{ contains(github.event.head_commit.message, '[client only]') && 1 || 0 }}
-        if: always()
+        if: always() && !contains(github.event.head_commit.message, '[orders]')
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           xvfb-run -a -s "-screen 0 1920x1080x24" bash scripts/capture_alpha.sh

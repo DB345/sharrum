@@ -17,6 +17,7 @@ namespace Meridian.Client;
 /// </summary>
 public partial class Main
 {
+    private static int _savedSeat;
     private bool _clickProbe;
     private IEnumerator<bool>? _probe;
 
@@ -106,7 +107,117 @@ public partial class Main
             Click(pt);
             foreach(var f in Wait(5)) yield return f;
         }
-        if(OS.GetEnvironment("MERIDIAN_SESSION")=="production")
+        var scenario=OS.GetEnvironment("MERIDIAN_SESSION");
+        if(scenario=="persistence")
+        {
+            if(_savedSeat!=0)
+            {
+                Check(_snap!.PlayerNation==_savedSeat && _snap.Finance?.BankMode=="manual","Loaded seat and manual bank policy");
+                Press(Key.F4);
+                foreach(var f in Wait(8)) yield return f;
+                foreach(var f in Hit("Treasury")) yield return f;
+                Save("Reloaded");
+                yield break;
+            }
+            Press(Key.F4);
+            foreach(var f in Wait(8)) yield return f;
+            foreach(var f in Hit("Treasury")) yield return f;
+            foreach(var f in Hit("Set manual %")) yield return f;
+            Check(_snap!.Finance?.BankMode=="manual","Changed bank before saving");
+            Press(Key.Escape);
+            foreach(var f in Wait()) yield return f;
+            Press(Key.F10);
+            foreach(var f in Wait(8)) yield return f;
+            void WindowClick(Window window,Button button)
+            {
+                var pos=ScreenRect(button).GetCenter();
+                window.PushInput(new InputEventMouseMotion{Position=pos,GlobalPosition=pos},true);
+                foreach(bool down in new[]{true,false})
+                    window.PushInput(new InputEventMouseButton{ButtonIndex=MouseButton.Left,Pressed=down,Position=pos,GlobalPosition=pos},true);
+            }
+            Check(_menu.Visible && !System.IO.File.Exists(SavePath(0)),"Empty isolated save slot");
+            WindowClick(_menu,_saveButton);
+            foreach(var f in Wait()) yield return f;
+            for(int i=0;i<300 && _busy;i++) yield return true;
+            Check(!_busy && !_loadButton.Disabled && System.IO.File.Exists(SavePath(0)),"Save completed");
+            Save("Saved");
+            WindowClick(_menu,_loadButton);
+            foreach(var f in Wait()) yield return f;
+            Check(_confirm.Visible,"Confirm reload");
+            _savedSeat=_seat;
+            WindowClick(_confirm,_confirm.GetOkButton());
+            foreach(var f in Wait(400)) yield return f;
+            Check(false,"Load failed to replace scene");
+            yield break;
+        }
+        if(scenario=="lift")
+        {
+            int us=_snap!.PlayerNation;
+            _camera.Position=_map.ProvinceCentre(_snap.Nation(us).Capital);
+            foreach(var f in Wait(8)) yield return f;
+            var start=_map.UnitPositions(us).Where(u=>!u.Fleet).OrderBy(u=>u.Pos.DistanceTo(_camera.Position)).First();
+            var point=Screen(start.Pos);
+            Move(point);yield return true;Click(point);
+            foreach(var f in Wait()) yield return f;
+            if(_map.StackOpen)
+            {
+                var member=_map.UnitPositions(us).Last(u=>!u.Fleet && Screen(u.Pos).DistanceTo(point)<180);
+                point=Screen(member.Pos);
+                Move(point);yield return true;Click(point);
+                foreach(var f in Wait()) yield return f;
+            }
+            Check(_army!=0,"Select ground force");
+            var hawaii=_map.Geometry.Project(-157.86,21.31);
+            var island=_mapData.Provinces.Where(p=>_snap.ProvinceOwner[p.Id-1]==us && p.Lon < -150 && p.Lat<30)
+                .OrderBy(p=>_map.ProvinceCentre(p.Id).DistanceTo(hawaii)).First();
+            _camera.Position=_map.ProvinceCentre(island.Id);
+            foreach(var f in Wait(8)) yield return f;
+            point=Screen(_map.ProvinceCentre(island.Id));
+            Move(point);
+            foreach(var f in Wait(8)) yield return f;
+            GD.Print("PLAY overseas preview "+_orderTip);
+            Save("Lift");
+            Click(point,MouseButton.Right);
+            foreach(var f in Wait(12)) yield return f;
+            var force=_snap.PlayerMilitary!.Armies.First(a=>a.Id==_army);
+            GD.Print($"PLAY lift {force.Destination} island {island.Id} sea {force.AtSea}");
+            Check(force.Destination!=0 || force.AtSea,"Accepted overseas order");
+            Save("Deployed");
+            yield break;
+        }
+        if(scenario=="treaty")
+        {
+            Press(Key.G);
+            foreach(var f in Wait(8)) yield return f;
+            var tabs=Controls(_military).OfType<TabContainer>().First().GetTabBar();
+            IEnumerable<bool> Page(int index)
+            {
+                var pos=tabs.GetGlobalTransformWithCanvas()*tabs.GetTabRect(index).GetCenter();
+                Move(pos); yield return true; Click(pos);
+                foreach(var f in Wait()) yield return f;
+                Check(tabs.CurrentTab==index,"Military page "+index);
+            }
+            foreach(var f in Page(4)) yield return f;
+            var declare=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text.StartsWith("Declare: ") && !b.Disabled);
+            foreach(var f in Hit(declare.Text)) yield return f;
+            var confirm=GetChildren().OfType<ConfirmationDialog>().First(d=>d.Visible);
+            Save("Declare");
+            foreach(bool down in new[]{true,false})
+                confirm.PushInput(new InputEventKey{Keycode=Key.Enter,Pressed=down},true);
+            foreach(var f in Wait(10)) yield return f;
+            Check(_snap!.PlayerMilitary!.Wars.Length>0,"Declared war");
+            foreach(var f in Page(3)) yield return f;
+            var white=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text=="White peace");
+            for(Node? parent=white.GetParent();parent!=null;parent=parent.GetParent())
+                if(parent is ScrollContainer sc) sc.EnsureControlVisible(white);
+            foreach(var f in Wait()) yield return f;
+            Save("Terms");
+            foreach(var f in Hit("White peace")) yield return f;
+            Check(_snap.PlayerMilitary!.Wars.Length==0,"Conclude white peace");
+            Save("Peace");
+            yield break;
+        }
+        if(scenario=="production")
         {
             foreach(var f in Wait(8)) yield return f;
             Press(Key.F4);
