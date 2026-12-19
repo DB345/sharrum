@@ -219,6 +219,21 @@ public sealed class DiplomacyAiSystem : ISimSystem
             var c = threats.Count == 0 ? Enumerable.Empty<NationState>()
                 : others.Where(o => !DiplomacyModel.Allied(s, me, o.Id) && threats.Any(r => DiplomacyModel.RivalKind(s, o.Id, r) == "military") && Op(o) >= p.AiAllianceOpinion / 2);
             if (TryBest("alliance", c, o => Op(o) >= p.AiAllianceOpinion / 2)) return;
+
+            // A trusted regional partner can provide protection even when its own principal rival
+            // is different. Do not recruit participants into an ongoing war or exceed the normal cap.
+            if (!MilitaryModel.AtWar(s, me))
+            {
+                bool Trusted(NationState o) => Near(o) && !MilitaryModel.AtWar(s, o.Id)
+                    && !DiplomacyModel.Allied(s, me, o.Id)
+                    && DiplomacyModel.TreatyCount(s, "alliance", o.Id) < Math.Min(p.AllianceLimit, p.AiAlliancesMax)
+                    && (TradeActions.HasAgreement(s.Market,me,o.Id) || DiplomacyModel.HasTreaty(s,"non_aggression",me,o.Id)
+                        || DiplomacyModel.HasTreaty(s,"guarantee",me,o.Id) || DiplomacyModel.HasTreaty(s,"guarantee",o.Id,me))
+                    && Op(o) >= p.AiAllianceOpinion && DiplomacyModel.Opinion(sim,o.Id,me) >= p.AiAllianceOpinion
+                    && (threats.Count>0 || DiplomacyModel.MilitaryRivalsOf(s,o).Any(r=>
+                        DiplomacyModel.Power(p,s.Nation(r)) > p.AiAllianceThreatRatio * DiplomacyModel.Power(p,o)));
+                if (TryBest("alliance", others.Where(Trusted), _ => true)) return;
+            }
         }
         if (DiplomacyModel.TreatyCount(s, "guarantee", me, asA: true) < p.AiGuaranteesMax)
         {

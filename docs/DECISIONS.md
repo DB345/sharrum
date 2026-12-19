@@ -294,3 +294,4 @@ Every existing foreign country is a potential formal war target. Keep geographic
 - Count reserve releases toward domestic consumption. Pay for restocking from real deliveries with consumer demand served first.
 - Keep national orders in the simulation and present them in World. Armies use one shared objective queue per country and leave it on manual orders. Players can pause at contact.
 - A named host checkpoint stores the campaign and seat assignments. Restarting issues new codes and clears ready votes.
+- Leave room in AI influence budgets for diplomacy. A peacetime state facing a stronger rival can approach a trusted nearby economic or treaty partner with full alliance checks. Keep existing alliance limits and prioritize a shared threat.

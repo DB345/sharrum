@@ -181,10 +181,16 @@ public sealed partial class Governance
     private static void GovernAi(Simulation sim,NationState n,Ministry m,PolicyBook p,int t)
     {
         bool war=MilitaryModel.AtWar(sim.State,n.Id);
+        var dip=DiplomacyParams.For(sim.Content);
+        double reserve=dip.AiInfluenceReserve;
+        if(DiplomacyModel.TreatyCount(sim.State,"alliance",n.Id)<dip.AiAlliancesMax &&
+            DiplomacyModel.MilitaryRivalsOf(sim.State,n).Any())
+            reserve+=dip.CostAlliance;
         bool Act(string key,int site=0,int firm=0)
         {
             var cmd=new Enact{Nation=n.Id,Key=key,Province=site,Firm=firm};
-            if(cmd.Validate(sim)!=null)return false;
+            var quote=Quote(sim,n.Id,key,site,firm);
+            if(quote==null || quote.Reason!=null || quote.Influence>0 && n.Diplomacy.Influence<reserve+quote.Influence)return false;
             cmd.Apply(sim);return true;
         }
         if(m.Proposal is {Lobbied:false} b && b.Due==t+1 && Vote(n,m,p)<p.WhipTarget && Vote(n,m,p)+p.VoteBonus>=p.WhipTarget)Act("lobby");
@@ -204,7 +210,7 @@ public sealed partial class Governance
         if(!cash && war && e.DefaultMonthsLeft==0 && e.DebtRatio<1 && e.Treasury<e.Gdp*p.PlantCost)Act("bonds");
         if(!cash || n.Capital<1)return;
         // Try a single affordable offer to an established trading partner.
-        if(!war && n.Diplomacy.Influence>=p.GovernmentCost+p.DealCost)
+        if(!war && n.Diplomacy.Influence>=reserve+DiplomacyActions.Cost(dip,"research"))
         {
             foreach(var other in TradeActions.Partners(sim.State.Market,n.Id).OrderBy(x=>x))
             {
