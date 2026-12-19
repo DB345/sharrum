@@ -61,6 +61,7 @@ public sealed class Simulation
         yield return new Energy.EnergyAiSystem();
         yield return new Corporations.CorporationAiSystem();
         yield return new Industry.IndustryAiSystem();
+        yield return new Finance.FinanceAiSystem();
         yield return new EnvironmentModel.ClimateSystem();
         yield return new EnvironmentModel.CrisisSystem();
         yield return new Affairs.WorldMarkets();
@@ -69,6 +70,7 @@ public sealed class Simulation
         yield return new Industry.IndustrySystem();
         yield return new Logistics.LogisticsSystem.Mobilizing();
         yield return new Economy.EconomySystem();
+        yield return new Finance.FinanceSystem();
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
         yield return new Technology.TechSystem();
@@ -109,6 +111,7 @@ public sealed class Simulation
         Ideas.NationalIdeas.Initialize(sim);
         Industry.IndustrySystem.Initialize(sim);
         Logistics.LogisticsSystem.Initialize(sim);
+        Finance.FinanceSystem.Initialize(sim);
         return sim;
     }
 
@@ -134,6 +137,7 @@ public sealed class Simulation
         // Saves before format 11 have no industrial records: build them from the loaded economy.
         if (state.Industry.Nations.Count == 0) Industry.IndustrySystem.Initialize(sim);
         if (state.Logistics.Nations.Count == 0) Logistics.LogisticsSystem.Initialize(sim);
+        if (state.Finance.Nations.Count == 0) Finance.FinanceSystem.Initialize(sim);
         return sim;
     }
 

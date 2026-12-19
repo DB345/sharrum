@@ -123,7 +123,7 @@ public static class Strategy
             case Policy.Defense: st.Project = Project.Defense; break;
             case Policy.Cancel: st.Project = Project.None; st.Months = 0; break;
             case Policy.Repair:
-                n.Economy.Treasury -= Cost(sim, n, "repair");
+                Meridian.Sim.Finance.Ledger.Post(n.Economy, "Deterrent upkeep", -(Cost(sim, n, "repair")));
                 n.Agency.GapUntil = s.Clock.Date.DayNumber + sim.Content.Defines.GetInt("deterrence.repair_days");
                 break;
             case Policy.Treaty:

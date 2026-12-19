@@ -97,8 +97,8 @@ public static class Accords
         var n=s.Nation(q.From);var other=s.Nation(q.To);
         if(q.Kind=="trade"){TradeActions.Sign(s,q.From,q.To);n.Diplomacy.Influence-=q.Fees;}
         else DiplomacyActions.Sign(sim,q.Kind,q.From,q.To);
-        n.Economy.Treasury-=q.Amount;
-        other.Economy.Treasury+=q.Amount;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Diplomatic packages", -(q.Amount));
+        Meridian.Sim.Finance.Ledger.Post(other.Economy, "Diplomatic packages", (q.Amount));
         s.Affairs.Deals.Add(q with {End=Governance.Month(s)+p.AccordMonths});
         DiplomacyActions.AddModifier(s,q.To,q.From,"bilateral_package",p.Trust,p.Decay);
         foreach(int id in new[]{q.From,q.To})
@@ -122,8 +122,8 @@ public static class Accords
             var debtor=s.Nation(q.To);
             var due=q.Amount*(1+p.BondSpread);
             double payment=Math.Min(due,Math.Max(0,debtor.Economy.Treasury));
-            debtor.Economy.Treasury-=payment;
-            s.Nation(q.From).Economy.Treasury+=payment;
+            Meridian.Sim.Finance.Ledger.Post(debtor.Economy, "Package instalments", -(payment));
+            Meridian.Sim.Finance.Ledger.Post(s.Nation(q.From).Economy, "Package instalments", (payment));
             if(payment<due)DiplomacyActions.AddModifier(s,q.From,q.To,"arrears",-p.Breach,p.Decay);
             foreach(int id in new[]{q.From,q.To})CabinetSystem.Log(sim,id,"Diplomacy",payment<due?"Loan shortfall":"Loan repaid",$"{debtor.Name} paid ${payment:N3}bn of ${due:N3}bn due.");
             DiplomacyModel.Touch(s);

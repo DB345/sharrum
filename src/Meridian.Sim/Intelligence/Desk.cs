@@ -68,7 +68,7 @@ public sealed class Desk(Simulation sim, int nation, int target)
         if (m == Mission.StandDown) { Agency.Focus = 0; return; }
         if (m == Mission.Counterintelligence) { Agency.Defense = !Agency.Defense; return; }
         double cost = Cost(m);
-        home.Economy.Treasury -= cost;
+        Meridian.Sim.Finance.Ledger.Post(home.Economy, "Intelligence operations", -(cost));
         s.EconomyRevision++;
         if (m <= Mission.HirePmc)
         {
@@ -85,7 +85,7 @@ public sealed class Desk(Simulation sim, int nation, int target)
         if (m <= Mission.Volunteers)
         {
             Agency.AidPackages++;
-            if (m == Mission.Fund) foreign.Economy.Treasury += cost;
+            if (m == Mission.Fund) Meridian.Sim.Finance.Ledger.Post(foreign.Economy, "Covert funding received", (cost));
             else if (m == Mission.Arms)
             {
                 var u = DamagedUnit()!;
@@ -150,7 +150,7 @@ public sealed class Desk(Simulation sim, int nation, int target)
                 var company = Company()!;
                 double value = company.Wealth * rules.Secrets;
                 company.Wealth -= value;
-                home.Economy.Treasury += value;
+                Meridian.Sim.Finance.Ledger.Post(home.Economy, "Intelligence operations", (value));
                 s.Corporations.Revision++;
                 break;
             case Mission.Propaganda: p.Approval = Math.Max(0, p.Approval - rules.Shock); break;

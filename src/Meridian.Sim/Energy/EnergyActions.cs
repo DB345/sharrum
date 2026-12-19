@@ -61,8 +61,8 @@ public static class EnergyActions
         var p = EnergyParams.For(sim.Content);
         if (LinkProblem(sim, a, b, out var sea) is not null) return;
         double cost = LinkCost(p, s.Nation(a), sea, gw);
-        s.Nation(a).Economy.Treasury -= cost / 2;
-        s.Nation(b).Economy.Treasury -= cost / 2;
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(a).Economy, "Power interconnectors", -(cost / 2));
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(b).Economy, "Power interconnectors", -(cost / 2));
         var link = EnergyModel.Link(s.Energy, a, b);
         if (link is null)
         {

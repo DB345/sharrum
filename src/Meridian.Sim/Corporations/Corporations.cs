@@ -182,7 +182,7 @@ public static class Corp
         var d = s.Province(province).Deposits.First(x => x.Good == good);
         double amount = Bids(sim, nation, good, d.Capacity).First(b => b.Corp == corp).Amount;
         c.Wealth -= amount;
-        s.Nation(nation).Economy.Treasury += amount;
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(nation).Economy, "Corporate transfers", (amount));
         s.Corporations.Concessions.Add(new ConcessionState { Province = province, Nation = nation, Good = good, Corp = corp, SinceDay = Today(s), Paid = amount });
         s.Corporations.ConcessionsAwarded++;
         AddRelation(p, c, nation, 10);
@@ -222,7 +222,7 @@ public static class Corp
         var s = sim.State;
         var p = CorporationParams.For(sim.Content);
         var c = Get(s, corp)!;
-        s.Nation(nation).Economy.Treasury -= CourtCost(p, s, nation);
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(nation).Economy, "Courting corporations", -(CourtCost(p, s, nation)));
         if (!c.Presence.TryGetValue(nation, out var x)) c.Presence[nation] = x = new PresenceState { Share = p.EntryShare };
         int until = Today(s) + (int)(p.CourtYears * 365.25);
         x.CourtedUntil = until;
@@ -302,7 +302,7 @@ public static class Corp
         var c = Get(s, corp)!;
         var n = s.Nation(nation);
         double value = NationalizeValue(sim, nation, corp);
-        n.Economy.Treasury += value;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Nationalization", (value));
         c.Wealth -= value;
         var influence = c.Presence.Where(kv => kv.Key != nation).ToDictionary(kv => kv.Key, kv => kv.Value.Influence);
         c.Presence.Remove(nation);
@@ -352,7 +352,7 @@ public static class Corp
         var p = CorporationParams.For(sim.Content);
         var c = Get(s, corp)!;
         double cost = ContractCost(p, s, nation);
-        s.Nation(nation).Economy.Treasury -= cost;
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(nation).Economy, "Corporate actions", -(cost));
         c.Wealth += cost;
         var x = c.Presence[nation];
         x.PatronUntil = Math.Max(x.PatronUntil, Today(s) + (int)(p.PatronYears * 365.25));

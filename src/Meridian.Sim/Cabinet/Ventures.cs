@@ -162,8 +162,8 @@ public static class Ventures
         if (won)
         {
             double paid=t.Cash*site.Bid;
-            sponsor.Economy.Treasury-=paid;
-            s.Nation(b.Host).Economy.Treasury+=paid;
+            Meridian.Sim.Finance.Ledger.Post(sponsor.Economy, "Sponsored resource projects", -(paid));
+            Meridian.Sim.Finance.Ledger.Post(s.Nation(b.Host).Economy, "Sponsored resource projects", (paid));
             Corp.Award(sim,b.Host,b.Province,b.Good,b.Firm);
             var d=s.Province(b.Province).Deposits.First(x=>x.Good==b.Good);
             var max=GoodsCatalog.For(sim.Content).Deposit(b.Province,b.Good)?.Potential ?? 0;

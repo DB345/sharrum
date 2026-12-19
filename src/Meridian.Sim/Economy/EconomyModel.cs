@@ -52,6 +52,20 @@ public sealed class NationEconomy
     public double SpendMobilization { get; set; }
     /// <summary>Dividends of state-owned industry last month (billions per month, part of <see cref="Revenue"/>).</summary>
     public double IndustryRevenue { get; set; }
+    /// <summary>Treasury accounts since the last finance pass (Finance).</summary>
+    public Finance.LedgerBook Ledger { get; set; } = new();
+    /// <summary>Budget flows since the last finance pass.</summary>
+    public Finance.BudgetFlow Flow { get; set; } = new();
+    /// <summary>Tax yield multiplier from the tax mix, inflation and arrears (Finance); 1 at the start.</summary>
+    public double TaxYield { get; set; } = 1;
+    /// <summary>Output drag from monetary conditions (share of manufacturing and services; negative is stimulus), set by finance.</summary>
+    public double MonetaryDrag { get; set; }
+    /// <summary>Private investment multiplier from the tax mix (Finance); 1 at the start.</summary>
+    public double InvestmentClimate { get; set; } = 1;
+    /// <summary>GDP effect of the currency (billions per year): dearer imports less cheaper exports, set by finance.</summary>
+    public double CurrencyAdjustment { get; set; }
+    /// <summary>Stability from inflation, the business cycle and arrears, set by finance.</summary>
+    public double FinanceStability { get; set; }
     /// <summary>Money set aside by the development slider, spent by auto-invest.</summary>
     public double DevelopmentFund { get; set; }
 
@@ -312,6 +326,7 @@ public static class EconomyModel
         if (e.FactionStability != 0) lines.Add(("Unhappy factions", e.FactionStability));
         if (e.UnrestStability != 0) lines.Add(("Separatist unrest", e.UnrestStability));
         if (e.CorporateStability != 0) lines.Add(("Corporate regulation", e.CorporateStability));
+        if (e.FinanceStability != 0) lines.Add(("Inflation and the business cycle", e.FinanceStability));
         return lines;
     }
 
@@ -324,5 +339,5 @@ public static class EconomyModel
 
     /// <summary>Yearly development drift (private investment): faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
-        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty);
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * e.InvestmentClimate;
 }

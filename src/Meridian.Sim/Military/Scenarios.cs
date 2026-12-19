@@ -54,7 +54,7 @@ public static class Scenarios
         int enemy = s.Nations.Where(n => n.Exists && MilitaryModel.AtWar(s, owner, n.Id)).Select(n => n.Id).FirstOrDefault();
         if (enemy > 0) centre.Controller = enemy;
         s.Nation(owner).Military.Reconstruction = true;
-        s.Nation(owner).Economy.Treasury = Math.Max(s.Nation(owner).Economy.Treasury, 100);
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(owner).Economy, "Scenario grant", Math.Max(0, 100 - s.Nation(owner).Economy.Treasury));
         WarDamage.Monthly(sim);
         WarDamage.Monthly(sim);
         MilitaryModel.Touch(s);

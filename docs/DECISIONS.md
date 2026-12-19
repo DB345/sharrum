@@ -295,3 +295,12 @@ Every existing foreign country is a potential formal war target. Keep geographic
 - Keep national orders in the simulation and present them in World. Armies use one shared objective queue per country and leave it on manual orders. Players can pause at contact.
 - A named host checkpoint stores the campaign and seat assignments. Restarting issues new codes and clears ready votes.
 - Leave room in AI influence budgets for diplomacy. A peacetime state facing a stronger rival can approach a trusted nearby economic or treaty partner with full alliance checks. Keep existing alliance limits and prioritize a shared threat.
+
+## 2026-12-19 · Alpha 6.6 simulation
+
+- Industry multiplies existing manufacturing output instead of replacing the sector model. It is calibrated so 1999 is unchanged. Goods capacity responds only to capacity built on purpose (`Directed`) beyond normal headroom, so a shrinking economy does not inflate trade.
+- Logistics replaces the Alpha 6.5 equipment burn when present (`Governance.Equipment` and `Operations` step aside) but keeps writing `Ministry.Stores`, so the F2 command post still works.
+- Finance takes over Statecraft's inflation, currency and rate shift. The cabinet's tighten, neutral and loosen stance becomes a bias on the central bank rule, so existing policies and AI still work. Money is in constant 1999 dollars: new bonds pay real rates, and only surprise inflation (actual minus expected) erodes local-currency debt.
+- The tax mix redistributes the existing tax slider and does not add a second rate. Effects are measured against the 1999 mix.
+- The stabilization facility is a fictional institution funded by quotas from creditworthy members. It is a senior creditor and takes no default haircut.
+- Treasury changes are posted to a ledger, not inferred, and any residual is surfaced. The 47 existing write sites were converted.

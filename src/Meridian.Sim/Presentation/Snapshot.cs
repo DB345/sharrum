@@ -259,6 +259,8 @@ public sealed class WorldSnapshot
     public Industry.IndustryDesk? Industry { get; init; }
     /// <summary>Alpha 6.6 military supplies, mobilization and war sustainability of the viewer.</summary>
     public Logistics.LogisticsDesk? Logistics { get; init; }
+    /// <summary>Monetary policy, taxes, debt ladder, loans, facility and the reconciled treasury ledger (Alpha 6.6).</summary>
+    public Finance.FinanceDesk? Finance { get; init; }
     public Cabinet.Briefing? Cabinet { get; init; }
     public required GameDate Date { get; init; }
     public required bool Paused { get; init; }

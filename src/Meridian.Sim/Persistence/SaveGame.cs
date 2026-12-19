@@ -15,7 +15,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -33,6 +33,7 @@ public static class SaveGame
         [8] = _ => { }, // The cabinet starts empty. In-progress battle casualty counters start at zero.
         [9] = _ => { }, // Existing campaigns begin without emergency limits or new orders.
         [10] = _ => { }, // Industrial records are built from the loaded economy (Simulation.FromState).
+        [11] = _ => { }, // Finance records (tax mix, central bank, debt ladder) are built from the loaded economy (Simulation.FromState).
     };
 
     public static byte[] Serialize(GameState state, string contentHash)

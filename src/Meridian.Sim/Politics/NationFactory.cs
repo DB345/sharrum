@@ -67,8 +67,8 @@ public static class NationFactory
         // Money and figures by GDP share.
         var e = n.Economy;
         var pe = parent.Economy;
-        e.Debt = pe.Debt * share; pe.Debt -= e.Debt;
-        e.Treasury = pe.Treasury * share; pe.Treasury -= e.Treasury;
+        e.Debt = pe.Debt * share; Meridian.Sim.Finance.Ledger.Debt(pe, "Secession", -e.Debt);
+        e.Treasury = pe.Treasury * share; Meridian.Sim.Finance.Ledger.Post(pe, "Secession", -e.Treasury);
         e.DevelopmentFund = 0;
         e.GdpLastYear = pe.GdpLastYear * share; pe.GdpLastYear -= e.GdpLastYear;
         e.Stability = 0;

@@ -214,7 +214,7 @@ public sealed partial class Governance : ISimSystem
         string key=cmd.Key;
         var e=n.Economy;
         n.Diplomacy.Influence-=opt.Influence;
-        e.Treasury-=opt.Cost;
+        Meridian.Sim.Finance.Ledger.Post(e, "Policy measures", -(opt.Cost));
         if(WorksTypes.Contains(key))
         {
             var partner=Corp.Get(s,cmd.Firm);
@@ -236,7 +236,7 @@ public sealed partial class Governance : ISimSystem
             case "corporate":case "progressive":case "flat":m.Tax=key=="corporate"?1:key=="progressive"?-1:0;m.LastTax=t;break;
             case "bonds":
                 m.Principal=e.Gdp*p.BondShare;m.Maturity=t+12*p.BondYears;m.LastAuction=m.Maturity;
-                e.Treasury+=m.Principal;e.Debt+=m.Principal;break;
+                Meridian.Sim.Finance.Ledger.Post(e, "Bond issue", (m.Principal));Meridian.Sim.Finance.Ledger.Debt(e, "Bond issue", m.Principal);break;
             case "mobilize":
                 n.Military.Manpower=Math.Min(n.Military.ManpowerMax,n.Military.Manpower+p.ReserveCall*n.Military.ManpowerMax);
                 m.Mobilized=t+p.CallMonths;break;

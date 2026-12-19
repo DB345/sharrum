@@ -375,7 +375,7 @@ public static class Naval
         var n = s.Nation(nation);
         var t = cat.Ships[type];
         double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
-        n.Economy.Treasury -= BuildCost(p, t, ci) * count;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Shipbuilding", -(BuildCost(p, t, ci) * count));
         n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
         for (int i = 0; i < count; i++)
             n.Military.Shipyard.Add(new ShipBuildState { Type = type, ReadyDay = Today(s) + (int)Math.Round(t.BuildDays * p.NavalBuildDaysFactor) });

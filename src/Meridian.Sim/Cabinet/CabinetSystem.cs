@@ -157,8 +157,8 @@ public sealed class CabinetSystem : ISimSystem
         var e = r.Events[desk.Pending!.Index];
         var o = e.Options[choice];
         var p = r.Policies[o.Policy];
-        n.Economy.Treasury += Funds(n,p.Cash);
-        n.Economy.Debt = Math.Max(0,n.Economy.Debt + Funds(n,p.Debt));
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Cabinet decisions", (Funds(n,p.Cash)));
+        Meridian.Sim.Finance.Ledger.Debt(n.Economy, "Cabinet decisions", Math.Max(0,n.Economy.Debt + Funds(n,p.Debt)) - n.Economy.Debt);
         n.Economy.DevelopmentFund += Funds(n,p.Development);
         n.Politics.Legitimacy = Math.Clamp(n.Politics.Legitimacy + p.Legitimacy,0,100);
         n.Diplomacy.Influence = Math.Clamp(n.Diplomacy.Influence + p.Influence,0,DiplomacyParams.For(sim.Content).InfluenceMax);

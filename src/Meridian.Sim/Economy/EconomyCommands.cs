@@ -97,7 +97,7 @@ public sealed class InvestCommand : IPlayerCommand
         double cost = EconomyModel.InvestCost(p, def, s, e, Track);
         double fromFund = Math.Min(e.DevelopmentFund, cost);
         e.DevelopmentFund -= fromFund;
-        e.Treasury -= cost - fromFund;
+        Meridian.Sim.Finance.Ledger.Post(e, "Development purchases", -(cost - fromFund));
         EconomyModel.SetLevel(s, Track, EconomyModel.Level(s, Track) + 1);
         double before = s.Gdp;
         var output = EconomyModel.Output(p, def, s, e);

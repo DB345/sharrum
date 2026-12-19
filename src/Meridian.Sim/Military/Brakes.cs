@@ -106,7 +106,7 @@ public static class Brakes
             // Assets abroad are frozen: part of the treasury, more the bigger the sanctioner.
             var e = s.Nation(target).Economy;
             double w = Weight(sim, by, kind, WorldGdp(s), ReserveHolder(s)) / Math.Max(1e-9, p.BrakesSanctionFreeze);
-            if (e.Treasury > 0) e.Treasury -= e.Treasury * p.BrakesFreezeTreasury * Math.Min(1, w / p.BrakesFreezeShareRef);
+            if (e.Treasury > 0) Meridian.Sim.Finance.Ledger.Post(e, "Frozen assets", -(e.Treasury * p.BrakesFreezeTreasury * Math.Min(1, w / p.BrakesFreezeShareRef)));
         }
         if (kind == "embargo") Trade.TradeModel.Invalidate(sim);
         s.EconomyRevision++;

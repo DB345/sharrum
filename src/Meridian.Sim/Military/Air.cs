@@ -438,7 +438,7 @@ public static class Air
         var n = s.Nation(nation);
         var t = cat.Air[type];
         double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
-        n.Economy.Treasury -= BuildCost(p, t, ci) * count;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Aircraft procurement", -(BuildCost(p, t, ci) * count));
         n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
         for (int i = 0; i < count; i++)
             n.Military.Hangar.Add(new AirBuildState { Type = type, ReadyDay = Today(s) + (int)Math.Round(t.BuildDays * p.AirBuildDaysFactor) });

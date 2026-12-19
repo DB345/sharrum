@@ -153,6 +153,12 @@ public sealed partial class Governance
             // The existing sovereign rating already prices ordinary debt. Add only excess debt risk.
             m.Currency=1/(1+Math.Max(-p.ReleaseShare,m.Inflation-p.NormalInflation+Math.Max(0,e.DebtRatio-1)*p.RateStep));
             e.RateShift=m.Rate*p.RateStep+Math.Max(0,1-m.Currency-p.RateStep)*p.StressPass-(m.Minister==0?p.RateStep:0);
+            if(Meridian.Sim.Finance.FinanceSystem.Get(sim,id) is {} fin)
+            {
+                // The finance system owns inflation, the currency and the policy-rate pass-through (Alpha 6.6).
+                m.Inflation=fin.Inflation;m.Currency=fin.Currency;
+                e.RateShift=fin.FloatingShift-(m.Minister==0?p.RateStep:0);
+            }
             e.OutputDrag=(m.Mobilized>t?p.PolicyDrag:0)+(m.Tax==1?p.PolicyDrag:0);
             e.PolicyRevenue=m.Tax switch{1=>(e.Manufacturing+e.Services)*p.PolicyDrag/12,-1=>e.Gdp*p.PolicyDrag*p.ReleaseShare/12,_=>0};
             if(m.Tax<0 || m.Statute=="welfare")
@@ -163,7 +169,7 @@ public sealed partial class Governance
                 if(t>=m.Maturity)
                 {
                     double paid=Math.Min(m.Principal,Math.Max(0,e.Treasury));
-                    e.Debt-=paid;e.Treasury-=paid;
+                    Meridian.Sim.Finance.Ledger.Debt(e, "Bond redemption", -paid);Meridian.Sim.Finance.Ledger.Post(e, "Bond redemption", -(paid));
                     double refinanced=m.Principal-paid;
                     if(e.Debt>0) e.InterestRate+=refinanced*p.BondSpread/e.Debt;
                     Report("Bond maturity",$"Repaid ${paid:N3}bn. Rolled ${refinanced:N3}bn into general debt.");

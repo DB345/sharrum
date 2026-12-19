@@ -30,7 +30,7 @@ public sealed class IntelligenceSystem : ISimSystem
             {
                 double cost = n.Economy.Gdp * share;
                 if (n.Economy.Treasury < cost) return false;
-                n.Economy.Treasury -= cost;
+                Meridian.Sim.Finance.Ledger.Post(n.Economy, "Intelligence operations", -(cost));
                 return true;
             }
             if (a.Defense && !Pay(rules.DefenseShare)) a.Defense = false;
@@ -106,7 +106,7 @@ public sealed class IntelligenceSystem : ISimSystem
             switch (g.Kind)
             {
                 case "Separatists": province.Separatism = Math.Min(100, province.Separatism + impact); break;
-                case "Cartel": n.Economy.Treasury -= Math.Max(0, n.Economy.Treasury) * impact / 100; break;
+                case "Cartel": Meridian.Sim.Finance.Ledger.Post(n.Economy, "Covert losses", -(Math.Max(0, n.Economy.Treasury) * impact / 100)); break;
                 case "Terror network": n.Politics.Approval = Math.Max(0, n.Politics.Approval - impact); break;
                 default: n.Politics.Legitimacy = Math.Max(0, n.Politics.Legitimacy - impact); break;
             }

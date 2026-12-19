@@ -124,6 +124,7 @@ public sealed class SnapshotBuilder
             Strategy = Affairs.Folio.Build(_sim,player),
             Industry = econChanged || mapChanged || _last?.Industry?.Revision != s.Industry.Revision ? Industry.IndustryDesk.Build(_sim, player) : _last!.Industry,
             Logistics = econChanged || mapChanged || mw.Battles.Count > 0 || _last?.Logistics?.Revision != s.Logistics.Revision ? Logistics.LogisticsDesk.Build(_sim, player) : _last!.Logistics,
+            Finance = econChanged || _last?.Finance?.Revision != s.Finance.Revision ? Meridian.Sim.Finance.FinanceDesk.Build(_sim, player) : _last!.Finance,
             Cabinet = Cabinet.Briefing.Build(_sim,player,corpChanged ? null : _last?.Cabinet?.Sites),
             Formation = mapChanged || nations != _last!.Nations || player != _last.PlayerNation
                 ? Politics.FormNationCommand.Option(_sim, player) : _last.Formation,

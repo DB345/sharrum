@@ -95,7 +95,7 @@ public static class MilitaryActions
         var n = s.Nation(nation);
         var t = cat.Units[type];
         double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
-        n.Economy.Treasury -= MilitaryModel.RecruitCost(p, t, ci) * count;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Recruitment", -(MilitaryModel.RecruitCost(p, t, ci) * count));
         n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
         for (int i = 0; i < count; i++) n.Military.Training.Add(new RecruitState { Type = type, ReadyDay = Today(s) + p.TrainingDays });
         s.EconomyRevision++;
@@ -230,7 +230,7 @@ public static class MilitaryActions
             Attack = Skill(), Defense = Skill(), Trait = rng.NextInt(0, cat.Traits.Count),
         };
         s.Military.Generals.Add(g);
-        n.Economy.Treasury -= p.GeneralCost;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Generals", -(p.GeneralCost));
         return g;
     }
 

@@ -79,4 +79,6 @@ public sealed class GameState
     public Industry.IndustryWorld Industry { get; set; } = new();
     /// <summary>Military inventories, mobilization and war sustainability (Alpha 6.6).</summary>
     public Logistics.LogisticsWorld Logistics { get; set; } = new();
+    /// <summary>Tax mix, central banks, inflation, currencies, debt ladders, the stabilization facility and loan offers (Alpha 6.6).</summary>
+    public Finance.FinanceWorld Finance { get; set; } = new();
 }

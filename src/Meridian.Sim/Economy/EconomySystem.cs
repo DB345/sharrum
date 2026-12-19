@@ -102,8 +102,8 @@ public sealed class EconomySystem : ISimSystem
         var basePrice = state.Market.BasePrice;
         double Pen(Trade.GoodUser u) => t.Penalty.Length > (int)u ? 1 - t.Penalty[(int)u] : 1;
         double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
-        km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag) * e.IndustryOutput * (1 - e.MobilizationDrag);
-        ks *= (1 - e.OutputDrag) * (1 - e.MobilizationDrag);
+        km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag) * e.IndustryOutput * (1 - e.MobilizationDrag) * (1 - e.MonetaryDrag);
+        ks *= (1 - e.OutputDrag) * (1 - e.MobilizationDrag) * (1 - e.MonetaryDrag);
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {
@@ -125,7 +125,7 @@ public sealed class EconomySystem : ISimSystem
         e.Agriculture = agri; e.Resources = res; e.Manufacturing = manu; e.Services = serv; e.TechSector = tech;
         double output = agri + res + manu + serv + tech;
         // Terms of trade and import costs; a collapse in trade cannot take more than most of the economy.
-        double adj = Math.Max(t.TermsOfTrade - t.ImportCosts + e.Workforce.Savings, -0.5 * output);
+        double adj = Math.Max(t.TermsOfTrade - t.ImportCosts + e.Workforce.Savings + e.CurrencyAdjustment, -0.5 * output);
         e.TradeAdjustment = adj;
         e.Gdp = output + adj;
         if (output > 0 && adj != 0)
@@ -151,7 +151,7 @@ public sealed class EconomySystem : ISimSystem
         double month = e.Gdp / 12;
         bool inDefault = e.DefaultMonthsLeft > 0;
         e.Royalties = Math.Max(0, royalties);
-        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties + e.PolicyRevenue + e.IndustryRevenue;
+        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) * e.TaxYield + e.Royalties + e.PolicyRevenue + e.IndustryRevenue;
         e.SpendAdministration = month * p.Administration;
         e.SpendCorruption = Math.Max(0, e.Revenue * e.Corruption * (1 - e.Audit));
         e.SpendMilitary = month * e.Military;
@@ -180,6 +180,7 @@ public sealed class EconomySystem : ISimSystem
         e.DevelopmentFund += e.SpendDevelopment;
         e.Balance = e.Revenue - e.Expenses;
         e.Treasury += e.Balance;
+        e.Flow.Balance += e.Balance;
 
         double market = EconomyModel.MarketRate(p, EconomyModel.Rating(p, e));
         if (e.Treasury < 0 && !inDefault)
@@ -188,6 +189,7 @@ public sealed class EconomySystem : ISimSystem
             e.InterestRate = e.Debt + borrow > 0 ? (e.InterestRate * e.Debt + market * borrow) / (e.Debt + borrow) : market;
             e.Debt += borrow;
             e.Treasury = 0;
+            e.Flow.Borrowed += borrow;
         }
         else
         {
@@ -197,19 +199,16 @@ public sealed class EconomySystem : ISimSystem
                 double repay = Math.Min(e.Debt, e.Treasury - buffer);
                 e.Debt -= repay;
                 e.Treasury -= repay;
+                e.Flow.Repaid += repay;
             }
-            if (e.Treasury < 0) e.Treasury = 0; // only reachable in default, after cuts
+            if (e.Treasury < 0) { e.Flow.WrittenOff -= e.Treasury; e.Treasury = 0; } // only reachable in default, after cuts
         }
         if (!inDefault) e.InterestRate += (market - e.InterestRate) * p.Rollover;
 
         if (!inDefault && e.Gdp > 0 && e.Debt > 0
             && (e.Interest > p.DefaultInterestShare * Math.Max(e.Revenue, 1e-9) || e.DebtRatio > p.DefaultDebtRatio))
         {
-            e.Debt *= 1 - p.DefaultHaircut;
-            e.DefaultMonthsLeft = p.DefaultExclusionMonths;
-            e.DefaultNotchMonthsLeft = p.DefaultNotchMonths;
-            e.Defaults++;
-            e.Stability = Math.Clamp(e.Stability + p.DefaultPenalty, p.StabMin, p.StabMax);
+            Default(p, e);
         }
         else if (inDefault)
         {
@@ -219,6 +218,17 @@ public sealed class EconomySystem : ISimSystem
         if (e.DefaultNotchMonthsLeft > 0) e.DefaultNotchMonthsLeft--;
         e.Rating = EconomyModel.Rating(p, e);
         if (e.DefaultMonthsLeft == 0 && e.InterestRate <= 0) e.InterestRate = EconomyModel.MarketRate(p, e.Rating);
+    }
+
+    /// <summary>Sovereign default: a haircut on the debt, exclusion from markets, rating notches and lost stability.</summary>
+    public static void Default(EconomyParams p, NationEconomy e)
+    {
+        e.Flow.Haircut += e.Debt * p.DefaultHaircut;
+        e.Debt *= 1 - p.DefaultHaircut;
+        e.DefaultMonthsLeft = p.DefaultExclusionMonths;
+        e.DefaultNotchMonthsLeft = p.DefaultNotchMonths;
+        e.Defaults++;
+        e.Stability = Math.Clamp(e.Stability + p.DefaultPenalty, p.StabMin, p.StabMax);
     }
 
     /// <summary>

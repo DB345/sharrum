@@ -131,7 +131,7 @@ public static class Contractors
 
     private static void Pay(NationState n, CorporationState c, double fee)
     {
-        n.Economy.Treasury -= fee;
+        Meridian.Sim.Finance.Ledger.Post(n.Economy, "Military contractors", -(fee));
         c.Wealth += fee;
     }
 
@@ -251,7 +251,7 @@ public static class Contractors
                     continue;
                 }
                 double tribute = p.ClientTribute * Math.Max(0, n.Economy.Gdp) / 12;
-                n.Economy.Treasury -= tribute;
+                Meridian.Sim.Finance.Ledger.Post(n.Economy, "Military contractors", -(tribute));
                 c.Wealth += tribute;
                 continue;
             }

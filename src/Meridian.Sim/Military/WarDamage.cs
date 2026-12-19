@@ -106,7 +106,7 @@ public static class WarDamage
         {
             if (!n.Exists || n.Military.RefugeesHosted <= 0) continue;
             double cost = p.RefugeeCost * n.Military.RefugeesHosted / 1e6;
-            n.Economy.Treasury -= cost;
+            Meridian.Sim.Finance.Ledger.Post(n.Economy, "War reconstruction", -(cost));
             n.Military.RefugeeCost = cost;
         }
 
@@ -225,7 +225,7 @@ public static class WarDamage
                 m.Reconstruction = gdp[n.Id] > 0 && damaged[n.Id] / gdp[n.Id] >= p.AiRebuildDamage && n.Economy.Treasury > cost * 6;
             m.ReconstructionCost = 0;
             if (!m.Reconstruction || cost <= 0 || n.Economy.Treasury < cost) continue;
-            n.Economy.Treasury -= cost;
+            Meridian.Sim.Finance.Ledger.Post(n.Economy, "War reconstruction", -(cost));
             m.ReconstructionCost = cost;
         }
     }

@@ -57,7 +57,46 @@ internal sealed class DepthReport(Simulation sim)
             ["starvedNations"] = starved,
             ["minOutputFactor"] = Math.Round(minFactor, 3),
             ["maxOutputFactor"] = Math.Round(maxFactor, 3),
+            ["finance"] = Finance(),
         });
+    }
+
+    /// <summary>Finance checks: reconciled ledgers, inflation, recessions, defaults and facility lending.</summary>
+    private JsonObject Finance()
+    {
+        var s = sim.State;
+        var live = s.Nations.Where(n => n.Exists && s.Finance.Nations.ContainsKey(n.Id)).ToList();
+        if (live.Count == 0) return new JsonObject();
+        int unexplained = live.Count(n => n.Economy.Ledger.Unexplained != 0 || n.Economy.Ledger.UnexplainedDebt != 0);
+        Check(unexplained == 0, $"{unexplained} nations have unexplained treasury or debt changes");
+        var infl = live.Select(n => s.Finance.Nations[n.Id].Inflation).OrderBy(x => x).ToList();
+        int hyper = infl.Count(x => x > 0.5);
+        Check(hyper <= Math.Max(2, live.Count / 30), $"{hyper} nations above 50% inflation");
+        int recession = live.Count(n => s.Finance.Nations[n.Id].Phase == Meridian.Sim.Finance.Cycle.Recession);
+        Check(recession <= live.Count / 3, $"{recession} nations in recession");
+        int inDefault = live.Count(n => n.Economy.DefaultMonthsLeft > 0);
+        Check(inDefault <= Math.Max(3, live.Count / 15), $"{inDefault} nations in default");
+        return new JsonObject
+        {
+            ["medianInflation"] = Math.Round(infl[infl.Count / 2], 4),
+            ["maxInflation"] = Math.Round(infl[^1], 4),
+            ["above50"] = hyper,
+            ["recession"] = recession,
+            ["inDefault"] = inDefault,
+            ["restructurings"] = s.Finance.Nations.Values.Sum(f => f.Restructurings),
+            ["printing"] = s.Finance.Nations.Values.Count(f => f.Printing > 0),
+            ["facilityCapital"] = Math.Round(s.Finance.Fund.Capital, 1),
+            ["facilityLent"] = Math.Round(s.Finance.Fund.Lent, 1),
+            ["programmes"] = s.Finance.Fund.Programmes,
+            ["bilateralLoans"] = Math.Round(s.Finance.Nations.Values.Sum(f => f.Ladder.Where(t => t.Holder > 0).Sum(t => t.Principal)), 1),
+            ["minCurrency"] = Math.Round(live.Min(n => s.Finance.Nations[n.Id].Currency), 3),
+            ["unexplained"] = unexplained,
+            ["medianDrag"] = Math.Round(live.Select(n => n.Economy.MonetaryDrag).OrderBy(x => x).ElementAt(live.Count / 2), 4),
+            ["medianTaxYield"] = Math.Round(live.Select(n => n.Economy.TaxYield).OrderBy(x => x).ElementAt(live.Count / 2), 4),
+            ["medianGap"] = Math.Round(live.Select(n => s.Finance.Nations[n.Id].Gap).OrderBy(x => x).ElementAt(live.Count / 2), 4),
+            ["gdpWeightedDrag"] = Math.Round(live.Sum(n => n.Economy.MonetaryDrag * Math.Max(0, n.Economy.Gdp)) / Math.Max(1e-9, live.Sum(n => Math.Max(0, n.Economy.Gdp))), 4),
+            ["currencyGdp"] = Math.Round(live.Sum(n => n.Economy.CurrencyAdjustment), 1),
+        };
     }
 
     private bool finished;

@@ -120,7 +120,7 @@ public sealed class CorporationSystem : ISimSystem
             {
                 double royalty = receipts * project.Share;
                 receipts -= royalty;
-                s.Nation(project.Sponsor).Economy.Treasury += royalty;
+                Meridian.Sim.Finance.Ledger.Post(s.Nation(project.Sponsor).Economy, "Concession royalties", (royalty));
                 project.Dividend += royalty;
             }
             income[k.Corp] = income.GetValueOrDefault(k.Corp) + receipts;
@@ -139,7 +139,7 @@ public sealed class CorporationSystem : ISimSystem
                 if (ch == c.Id && Corp.Alive(s, n))
                 {
                     double sub = p.ChampionCostGdp * Math.Max(0, s.Nation(n).Economy.Gdp) / 12;
-                    s.Nation(n).Economy.Treasury -= sub;
+                    Meridian.Sim.Finance.Ledger.Post(s.Nation(n).Economy, "Corporate subsidies", -(sub));
                     profit += sub;
                 }
             c.Revenue = rev * 12 + income.GetValueOrDefault(c.Id) * 12;

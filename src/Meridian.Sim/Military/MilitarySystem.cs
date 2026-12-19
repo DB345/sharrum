@@ -298,8 +298,8 @@ public sealed class MilitarySystem : IHourlySystem
         foreach (var r in s.Military.Reparations)
         {
             double amount = Math.Max(0, s.Nation(r.From).Economy.Gdp) * r.Share / 12;
-            s.Nation(r.From).Economy.Treasury -= amount;
-            s.Nation(r.To).Economy.Treasury += amount;
+            Meridian.Sim.Finance.Ledger.Post(s.Nation(r.From).Economy, "Reparations", -(amount));
+            Meridian.Sim.Finance.Ledger.Post(s.Nation(r.To).Economy, "Reparations", (amount));
         }
 
         // Cores on conquered land.

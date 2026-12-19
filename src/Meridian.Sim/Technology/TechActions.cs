@@ -47,8 +47,8 @@ public static class TechActions
         var (seller, price) = LicenseQuote(sim, buyer, tech);
         if (seller == 0) return;
         var s = sim.State;
-        s.Nation(buyer).Economy.Treasury -= price;
-        s.Nation(seller).Economy.Treasury += price;
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(buyer).Economy, "Technology licences", -(price));
+        Meridian.Sim.Finance.Ledger.Post(s.Nation(seller).Economy, "Technology licences", (price));
         TechModel.Learn(sim, buyer, tech, TechSource.License, seller);
     }
 

@@ -140,6 +140,7 @@ public static class IndustryModel
         double rate = r.PrivateRate * Math.Clamp(1 + r.PrivateStability * e.Stability, 0.1, 2.5);
         rate /= 1 + r.PrivateRateSensitivity * Math.Max(0, e.InterestRate + e.RateShift - 0.05);
         rate *= Math.Clamp(l.Margin / Math.Max(0.02, d.Margin), 0, 2);
+        rate *= e.InvestmentClimate;
         if (policy == IndustrialPolicy.StateLed) rate *= r.StatePrivatePenalty;
         if (policy == IndustrialPolicy.Targeted && d.Strategic) rate *= r.SubsidyPull;
         return gap * Math.Min(1, rate);

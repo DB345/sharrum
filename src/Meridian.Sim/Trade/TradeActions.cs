@@ -118,7 +118,7 @@ public static class TradeActions
             d.Capacity = Math.Min(potential, d.Capacity + units * room / headroom);
         }
         var e = sim.State.Nation(nation).Economy;
-        e.Treasury -= cost;
+        Meridian.Sim.Finance.Ledger.Post(e, "Trade actions", -(cost));
         sim.State.EconomyRevision++;
     }
 }
