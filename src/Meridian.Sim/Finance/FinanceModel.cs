@@ -110,7 +110,7 @@ public static class FinanceModel
         if (FinanceSystem.Get(sim, lender) == null || FinanceSystem.Get(sim, borrower) == null) return "No finance records.";
         if (years < 1 || years > 15) return "Loans run 1 to 15 years.";
         var e = s.Nation(lender).Economy;
-        if (amount <= 0 || amount > r.LoanMaxShare * e.Gdp) return $"Loans are limited to {r.LoanMaxShare:P0} of GDP (${r.LoanMaxShare * e.Gdp:N1}bn).";
+        if (!double.IsFinite(amount) || amount <= 0 || amount > r.LoanMaxShare * e.Gdp) return $"Loans are limited to {r.LoanMaxShare:P0} of GDP (${r.LoanMaxShare * e.Gdp:N1}bn).";
         if (amount > e.Treasury) return "Not enough money in the treasury.";
         if (e.DefaultMonthsLeft > 0) return "A defaulting government cannot lend.";
         if (s.Nation(borrower).Economy.DefaultMonthsLeft > 0) return "The borrower is in default.";

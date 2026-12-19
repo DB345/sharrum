@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Meridian.Sim.Finance;
+using Meridian.Sim.Industry;
+using Meridian.Sim.Logistics;
+
+namespace Meridian.Client;
+
+public partial class Main
+{
+    private string _plant="";
+    private readonly List<(int Month,double Cash,double Debt,double Inflation)> _accounts=new();
+    private (long?,long?,long?) _deskVersions;
+    private void TrackAccounts()
+    {
+        var s=_snap!;
+        if(s.Finance is not {} f) return;
+        int month=s.Date.Year*12+s.Date.Month-1;
+        if(_accounts.Count>0 && _accounts[^1].Month>month) _accounts.Clear();
+        var entry=(month,f.Closing,f.Debt,f.Inflation);
+        if(_accounts.Count>0 && _accounts[^1].Month==month) _accounts[^1]=entry;
+        else _accounts.Add(entry);
+        if(_accounts.Count>36) _accounts.RemoveAt(0);
+    }
+
+    private void Ministries()
+    {
+        var bar=Row(_page);
+        if(_snap!.Industry!=null) Tap(bar,"Factories",()=>OpenDesk("Factories"),"Trace inputs, identify shortages and commission plants.",_tab=="Factories");
+        if(_snap.Logistics!=null) Tap(bar,"Readiness",()=>OpenDesk("Readiness"),"Inspect stores, service factors and overseas lift.",_tab=="Readiness");
+        if(_snap.Finance!=null) Tap(bar,"Treasury",()=>OpenDesk("Treasury"),"Review the ledger, credit, taxation and monetary policy.",_tab=="Treasury");
+    }
+
+    private void Measure(Node host,string title,string value,string tip,double? fill=null)
+    {
+        var col=Stack(host,3);
+        col.SizeFlagsHorizontal=FillDesk;
+        var label=Copy(col,title,13,InkLight);
+        var number=Copy(col,value,18,Parchment,true);
+        foreach(var x in new[]{label,number}) {x.MouseFilter=Control.MouseFilterEnum.Stop; x.TooltipText=tip;}
+        if(fill is not double v || !double.IsFinite(v)) return;
+        var meter=new ProgressBar{ShowPercentage=false,Value=Math.Clamp(v,0,1)*100,CustomMinimumSize=new Vector2(0,5),TooltipText=tip};
+        meter.AddThemeStyleboxOverride("background",new StyleBoxFlat{BgColor=new Color("23374b")});
+        meter.AddThemeStyleboxOverride("fill",new StyleBoxFlat{BgColor=v<0.75?Copper:Teal});
+        col.AddChild(meter);
+    }
+
+    private void Gate(Node host,string title,Action act,string help,string? block)
+    {
+        var b=Tap(host,title,act,block??help);
+        b.Disabled=block!=null;
+        if(block!=null) Copy(host,block,13,Copper);
+    }
+
+    private void Factories(IndustryDesk d)
+    {
+        Ministries();
+        var stats=Row(Sheet(_page,true));
+        Measure(stats,"Demand met",d.Fill.ToString("P1"),$"Baseline {d.BaselineFill:P1} • Output factor {d.OutputFactor:P1}",d.Fill);
+        Measure(stats,"Employment",$"{d.Employment:N2} / {d.LaborPool:N2}",$"Industrial workforce and labour pool • Wage index {d.Wage:N2}");
+        Measure(stats,"Public works",$"${d.PublicSpending:N3}bn",$"Monthly • Private investment ${d.PrivateInvestment:N3}bn • Dividends ${d.Dividends:N3}bn");
+        var policies=Row(_page);
+        foreach(var p in Enum.GetValues<IndustrialPolicy>())
+            Tap(policies,p==IndustrialPolicy.StateLed?"State led":p.ToString(),()=>Issue(new IndustryPolicyCommand{Nation=_seat,Policy=p}),
+                p==IndustrialPolicy.Market?"End subsidies.":p==IndustrialPolicy.Targeted?"Subsidise priority industries.":"Discount public construction at the cost of private investment.",d.Policy==p.ToString());
+        var halves=Row(_page);
+        var list=Stack(halves);
+        list.CustomMinimumSize=new Vector2(222,0);
+        var detail=Stack(halves);
+        detail.SizeFlagsHorizontal=FillDesk;
+        var selected=d.Industries.FirstOrDefault(x=>x.Id==_plant)??d.Industries.OrderBy(x=>x.Fill).FirstOrDefault();
+        if(selected==null) return;
+        foreach(var x in d.Industries)
+            Tap(list,$"{x.Name}   {x.Fill:P0}",()=>{_plant=x.Id;OpenDesk("Factories");},$"Demand met • Constraint: {x.Bottleneck}",x==selected);
+        var a=selected;
+        var box=Sheet(detail,true);
+        Copy(box,$"{a.Name}   /   {a.Bottleneck}",20,Parchment,true);
+        Copy(box,$"Annual output ${a.Output:N2}bn   /   Required ${a.Required:N2}bn   /   Capacity ${a.Capacity:N2}bn");
+        Copy(box,$"Workers {a.Workers:N3}   •   Margin {a.Margin:P1}   •   Public share {a.StateShare:P0}");
+        var meters=Row(box);
+        Measure(meters,"Inputs",a.Inputs.ToString("P0"),"Material availability. Inspect upstream factories and trade.",a.Inputs);
+        Measure(meters,"Labour",a.Labor.ToString("P0"),"Available workers relative to requirements.",a.Labor);
+        Measure(meters,"Power",a.Energy.ToString("P0"),"Check generation and fuel in Energy.",a.Energy);
+        Measure(meters,"Infrastructure",a.Infrastructure.ToString("P0"),$"Infrastructure factor • Damage {a.Damage:P1}",a.Infrastructure);
+        Copy(box,$"Imports {a.ImportShare:P1}   •   Main supplier {(a.Supplier>0?_snap!.Nation(a.Supplier).Name:"—")}   •   Utilization {a.Utilization:P1}");
+        if(a.Equipment!="") Tap(box,"Output   →   "+a.Equipment,()=>OpenDesk("Readiness"),"Inspect national stocks and wartime consumption.");
+        foreach(var input in a.Sources)
+        {
+            if(input.Plant!="") Tap(box,input.Caption,()=>{_plant=input.Plant;OpenDesk("Factories");},"Inspect this upstream producer.");
+            else Copy(box,input.Caption,14,InkLight);
+        }
+        foreach(var q in d.Quotes.Where(q=>q.Industry==a.Id))
+        {
+            var line=Row(detail);
+            Gate(line,$"Build +${q.Capacity:N2}bn",()=>Issue(new IndustryInvestCommand{Nation=_seat,Industry=q.Industry,Size=q.Size}),$"Add annual capacity over {q.Months} months. Payments begin during construction.",q.Problem);
+            Copy(line,$"${q.Cost:N3}bn total • ${q.Instalment:N3}bn/mo × {q.Months}",14);
+        }
+        foreach(var p in d.Projects)
+        {
+            var line=Row(_page);
+            Measure(line,p.Industry+" • "+p.MonthsLeft+" mo",$"${p.Paid:N3} / {p.Cost:N3}bn","Instalments paid toward this project.",p.Cost>0?p.Paid/p.Cost:0);
+            if(p.Public) Tap(line,"Cancel works",()=>Issue(new IndustryCancelCommand{Nation=_seat,Project=p.Id}),"Stop construction. Paid instalments are lost.");
+        }
+    }
+
+    private void Readiness(LogisticsDesk d)
+    {
+        Ministries();
+        var box=Sheet(_page,true);
+        Copy(box,$"{d.LevelName}   /   Procurement ${d.Procurement:N3}bn   •   Mobilization ${d.MobilizationCost:N3}bn",18,Parchment,true);
+        var row=Row(box);
+        foreach(var (name,v) in new[]{("Ground",d.LandFactor),("Fleet",d.NavalFactor),("Air",d.AirFactor),("Sustainability",d.Sustainability)})
+            Measure(row,name,v.ToString("P1"),name=="Sustainability"?"War endurance constrained by "+d.Limit:"National service effectiveness factor applied by the simulation.",v);
+        Copy(box,$"Overseas lift {d.Lift:N2}   /   Demand {d.OverseasDemand:N2}     •     War exhaustion {d.WarExhaustion:N2}");
+        Copy(box,string.Join("    ",d.Exhaustion.Select(e=>$"{e.Cause} {e.Points:+0.00;-0.00;0}")),14,InkLight);
+        foreach(var o in d.Options)
+        {
+            var line=Row(_page);
+            Gate(line,o.Name,()=>Issue(new MobilizeCommand{Nation=_seat,Level=o.Level}),$"Manpower ×{o.ManpowerFactor:N2} • Civilian conversion {o.CivilianConversion:P1}",o.Problem);
+            Copy(line,$"${o.MonthlyCost:N3}bn/mo   •   Military share {o.IndustryShare:P0}   •   Output drag {o.OutputDrag:P1}");
+        }
+        foreach(var x in d.Supplies)
+        {
+            var card=Sheet(_page);
+            var r=Row(card);
+            Measure(r,x.Name+" • "+x.Unit,$"{x.Inventory:N2} / {x.Requirement:N2}","Stock against requirement. The bar stops at full coverage.",x.Ratio);
+            Measure(r,"Produced / used",$"{x.Produced:N2} / {x.Used:N2}",$"Last month • Lost in transit {x.Sunk:N2} • Industrial ceiling {x.IndustryLimit:N2}");
+            Measure(r,"War cover",double.IsFinite(x.MonthsAtWar)?$"{x.MonthsAtWar:N1} mo":"No burn",$"Estimated wartime consumption {x.WarBurn:N2} per month.");
+            if(_snap!.Industry?.Industries.FirstOrDefault(i=>i.Equipment==x.Id) is {} plant)
+                Tap(r,plant.Name,()=>{_plant=plant.Id;OpenDesk("Factories");},"Review production bottlenecks and expand capacity.");
+        }
+    }
+
+    private static SpinBox Entry(Node host,double min,double max,double value,double step,string tip)
+    {
+        var field=new SpinBox{MinValue=min,MaxValue=max,Step=step,Value=value,TooltipText=tip,CustomMinimumSize=new Vector2(115,0)};
+        host.AddChild(field);
+        return field;
+    }
+
+    private void Treasury(FinanceDesk f)
+    {
+        Ministries();
+        var top=Sheet(_page,true);
+        Copy(top,$"{f.Phase}   /   {f.PhaseMonths} months     •     Output gap {f.OutputGap:P1}     •     Trend growth {f.TrendGrowth:P1}",18,Parchment,true);
+        var row=Row(top);
+        Measure(row,"Closing cash",$"${f.Closing:N2}bn",$"Opening balance ${f.Opening:N2}bn. Review the cash ledger below.");
+        Measure(row,"Debt • "+f.RatingName,$"${f.Debt:N2}bn",$"Average rate {f.AverageRate:P2} • Due within 12 months ${f.Due12:N2}bn, within 24 months ${f.Due24:N2}bn.");
+        Measure(row,"Inflation",f.Inflation.ToString("P2"),$"Target {f.Target:P2} • Expected {f.Expected:P2} • Price index {f.PriceLevel:N3}");
+        Measure(row,"Currency",f.Currency.ToString("N3"),$"1999 = 1. Higher means stronger import purchasing power. Annual adjustment ${f.CurrencyAdjustment:N3}bn.");
+        if(_accounts.Count<2) Copy(top,"Cash, debt and inflation trends appear after a second month of observations.",14,InkLight);
+        else
+        {
+            var charts=Row(top);
+            void Plot(string title,double[] series,Color ink,string format)
+            {
+                var col=Stack(charts);
+                col.SizeFlagsHorizontal=FillDesk;
+                double lo=series.Min(),hi=series.Max();
+                Copy(col,$"{title}   {lo.ToString(format)} – {hi.ToString(format)}",13,ink);
+                var plot=new Control{CustomMinimumSize=new Vector2(0,60)};
+                col.AddChild(plot);
+                var dates=_accounts.Select(x=>x.Month).ToArray();
+                Vector2 Point(int i)=>new(4+(plot.Size.X-8)*(dates[i]-dates[0])/(dates[^1]-dates[0]),hi==lo?30:54-48*(float)((series[i]-lo)/(hi-lo)));
+                plot.Draw+=()=>{
+                    plot.DrawLine(new Vector2(0,55),new Vector2(plot.Size.X,55),InkLight,1);
+                    for(int i=1;i<series.Length;i++)
+                        if(dates[i]==dates[i-1]+1) plot.DrawLine(Point(i-1),Point(i),ink,2,true);
+                    for(int i=0;i<series.Length;i++) plot.DrawCircle(Point(i),2,ink);
+                };
+                plot.GuiInput+=ev=>{
+                    if(ev is not InputEventMouseMotion m) return;
+                    int i=Enumerable.Range(0,dates.Length).OrderBy(k=>Math.Abs(Point(k).X-m.Position.X)).First();
+                    plot.TooltipText=$"{dates[i]/12}-{dates[i]%12+1:00} • {title} {series[i].ToString(format)}";
+                };
+            }
+            Plot("Cash ($bn)",_accounts.Select(x=>x.Cash).ToArray(),Teal,"N2");
+            Plot("Debt ($bn)",_accounts.Select(x=>x.Debt).ToArray(),Parchment,"N2");
+            Plot("Inflation",_accounts.Select(x=>x.Inflation).ToArray(),Copper,"P2");
+        }
+        var bank=Sheet(_page);
+        Copy(bank,$"Central bank   /   {f.BankMode}   •   Policy {f.PolicyRate:P2}   •   Real {f.RealRate:P2}   •   Neutral {f.NeutralRate:P2}",17,Parchment,true);
+        var rates=Row(bank);
+        var rate=Entry(rates,0,60,100*f.PolicyRate,0.01,"Annual policy rate in percent. Higher rates can cool investment and inflation.");
+        Tap(rates,"Set manual %",()=>Issue(new SetRateCommand{Nation=_seat,Mode="manual",Rate=rate.Value/100}),"Override automatic policy with the entered annual rate.");
+        Tap(rates,"Automatic",()=>Issue(new SetRateCommand{Nation=_seat,Mode="auto"}),"Let the bank respond to inflation and output.",f.BankMode=="auto");
+        Copy(rates,$"Monetary drag {f.MonetaryDrag:P2}");
+        var money=Row(bank);
+        var share=Entry(money,0,f.PrintMax*100,f.Printing*100,0.01,"Annual money creation as a percentage of GDP. Set zero to stop.");
+        Tap(money,"Finance % of GDP",()=>Issue(new PrintCommand{Nation=_seat,Share=share.Value/100}),"Adds cash monthly and raises inflation pressure.");
+        Copy(money,$"Current {f.Printing:P2}   •   Created ${f.Printed:N3}bn   •   Arrears {f.ArrearsMonths} mo");
+        var tax=Sheet(_page);
+        Copy(tax,$"Tax composition   /   Move up to {f.MixStep:P1} between two sources each month",17,Parchment,true);
+        var columns=Row(tax);
+        foreach(var t in f.Taxes) Measure(columns,t.Name,$"{t.Share:P1} • ${t.Revenue:N3}bn",$"Last month • Collection efficiency {t.Efficiency:P1} • Baseline {t.BaseShare:P1}",t.Share);
+        if(f.CanChangeMix && f.Taxes.Length==4)
+        {
+            var line=Row(tax);
+            OptionButton Pick(string tip,int index)
+            {
+                var pick=new OptionButton{TooltipText=tip};
+                foreach(var t in f.Taxes) pick.AddItem(t.Name);
+                pick.Selected=index;
+                line.AddChild(pick);
+                return pick;
+            }
+            var from=Pick("Reduce this tax share.",0);
+            var to=Pick("Increase this tax share.",1);
+            var delta=Entry(line,0,f.MixStep*100,f.MixStep*100,0.01,"Percentage points to transfer.");
+            var apply=Tap(line,"Transfer",()=>{
+                var mix=f.Taxes.Select(t=>t.Share).ToArray();
+                mix[from.Selected]-=delta.Value/100;
+                mix[to.Selected]+=delta.Value/100;
+                Issue(new TaxMixCommand{Nation=_seat,Income=mix[0],Corporate=mix[1],Consumption=mix[2],Customs=mix[3]});
+            },"Transfer percentage points without changing the overall rate.");
+            void ValidateMix()
+            {
+                apply.Disabled=from.Selected==to.Selected || delta.Value<=0 || delta.Value/100>f.Taxes[from.Selected].Share;
+                apply.TooltipText=apply.Disabled?"Choose different taxes and a positive amount within the source share.":"Transfer points once this month. Collection efficiency affects receipts.";
+            }
+            from.ItemSelected+=_=>ValidateMix();to.ItemSelected+=_=>ValidateMix();delta.ValueChanged+=_=>ValidateMix();ValidateMix();
+        }
+        else Copy(tax,"Tax shares are locked until next month.");
+        var credit=Sheet(_page);
+        Copy(credit,$"Refinancing   /   New issues {f.IssueYears} years at {f.IssueRate:P2}",17,Parchment,true);
+        foreach(var m in f.Maturities)
+            Copy(credit,$"Year {m.Year}    Market ${m.Market:N2}bn    Official ${m.Official:N2}bn    Facility ${m.Facility:N2}bn    {m.AverageRate:P2}");
+        var facility=f.Facility;
+        Copy(credit,$"{facility.Name}   •   Available ${facility.Available:N2}bn   •   Quota ${facility.Quota:N2}bn",16,Teal);
+        if(facility.InProgramme)
+            Copy(credit,$"{(facility.Suspended?"Suspended":"Active")} • ${facility.Disbursed:N2} of ${facility.ProgrammeAmount:N2}bn • {facility.MonthsLeft} months • Military cap {facility.MilitaryCap:P1}, social cap {facility.SocialCap:P1}, tax floor {facility.TaxFloor:P1}");
+        else Gate(Row(credit),$"Apply for ${facility.Offer:N2}bn",()=>Issue(new FundCommand{Nation=_seat}),"Conditional financing imposes military and social spending caps and a tax floor.",facility.Block);
+        Gate(Row(credit),$"Restructure • {f.RestructureHaircut:P0} haircut",()=>{
+            var dialog=new ConfirmationDialog{Title="Restructure sovereign debt",DialogText="Reduce eligible principal and delay repayment? Creditworthiness and creditor relations will suffer."};
+            AddChild(dialog);
+            int nation=_seat;
+            dialog.Confirmed+=()=>{if(_seat==nation) Issue(new RestructureCommand{Nation=nation});};
+            dialog.VisibilityChanged+=()=>{if(!dialog.Visible) dialog.QueueFree();};
+            dialog.PopupCentered();
+        },"Review consequences before confirming. Facility debt is protected.",f.RestructureBlock);
+        foreach(var loan in f.Loans) Copy(credit,$"{(loan.Owed?"Pay":"Collect from")} {loan.Name}   •   ${loan.Principal:N3}bn at {loan.Rate:P2}   •   {loan.DueInMonths} months");
+        foreach(var offer in f.Offers)
+        {
+            Copy(credit,$"{offer.Name} offers ${offer.Amount:N3}bn at {offer.Rate:P2} for {offer.Years} years • Expires in {offer.ExpiresInMonths} months");
+            Copy(credit,string.Join("   ",offer.Assessment.Select(a=>$"{a.Label} {a.Value:+0.0;-0.0;0}")),14,InkLight);
+            var reply=Row(credit);
+            foreach(bool yes in new[]{true,false}) Tap(reply,yes?"Accept":"Decline",()=>Issue(new AnswerLoanCommand{Nation=_seat,Offer=offer.Id,Accept=yes}),yes?"Borrow on the terms shown.":"Reject without borrowing.");
+        }
+        if(f.LendingLimit>=0.001)
+        {
+            Copy(credit,$"Offer credit   /   Up to ${f.LendingLimit:N3}bn at {f.LendingRate:P2}   •   Enter billions and years");
+            var line=Row(credit);
+            var country=new OptionButton{TooltipText="Borrower • The host checks diplomatic eligibility and acceptance.",FitToLongestItem=false,CustomMinimumSize=new Vector2(200,0)};
+            line.AddChild(country);
+            foreach(var n in _snap!.Nations.Where(n=>n.Exists && n.Id!=_seat).OrderBy(n=>n.Name)) country.AddItem(n.Name,n.Id);
+            var amount=Entry(line,0.001,f.LendingLimit,Math.Min(1,f.LendingLimit),0.001,"Principal in billions. Cash leaves on acceptance.");
+            var years=Entry(line,1,15,5,1,"Years until repayment.");
+            Tap(line,"Offer loan",()=>Issue(new LendCommand{Nation=_seat,Borrower=country.GetSelectedId(),Amount=amount.Value,Years=(int)years.Value}),"A borrower may decline. Default can cost you principal.").Disabled=country.ItemCount==0;
+        }
+        var book=Sheet(_page);
+        Copy(book,$"Monthly cash ledger   /   ${f.Opening:N3}bn → ${f.Closing:N3}bn",18,Parchment,true);
+        foreach(var l in f.Ledger.Where(l=>l.Amount!=0)) Copy(book,$"{l.Label}   {l.Amount:+0.000;-0.000;0} bn   {(l.Recurring?"recurring":"one-off")}",15,l.Amount>0?Teal:Copper);
+        Copy(book,"Changes in principal",16,Parchment,true);
+        foreach(var l in f.DebtMoves) Copy(book,$"{l.Label}   {l.Amount:+0.000;-0.000;0} bn");
+        Copy(book,$"Unexplained cash ${f.Unexplained:N6}bn   •   Debt ${f.UnexplainedDebt:N6}bn",14,InkLight);
+    }
+}

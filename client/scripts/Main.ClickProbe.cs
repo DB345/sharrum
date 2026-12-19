@@ -184,6 +184,12 @@ public partial class Main
             foreach(var f in Hit("Choose 1")) yield return f;
             Check(_snap.Cabinet!.Pending==null && _tab=="Briefing","Decision and briefing");
             Save("23-Briefing");
+            foreach(var ministry in new[]{"Factories","Readiness","Treasury","Briefing"})
+            {
+                foreach(var f in Hit(ministry)) yield return f;
+                Check(_tab==ministry && _page.GetChildCount()>1,"Inspect "+ministry);
+                Save("23-"+ministry);
+            }
             foreach(var f in Hit("Economy")) yield return f;
             Check(_budget.Visible,"Open accounts");
             Press(Key.F);yield return true;

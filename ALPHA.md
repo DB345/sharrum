@@ -1,4 +1,4 @@
-# Meridian 0.1.0-alpha.6.5
+# Meridian 0.1.0-alpha.6.6
 
 ## Try the Gulf crisis
 

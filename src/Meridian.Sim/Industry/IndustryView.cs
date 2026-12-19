@@ -2,13 +2,15 @@ using System.Collections.Immutable;
 
 namespace Meridian.Sim.Industry;
 
+public sealed record SourceRow(string Plant,string Caption);
+
 /// <summary>One industry as the viewer sees it. Money is billions of 1999 US$ per year; shares are 0..1.</summary>
 public sealed record IndustryRow(
     string Id, string Name, string Good, string Equipment, bool Strategic,
     double Capacity, double Required, double Output, double Utilization, double Fill, double Availability,
     double Inputs, double Labor, double Energy, double Infrastructure, double Damage,
     string Bottleneck, double Margin, double StateShare, double ImportShare, int Supplier, double Pipeline,
-    double Workers, double Maintenance, double Subsidy);
+    double Workers, double Maintenance, double Subsidy, ImmutableArray<SourceRow> Sources);
 
 /// <summary>A plant under construction.</summary>
 public sealed record IndustryProjectRow(int Id, string Industry, double Capacity, double Cost, double Paid, int MonthsLeft, bool Public, int Corporation);
@@ -41,7 +43,10 @@ public sealed record IndustryDesk(
             rows.Add(new IndustryRow(d.Id, d.Name, d.Good >= 0 ? goods.Goods[d.Good].Id : "", d.Equipment >= 0 ? EquipmentKinds.Ids[d.Equipment] : "",
                 d.Strategic, l.Capacity, l.Required, output, l.Utilization, l.Fill, l.Availability, l.Inputs, l.Labor, l.Power, l.Infrastructure,
                 l.Damage, l.Bottleneck, l.Margin, l.StateShare, l.ImportShare, l.Supplier, l.Pipeline, output * d.WorkersPerBn / productivity,
-                IndustryModel.Maintenance(r, d, l), IndustryModel.Subsidy(r, d, l, ni.Policy)));
+                IndustryModel.Maintenance(r, d, l), IndustryModel.Subsidy(r, d, l, ni.Policy),
+                d.Goods.Select(g=>new SourceRow("",$"{goods.Goods[g.Good].Id.Replace('_',' ')}   →   {g.Weight:P0}"))
+                    .Concat(d.Industries.Select(u=>new SourceRow(cat.Industries[u.Industry].Id,$"{cat.Industries[u.Industry].Name}   →   {u.Weight:P0}")))
+                    .ToImmutableArray()));
             for (int size = 0; size < r.ProjectSteps.Length; size++)
                 if (IndustryActions.Price(sim, nation, d.Id, size, 0) is { } q)
                     quotes.Add(new IndustryQuoteRow(q.Industry, q.Size, q.Capacity, q.Cost, q.Instalment, q.Months, q.Problem));

@@ -163,6 +163,9 @@ public partial class Main
         Wipe(_page);
         switch(tab)
         {
+            case "Factories": if(snap.Industry is {} industry) Factories(industry); break;
+            case "Readiness": if(snap.Logistics is {} logistics) Readiness(logistics); break;
+            case "Treasury": if(snap.Finance is {} finance) Treasury(finance); break;
             case "World": _needWorld=false; ShowWorld(snap); break;
             case "Briefing": _needBrief=false; ShowReport(office); break;
             case "Decisions": _needDecision=false; ShowChoice(office); break;
@@ -186,6 +189,7 @@ public partial class Main
         {
             if (_veil.Visible) CloseDesk();
             ResetWorld();
+            _accounts.Clear(); _plant="";
             _seat=s.PlayerNation;
             _seenCase=_seenMonth=_seenNews=_answered=_newsId=_front=0;
             _needBrief=_needDecision=false;
@@ -194,6 +198,15 @@ public partial class Main
             if(d==null) return;
             _seenNews=d.News.LastOrDefault()?.Id??0;
         }
+        TrackAccounts();
+        var versions=(s.Industry?.Revision,s.Logistics?.Revision,s.Finance?.Revision);
+        if(_deskVersions!=versions && (_tab is "Factories" or "Readiness" or "Treasury"))
+        {
+            int scroll=_deskScroll.ScrollVertical;
+            OpenDesk(_tab);
+            _deskScroll.SetDeferred("scroll_vertical",scroll);
+        }
+        _deskVersions=versions;
         TrackWorld(s);
         var keys=new HashSet<string>();
         foreach(var a in s.Alerts)
@@ -255,6 +268,7 @@ public partial class Main
     private void ShowReport(Briefing d)
     {
         if(d.Pending!=null) Tap(_page,"Decision waiting   /   "+d.Pending.Title,()=>OpenDesk("Decisions"),gold:true);
+        Ministries();
         var link=Row(_page);
         Tap(link,"World affairs   /   F2",()=>WorldPage("Supply"),"Open the global market, projects and national strategy.",true);
         Copy(link,(_snap?.Strategy?.Crises.FirstOrDefault()?.Title??"World supply stable")+"    ·    Projects, defence, talks and national goals",14,InkLight);
