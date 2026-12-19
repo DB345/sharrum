@@ -2,6 +2,19 @@
 
 Branch `claude/alpha-6.6-simulation`, started from `chatgpt/meridian-alpha` at `6fc28d1`. This branch is not merged and no release has been published. **Scope delivered: phases 1–3 of 10** (industry, logistics, finance). Phases 4–10 were not started (see Remaining work). No Godot, asset, shader, map, audio or menu files were changed.
 
+## 0. Status
+
+| | |
+|---|---|
+| Branch | **`claude/alpha-6.6-simulation`** (on GitHub at `DB345/sharrum`) |
+| Based on | `chatgpt/meridian-alpha` @ `6fc28d1c2c57a960c06bfd9a427f3bd6734d9b93` (0.1.0-alpha.6.5) |
+| Phase 1–2 commit | `08e2738` (industry and logistics) |
+| Final code commit | **`f09f1d1a177be4aa74887ccef47e5456bfea7a47`** (phase 3 finance; tests verified at this commit) |
+| Later commits | Documentation only (this handoff). Use the branch head. |
+| Save format | 12 |
+| Tests | 415/415 passing (Release) |
+| Merged or released | No. Nothing was merged into the alpha branch and no release was published. |
+
 ## 1. Features implemented
 
 **Phase 1: Industrial economy.** There are twelve industries: steel, aluminum, refining, chemicals, semiconductors, machinery, vehicles, munitions, electronics, aerospace, shipyards and consumer goods. Each consumes raw goods from the world market and the output of upstream industries, so shortages propagate down the chain. Each industry tracks:
@@ -167,3 +180,60 @@ Older saves load: the migrations are no-ops, and `Simulation.FromState` builds t
 2. Run `scripts/test.sh -c Release` and the observer: `dotnet run --project src/Meridian.Headless -c Release -- --seed 1 --until 2010-01-01 --report r.json`. Then check `depth.pass` in the report.
 3. In the client, read `snapshot.Industry`, `snapshot.Logistics` and `snapshot.Finance` (null when the viewer has no nation). Send the commands above through the existing command channel.
 4. Any new simulation code that changes a treasury must call `Finance.Ledger.Post(economy, "Category", amount)`, and any debt change `Ledger.Debt`. Otherwise the ledger reports unexplained money.
+
+## 12. Building the interfaces: client reference
+
+### Reading data
+- The three desks are on `WorldSnapshot`: `snapshot.Industry`, `snapshot.Logistics` and `snapshot.Finance`. Each is for the seated nation only and is `null` when there is no seat (observer) or the content file is missing. Hide the panel when it is null.
+- Each desk carries a `Revision`. The builder reuses the previous instance when nothing changed, so compare revisions or references to skip redraws.
+- Records are immutable. Arrays are `ImmutableArray<>` (industry, logistics) or plain arrays (finance). Never mutate them.
+- The client never computes game values. Everything shown comes from these records. Disabled buttons show the `Problem`/`Block` string from the desk, or the `Validate` message returned by the host.
+
+### Sending commands
+Issue commands like existing ones, for example `Issue(new Meridian.Sim.Finance.SetRateCommand{Nation=_seat,Mode="manual",Rate=0.05})`. The JSON discriminator `$type` is the type name in the table below.
+
+| `$type` | C# class (namespace) |
+|---|---|
+| `industry.invest` | `IndustryInvestCommand` (Meridian.Sim.Industry) |
+| `industry.cancel` | `IndustryCancelCommand` (Meridian.Sim.Industry) |
+| `industry.policy` | `IndustryPolicyCommand` (Meridian.Sim.Industry), `Policy` enum `IndustrialPolicy { Market, Targeted, StateLed }` |
+| `logistics.mobilize` | `MobilizeCommand` (Meridian.Sim.Logistics) |
+| `finance.rate` | `SetRateCommand` (Meridian.Sim.Finance) |
+| `finance.taxmix` | `TaxMixCommand` |
+| `finance.print` | `PrintCommand` |
+| `finance.restructure` | `RestructureCommand` |
+| `finance.fund` | `FundCommand` |
+| `finance.lend` | `LendCommand` |
+| `finance.answer` | `AnswerLoanCommand` |
+
+### Units and conventions
+- Money is in billions of 1999 US$. Desk flows are per month unless the name says yearly. `IndustryDesk.PrivateInvestment` and `PublicSpending` are monthly. `CurrencyAdjustment` is billions per year.
+- Rates, inflation, shares, gaps and drags are fractions (0.05 = 5%). Display them with P1.
+- `Currency` and `PriceLevel` are indices with 1999 = 1. A higher `Currency` is stronger.
+- Months: `DueInMonths`, `ExpiresInMonths` and `MonthsLeft` count from now. `Maturities[].Year` is a 1-based year bucket.
+- `LoanRow.Owed` is true when the viewer owes the money and false when the viewer lent it. `Holder` (internal) is 0 for the market, −1 for the facility, or a nation id.
+- `Rating` is an index into the rating names AAA, AA, A, BBB, BB, B, CCC, D.
+
+### Fixed string values (safe to map to icons and colours)
+- `IndustryRow.Bottleneck`: `demand` (not constrained), `capacity`, `inputs`, `labour`, `energy`, `infrastructure`, `damage`.
+- `IndustryRow.Id`: steel, aluminum, refining, chemicals, semiconductors, machinery, vehicles, munitions, electronics, aerospace, shipyards, consumer. `Equipment` is the supply kind it feeds, or empty.
+- `IndustryDesk.Policy`: Market, Targeted, StateLed.
+- `SupplyRow.Id`: fuel, ammunition, armour, aircraft, missiles (`Durable` true for armour and aircraft).
+- `LogisticsDesk.LevelName`: Peacetime, Partial mobilization, Full mobilization.
+- `LogisticsDesk.Limit`: empty at peace, otherwise a supply name (for example Fuel), `Treasury`, `Manpower` or `War exhaustion`.
+- `ExhaustionRow.Cause`: Duration, Casualties, Occupation, Blockade and bombing, Economic damage, Destroyed industry, Lost territory.
+- `FinanceDesk.Phase`: Expansion, Overheating, Recession, Recovery. `BankMode`: auto, manual.
+- `TaxRow.Id`: income, corporate, consumption, customs.
+- New cabinet log categories, readable through the existing cabinet feed: `Finance` (Rollover crisis, Recession, Debt restructured, Facility programme, Programme suspended, Loan agreed/received/offered), `Industry` (Plant ordered, Plant complete) and `War` (war effort could not be sustained).
+- New opinion modifiers in diplomacy breakdowns: `lent_to_us`, `defaulted_on_us`, `restructured_on_us`. These show as raw keys until the client adds labels.
+
+### Control rules to enforce in the UI (the host enforces them too)
+- **Tax mix:** four shares that add to 1. Each moves at most `MixStep` from the current `Taxes[i].Share`, and the mix changes once a month (`CanChangeMix`). Linked sliders should renormalise the other three.
+- **Rate:** manual mode accepts 0–0.6. In auto mode the slider shows `PolicyRate` read-only.
+- **Print:** 0 to `PrintMax`.
+- **Lend:** amount up to 3% of the viewer's GDP and no more than the treasury; 1–15 years; not to an enemy at war. An AI borrower answers at once, and a refusal comes back as the `Validate` text "They decline the loan."
+- **Offers:** show `Assessment` lines (positive is in favour) with accept and decline buttons that send `finance.answer`.
+- **Facility and restructure:** enable the button only when `Facility.Block` / `RestructureBlock` is null, and show the string otherwise.
+
+### Suggested placement
+These are simulation suggestions only; layout is your call. Put Industry and Logistics beside the existing F2 Statecraft economy and command views, and Finance beside the budget panel. The Statecraft "tighten/loosen/neutral" policies remain and now bias the automatic central bank, so the existing buttons need no change.
