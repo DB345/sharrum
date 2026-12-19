@@ -1,7 +1,7 @@
 name: Campaign checks
 on:
   push:
-    branches: [chatgpt/meridian-alpha]
+    branches: [chatgpt/meridian-alpha, chatgpt/alpha-6.6-integration]
   workflow_dispatch:
 jobs:
   campaign:
