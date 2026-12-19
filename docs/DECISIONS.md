@@ -312,3 +312,7 @@ Every existing foreign country is a potential formal war target. Keep geographic
 - Calculate the tax-mix multiplier against the original statutory shares on today's bases. This removes a second penalty from shrinking taxable sectors without removing collection, inflation or arrears effects.
 - Adjust potential output monthly by 5.5% toward current output. Require falling output and a non-improving material negative gap to classify a recession. Retain the existing observer alert thresholds.
 - Align the year-one maturity bucket with the inclusive 12-month debt total. Reject non-finite loan amounts before AI evaluation.
+
+## 2026-12-18 • Continuous campaign longitude
+
+Repeat the world canvas horizontally. Wrap the camera and pointer into the existing map coordinate range, keep zoom anchoring in continuous space and cull against the nearest visible copy. Retain a single game state and leave military movement rules, save format and latitude unchanged.

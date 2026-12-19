@@ -117,6 +117,38 @@ public partial class Main
             Click(pos);
             foreach(var f in Wait(5)) yield return f;
         }
+        if(scenario=="pacific")
+        {
+            float width=_map.Geometry.Width;
+            var mid=GetViewportRect().Size/2;
+            SetZoom(2.15f*mid.X*2/width);
+            _camera.Position=new Vector2(12/_camera.Zoom.X,_map.Geometry.Project(0,39).Y);
+            foreach(var f in Wait(8)) yield return f;
+            Save("40-Pacific");
+            foreach(int sign in new[]{1,-1})
+            {
+                var delta=new Vector2(36*sign,0);
+                Move(mid); yield return true;
+                Input.ParseInputEvent(new InputEventMouseButton{ButtonIndex=MouseButton.Middle,Pressed=true,Position=mid,GlobalPosition=mid});
+                Input.ParseInputEvent(new InputEventMouseMotion{Position=mid+delta,GlobalPosition=mid+delta,Relative=delta,ButtonMask=MouseButtonMask.Middle});
+                Input.ParseInputEvent(new InputEventMouseButton{ButtonIndex=MouseButton.Middle,Pressed=false,Position=mid+delta,GlobalPosition=mid+delta});
+                foreach(var f in Wait(6)) yield return f;
+                Check(sign>0?_camera.Position.X>width*0.9f:_camera.Position.X<width*0.1f,"Cross date line "+sign);
+                Save(sign>0?"41-West":"42-East");
+            }
+            // Pick inland Siberia on the copy to the left of x=0.
+            var world=_map.Geometry.Project(143,61);
+            int expected=_map.ProvinceAt(world);
+            var cursor=Screen(world-new Vector2(width,0));
+            Move(cursor);
+            foreach(var f in Wait(6)) yield return f;
+            Check(expected>0 && _map.Hovered==expected,"Hover repeated land");
+            Click(cursor);
+            foreach(var f in Wait(6)) yield return f;
+            Check(_selected==expected,"Select repeated land");
+            Save("43-PacificSelection");
+            yield break;
+        }
         if(scenario=="persistence")
         {
             if(_savedSeat!=0)

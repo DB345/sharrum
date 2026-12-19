@@ -520,6 +520,13 @@ public partial class MapView : Node2D
     }
 
     private float ArmyModelRadius => DefFloat("client.unit_model_px") * Mathf.Clamp(0.6f + (Zoom - 3) * 0.04f, 0.6f, 0.8f);
+    // Cull against the nearest longitude copy, including when the viewport straddles 180°.
+    private bool InWorldView(Rect2 view, Vector2 point)
+    {
+        point.X += Mathf.Round((view.GetCenter().X - point.X) / _geo.Width) * _geo.Width;
+        return view.HasPoint(point);
+    }
+
     public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
 
     // ------------------------------------------------------------------ layers
@@ -963,7 +970,7 @@ void fragment() {
             foreach (var b in mw.Battles)
             {
                 var c = map.ProvinceCentre(b.Province);
-                if (!view.HasPoint(c)) continue;
+                if (!map.InWorldView(view,c)) continue;
                 DrawSetTransform(c, 0, Vector2.One / z);
                 UnitModels.BattleBursts(this, now, gap * z, b.Province);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -1222,7 +1229,7 @@ void fragment() {
                     var p = x > 0 ? map.ProvinceCentre(x) : map.ZoneCentre(-x);
                     var q = y > 0 ? map.ProvinceCentre(y) : map.ZoneCentre(-y);
                     if (Mathf.Abs(p.X - q.X) > map._geo.Width / 2) continue;
-                    if (!view.HasPoint(p) && !view.HasPoint(q)) continue;
+                    if (!map.InWorldView(view,p) && !map.InWorldView(view,q)) continue;
                     bool sea = x < 0 || y < 0;
                     bool raided = !a.SupplyRaided.IsDefault && a.SupplyRaided.Contains(i);
                     UnitModels.SupplyLeg(this, p, q, sea, raided, now, a.Id * 31 + i, col, z);
@@ -1250,7 +1257,7 @@ void fragment() {
             if(me>0 && z>=2.5f && (map.Mode is MapMode.Economy or MapMode.Supply) && map._snap.Nation(me).Capital>0)
             {
                 var centre=map.ProvinceCentre(map._snap.Nation(me).Capital);
-                if(VisibleRect().HasPoint(centre))
+                if(map.InWorldView(VisibleRect(),centre))
                 {
                     var industry=map._snap.Industry;
                     var logistics=map._snap.Logistics;
@@ -1391,7 +1398,7 @@ void fragment() {
                 var col = ColourOf(f.Owner);
                 if (models)
                 {
-                    if (!view.HasPoint(pos)) continue;
+                    if (!map.InWorldView(view,pos)) continue;
                     var shown = Smooth(-f.Id, pos);
                     if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
                     int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
@@ -1420,7 +1427,7 @@ void fragment() {
             var placed = Positions(mw).ToList(); // Also reserve ground markers before laying out airbases.
             if (models && !mw.AirWings.IsDefault)
             {
-                var occupied = placed.Where(x => (showAll || x.Army.Owner == me) && view.HasPoint(x.Pos))
+                var occupied = placed.Where(x => (showAll || x.Army.Owner == me) && map.InWorldView(view,x.Pos))
                     .Select(x => x.Pos).ToList();
                 AirModels(mw, false, now, showAll, view, occupied, labelSpace);
             }
@@ -1458,7 +1465,7 @@ void fragment() {
                 var col = ColourOf(a.Owner);
                 if (models && !a.AtSea)
                 {
-                    if (!view.HasPoint(pos)) continue;
+                    if (!map.InWorldView(view,pos)) continue;
                     var shown = Smooth(a.Id, pos);
                     float dx = 0;
                     if (a.Next > 0)
@@ -1532,7 +1539,7 @@ void fragment() {
                 if (flying) { slot.TryGetValue(w.Location, out k); slot[w.Location] = k + 1; }
                 if (flying != flyingPass) continue;
                 var basePos = map.ProvinceCentre(w.Location);
-                if (!view.HasPoint(basePos)) continue;
+                if (!map.InWorldView(view,basePos)) continue;
                 var col = ColourOf(w.Owner);
                 int n = System.Math.Clamp(w.Size, 1, 3);
                 float seed = Seed(w.Id);

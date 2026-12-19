@@ -85,7 +85,7 @@ public partial class MapView
                 for (int i = 0; i < u.UrbanPopulation.Length; i++)
                 {
                     if (u.UrbanPopulation[i] < min || !map._mapData.Provinces[i].Coastal) continue;
-                    if (map.CoastPoint(i + 1) is not { } cp || !view.HasPoint(cp.At)) continue;
+                    if (map.CoastPoint(i + 1) is not { } cp || !map.InWorldView(view,cp.At)) continue;
                     DrawSetTransform(cp.At, cp.Out.Angle(), Vector2.One / z);
                     Port(i + 1);
                 }
@@ -97,7 +97,7 @@ public partial class MapView
                 foreach (int b in bases)
                 {
                     var c = map.ProvinceCentre(b) + new Vector2(-66, -10) / z;
-                    if (!view.HasPoint(c)) continue;
+                    if (!map.InWorldView(view,c)) continue;
                     DrawSetTransform(c, -0.35f, Vector2.One / z);
                     Runway();
                 }
@@ -107,7 +107,7 @@ public partial class MapView
             {
                 if (n.Capital <= 0 || map.OwnerOf(n.Capital) != n.Id) continue;
                 var c = map.ProvinceCentre(n.Capital) + new Vector2(26, -2) / z;
-                if (!view.HasPoint(c)) continue;
+                if (!map.InWorldView(view,c)) continue;
                 DrawSetTransform(c, 0, Vector2.One / z * 1.25f);
                 Landmark(map.StyleOf(n.Capital), map.ShowNight);
             }

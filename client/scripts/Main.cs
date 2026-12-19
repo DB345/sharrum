@@ -268,7 +268,10 @@ public partial class Main : Node2D
         _snap = _runner.Snapshot;
 
         _map = new MapView();
-        AddChild(_map);
+        // Repeat only the canvas drawing. One MapView owns the units, overlays and hit tests.
+        _longitude = new Parallax2D { IgnoreCameraScroll = true, RepeatSize = new Vector2(geo.Width,0), RepeatTimes = 2 };
+        AddChild(_longitude);
+        _longitude.AddChild(_map);
         _map.Setup(_mapData, _snap, geo, _defs);
         if (Enum.TryParse<MapMode>(mode, ignoreCase: true, out var m)) _map.SetMode(m);
 
@@ -1070,6 +1073,15 @@ public partial class Main : Node2D
 
     // ------------------------------------------------------------------ input & camera
 
+    private Parallax2D _longitude = null!;
+
+    private Vector2 MapMouse()
+    {
+        var point = GetGlobalMousePosition();
+        point.X = Mathf.PosMod(point.X, _map.Geometry.Width);
+        return point;
+    }
+
     private void SetZoom(float z)
     {
         z = Mathf.Clamp(z, _minZoom, _maxZoom);
@@ -1101,7 +1113,7 @@ public partial class Main : Node2D
         var cursor = Input.CursorShape.Arrow;
         if (_mouseOverMap && _snap is { PlayerNation: > 0 } s)
         {
-            Vector2 pt = GetGlobalMousePosition();
+            Vector2 pt = MapMouse();
             if ((_army != 0 || _fleet != 0) && (_link == null || _link.World != null && !_link.Failed))
             {
                 int target = _army != 0 ? province : _map.SeaZoneAt(pt);
@@ -1241,21 +1253,21 @@ public partial class Main : Node2D
                 // a right click without a drag moves the selected army (overseas too) or sails the selected fleet
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _army != 0 && _snap?.PlayerNation is > 0 and var me)
                 {
-                    int to = _map.ProvinceAt(GetGlobalMousePosition());
+                    int to = _map.ProvinceAt(MapMouse());
                     if (_previewRevision == (_link?.Status?.Revision ?? -1) && _moveKey == (me, _army, 0, to, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result.Blocked: not null }) break;
                     _moveKey = default;
                     if (to > 0) Issue(new MoveArmyCommand { Nation = me, Army = _army, Province = to });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _fleet != 0 && _snap?.PlayerNation is > 0 and var me2)
                 {
-                    int zone = _map.SeaZoneAt(GetGlobalMousePosition());
+                    int zone = _map.SeaZoneAt(MapMouse());
                     if (_previewRevision == (_link?.Status?.Revision ?? -1) && _moveKey == (me2, 0, _fleet, zone, _snap.Date.DayNumber) && _moveCheck is { IsCompletedSuccessfully: true, Result.Blocked: not null }) break;
                     _moveKey = default;
                     if (zone > 0) Issue(new MoveFleetCommand { Nation = me2, Fleet = _fleet, Zone = zone });
                 }
                 else if (mb.ButtonIndex == MouseButton.Right && _dragDistance < DragThreshold && _wing != 0)
                 {
-                    int prov = _map.ProvinceAt(GetGlobalMousePosition());
+                    int prov = _map.ProvinceAt(MapMouse());
                     if (prov > 0) { if (!_military.Visible) ToggleMilitary(); _military.SetAirTarget(prov); }
                 }
                 break;
@@ -1274,25 +1286,25 @@ public partial class Main : Node2D
                 _dragging = false;
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
                 if (_dragDistance >= DragThreshold) break;
-                int combatTile = _map.ProvinceAt(GetGlobalMousePosition());
+                int combatTile = _map.ProvinceAt(MapMouse());
                 if (_snap?.PlayerNation>0 && _map.Contacts?.Battles.FirstOrDefault(b=>b.Province==combatTile) is {} combat)
                 { EnterField(combat.BattleId);break; }
                 // A nested stack opens on the first click; the next click picks a unit from it. Any other click folds it.
-                if (_map.ExpandStackAt(GetGlobalMousePosition())) break;
-                int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
-                int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(GetGlobalMousePosition(), _snap.PlayerNation) : 0;
+                if (_map.ExpandStackAt(MapMouse())) break;
+                int army = _snap is { PlayerNation: > 0 } ? _map.ArmyAt(MapMouse(), _snap.PlayerNation) : 0;
+                int fleet = army == 0 && _snap is { PlayerNation: > 0 } ? _map.FleetAt(MapMouse(), _snap.PlayerNation) : 0;
                 _map.CollapseStacks(); // Pick using the positions that were drawn.
                 if (army!=0 && _map.Contacts?.Battles.FirstOrDefault(x=>x.AttackLine?.Armies.Contains(army)==true || x.DefenseLine?.Armies.Contains(army)==true) is {} clash)
                     EnterField(clash.BattleId);
                 else if (army != 0) SelectArmy(army, inspect: true);
                 else if (fleet != 0) SelectFleet(fleet);
-                else if (_map.WingAt(GetGlobalMousePosition()) is > 0 and var wing)
+                else if (_map.WingAt(MapMouse()) is > 0 and var wing)
                 {
                     if (!_military.Visible) ToggleMilitary();
                     _military.SelectWing(wing);
                     SelectWing(wing);
                 }
-                else SelectProvince(_map.ProvinceAt(GetGlobalMousePosition()));
+                else SelectProvince(_map.ProvinceAt(MapMouse()));
                 break;
             }
             case InputEventMouseMotion motion:
@@ -1320,7 +1332,9 @@ public partial class Main : Node2D
         if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) pan.Y += 1;
         if (pan != Vector2.Zero) _camera.Position += pan * _panSpeed * (float)delta / _camera.Zoom.X;
         var geo = _map.Geometry;
-        _camera.Position = new Vector2(Mathf.Clamp(_camera.Position.X, 0, geo.Width), Mathf.Clamp(_camera.Position.Y, 0, geo.Height));
+        int copies = 2 * Mathf.CeilToInt(GetViewportRect().Size.X / (2 * _camera.Zoom.X * geo.Width));
+        if (_longitude.RepeatTimes != copies) _longitude.RepeatTimes = copies;
+        _camera.Position = new Vector2(Mathf.PosMod(_camera.Position.X, geo.Width), Mathf.Clamp(_camera.Position.Y, 0, geo.Height));
 
         // A drag released over a panel never reaches the map: end it once no drag button is held.
         if (_dragging && !Input.IsMouseButtonPressed(MouseButton.Left) && !Input.IsMouseButtonPressed(MouseButton.Right) && !Input.IsMouseButtonPressed(MouseButton.Middle))
@@ -1339,7 +1353,7 @@ public partial class Main : Node2D
                 _mouseOverMap = false;
             bool Covers(Control panel) => panel.Visible && panel.GetGlobalRect().HasPoint(pointer);
         }
-        int hovered = _mouseOverMap ? _map.ProvinceAt(GetGlobalMousePosition()) : 0;
+        int hovered = _mouseOverMap ? _map.ProvinceAt(MapMouse()) : 0;
         _map.Hovered = hovered;
         PreviewOrder(hovered);
         Tooltips.Hover(hovered, () => MapTooltip(hovered));

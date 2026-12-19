@@ -44,7 +44,7 @@ public partial class MapView
                 float d = mw.WarDamage[i];
                 if (d < 0.03f) continue;
                 var c = map.ProvinceCentre(i + 1) + new Vector2(-24, 20) / z;
-                if (!view.HasPoint(c)) continue;
+                if (!map.InWorldView(view,c)) continue;
                 DrawSetTransform(c, 0, Vector2.One * K / z);
                 Rubble(d, i + 1);
                 if (i < mw.Rebuilding.Length && mw.Rebuilding[i]) Crane(now, i);
@@ -55,7 +55,7 @@ public partial class MapView
                 var a = map.ProvinceCentre(f.From);
                 var b = map.ProvinceCentre(f.To);
                 if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2) continue;
-                if (!view.HasPoint(a) && !view.HasPoint(b)) continue;
+                if (!map.InWorldView(view,a) && !map.InWorldView(view,b)) continue;
                 if (f.Returning) (a, b) = (b, a);
                 var col = f.Returning ? new Color("8fe09a") : f.Abroad ? new Color("f2b45a") : new Color("e8e4da");
                 Stream(a, b, f.People, col, now, f.From * 7 + f.To, z);
@@ -66,7 +66,7 @@ public partial class MapView
             {
                 var b = map.ProvinceCentre(f.To);
                 var a = map.ProvinceCentre(f.From);
-                if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2 || !view.HasPoint(b)) continue;
+                if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2 || !map.InWorldView(view,b)) continue;
                 var at = a.Lerp(b, 0.5f);
                 Stream(a, at, f.People, new Color("f28a5a"), now, f.From * 3 + f.To, z);
                 DrawSetTransform(at, (b - a).Angle() + Mathf.Pi / 2, Vector2.One * K / z);
@@ -77,7 +77,7 @@ public partial class MapView
             {
                 if (people < 20000) continue;
                 var c = map.ProvinceCentre(prov) + new Vector2(26, 24) / z;
-                if (!view.HasPoint(c)) continue;
+                if (!map.InWorldView(view,c)) continue;
                 DrawSetTransform(c, 0, Vector2.One * K / z);
                 Camp(people, font);
             }

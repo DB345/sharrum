@@ -1,5 +1,9 @@
 # Meridian 0.1.0-alpha.6.6
 
+## Pacific navigation
+
+Drag the campaign map or hold A/D or the left/right arrows to pan across the date line. Center the Pacific to keep East Asia and North America visible together. The map repeats east and west. The north and south edges stay fixed.
+
 ## National management in 6.6
 
 Open F4 → Briefing. The three new views show only your own government. Hover over the headline figures and orders for details. Financial amounts are billions of 1999 US dollars.
