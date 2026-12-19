@@ -37,7 +37,7 @@
     "demandMin": -0.03,
     "demandMax": 0.06,
     "potentialTrend": [0.05, 0.022],
-    "potentialAdjust": 0.03,
+    "potentialAdjust": 0.055,
     "currencyRate": 0.9,
     "currencyTrade": 1.2,
     "currencyInflation": 0.8,

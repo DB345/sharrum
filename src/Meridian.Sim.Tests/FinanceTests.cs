@@ -18,6 +18,16 @@ public class FinanceTests
             Assert.NotNull(FinanceModel.LoanBlock(sim, Usa, Germany, amount, 5));
     }
 
+    [Fact]
+    public void UnchangedMixKeepsItsYieldWhenImportCompositionChanges()
+    {
+        var sim = Game(Germany);
+        var f = F(sim, Germany);
+        f.BaseShare[FinanceCatalog.Customs] *= 10;
+        sim.RunUntil(new GameDate(1999, 3, 1));
+        Assert.Equal(1.0, sim.State.Nation(Germany).Economy.TaxYield, 8);
+    }
+
     private const int Usa = 183, Germany = 45, Japan = 87, Brazil = 24, Turkey = 176, Pakistan = 134, Mexico = 112, Indonesia = 77;
 
     private static Simulation Game(int player = 0, ulong seed = 7) => IndustryTests.Game(player, seed);

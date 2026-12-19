@@ -336,7 +336,9 @@ public sealed class FinanceSystem : ISimSystem
             double factor = f.BaseShare[i] > 0 ? Math.Clamp(bases[i] / f.BaseShare[i], 0.2, 3) : 1;
             part[i] = f.Mix[i] * eff * factor;
             yield += part[i];
-            baseline += f.BaseMix[i] * eff;
+            // Compare the statutory mixes on the same current tax bases. GDP already
+            // scales receipts, so a common change in bases must not compound it.
+            baseline += f.BaseMix[i] * eff * factor;
             double d = (f.Mix[i] - f.BaseMix[i]) * r.MixEffectScale;
             climate += d * t.Investment;
             drag += Math.Max(0, d) * t.Output;
