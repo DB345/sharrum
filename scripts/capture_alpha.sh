@@ -39,3 +39,6 @@ capture 08-Formation --nation 84 --capture-formation --zoom 10
 capture 09-Fleet --nation 183 --capture-sea --zoom 7
 capture 10-Air --nation 183 --capture-air --zoom 10
 capture 11-Models --observer --unit-gallery --gallery-page pieces
+
+capture 38-IndustryMap --nation 183 --capture-capital --zoom 4 --mapmode economy
+capture 39-SupplyMap --nation 80 --capture-capital --zoom 4 --mapmode supply

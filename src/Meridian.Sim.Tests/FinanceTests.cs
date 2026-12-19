@@ -28,6 +28,20 @@ public class FinanceTests
         Assert.Equal(1.0, sim.State.Nation(Germany).Economy.TaxYield, 8);
     }
 
+    [Fact]
+    public void DebtMaturingInExactlyTwelveMonthsAppearsInYearOne()
+    {
+        var sim = Game(Usa);
+        int now = Meridian.Sim.Cabinet.CabinetSystem.Month(sim.State);
+        var ladder = F(sim, Usa).Ladder;
+        Assert.NotEmpty(ladder);
+        foreach (var bond in ladder) bond.Due = now + 12;
+        var desk = FinanceDesk.Build(sim, Usa)!;
+        var bucket = Assert.Single(desk.Maturities);
+        Assert.Equal(1, bucket.Year);
+        Assert.Equal(desk.Due12, bucket.Market + bucket.Official + bucket.Facility, 7);
+    }
+
     private const int Usa = 183, Germany = 45, Japan = 87, Brazil = 24, Turkey = 176, Pakistan = 134, Mexico = 112, Indonesia = 77;
 
     private static Simulation Game(int player = 0, ulong seed = 7) => IndustryTests.Game(player, seed);
