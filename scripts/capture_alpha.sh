@@ -12,6 +12,10 @@ capture() {
         --screenshot "$out/$name.png" --quit-after-frames 16 "$@"
     test -s "$out/$name.png"
 }
+for nation in 183 80 56; do
+    MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=production timeout 200 "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation "$nation" --zoom 5 --click-probe
+    test -s "$out/Treasury-$nation.png"
+done
 for session in iran crisis desk war; do
     nation=183
     if [[ "$session" == iran ]]; then nation=80; fi

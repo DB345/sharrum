@@ -10,6 +10,14 @@ namespace Meridian.Sim.Tests;
 
 public class FinanceTests
 {
+    [Fact]
+    public void NonFiniteLoanAmountsAreRejectedBeforeAcceptance()
+    {
+        var sim = Game(Usa);
+        foreach (double amount in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+            Assert.NotNull(FinanceModel.LoanBlock(sim, Usa, Germany, amount, 5));
+    }
+
     private const int Usa = 183, Germany = 45, Japan = 87, Brazil = 24, Turkey = 176, Pakistan = 134, Mexico = 112, Indonesia = 77;
 
     private static Simulation Game(int player = 0, ulong seed = 7) => IndustryTests.Game(player, seed);

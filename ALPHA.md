@@ -1,5 +1,16 @@
 # Meridian 0.1.0-alpha.6.6
 
+## National management in 6.6
+
+Open F4 → Briefing. The three new views show only your own government. Hover over the headline figures and orders for details. Financial amounts are billions of 1999 US dollars.
+
+- **Factories** opens on the lowest demand coverage. Select a sector to see its inputs and costed expansion options. Click an upstream factory to follow the chain. Adding capacity will not resolve a power or worker shortage.
+- **Readiness** connects service effectiveness to stock coverage, replacement needs, overseas lift and mobilization costs. Follow the producer button to expand the corresponding military industry.
+- **Treasury** shows recent balances, inflation and debt, credit terms and monthly ledger movements. Change the policy rate or transfer percentage points between tax sources. Use F for spending and the overall tax rate. Monetary financing can increase inflation. Review creditor consequences before restructuring.
+- Zoom in on your capital in Economy or Supply to see a national summary. Projects are national, with no invented local sites.
+
+Keep backups of earlier saves. Format 12 initializes new accounts from the existing economy. Use matching builds on all multiplayer seats. Chart history covers up to 36 observed months in this client session. Initial inflation uses policy targets. Loan offers have accept and decline options only.
+
 ## Try the Gulf crisis
 
 **F2** opens World. **F4** opens the national office. **Space** controls time. Crisis popups and pauses can be changed separately in **F4 → Settings**. Contact pauses apply to new land battles.

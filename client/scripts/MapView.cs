@@ -1244,6 +1244,39 @@ void fragment() {
                 (map.Mode != MapMode.Political || z >= 2f);
             var font = ThemeDB.FallbackFont;
 
+            // Pin national aggregates to the capital only in thematic modes.
+            // These are national totals. The simulation assigns no local plant sites.
+            if(me>0 && z>=2.5f && (map.Mode is MapMode.Economy or MapMode.Supply) && map._snap.Nation(me).Capital>0)
+            {
+                var centre=map.ProvinceCentre(map._snap.Nation(me).Capital);
+                if(VisibleRect().HasPoint(centre))
+                {
+                    var industry=map._snap.Industry;
+                    var logistics=map._snap.Logistics;
+                    bool economic=map.Mode==MapMode.Economy;
+                    if(economic ? industry!=null : logistics!=null)
+                    {
+                        float coverage=(float)(economic?industry!.Fill:logistics!.Sustainability);
+                        var tint=new Color(coverage<0.75f?"ffae75":"78ddbe");
+                        string heading=economic?"NATIONAL INDUSTRY":"NATIONAL SUPPLY";
+                        string reading=economic?$"{coverage:P0} filled   •   {industry!.Projects.Length} projects":$"{coverage:P0} sustain   •   {logistics!.LevelName}";
+                        float width=Mathf.Max(184,font.GetStringSize(reading,HorizontalAlignment.Left,-1,13).X+28);
+                        DrawSetTransform(centre,0,Vector2.One/z);
+                        var panel=new Rect2(-width-54,-101,width,58);
+                        DrawLine(new(-14,-14),new(-54,-54),new Color("081322"),4,true);
+                        DrawLine(new(-14,-14),new(-54,-54),tint,1,true);
+                        DrawRect(panel,new Color("091728f2"));
+                        DrawRect(panel,new Color("526577"),false,1);
+                        DrawString(font,panel.Position+new Vector2(12,18),heading+"   /   F4",HorizontalAlignment.Left,-1,11,tint);
+                        DrawString(font,panel.Position+new Vector2(12,37),reading,HorizontalAlignment.Left,-1,13,new Color("f4e8ce"));
+                        var track=new Rect2(panel.Position+new Vector2(12,46),new Vector2(width-24,4));
+                        DrawRect(track,new Color("354859"));
+                        DrawRect(new Rect2(track.Position,new Vector2(track.Size.X*Mathf.Clamp(coverage,0,1),4)),tint);
+                        DrawSetTransform(Vector2.Zero,0,Vector2.One);
+                    }
+                }
+            }
+
             if(map._snap.Strategy is {} desk)
             {
                 foreach(var incident in desk.Crises.Where(c=>c.Place>0))

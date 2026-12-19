@@ -106,6 +106,39 @@ public partial class Main
             Click(pt);
             foreach(var f in Wait(5)) yield return f;
         }
+        if(OS.GetEnvironment("MERIDIAN_SESSION")=="production")
+        {
+            foreach(var f in Wait(8)) yield return f;
+            Press(Key.F4);
+            foreach(var f in Wait(7)) yield return f;
+            if(_tab!="Briefing") foreach(var f in Hit("Briefing")) yield return f;
+            foreach(var f in Hit("Factories")) yield return f;
+            Check(_snap!.Industry!=null && _snap.Logistics!=null && _snap.Finance!=null,"National accounts for "+_seat);
+            var d=_snap.Industry!;
+            var plant=d.Industries.FirstOrDefault(x=>x.Equipment!="" && d.Quotes.Any(q=>q.Industry==x.Id && q.Problem==null));
+            if(plant!=null)
+            {
+                foreach(var f in Hit($"{plant.Name}   {plant.Fill:P0}")) yield return f;
+                var quote=d.Quotes.First(q=>q.Industry==plant.Id && q.Problem==null);
+                foreach(var f in Hit($"Build +${quote.Capacity:N2}bn")) yield return f;
+                for(int i=0;i<100 && _snap.Industry!.Projects.Length==d.Projects.Length;i++) yield return true;
+                Check(_snap.Industry!.Projects.Any(p=>p.Public && p.Industry==plant.Id),"Fund equipment plant");
+            }
+            else Check(_seat!=183,"US equipment plant available");
+            Save($"Industry-{_seat}");
+            foreach(var f in Hit("Readiness")) yield return f;
+            var option=_snap.Logistics!.Options.First(o=>o.Problem==null);
+            foreach(var f in Hit(option.Name)) yield return f;
+            for(int i=0;i<100 && _snap.Logistics!.Level!=option.Level;i++) yield return true;
+            Check(_snap.Logistics!.Level==option.Level,"Change mobilization");
+            Save($"Supply-{_seat}");
+            foreach(var f in Hit("Treasury")) yield return f;
+            foreach(var f in Hit("Set manual %")) yield return f;
+            for(int i=0;i<100 && _snap.Finance!.BankMode!="manual";i++) yield return true;
+            Check(_snap.Finance!.BankMode=="manual","Take control of policy rate");
+            Save($"Treasury-{_seat}");
+            yield break;
+        }
         if(OS.GetEnvironment("MERIDIAN_SESSION")=="iran")
         {
             _camera.Position=_map.ProvinceCentre(1997);
