@@ -253,6 +253,7 @@ public sealed class FinanceSystem : ISimSystem
         f.ImportShock = f.ImportShock * 0.9 + 0.1 * 12 * shock;
 
         // Trend output learns the economy's growth rate; the gap is GDP against it.
+        double priorOutput = f.Potential * (1 + f.Gap);
         f.LastGap = f.Gap;
         f.TrendGrowth += (Math.Clamp(e.Growth, -0.1, 0.15) - f.TrendGrowth) * 0.02;
         f.Potential *= 1 + f.TrendGrowth / 12;
@@ -298,7 +299,7 @@ public sealed class FinanceSystem : ISimSystem
 
         // Business cycle.
         int phase = f.Gap > r.OverheatGap || f.Gap > 0 && f.Inflation > f.Target + r.OverheatInflation ? Cycle.Overheating
-            : f.Gap < r.RecessionGap && f.Gap <= f.LastGap + 1e-4 ? Cycle.Recession
+            : f.Gap < r.RecessionGap && e.Gdp < priorOutput && f.Gap <= f.LastGap ? Cycle.Recession
             : f.Gap < 0 && (f.Phase == Cycle.Recession || f.Phase == Cycle.Recovery) ? Cycle.Recovery
             : Cycle.Expansion;
         if (phase != f.Phase)

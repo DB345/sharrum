@@ -94,7 +94,7 @@ public partial class Main
         void Check(bool value,string step)
         {
             GD.Print($"PLAY {step} = {value}   {_snap!.Date}   {_tab}");
-            if(!value){Save("play-error");throw new InvalidOperationException(step);}
+            if(!value){Save("play-error-"+OS.GetEnvironment("MERIDIAN_SESSION"));throw new InvalidOperationException(step);}
         }
         IEnumerable<bool> Hit(string name)
         {
@@ -108,6 +108,15 @@ public partial class Main
             foreach(var f in Wait(5)) yield return f;
         }
         var scenario=OS.GetEnvironment("MERIDIAN_SESSION");
+        IEnumerable<bool> DialogClick(Window window,Button button)
+        {
+            var pos=(Vector2)window.Position+ScreenRect(button).GetCenter();
+            GD.Print($"PLAY {button.Text} in {window.Title} at {pos}");
+            Move(pos);
+            foreach(var f in Wait(2)) yield return f;
+            Click(pos);
+            foreach(var f in Wait(5)) yield return f;
+        }
         if(scenario=="persistence")
         {
             if(_savedSeat!=0)
@@ -128,24 +137,17 @@ public partial class Main
             foreach(var f in Wait()) yield return f;
             Press(Key.F10);
             foreach(var f in Wait(8)) yield return f;
-            void WindowClick(Window window,Button button)
-            {
-                var pos=ScreenRect(button).GetCenter();
-                window.PushInput(new InputEventMouseMotion{Position=pos,GlobalPosition=pos},true);
-                foreach(bool down in new[]{true,false})
-                    window.PushInput(new InputEventMouseButton{ButtonIndex=MouseButton.Left,Pressed=down,Position=pos,GlobalPosition=pos},true);
-            }
             Check(_menu.Visible && !System.IO.File.Exists(SavePath(0)),"Empty isolated save slot");
-            WindowClick(_menu,_saveButton);
+            foreach(var f in DialogClick(_menu,_saveButton)) yield return f;
             foreach(var f in Wait()) yield return f;
             for(int i=0;i<300 && _busy;i++) yield return true;
             Check(!_busy && !_loadButton.Disabled && System.IO.File.Exists(SavePath(0)),"Save completed");
             Save("Saved");
-            WindowClick(_menu,_loadButton);
+            foreach(var f in DialogClick(_menu,_loadButton)) yield return f;
             foreach(var f in Wait()) yield return f;
             Check(_confirm.Visible,"Confirm reload");
             _savedSeat=_seat;
-            WindowClick(_confirm,_confirm.GetOkButton());
+            foreach(var f in DialogClick(_confirm,_confirm.GetOkButton())) yield return f;
             foreach(var f in Wait(400)) yield return f;
             Check(false,"Load failed to replace scene");
             yield break;
@@ -167,6 +169,16 @@ public partial class Main
                 foreach(var f in Wait()) yield return f;
             }
             Check(_army!=0,"Select ground force");
+            int selected=_army;
+            for(int split=0;split<5;split++)
+            {
+                var army=_snap.PlayerMilitary!.Armies.First(a=>a.Id==selected);
+                var ships=_snap.PlayerMilitary.Navy!;
+                GD.Print($"PLAY embarking {army.Units} units, capacity {ships.Capacity-ships.CapacityUsed}");
+                if(army.Units<=ships.Capacity-ships.CapacityUsed || army.Units<=1) break;
+                Issue(new SplitArmyCommand{Nation=us,Army=selected});
+                foreach(var f in Wait(6)) yield return f;
+            }
             var hawaii=_map.Geometry.Project(-157.86,21.31);
             var island=_mapData.Provinces.Where(p=>_snap.ProvinceOwner[p.Id-1]==us && p.Lon < -150 && p.Lat<30)
                 .OrderBy(p=>_map.ProvinceCentre(p.Id).DistanceTo(hawaii)).First();
@@ -179,7 +191,7 @@ public partial class Main
             Save("Lift");
             Click(point,MouseButton.Right);
             foreach(var f in Wait(12)) yield return f;
-            var force=_snap.PlayerMilitary!.Armies.First(a=>a.Id==_army);
+            var force=_snap.PlayerMilitary!.Armies.First(a=>a.Id==selected);
             GD.Print($"PLAY lift {force.Destination} island {island.Id} sea {force.AtSea}");
             Check(force.Destination!=0 || force.AtSea,"Accepted overseas order");
             Save("Deployed");
@@ -202,8 +214,7 @@ public partial class Main
             foreach(var f in Hit(declare.Text)) yield return f;
             var confirm=GetChildren().OfType<ConfirmationDialog>().First(d=>d.Visible);
             Save("Declare");
-            foreach(bool down in new[]{true,false})
-                confirm.PushInput(new InputEventKey{Keycode=Key.Enter,Pressed=down},true);
+            foreach(var f in DialogClick(confirm,confirm.GetOkButton())) yield return f;
             foreach(var f in Wait(10)) yield return f;
             Check(_snap!.PlayerMilitary!.Wars.Length>0,"Declared war");
             foreach(var f in Page(3)) yield return f;
