@@ -255,6 +255,10 @@ public sealed class WorldSnapshot
     public required long Tick { get; init; }
     public ImmutableDictionary<(int, string), Decision> Decisions { get; init; } = ImmutableDictionary<(int, string), Decision>.Empty;
     public Affairs.Folio? Strategy { get; init; }
+    /// <summary>Alpha 6.6 industrial economy of the viewer (null for observers).</summary>
+    public Industry.IndustryDesk? Industry { get; init; }
+    /// <summary>Alpha 6.6 military supplies, mobilization and war sustainability of the viewer.</summary>
+    public Logistics.LogisticsDesk? Logistics { get; init; }
     public Cabinet.Briefing? Cabinet { get; init; }
     public required GameDate Date { get; init; }
     public required bool Paused { get; init; }

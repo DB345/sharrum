@@ -687,8 +687,9 @@ public static class Air
         }
         foreach (var w in s.Military.AirWings)
         {
-            double rate = p.AirRepair * s.Nation(w.Owner).Military.AirFunding * (w.Location == w.Base ? 1 : 0.5);
-            w.Strength = Math.Min(1, w.Strength + rate);
+            double rate = Math.Min(1 - w.Strength, p.AirRepair * s.Nation(w.Owner).Military.AirFunding * (w.Location == w.Base ? 1 : 0.5));
+            // Repairs and replacements need spare airframes.
+            w.Strength = Math.Min(1, w.Strength + Logistics.LogisticsSystem.ReplaceAir(sim, w, Math.Max(0, rate)));
         }
         Bombing(sim);
     }

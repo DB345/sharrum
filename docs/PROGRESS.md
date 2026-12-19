@@ -49,6 +49,8 @@ Phase 13 decisions and verification are in [the phase notes](archive/phase-13.md
 Full notes, test counts and verification details for Phases 0–12: `docs/archive/PROGRESS-to-phase-12.md` (search it; do not read it whole).
 
 ## In progress
+Alpha 6.6 simulation (branch `claude/alpha-6.6-simulation`): phase 1 industrial economy and phase 2 military logistics done (save 11). Integration notes: [CHATGPT_HANDOFF.md](CHATGPT_HANDOFF.md).
+
 Urban growth. Stage 1 is visual and driven by the economy. Possible next stages: footprints shaped by real terrain and coasts instead of province centres, sea and air links, war damage and blackouts shown by province, and a saved F6 preference.
 
 ## Blocked

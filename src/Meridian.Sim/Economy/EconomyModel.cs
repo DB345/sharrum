@@ -42,6 +42,16 @@ public sealed class NationEconomy
     public double[] EnergyFactor { get; set; } = { 1, 1, 1, 1, 1 };
     /// <summary>Stability from electricity (blackouts, prices, subsidies), set by the energy system.</summary>
     public double EnergyStability { get; set; }
+    /// <summary>Manufacturing multiplier from the industrial economy (Industry): how well industries meet requirements relative to the start.</summary>
+    public double IndustryOutput { get; set; } = 1;
+    /// <summary>Public industrial spending last month: plant instalments, upkeep of state-owned capacity and subsidies (billions per month).</summary>
+    public double SpendIndustry { get; set; }
+    /// <summary>Output drag from military mobilization (share of manufacturing and services), set by logistics.</summary>
+    public double MobilizationDrag { get; set; }
+    /// <summary>Pay of called-up reservists last month (billions per month), set by logistics.</summary>
+    public double SpendMobilization { get; set; }
+    /// <summary>Dividends of state-owned industry last month (billions per month, part of <see cref="Revenue"/>).</summary>
+    public double IndustryRevenue { get; set; }
     /// <summary>Money set aside by the development slider, spent by auto-invest.</summary>
     public double DevelopmentFund { get; set; }
 
@@ -149,7 +159,7 @@ public sealed class NationEconomy
     [JsonIgnore] public bool Automation { get; set; }
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
-    public double Expenses => ProgramSpending + SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendAdministration + SpendCorruption + Interest;
+    public double Expenses => ProgramSpending + SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendIndustry + SpendMobilization + SpendAdministration + SpendCorruption + Interest;
     [JsonIgnore] public SectorOutput EnergyOutput => EnergyFactor.Length == 5 ? new(EnergyFactor[0], EnergyFactor[1], EnergyFactor[2], EnergyFactor[3], EnergyFactor[4]) : new(1, 1, 1, 1, 1);
 }
 

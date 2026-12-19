@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "industries",
+    "rules"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "industries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "good",
+          "goods",
+          "industries",
+          "weight",
+          "techTilt",
+          "inputTilt",
+          "energy",
+          "workersPerBn",
+          "capitalPerBn",
+          "buildMonths",
+          "margin",
+          "strategic",
+          "equipment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "good": {
+            "type": "string"
+          },
+          "goods": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "industries": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "techTilt": {
+            "type": "number"
+          },
+          "inputTilt": {
+            "type": "number",
+            "minimum": 0
+          },
+          "energy": {
+            "type": "number",
+            "minimum": 0
+          },
+          "workersPerBn": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "capitalPerBn": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "buildMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "margin": {
+            "type": "number"
+          },
+          "strategic": {
+            "type": "boolean"
+          },
+          "equipment": {
+            "enum": [
+              "",
+              "fuel",
+              "ammunition",
+              "armour",
+              "aircraft",
+              "missiles"
+            ]
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coverage",
+        "maxEffect",
+        "headroom",
+        "depreciation",
+        "maintenance",
+        "underfundedDepreciation",
+        "destruction",
+        "occupiedLoss",
+        "infraWeight",
+        "laborShareLow",
+        "laborShareHigh",
+        "productivityLow",
+        "productivityHigh",
+        "wageShare",
+        "privateRate",
+        "privateStability",
+        "privateRateSensitivity",
+        "scarcityMargin",
+        "minMargin",
+        "maxMargin",
+        "inputCostPass",
+        "dividendShare",
+        "startStateShareLow",
+        "startStateShareHigh",
+        "dependenceThreshold",
+        "projectSteps",
+        "projectLimit",
+        "subsidyRate",
+        "subsidyPull",
+        "statePrivatePenalty",
+        "stateBuildDiscount",
+        "tradeFactorMin",
+        "tradeFactorMax",
+        "aiTreasuryBuffer",
+        "aiDebtLimit",
+        "aiSpendShare",
+        "aiStrategicWeight",
+        "aiGapWeight",
+        "aiWarWeight",
+        "aiProfitWeight",
+        "aiReviewMonths",
+        "aiMinScore",
+        "unprofitableReplacement"
+      ],
+      "properties": {
+        "coverage": {
+          "type": "number"
+        },
+        "maxEffect": {
+          "type": "number"
+        },
+        "headroom": {
+          "type": "number"
+        },
+        "depreciation": {
+          "type": "number"
+        },
+        "maintenance": {
+          "type": "number"
+        },
+        "underfundedDepreciation": {
+          "type": "number"
+        },
+        "destruction": {
+          "type": "number"
+        },
+        "occupiedLoss": {
+          "type": "number"
+        },
+        "infraWeight": {
+          "type": "number"
+        },
+        "laborShareLow": {
+          "type": "number"
+        },
+        "laborShareHigh": {
+          "type": "number"
+        },
+        "productivityLow": {
+          "type": "number"
+        },
+        "productivityHigh": {
+          "type": "number"
+        },
+        "wageShare": {
+          "type": "number"
+        },
+        "privateRate": {
+          "type": "number"
+        },
+        "privateStability": {
+          "type": "number"
+        },
+        "privateRateSensitivity": {
+          "type": "number"
+        },
+        "scarcityMargin": {
+          "type": "number"
+        },
+        "minMargin": {
+          "type": "number"
+        },
+        "maxMargin": {
+          "type": "number"
+        },
+        "inputCostPass": {
+          "type": "number"
+        },
+        "dividendShare": {
+          "type": "number"
+        },
+        "startStateShareLow": {
+          "type": "number"
+        },
+        "startStateShareHigh": {
+          "type": "number"
+        },
+        "dependenceThreshold": {
+          "type": "number"
+        },
+        "projectSteps": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 1
+        },
+        "projectLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subsidyRate": {
+          "type": "number"
+        },
+        "subsidyPull": {
+          "type": "number"
+        },
+        "statePrivatePenalty": {
+          "type": "number"
+        },
+        "stateBuildDiscount": {
+          "type": "number"
+        },
+        "tradeFactorMin": {
+          "type": "number"
+        },
+        "tradeFactorMax": {
+          "type": "number"
+        },
+        "aiTreasuryBuffer": {
+          "type": "number"
+        },
+        "aiDebtLimit": {
+          "type": "number"
+        },
+        "aiSpendShare": {
+          "type": "number"
+        },
+        "aiStrategicWeight": {
+          "type": "number"
+        },
+        "aiGapWeight": {
+          "type": "number"
+        },
+        "aiWarWeight": {
+          "type": "number"
+        },
+        "aiProfitWeight": {
+          "type": "number"
+        },
+        "aiReviewMonths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aiMinScore": {
+          "type": "number"
+        },
+        "unprofitableReplacement": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

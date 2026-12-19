@@ -102,8 +102,8 @@ public sealed class EconomySystem : ISimSystem
         var basePrice = state.Market.BasePrice;
         double Pen(Trade.GoodUser u) => t.Penalty.Length > (int)u ? 1 - t.Penalty[(int)u] : 1;
         double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
-        km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag);
-        ks *= 1 - e.OutputDrag;
+        km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag) * e.IndustryOutput * (1 - e.MobilizationDrag);
+        ks *= (1 - e.OutputDrag) * (1 - e.MobilizationDrag);
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {
@@ -151,7 +151,7 @@ public sealed class EconomySystem : ISimSystem
         double month = e.Gdp / 12;
         bool inDefault = e.DefaultMonthsLeft > 0;
         e.Royalties = Math.Max(0, royalties);
-        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties + e.PolicyRevenue;
+        e.Revenue = month * e.TaxRate * EconomyModel.TaxEfficiency(p, e) + e.Royalties + e.PolicyRevenue + e.IndustryRevenue;
         e.SpendAdministration = month * p.Administration;
         e.SpendCorruption = Math.Max(0, e.Revenue * e.Corruption * (1 - e.Audit));
         e.SpendMilitary = month * e.Military;
@@ -168,12 +168,12 @@ public sealed class EconomySystem : ISimSystem
         {
             // No one lends to a defaulter: spending beyond income and savings is cut.
             double available = e.Revenue + Math.Max(0, e.Treasury) - e.SpendAdministration;
-            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial + e.SpendProjects + e.SpendSubsidy + e.SpendPower;
+            double cuttable = e.SpendMilitary + e.SpendDevelopment + e.SpendResearch + e.SpendSocial + e.SpendProjects + e.SpendSubsidy + e.SpendPower + e.SpendIndustry + e.SpendMobilization;
             if (cuttable > 0 && cuttable > available)
             {
                 double k = Math.Max(0, available) / cuttable;
                 e.Austerity = 1 - k;
-                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k; e.SpendProjects *= k; e.SpendSubsidy *= k; e.SpendPower *= k;
+                e.SpendMilitary *= k; e.SpendDevelopment *= k; e.SpendResearch *= k; e.SpendSocial *= k; e.SpendProjects *= k; e.SpendSubsidy *= k; e.SpendPower *= k; e.SpendIndustry *= k; e.SpendMobilization *= k;
             }
         }
 

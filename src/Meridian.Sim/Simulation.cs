@@ -60,11 +60,14 @@ public sealed class Simulation
         yield return new Technology.TechAiSystem();
         yield return new Energy.EnergyAiSystem();
         yield return new Corporations.CorporationAiSystem();
+        yield return new Industry.IndustryAiSystem();
         yield return new EnvironmentModel.ClimateSystem();
         yield return new EnvironmentModel.CrisisSystem();
         yield return new Affairs.WorldMarkets();
         yield return new Trade.WorkforceSystem();
         yield return new Affairs.Governance();
+        yield return new Industry.IndustrySystem();
+        yield return new Logistics.LogisticsSystem.Mobilizing();
         yield return new Economy.EconomySystem();
         yield return new Energy.EnergySystem();
         yield return new Trade.TradeSystem();
@@ -73,6 +76,7 @@ public sealed class Simulation
         yield return new Politics.PoliticsSystem();
         yield return new Diplomacy.DiplomacySystem();
         yield return new Military.MilitarySystem();
+        yield return new Logistics.LogisticsSystem();
         yield return new Corporations.CorporationSystem();
         yield return new Intelligence.IntelligenceSystem();
         yield return new Deterrence.DeterrenceSystem();
@@ -103,6 +107,8 @@ public sealed class Simulation
         Military.MilitarySetup.Initialize(sim);
         Corporations.Corp.Initialize(sim);
         Ideas.NationalIdeas.Initialize(sim);
+        Industry.IndustrySystem.Initialize(sim);
+        Logistics.LogisticsSystem.Initialize(sim);
         return sim;
     }
 
@@ -125,6 +131,9 @@ public sealed class Simulation
             Deterrence.Strategy.Initialize(sim);
             state.NeedsStrategicSetup = false;
         }
+        // Saves before format 11 have no industrial records: build them from the loaded economy.
+        if (state.Industry.Nations.Count == 0) Industry.IndustrySystem.Initialize(sim);
+        if (state.Logistics.Nations.Count == 0) Logistics.LogisticsSystem.Initialize(sim);
         return sim;
     }
 

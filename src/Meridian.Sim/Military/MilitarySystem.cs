@@ -228,7 +228,7 @@ public sealed class MilitarySystem : IHourlySystem
             if (!n.Exists) continue;
             var m = n.Military;
             double ci = MilitaryModel.CostIndex(p, s, n, worldPc);
-            m.ManpowerMax = Math.Max(0, n.Economy.Working) * p.ManpowerShare;
+            m.ManpowerMax = Math.Max(0, n.Economy.Working) * p.ManpowerShare * Logistics.LogisticsSystem.ManpowerFactor(sim, n.Id);
             m.Manpower = Math.Min(m.ManpowerMax, m.Manpower + m.ManpowerMax / (p.ManpowerRegenYears * 12));
             double up = 0;
             if (units[n.Id] is { } list) foreach (var u in list) up += MilitaryModel.UnitUpkeep(p, cat.Units[u.Type], ci);
@@ -253,6 +253,10 @@ public sealed class MilitarySystem : IHourlySystem
                     double men = add * t.Manpower;
                     if (men > m.Manpower) { add = m.Manpower / t.Manpower; men = m.Manpower; }
                     if (add <= 0) { if (m.Manpower <= 0) break; continue; }
+                    // Rebuilding a formation needs vehicles from the depot.
+                    double equipped = Logistics.LogisticsSystem.ReplaceLand(sim, n.Id, u.Type, add);
+                    if (equipped < add) { add = equipped; men = add * t.Manpower; }
+                    if (add <= 0) continue;
                     u.Experience *= u.Strength / (u.Strength + add);
                     u.Strength += add;
                     m.Manpower -= men;
@@ -264,8 +268,10 @@ public sealed class MilitarySystem : IHourlySystem
             if (atWar)
             {
                 double occupied = MilitaryModel.OccupiedShare(p, s, n.Id, c => MilitaryModel.AtWar(s, n.Id, c));
-                m.WarExhaustion += p.ExhaustionMonth + (m.ManpowerMax > 0 ? p.ExhaustionLosses * m.LossesThisMonth / m.ManpowerMax : 0) + p.ExhaustionOccupied * occupied
-                    + p.NavalBlockadeExhaustion * m.Blockade + p.AirBombExhaustion * m.Bombed;
+                double casualties = m.ManpowerMax > 0 ? p.ExhaustionLosses * m.LossesThisMonth / m.ManpowerMax : 0;
+                double siege = p.NavalBlockadeExhaustion * m.Blockade + p.AirBombExhaustion * m.Bombed;
+                m.WarExhaustion += p.ExhaustionMonth + casualties + p.ExhaustionOccupied * occupied + siege
+                    + Logistics.LogisticsSystem.Exhaustion(sim, n, p.ExhaustionMonth, casualties, p.ExhaustionOccupied * occupied, siege);
             }
             else m.WarExhaustion -= p.ExhaustionDecay;
             m.WarExhaustion = Math.Clamp(m.WarExhaustion, 0, p.ExhaustionMax);

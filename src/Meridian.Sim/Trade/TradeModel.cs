@@ -236,6 +236,7 @@ public sealed class TradeModel
                 double cap = Capacity(sim, m, g, ns, owned[i + 1], years);
                 if (state.Affairs.Governments.TryGetValue(ns.Id,out var industry))
                     cap *= 1 + industry.Capacity.GetValueOrDefault(g.Index);
+                cap *= Industry.IndustryModel.TradeFactor(sim, ns.Id, g.Index);
                 ns.Trade.Capacity[g.Index] = cap;
                 double offered = cap * InputSatisfaction(g, ns.Trade);
                 _supply[i * G + g.Index] = offered;

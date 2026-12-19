@@ -74,9 +74,10 @@ public sealed class EconomyPresentation : IPresentationSource
         var e = n.Economy;
         yield return new TopBarItem("treasury", "Treasury", e.Treasury, new Breakdown("Last month (billions)", e.Balance, "N2",
             ImmutableArray.Create(
-                new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue),
+                new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue - e.IndustryRevenue),
                 new BreakdownLine("Tax reforms", e.PolicyRevenue),
                 new BreakdownLine("Resource royalties", e.Royalties),
+                new BreakdownLine("State industry dividends", e.IndustryRevenue),
                 new BreakdownLine("Administration", -e.SpendAdministration),
                 new BreakdownLine("Programs, partners and reserve purchases", -e.ProgramSpending),
                 new BreakdownLine("Military", -e.SpendMilitary),
@@ -90,6 +91,8 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Climate response", -e.SpendClimate),
                 new BreakdownLine("Emergency relief", -e.SpendRelief),
                 new BreakdownLine("Relocation and employment policy", -e.Workforce.Spending),
+                new BreakdownLine("Industry: plants, upkeep and subsidies", -e.SpendIndustry),
+                new BreakdownLine("Mobilized reservists", -e.SpendMobilization),
                 new BreakdownLine("Corruption", -e.SpendCorruption),
                 new BreakdownLine("Debt interest", -e.Interest))),
             Text: Money(e.Treasury), Hint: "Surplus above a few months of spending repays debt; deficits are borrowed. Open the budget (F).");
@@ -205,9 +208,10 @@ public sealed class EconomyPresentation : IPresentationSource
             e.Treasury, e.Debt, e.DebtRatio, p.RatingNames[e.Rating], e.InterestRate, EconomyModel.MarketRate(p, e.Rating),
             e.DevelopmentFund, e.AutoInvest, e.DefaultMonthsLeft, e.Austerity,
             e.Stability, new Breakdown("Stability is moving toward", stab.Sum(l => l.Value), "+0.00;-0.00;0.00", stab.Select(l => new BreakdownLine(l.Label, l.Value)).ToImmutableArray()),
-            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue),
+            new Breakdown("Income (billions per month)", e.Revenue, "N2", ImmutableArray.Create(new BreakdownLine("Taxes", e.Revenue - e.Royalties - e.PolicyRevenue - e.IndustryRevenue),
                 new BreakdownLine("Tax reforms", e.PolicyRevenue),
-                new BreakdownLine("Resource royalties", e.Royalties))),
+                new BreakdownLine("Resource royalties", e.Royalties),
+                new BreakdownLine("State industry dividends", e.IndustryRevenue))),
             new Breakdown("Spending (billions per month)", e.Expenses, "N2", ImmutableArray.Create(
                 new BreakdownLine("Administration", e.SpendAdministration),
                 new BreakdownLine("Programs, partners and reserve purchases", e.ProgramSpending),
@@ -222,6 +226,8 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Climate response", e.SpendClimate),
                 new BreakdownLine("Emergency relief", e.SpendRelief),
                 new BreakdownLine("Relocation and employment policy", e.Workforce.Spending),
+                new BreakdownLine("Industry: plants, upkeep and subsidies", e.SpendIndustry),
+                new BreakdownLine("Mobilized reservists", e.SpendMobilization),
                 new BreakdownLine("Corruption", e.SpendCorruption),
                 new BreakdownLine("Debt interest", e.Interest))),
             e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs));

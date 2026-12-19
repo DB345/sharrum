@@ -75,4 +75,8 @@ public sealed class GameState
     /// <summary>Armies, wars, battles, occupation and peace.</summary>
     public Military.MilitaryWorld Military { get; set; } = new();
     public Corporations.CorporationWorld Corporations { get; set; } = new();
+    /// <summary>Industries, construction and industrial policy (Alpha 6.6).</summary>
+    public Industry.IndustryWorld Industry { get; set; } = new();
+    /// <summary>Military inventories, mobilization and war sustainability (Alpha 6.6).</summary>
+    public Logistics.LogisticsWorld Logistics { get; set; } = new();
 }

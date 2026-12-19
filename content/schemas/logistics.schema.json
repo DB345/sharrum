@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kinds",
+    "land",
+    "air",
+    "naval",
+    "rules"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "kinds": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "price",
+          "durable",
+          "budget"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "fuel",
+              "ammunition",
+              "armour",
+              "aircraft",
+              "missiles"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "durable": {
+            "type": "boolean"
+          },
+          "budget": {
+            "enum": [
+              "all",
+              "land",
+              "air",
+              "air_navy"
+            ]
+          }
+        }
+      }
+    },
+    "land": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fuel": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ammunition": {
+            "type": "number",
+            "minimum": 0
+          },
+          "armour": {
+            "type": "number",
+            "minimum": 0
+          },
+          "aircraft": {
+            "type": "number",
+            "minimum": 0
+          },
+          "missiles": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "air": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fuel": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ammunition": {
+            "type": "number",
+            "minimum": 0
+          },
+          "armour": {
+            "type": "number",
+            "minimum": 0
+          },
+          "aircraft": {
+            "type": "number",
+            "minimum": 0
+          },
+          "missiles": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "naval": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fuel": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ammunition": {
+            "type": "number",
+            "minimum": 0
+          },
+          "armour": {
+            "type": "number",
+            "minimum": 0
+          },
+          "aircraft": {
+            "type": "number",
+            "minimum": 0
+          },
+          "missiles": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stockMonths",
+        "reserveShare",
+        "startStock",
+        "trainingUse",
+        "postureUse",
+        "battleUse",
+        "procurementShare",
+        "priorityShare",
+        "militaryIndustryShare",
+        "civilianConversion",
+        "manpowerFactor",
+        "mobilizationDrag",
+        "mobilizationCost",
+        "demobilizeMonths",
+        "stockPremium",
+        "shortRequirement",
+        "convoyLoss",
+        "escortShield",
+        "merchantLift",
+        "portLift",
+        "transportLift",
+        "overseasPenalty",
+        "exhaustionEconomy",
+        "exhaustionIndustry",
+        "exhaustionTerritory",
+        "aiUnsustainableMonths",
+        "aiMobilizeExhaustion",
+        "aiDemobilizeMonths",
+        "aiPeaceSustainability",
+        "emergencyBorrowing"
+      ],
+      "properties": {
+        "stockMonths": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reserveShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "startStock": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trainingUse": {
+          "type": "number",
+          "minimum": 0
+        },
+        "postureUse": {
+          "type": "number",
+          "minimum": 0
+        },
+        "battleUse": {
+          "type": "number",
+          "minimum": 0
+        },
+        "procurementShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "priorityShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "militaryIndustryShare": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "civilianConversion": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "manpowerFactor": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "mobilizationDrag": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "mobilizationCost": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "demobilizeMonths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stockPremium": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shortRequirement": {
+          "type": "number",
+          "minimum": 0
+        },
+        "convoyLoss": {
+          "type": "number",
+          "minimum": 0
+        },
+        "escortShield": {
+          "type": "number",
+          "minimum": 0
+        },
+        "merchantLift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "portLift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "transportLift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "overseasPenalty": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exhaustionEconomy": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exhaustionIndustry": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exhaustionTerritory": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aiUnsustainableMonths": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aiMobilizeExhaustion": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aiDemobilizeMonths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aiPeaceSustainability": {
+          "type": "number",
+          "minimum": 0
+        },
+        "emergencyBorrowing": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

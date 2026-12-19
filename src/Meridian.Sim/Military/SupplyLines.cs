@@ -23,13 +23,30 @@ public static class SupplyLines
             if (Naval.Armed(cat, f)) { if (!fleets.TryGetValue(f.Location, out var l)) fleets[f.Location] = l = new List<int>(); if (!l.Contains(f.Owner)) l.Add(f.Owner); }
         // Same owner and location share one route.
         var memo = new Dictionary<(int, int), (double Q, List<int> Route, List<int> Raided)>();
+        // Formations supplied across the sea share their nation's sea lift (merchant ships, ports and transports).
+        var overseas = new SortedDictionary<int, double>();
+        foreach (var a in s.Military.Armies)
+        {
+            if (a.AtSea || a.Units.Count == 0) continue;
+            var key = (a.Owner, a.Location);
+            if (!memo.TryGetValue(key, out var r)) memo[key] = r = Trace(sim, p, map, fleets, a.Owner, a.Location);
+            if (r.Route.Any(x => x < 0)) overseas[a.Owner] = overseas.GetValueOrDefault(a.Owner) + a.Units.Count;
+        }
+        var lift = new Dictionary<int, double>();
+        bool logistics = Logistics.LogisticsSystem.Active(sim);
+        foreach (var (owner, demand) in overseas)
+        {
+            double cap = logistics ? Logistics.LogisticsSystem.Lift(sim, owner) : double.PositiveInfinity;
+            lift[owner] = logistics ? Logistics.LogisticsSystem.OverseasFactor(Logistics.LogisticsCatalog.For(sim.Content).Rules, cap, demand) : 1;
+            if (logistics && Logistics.LogisticsSystem.Get(sim, owner) is { } l) { l.Lift = cap; l.Overseas = demand; }
+        }
         bool changed = false;
         foreach (var a in s.Military.Armies)
         {
             if (a.AtSea || a.Units.Count == 0) { changed |= Set(a, 1, new List<int>(), new List<int>()); continue; }
-            var key = (a.Owner, a.Location);
-            if (!memo.TryGetValue(key, out var r)) memo[key] = r = Trace(sim, p, map, fleets, a.Owner, a.Location);
-            changed |= Set(a, r.Q, r.Route, r.Raided);
+            var r = memo[(a.Owner, a.Location)];
+            double q = r.Route.Any(x => x < 0) ? Math.Max(p.SupplyFloor, r.Q * lift.GetValueOrDefault(a.Owner, 1)) : r.Q;
+            changed |= Set(a, q, r.Route, r.Raided);
         }
         if (changed) MilitaryModel.Touch(s);
     }
@@ -99,7 +116,13 @@ public static class SupplyLines
                 double air = Air.InterdictionOn(sim, nation, node);
                 if (air > 0) hit *= 1 - air;
             }
-            else if (fleets.TryGetValue(-node, out var owners) && owners.Any(o => MilitaryModel.AtWar(s, nation, o))) hit *= 1 - p.SupplyRaidSea;
+            else if (fleets.TryGetValue(-node, out var owners) && owners.Any(o => MilitaryModel.AtWar(s, nation, o)))
+            {
+                // Escorts of our side in the zone shield the convoys.
+                double shield = owners.Any(o => Friendly(s, nation, o)) && Logistics.LogisticsSystem.Active(sim)
+                    ? Logistics.LogisticsCatalog.For(sim.Content).Rules.EscortShield : 0;
+                hit *= 1 - p.SupplyRaidSea * (1 - shield);
+            }
             if (hit < 1) { raided.Add(i); quality *= hit; }
         }
         return (Math.Clamp(quality, p.SupplyFloor, 1), route, raided);

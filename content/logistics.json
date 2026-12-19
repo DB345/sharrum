@@ -1,0 +1,64 @@
+{
+  "$comment": "Alpha 6.6 military logistics. Inventories are real quantities. Consumables (fuel, ammunition, missiles) are stocked for 'stockMonths' of wartime use; durables (armour, aircraft) are held as a depot reserve of 'reserveShare' of the force's equipment and used to rebuild depleted formations. Prices are billions of 1999 US$ per unit. Use per land unit, squadron or ship at full strength; 'monthly' is wartime use per month.",
+  "kinds": [
+    { "id": "fuel", "name": "Fuel", "unit": "million barrels", "price": 0.03, "durable": false, "budget": "all" },
+    { "id": "ammunition", "name": "Ammunition", "unit": "thousand tonnes", "price": 0.012, "durable": false, "budget": "land" },
+    { "id": "armour", "name": "Armoured vehicles", "unit": "vehicles", "price": 0.004, "durable": true, "budget": "land" },
+    { "id": "aircraft", "name": "Aircraft", "unit": "airframes", "price": 0.045, "durable": true, "budget": "air" },
+    { "id": "missiles", "name": "Missiles", "unit": "missiles", "price": 0.0015, "durable": false, "budget": "air_navy" }
+  ],
+  "land": {
+    "infantry": { "fuel": 0.03, "ammunition": 1.2, "armour": 60, "missiles": 2 },
+    "mechanized": { "fuel": 0.09, "ammunition": 1.6, "armour": 320, "missiles": 4 },
+    "armor": { "fuel": 0.14, "ammunition": 2.0, "armour": 280, "missiles": 2 },
+    "artillery": { "fuel": 0.06, "ammunition": 4.0, "armour": 90, "missiles": 12 },
+    "special_forces": { "fuel": 0.02, "ammunition": 0.6, "armour": 20, "missiles": 4 },
+    "air_defense": { "fuel": 0.04, "ammunition": 0.4, "armour": 60, "missiles": 40 }
+  },
+  "air": {
+    "fighter": { "fuel": 0.12, "aircraft": 18, "missiles": 30 },
+    "cas": { "fuel": 0.10, "aircraft": 18, "missiles": 40 },
+    "bomber": { "fuel": 0.25, "aircraft": 10, "missiles": 60 },
+    "transport": { "fuel": 0.18, "aircraft": 12, "missiles": 0 },
+    "drone": { "fuel": 0.01, "aircraft": 30, "missiles": 20 }
+  },
+  "naval": {
+    "carrier": { "fuel": 0.30, "missiles": 40 },
+    "destroyer": { "fuel": 0.08, "missiles": 60 },
+    "submarine": { "fuel": 0.03, "missiles": 24 },
+    "transport": { "fuel": 0.06, "missiles": 0 },
+    "patrol": { "fuel": 0.01, "missiles": 4 }
+  },
+  "rules": {
+    "stockMonths": 3.0,
+    "reserveShare": 0.15,
+    "startStock": 0.8,
+    "trainingUse": 0.08,
+    "postureUse": 0.35,
+    "battleUse": 0.06,
+    "procurementShare": 0.22,
+    "priorityShare": 0.5,
+    "militaryIndustryShare": [0.12, 0.3, 0.55],
+    "civilianConversion": [0.0, 0.12, 0.3],
+    "manpowerFactor": [1.0, 1.5, 2.2],
+    "mobilizationDrag": [0.0, 0.015, 0.05],
+    "mobilizationCost": [0.0, 0.004, 0.012],
+    "demobilizeMonths": 4,
+    "stockPremium": 1.0,
+    "shortRequirement": 0.25,
+    "convoyLoss": 0.4,
+    "escortShield": 0.7,
+    "merchantLift": 0.02,
+    "portLift": 2.0,
+    "transportLift": 4.0,
+    "overseasPenalty": 0.8,
+    "exhaustionEconomy": 6.0,
+    "exhaustionIndustry": 4.0,
+    "exhaustionTerritory": 30.0,
+    "emergencyBorrowing": 0.25,
+    "aiUnsustainableMonths": 4.0,
+    "aiMobilizeExhaustion": 25.0,
+    "aiDemobilizeMonths": 6,
+    "aiPeaceSustainability": 0.35
+  }
+}

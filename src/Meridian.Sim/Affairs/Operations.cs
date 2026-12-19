@@ -93,6 +93,8 @@ public sealed partial class Governance
             m.Priority=m.Stores.Min()<1-p.CampaignUse?Array.IndexOf(m.Stores,m.Stores.Min()):-1;
             m.Posture=!war?0:m.Stores.Min()<p.MinimumSupply?-1:n.Military.Funding>=1?1:0;
         }
+        // With modelled logistics, stores are set from real inventories after the military month.
+        if(Logistics.LogisticsSystem.Active(sim))return;
         for(int i=0;i<m.Stores.Length;i++)
         {
             double inputs=i switch{0=>oil,1=>steel,2=>Math.Min(steel,oil),3=>Math.Min(chips,oil),_=>Math.Min(chips,steel)};
@@ -125,7 +127,7 @@ public sealed partial class Governance
         var s=sim.State;
         if(!sim.Content.Documents.ContainsKey("statecraft.json"))return;
         var w=s.Affairs;
-        foreach(var b in s.Military.Battles)
+        foreach(var b in Logistics.LogisticsSystem.Active(sim)?[]:s.Military.Battles)
         {
             double burn=PolicyBook.For(sim).BattleUse;
             foreach(int id in b.Attackers.Concat(b.Defenders).Select(x=>MilitaryModel.Army(s,x)?.Owner??0).Where(x=>x>0).Distinct())
