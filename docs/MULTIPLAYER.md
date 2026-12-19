@@ -22,7 +22,7 @@ Run matching builds of the host and Godot project. Press F9 or choose Join game,
 
 For local testing, MERIDIAN_SEAT and optionally MERIDIAN_HOST in the client environment join on startup. Keep them private. The host sends compressed viewer snapshots when the campaign revision changes. This is designed for trusted players with matching content. The snapshots include world data for local map and ledger rendering. They exclude the AI debug view and never include host credentials.
 
-## Alpha 6.5 checkpoints and wartime turns
+## Alpha 6.6 checkpoints and wartime turns
 
 Run **Host.cmd** on Windows. Enter a slot name, the country IDs and the LAN address. Keep the window open while playing. The slot accepts up to 48 ASCII letters, digits, underscores or hyphens. A blank slot is temporary. From source, set the environment variable MERIDIAN_SLOT before launching the host.
 
@@ -32,4 +32,8 @@ In **F2 → Forces**, a player can enable short turns. With this setting on, a n
 
 ## Cabinet
 
-Use the same Alpha 6.5 build on the host and each client. Open **F4 → Settings** in the Godot client to require an answer before you can mark Ready. Otherwise time advances by the usual vote and unanswered decisions resolve at the displayed deadline. Local popup preferences do not pause other seats. Review an investment proposal in **F4 → Investments**. A host country can accept or refuse it. The Godot client requests order previews from the host. Hovering never casts a vote or issues the order. The browser dashboard still offers the limited controls described above.
+Use the same Alpha 6.6 build on the host and each client. Open **F4 → Settings** in the Godot client to require an answer before you can mark Ready. Otherwise time advances by the usual vote and unanswered decisions resolve at the displayed deadline. Local popup preferences do not pause other seats. Review an investment proposal in **F4 → Investments**. A host country can accept or refuse it. The Godot client requests order previews from the host. Hovering never casts a vote or issues the order. The browser dashboard still offers the limited controls described above.
+
+### Industrial and financial decisions
+
+Each seated player sees their own Factories, Readiness and Treasury in F4 → Briefing. The host validates construction, mobilization, central bank decisions and loans. A loan offer to a human waits in their Treasury for acceptance or refusal. A resumed host keeps the simulation accounts. The client starts a new chart series when reconnecting.

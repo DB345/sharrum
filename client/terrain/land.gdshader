@@ -256,6 +256,20 @@ void fragment() {
     float clarity = (0.43+0.57*detail)*(1.0-opacity*0.48);
     base *= 1.0-lee*clarity*ridges*vec3(0.48,0.33,0.22);
     base += crest*clarity*ridges*vec3(0.18,0.14,0.09);
+    // Local curvature separates peaks from valleys even on faces parallel to the sun.
+    // Attenuate on political maps to preserve the country pigments.
+    float opposite_h = texture(landform,uv+step_uv).b;
+    vec2 cross_uv = vec2(-step_uv.y,step_uv.x);
+    float across_h = texture(landform,uv+cross_uv).b + texture(landform,uv-cross_uv).b;
+    float bend = forms.b - 0.25*(near_h+opposite_h+across_h);
+    float basin = smoothstep(0.012,0.14,-bend)*ridges*clarity;
+    float spine = smoothstep(0.02,0.18,bend)*ridges*clarity;
+    base = mix(base,base*vec3(0.54,0.69,0.85)+vec3(0.035,0.065,0.092),basin);
+    base += vec3(0.12,0.094,0.065)*spine*(1.0-lee);
+    base = mix(base,vec3(0.67,0.79,0.87),0.19*snow*lee*clarity);
+    // Roll off bright snow highlights instead of clipping the relief to white.
+    vec3 excess = max(base-vec3(0.78),vec3(0.0));
+    base = base-excess+excess/(vec3(1.0)+4.5*excess);
     // Soft canopy clumps, with the windward edge caught by the sun.
     float crowns = smoothstep(0.41,0.66,micro.g+0.21*(fine-0.5));
     float trees = forest * detail * (1.0-frost) * (1.0-snow);
@@ -298,6 +312,8 @@ void fragment() {
     if (cover.a > 0.9) base = vec3(0.12,0.36,0.50);
     float river = bicubic(water, uv).r;
     vec3 blue = mix(vec3(0.29,0.63,0.76), vec3(0.10,0.31,0.47), smoothstep(0.79,1.0,river));
+    float bank_mask = smoothstep(0.008,0.12,river)*(1.0-smoothstep(0.17,0.48,river));
+    base *= vec3(1.0)-vec3(0.25,0.15,0.09)*bank_mask*detail*(1.0-0.6*opacity);
     vec3 lit = mix(base, blue, smoothstep(0.05,0.6,river) * (0.96 - 0.18 * opacity));
     float dark = darkness(position);
     if (dark > 0.0)

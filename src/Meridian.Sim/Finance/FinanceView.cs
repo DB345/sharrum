@@ -33,7 +33,7 @@ public sealed record FinanceDesk(
     LoanRow[] Loans, double Claims, double LoanIncome, LoanOfferRow[] Offers,
     FacilityView Facility,
     string? RestructureBlock, double RestructureHaircut, int Restructurings,
-    LedgerRow[] Ledger, double Opening, double Closing, double Unexplained, double UnexplainedDebt, LedgerRow[] DebtMoves, double LendingLimit, double LendingRate)
+    LedgerRow[] Ledger, double Opening, double Closing, double Unexplained, double UnexplainedDebt, LedgerRow[] DebtMoves, double LendingLimit, double LendingRate, double AnnualBalance)
 {
     public static FinanceDesk? Build(Simulation sim, int nation)
     {
@@ -47,7 +47,7 @@ public sealed record FinanceDesk(
         var e = n.Economy;
         int now = CabinetSystem.Month(s);
         var taxes = Enumerable.Range(0, FinanceCatalog.Kinds).Select(i => new TaxRow(cat.Taxes[i].Id, cat.Taxes[i].Name, f.Mix[i], f.BaseMix[i], f.Collected[i], cat.Taxes[i].EfficiencyAt(e.Modernization))).ToArray();
-        var buckets = f.Ladder.GroupBy(t => Math.Max(0, (t.Due - now) / 12)).OrderBy(g => g.Key).Select(g =>
+        var buckets = f.Ladder.GroupBy(t => Math.Max(0, (t.Due - now - 1) / 12)).OrderBy(g => g.Key).Select(g =>
         {
             double sum = g.Sum(t => t.Principal);
             return new MaturityRow(g.Key + 1, g.Where(t => t.Holder == 0).Sum(t => t.Principal), g.Where(t => t.Holder > 0).Sum(t => t.Principal),
@@ -94,6 +94,6 @@ public sealed record FinanceDesk(
             FinanceModel.RestructureBlock(sim, nation), r.RestructureHaircut, f.Restructurings,
             ledger.ToArray(), l.Opening - ledger.Sum(x => x.Amount), l.Opening, l.Unexplained, l.UnexplainedDebt,
             l.DebtMoves.Select(kv => new LedgerRow(kv.Key, kv.Value, false)).ToArray(),
-            e.DefaultMonthsLeft>0 ? 0 : Math.Max(0,Math.Min(e.Treasury,r.LoanMaxShare*e.Gdp)),FinanceModel.LoanRate(sim,nation));
+            e.DefaultMonthsLeft>0 ? 0 : Math.Max(0,Math.Min(e.Treasury,r.LoanMaxShare*e.Gdp)),FinanceModel.LoanRate(sim,nation),12*e.Balance);
     }
 }

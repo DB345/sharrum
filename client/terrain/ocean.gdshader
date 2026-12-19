@@ -55,6 +55,12 @@ void fragment() {
     float chop = texture(paper, swell*0.19 + vec2(0.012,-0.037)*TIME).b;
     float glint = smoothstep(0.68,0.93,chop*0.62+wave*0.27+0.08*sin(swell.y+TIME*0.48));
     sea += vec3(0.12,0.21,0.20)*glint*(0.23+coast)*detail;
+    // A submerged shelf follows the atlas coastline. Keep the open sea quiet.
+    float shelf_band = smoothstep(0.04,0.30,coast)*(1.0-smoothstep(0.38,0.86,coast));
+    sea = mix(sea,vec3(0.035,0.30,0.36),shelf_band*(0.24+0.20*noise.b));
+    float shoal = smoothstep(0.48,0.9,coast)*detail;
+    float caustic = sin(31.0*coast+noise.b*3.0-TIME*0.58)*sin(22.0*coast+wave*4.0+TIME*0.43);
+    sea += vec3(0.12,0.20,0.16)*shoal*smoothstep(0.48,0.97,caustic);
     float breakers = sin(coast*39.0+noise.g*4.0-TIME*0.72);
     sea += vec3(0.18,0.26,0.22)*smoothstep(0.73,1.0,breakers)*smoothstep(0.46,1.0,coast)*detail;
     sea += vec3(0.085,0.16,0.17)*smoothstep(1.21,1.74,wave)*coast;

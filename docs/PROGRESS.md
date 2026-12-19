@@ -1,5 +1,20 @@
 # Progress
 
+## Alpha 6.6 integration
+
+The cabinet now exposes the industrial input graph, mobilization and equipment coverage, tax composition, lending and monetary policy. F4 → Briefing opens the three national views. The Economy and Supply map modes place aggregate indicators at the capital. See ALPHA.md for controls and docs/CHATGPT_HANDOFF.md for simulation details.
+
+### Playtest checklist
+
+1. Start the US, Iran and Ethiopia. Expand a refinery, inspect its first payment after the monthly close and compare military fuel production before and after completion.
+2. Compare mobilization levels, capacity and replacement needs. Check a force against available transports before moving offshore.
+3. Change tax composition, advance several months and compare the cash chart with ledger postings and the budget. Save and reload a manual interest rate.
+4. Run a two-seat game. Send a bilateral loan, answer it in Treasury and resume the host. Verify the creditor and borrower see opposite sides of the same obligation.
+5. Check the opening Gulf crisis, Passos guarantee, war forecast, withdrawal and peace terms. Review labels against snow and coastlines at several zoom levels.
+
+Known limitations include session-local charts, national rather than geolocated production, starting inflation at target, brief AI wars and no bilateral loan counteroffers. Long-run observer thresholds are reported separately from unit tests.
+
+
 **Current phase:** Phase 19 and 19b complete. No further numbered phase is scheduled. Recent unnumbered additions: [supply lines, veterancy, war damage, refugees and rebuilding](WARFARE.md); the intelligence map mode, a first-run tutorial and synthesised music and sound (see [URBAN.md](URBAN.md)). [Private multiplayer](MULTIPLAYER.md) now connects through Godot or a browser.
 [Alpha 0.1.0-alpha.6.5](../ALPHA.md) · F2 world supply shocks, diplomatic packages, cabinet programs, construction, equipment, army groups, national promises and resumable private campaigns. Save format 10. See the test scenarios and release notes in ALPHA.md.
 

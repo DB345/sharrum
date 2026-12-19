@@ -51,7 +51,7 @@ As the US in January 1999, select Passos in Brazil or filter **Cabinet → Inves
 
 ## Units and saves
 
-Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.5 reads earlier formats including 9 and writes format 10. Older campaigns begin without active world supply restrictions or new ministerial orders.
+Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.6 writes format 12. Archive your format 10 and 11 saves before migration. Older campaigns begin without active world supply restrictions or new ministerial orders.
 
 Click an expanded formation to inspect it. With a local army or fleet selected, a crosshair permits an order and a barred cursor blocks it. Hover a land battle for morale, rolls, forces and losses. Allied control reveals land inside allied territory. Shared blocs alone no longer combine wars.
 

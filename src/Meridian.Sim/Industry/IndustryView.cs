@@ -23,7 +23,7 @@ public sealed record IndustryDesk(
     int Nation, long Revision, string Policy, double OutputFactor, double Fill, double BaselineFill,
     double Employment, double LaborPool, double Wage, double PrivateInvestment, double PublicSpending, double Dividends, double Destroyed,
     ImmutableArray<IndustryRow> Industries, ImmutableArray<IndustryProjectRow> Projects, ImmutableArray<IndustryQuoteRow> Quotes,
-    string AiNeed)
+    string AiNeed, double Productivity)
 {
     public static IndustryDesk? Build(Simulation sim, int nation)
     {
@@ -55,6 +55,6 @@ public sealed record IndustryDesk(
         var (best, score) = IndustryAiSystem.BestNeed(sim, cat, sim.State.Nation(nation), ni);
         return new IndustryDesk(nation, sim.State.Industry.Revision, ni.Policy.ToString(), e.IndustryOutput, IndustryModel.Fill(cat, ni), ni.BaselineFill,
             ni.Employment, ni.LaborPool, ni.Wage, ni.PrivateInvestment, ni.PublicSpending, ni.Dividends, ni.Destroyed,
-            rows.MoveToImmutable(), projects, quotes.ToImmutable(), best >= 0 ? $"{cat.Industries[best].Id} ({score:0.00})" : "");
+            rows.MoveToImmutable(), projects, quotes.ToImmutable(), best >= 0 ? $"{cat.Industries[best].Id} ({score:0.00})" : "", productivity);
     }
 }

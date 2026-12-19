@@ -304,3 +304,11 @@ Every existing foreign country is a potential formal war target. Keep geographic
 - The tax mix redistributes the existing tax slider and does not add a second rate. Effects are measured against the 1999 mix.
 - The stabilization facility is a fictional institution funded by quotas from creditworthy members. It is a senior creditor and takes no default haircut.
 - Treasury changes are posted to a ledger, not inferred, and any residual is surfaced. The 47 existing write sites were converted.
+
+## 2026-12-18 • Alpha 6.6
+
+- Reuse the cabinet window, national colours and host order path. Project locations are not simulated. Anchor summaries at the capital only on the relevant economic and supply maps.
+- Chart the last 36 monthly observations client-side. Never invent earlier samples. The annual outlook holds the last operating balance constant and reports principal separately.
+- Calculate the tax-mix multiplier against the original statutory shares on today's bases. This removes a second penalty from shrinking taxable sectors without removing collection, inflation or arrears effects.
+- Adjust potential output monthly by 5.5% toward current output. Require falling output and a non-improving material negative gap to classify a recession. Retain the existing observer alert thresholds.
+- Align the year-one maturity bucket with the inclusive 12-month debt total. Reject non-finite loan amounts before AI evaluation.
