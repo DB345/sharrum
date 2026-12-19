@@ -54,7 +54,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 MERIDIAN_PLAY_DIR="$PWD/build/screens"
           mkdir -p "$MERIDIAN_PLAY_DIR"
           failed=0
-          for scenario in persistence treaty lift; do
+          for scenario in treaty armistice persistence lift; do
             XDG_DATA_HOME="$(mktemp -d)" MERIDIAN_SESSION="$scenario" timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x900 -- --nation 183 --zoom 7 --click-probe || failed=1
           done
           test "$failed" = 0

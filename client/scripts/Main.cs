@@ -226,6 +226,12 @@ public partial class Main : Node2D
         if (_savedSeat!=0 && OS.GetEnvironment("MERIDIAN_SESSION")=="persistence") _clickProbe=true;
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="war") ArrangeBattle(sim);
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="crisis") ArrangeCrisis(sim);
+        if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="armistice")
+        {
+            sim.State.PlayerNation=183;
+            MilitaryActions.DeclareWar(sim,183,80,"none");
+            sim.State.Nation(80).Military.WarExhaustion=MilitaryParams.For(sim.Content).WhitePeaceExhaustion;
+        }
         if (_clickProbe && OS.GetEnvironment("MERIDIAN_SESSION")=="iran")
         {
             sim.State.PlayerNation=80;

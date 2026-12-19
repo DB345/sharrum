@@ -197,7 +197,7 @@ public partial class Main
             Save("Deployed");
             yield break;
         }
-        if(scenario=="treaty")
+        if(scenario is "treaty" or "armistice")
         {
             Press(Key.G);
             foreach(var f in Wait(8)) yield return f;
@@ -209,14 +209,17 @@ public partial class Main
                 foreach(var f in Wait()) yield return f;
                 Check(tabs.CurrentTab==index,"Military page "+index);
             }
-            foreach(var f in Page(4)) yield return f;
-            var declare=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text.StartsWith("Declare: ") && !b.Disabled);
-            foreach(var f in Hit(declare.Text)) yield return f;
-            var confirm=GetChildren().OfType<ConfirmationDialog>().First(d=>d.Visible);
-            Save("Declare");
-            foreach(var f in DialogClick(confirm,confirm.GetOkButton())) yield return f;
-            foreach(var f in Wait(10)) yield return f;
-            Check(_snap!.PlayerMilitary!.Wars.Length>0,"Declared war");
+            if(scenario=="treaty")
+            {
+                foreach(var f in Page(4)) yield return f;
+                var declare=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text.StartsWith("Declare: ") && !b.Disabled);
+                foreach(var f in Hit(declare.Text)) yield return f;
+                var confirm=GetChildren().OfType<ConfirmationDialog>().First(d=>d.Visible);
+                Save("Declare");
+                foreach(var f in DialogClick(confirm,confirm.GetOkButton())) yield return f;
+                foreach(var f in Wait(10)) yield return f;
+                Check(_snap!.PlayerMilitary!.Wars.Length>0,"Declared war");
+            }
             foreach(var f in Page(3)) yield return f;
             var white=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text=="White peace");
             for(Node? parent=white.GetParent();parent!=null;parent=parent.GetParent())
@@ -224,8 +227,11 @@ public partial class Main
             foreach(var f in Wait()) yield return f;
             Save("Terms");
             foreach(var f in Hit("White peace")) yield return f;
-            Check(_snap.PlayerMilitary!.Wars.Length==0,"Conclude white peace");
-            Save("Peace");
+            if(scenario=="armistice")
+                Check(_snap!.PlayerMilitary!.Wars.Length==0,"Conclude white peace with exhausted opponent");
+            else
+                Check(_snap!.PlayerMilitary!.Wars.Length>0 && _snap.MilitaryWorld!.Events.Any(e=>e.Contains("refuses")),"Fresh opponent refuses immediate white peace");
+            Save(scenario=="armistice"?"Peace":"Refusal");
             yield break;
         }
         if(scenario=="production")

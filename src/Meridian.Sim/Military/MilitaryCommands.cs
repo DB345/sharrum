@@ -287,7 +287,11 @@ public sealed class OfferPeaceCommand : IPlayerCommand
         var w = MilitaryModel.War(s, War)!;
         int other = Nation == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
         if (MilitaryModel.PeaceAcceptance(sim, w, Nation, Terms).Accept) MilitaryActions.MakePeace(sim, w, Nation, Terms);
-        else MilitaryActions.Log(sim, "refused", other, Nation, $"{s.Nation(other).Name} refuses {s.Nation(Nation).Name}'s terms ({MilitaryActions.Describe(sim, Terms)}).");
+        else
+        {
+            MilitaryActions.Log(sim, "refused", other, Nation, $"{s.Nation(other).Name} refuses {s.Nation(Nation).Name}'s terms ({MilitaryActions.Describe(sim, Terms)}).");
+            MilitaryModel.Touch(s);
+        }
     }
 }
 
