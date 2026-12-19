@@ -1244,6 +1244,7 @@ void fragment() {
                 (map.Mode != MapMode.Political || z >= 2f);
             var font = ThemeDB.FallbackFont;
 
+            Rect2? labelSpace = null;
             // Pin national aggregates to the capital only in thematic modes.
             // These are national totals. The simulation assigns no local plant sites.
             if(me>0 && z>=2.5f && (map.Mode is MapMode.Economy or MapMode.Supply) && map._snap.Nation(me).Capital>0)
@@ -1262,9 +1263,10 @@ void fragment() {
                         string reading=economic?$"{coverage:P0} filled   •   {industry!.Projects.Length} projects":$"{coverage:P0} sustain   •   {logistics!.LevelName}";
                         float width=Mathf.Max(184,font.GetStringSize(reading,HorizontalAlignment.Left,-1,13).X+28);
                         DrawSetTransform(centre,0,Vector2.One/z);
-                        var panel=new Rect2(-width-54,-101,width,58);
-                        DrawLine(new(-14,-14),new(-54,-54),new Color("081322"),4,true);
-                        DrawLine(new(-14,-14),new(-54,-54),tint,1,true);
+                        var panel=new Rect2(-width-114,-133,width,58);
+                        labelSpace = new Rect2(centre + panel.Position/z, panel.Size/z).Grow(44f/z);
+                        DrawLine(new(-14,-14),new(-114,-84),new Color("081322"),4,true);
+                        DrawLine(new(-14,-14),new(-114,-84),tint,1,true);
                         DrawRect(panel,new Color("091728f2"));
                         DrawRect(panel,new Color("526577"),false,1);
                         DrawString(font,panel.Position+new Vector2(12,18),heading+"   /   F4",HorizontalAlignment.Left,-1,11,tint);
@@ -1420,7 +1422,7 @@ void fragment() {
             {
                 var occupied = placed.Where(x => (showAll || x.Army.Owner == me) && view.HasPoint(x.Pos))
                     .Select(x => x.Pos).ToList();
-                AirModels(mw, false, now, showAll, view, occupied);
+                AirModels(mw, false, now, showAll, view, occupied, labelSpace);
             }
             if (!models && !mw.AirWings.IsDefault && me > 0)
             {
@@ -1508,7 +1510,7 @@ void fragment() {
         /// overhead with contrails, their shadows on the ground and the mission below them (bombs, strafing, supply drops).
         /// Called twice: parked wings under the armies, flying wings over them.
         /// </summary>
-        private void AirModels(MilitaryWorldSnapshot mw, bool flyingPass, float now, bool showAll, Rect2 view, List<Vector2>? occupied=null)
+        private void AirModels(MilitaryWorldSnapshot mw, bool flyingPass, float now, bool showAll, Rect2 view, List<Vector2>? occupied=null, Rect2? labelSpace=null)
         {
             int me = map._snap.PlayerNation;
             float z = map.Zoom;
@@ -1543,6 +1545,7 @@ void fragment() {
                     foreach (var delta in ApronOffsets)
                     {
                         var candidate = basePos + delta / z;
+                        if (labelSpace?.HasPoint(candidate)==true) continue;
                         float clear = 85f;
                         foreach (var p in occupied!) clear = Mathf.Min(clear, (p-candidate).Length()*z);
                         if (clear > best) { best=clear; apron=candidate; }
