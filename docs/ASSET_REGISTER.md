@@ -2,6 +2,7 @@
 
 | Asset | Source and rights | Scope |
 | --- | --- | --- |
+| 6.7.1 preview palette, borders, military profiles, deck and material details | Original client code in MapView, land.gdshader and Inspection.gd | Extends the existing models. No new external art. Colors are artistic associations. |
 | Existing geography and relief | Natural Earth, public domain per [repository attribution](../README.md) | Inherited projected map, waterways and relief |
 | Starting socioeconomic figures | World Bank WDI via datasets, CC BY 4.0 per README | Inherited data, not visual artwork |
 | Existing models, flags and textures | Inherited from DB345/sharrum a8aef705 | Preserve original notices. Presence in the repository does not establish redistribution rights. Confirm legacy illustration and flag provenance before commercial distribution. |

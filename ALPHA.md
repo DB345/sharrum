@@ -1,4 +1,10 @@
-# Meridian 0.1.0-alpha.6.7
+# Meridian 0.1.0-alpha.6.7.1
+
+## Visual preview
+
+Open Political over western Europe to compare royal blue France, green Italy and Atlantic blue Portugal. Check the dark and light boundary strokes at several zoom levels. Select High in F10 and zoom in on a formation for the new models. The military counter still carries the actual strength. These are representative designs for the simulated classes.
+
+This preview branches from Alpha 6.7 and retains its simulation and saves. Make a separate save while evaluating it.
 
 ## Exploring Alpha 6.7
 

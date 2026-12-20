@@ -456,7 +456,7 @@ func vehicle(kind: String, paint: Color, accent: Color):
 # A tapered sleeve or trouser leg, with creases at the cuff. The four
 # pieces inherit the same stride transform, including when the unit moves.
 func garment(a: Vector3,b: Vector3,width: float,cloth: Color):
-    var along := a-b
+    var along := b-a
     var orientation := Basis(Quaternion(Vector3.UP,along.normalized()))
     for strip in [[.47,1.08,1.0,cloth],[.73,.11,.909,cloth.darkened(.123)],[.823,.075,.882,cloth],[.934,.109,.804,cloth.darkened(.172)]]:
         var scale3 := Vector3(width*strip[2],along.length()*strip[1],width*strip[2]*1.048)
@@ -576,6 +576,7 @@ func prepare_piece(kind: String):
     var foot := kind in ["infantry","special_forces"]
     camera.size = 2.04 if foot else 4.22
     focus = Vector3(0,0.68 if kind=="special_forces" else 0.89,0) if foot else Vector3(0.49,1.07,0.17)
+    if kind=="artillery": focus.y=1.32
     camera.position = focus+(Vector3(2.15,1.87,9) if foot else Vector3(4.13,3.75,9))
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
@@ -635,6 +636,11 @@ func finish_shell(turning := false):
     mat.vertex_color_use_as_albedo=true
     mat.vertex_color_is_srgb=true
     mat.roughness=0.64
+    if str(last[0]) in ["armor","artillery","mechanized","air_defense"]:
+        mat.albedo_texture=pattern()
+        mat.uv1_triplanar=true
+        mat.uv1_world_triplanar=true
+        mat.uv1_scale=Vector3.ONE*.52
     mat.metallic=0.16
     sheet.set_material(mat)
     sheet.index()
@@ -685,10 +691,11 @@ func house(x: float,y: float,w: float,h: float,b: float,taper: float,ink: Color)
         Vector2(x+w*0.57,b),Vector2(x-w*0.85,b),Vector2(x-w,b*0.82)]),y+h,h,ink,taper)
 
 func spar(a: Vector3,b: Vector3,width: float,ink: Color):
-    if not groups.has(2): groups[2]=[]
+    var batch := 6 if ink in [STEEL,RUBBER,GLASS] else 2
+    if not groups.has(batch): groups[batch]=[]
     var delta := b-a
     var basis := Basis(Quaternion(Vector3.UP,delta.normalized())) * Basis.from_scale(Vector3(width,delta.length(),width))
-    groups[2].append([Transform3D(basis,(a+b)*0.5),ink,joint,pivot])
+    groups[batch].append([Transform3D(basis,(a+b)*0.5),ink,joint,pivot])
 
 func ship(kind: String):
     var deck := Color("7791a0")
@@ -719,51 +726,79 @@ func ship(kind: String):
         part(0,Vector3(-2.48,0,0),Vector3(0.53,0.13,1.78),STEEL)
         part(0,Vector3(-2.48,0.36,0),Vector3(0.51,0.86,0.16),STEEL,-0.23)
         return
-    var b := 0.94 if kind in ["carrier","transport"] else 0.61
-    var outline := PackedVector2Array([Vector2(-2.95,-b),Vector2(1.56,-b),Vector2(3.19,0),Vector2(1.56,b),Vector2(-2.95,b)])
-    skin(outline,0.21,0.604,0.82,hull)
-    skin(outline,-0.165,0.159,0.811,Color("9f4934"))
+    var b := .755 if kind=="carrier" else .682
+    var outline := PackedVector2Array([Vector2(-2.956,-.72*b),Vector2(-2.41,-b),
+        Vector2(1.544,-b),Vector2(2.435,-.712*b),Vector2(3.198,-.119*b),
+        Vector2(3.198,.119*b),Vector2(2.435,.712*b),Vector2(1.544,b),Vector2(-2.41,b),Vector2(-2.956,.72*b)])
+    skin(outline,.241,.62,.851,hull)
+    skin(outline,-.211,.126,.886,Color("944b3f"))
+    skin(outline,.283,.052,.995,deck)
     for side in [-1,1]:
-        for x in [-2.75,-2.21,1.3]:
-            part(2,Vector3(x,0.319,side*b*0.81),Vector3(0.069,0.139,0.069),STEEL)
-        for i in range(9):
-            part(0,Vector3(-2.61+i*0.462,0.126,side*(b-0.014)),Vector3(0.189,0.091,0.052),STEEL)
-        part(0,Vector3(-0.665,0.257,side*b),Vector3(4.48,0.056,0.064),white)
-    skin(outline,0.28,0.07,0.98,deck)
-
+        for i in range(11):
+            part(0,Vector3(-2.29+i*.361,.132,side*(b-.012)),Vector3(.168,.064,.041),STEEL)
+        spar(Vector3(-2.39,.287,b*side),Vector3(1.59,.287,b*side),.032,white)
     if kind == "carrier":
-        var flight := PackedVector2Array([Vector2(-3.07,-1.04),Vector2(1.76,-1.26),Vector2(3.26,-0.73),Vector2(3.26,0.75),Vector2(1.69,1.13),Vector2(-2.48,1.13),Vector2(-3.07,0.75)])
-        skin(flight,0.44,0.232,0.951,hull)
-        for i in range(4):
-            part(0,Vector3(-2.51+i*0.259,0.453,0),Vector3(0.086,0.022,0.702),white)
-        part(0,Vector3(0.12,0.45,-0.513),Vector3(5.91,0.032,0.078),Color("e9a962"))
-        for i in range(3):
-            part(0,Vector3(-1.87+i*1.54,0.214,1.112),Vector3(0.848,0.215,0.094),deck)
-        for side in [-1,1]:
-            part(0,Vector3(0,0.45,side*0.38),Vector3(6.11,0.026,0.047),white)
-        for j in range(9):
-            part(0,Vector3(-2.82+j*0.681,0.451,0),Vector3(0.37,0.03,0.045),Color("f6cf78"))
-        for j in range(5):
-            var jet := Vector3(-2.44+j*1.08,0.53,0.77)
-            part(1,jet,Vector3(0.72,0.16,0.2),white)
-            part(0,jet,Vector3(0.19,0.067,0.65),deck)
-            part(0,jet+Vector3(-0.22,0.074,0),Vector3(0.173,0.178,0.062),white,0.38)
-            part(1,jet+Vector3(0.14,0.065,0),Vector3(0.205,0.09,0.112),GLASS)
-        # Catapult rails and edge lamps are deck markings, never extra wing contacts.
-        for j in range(16):
-            part(0,Vector3(-2.93+j*0.32,0.471,-0.993),Vector3(0.111,0.028,0.036),Color("e6cf88"))
-        for j in range(2):
-            part(0,Vector3(1.74,0.456,-0.25+j*0.49),Vector3(2.65,0.023,0.039),STEEL)
-        bridge(Vector3(-0.62,0.42,-0.81),0.84)
+        flight_deck()
     elif kind == "transport":
-        bridge(Vector3(-2.19,0.26,0),0.81)
-        for j in range(2):
-            var pivot := Vector3(-1.435+j*1.609,1.28,0)
-            part(2,pivot-Vector3.UP*0.43,Vector3(0.119,1.138,0.119),Color("d2ae64"))
-            part(0,pivot+Vector3(0.398,0.027,0),Vector3(1.123,0.108,0.158),Color("dec784"),0.34)
-        for j in range(4):
-            for k in range(3):
-                part(0,Vector3(-1.12+j*0.81,0.61,k*0.58-0.58),Vector3(0.77,0.64,0.53),[Color("ac5034"),Color("52729b"),Color("ceaa54")][(k+j)%3])
+        house(-2.269,.28,.476,.55,.588,.85,white)
+        bridge(Vector3(-2.226,.78,0),.623)
+        part(3,Vector3(-2.557,1.14,0),Vector3(.331,.711,.466),STEEL)
+        # Corrugated containers grouped into bays, with clear crane wells.
+        var cargo := [Color("984a36"),Color("4b7587"),Color("bc9759"),Color("658b87"),Color("adb5ab")]
+        for j in range(5):
+            var x := -1.421+.724*j
+            for k in range(4):
+                for tier in range(1 if j==4 or (k+j)%4==0 else 2):
+                    var paint: Color=cargo[(k*3+j*2+tier)%5]
+                    var slot := Vector3(x,.457+.346*tier,k*.325-.4875)
+                    part(0,slot,Vector3(.684,.327,.305),paint)
+                    if k==0 or k==3:
+                        for n in range(5):
+                            part(0,slot+Vector3(-.228+n*.114,0,0),Vector3(.039,.286,.321),paint.darkened(.21))
+        for x in [-1.785,.751]:
+            part(2,Vector3(x,.863,0),Vector3(.117,1.15,.117),Color("bd9054"))
+            spar(Vector3(x,1.205,0),Vector3(x+.821,1.493,0),.087,Color("ebc076"))
+            spar(Vector3(x,1.457,0),Vector3(x+.78,1.52,0),.024,STEEL)
+        house(2.234,.281,.376,.117,.383,.918,white)
+
+func flight_deck():
+    var chalk := Color("d1d8d4")
+    var safety := Color("efb751")
+    var deck := Color("536874")
+    # Overhanging landing area to port, cut corners and a forward launch deck.
+    var outline := PackedVector2Array([Vector2(-3.08,-.852),Vector2(-2.48,-1.035),
+        Vector2(.957,-1.098),Vector2(2.711,-.741),Vector2(3.229,-.505),
+        Vector2(3.229,.586),Vector2(1.419,1.136),Vector2(.744,1.246),
+        Vector2(-2.56,.928),Vector2(-3.08,.67)])
+    skin(outline,.481,.207,.891,Color("8396a2"))
+    skin(outline,.503,.026,1.,deck)
+    for side in [-1,1]:
+        for x in [-1.91,-.214,1.25]:
+            part(0,Vector3(x,.356,side*.949),Vector3(.692,.133,.163),Color("4d5c63"))
+            part(0,Vector3(x,.441,side*.968),Vector3(.714,.041,.18),chalk)
+        spar(Vector3(-2.998,.522,-.203+side*.344),Vector3(1.779,.522,.585+side*.344),.035,chalk)
+        spar(Vector3(.604,.526,-.328+.203*side),Vector3(3.146,.526,-.246+.203*side),.041,STEEL)
+    for i in range(12):
+        var start := Vector3(-2.934+i*.382,.524,-.198+i*.063)
+        spar(start,start+Vector3(.221,0,.036),.046,safety)
+    for i in range(4):
+        spar(Vector3(-2.422+i*.164,.54,-.484),Vector3(-2.566+i*.164,.54,.327),.024,STEEL)
+    # Offset island with separate bridge wings, radomes and exhaust.
+    bridge(Vector3(-.712,.512,-.777),.588)
+    part(3,Vector3(-1.212,.805,-.783),Vector3(.474,.603,.388),Color("9baeb8"))
+    part(2,Vector3(-1.212,1.099,-.783),Vector3(.299,.091,.265),STEEL)
+    for i in range(2):
+        part(1,Vector3(-.341+i*.194,.706,-.79),Vector3.ONE*.212,chalk)
+    # Parked deck aircraft are part of the model, never simulated contacts.
+    for x in [-2.325,-1.623,-.917,.256,.932,1.61]:
+        var z: float = .653+.086*(x+2.325) if x<0 else -.787+.065*x
+        var jet := Vector3(x,.587,z)
+        part(1,jet,Vector3(.569,.105,.119),chalk)
+        for side in [-1,1]:
+            plate(PackedVector2Array([Vector2(x+.126,z),Vector2(x-.108,z+.214*side),
+                Vector2(x-.173,z+.214*side),Vector2(x-.118,z)]),.603,.038,chalk)
+            part(0,jet+Vector3(-.197,.047,.04*side),Vector3(.094,.134,.024),chalk,.34,.26*side)
+        part(1,jet+Vector3(.118,.051,0),Vector3(.14,.063,.071),GLASS)
 
 func combatant(patrol: bool):
     var hull := Color("4d626d")
@@ -928,8 +963,8 @@ func aircraft(kind: String):
 
 # Each air role has its own planform and fuselage stations.
 func bomber():
-    var skin_color := Color("586c7f")
-    var edge := Color("394e63")
+    var skin_color := Color("8298ab")
+    var edge := Color("536981")
     fairing([[-3.12,0,.026,.042],[-2.4,.04,.145,.14],[-1.33,.06,.255,.23],
         [.2,.075,.33,.26],[1.63,.055,.288,.24],[2.46,.048,.182,.171],[3.12,.01,.008,.009]],skin_color)
     for side in [-1,1]:
@@ -945,6 +980,12 @@ func bomber():
             fairing([[-1.86,.032,.107,.116],[-1.51,.061,.134,.156],[.23,.05,.145,.146],[.49,.07,.114,.094]],edge,z,12)
             part(2,Vector3(.5,.066,z),Vector3(.161,.024,.185),RUBBER,PI/2)
             part(2,Vector3(-1.95,.024,z),Vector3(.198,.242,.198),STEEL,PI/2)
+        # Inspection panels and a low-visibility roundel on each upper wing.
+        for k in range(3):
+            var t := .98+.68*k
+            spar(Vector3(-1.314-.197*t,.108,t*side),Vector3(1.94-1.094*t,.108,t*side),.023,edge)
+        part(2,Vector3(-.991,.113,side*2.062),Vector3(.234,.024,.234),Color("b1c4cb"))
+        part(2,Vector3(-.991,.13,side*2.062),Vector3(.143,.023,.143),edge)
         spar(Vector3(1.74,.104,side*.27),Vector3(-1.5,.104,side*3.19),.027,Color("98aab5"))
     part(1,Vector3(1.86,.244,0),Vector3(.71,.17,.416),GLASS)
     part(0,Vector3(1.9,.299,0),Vector3(.06,.051,.327),skin_color)
