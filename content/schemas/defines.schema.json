@@ -1752,7 +1752,9 @@
         "thrift_spread",
         "social_spread",
         "military",
-        "military_min"
+        "military_min",
+        "social_crisis",
+        "social_austerity"
       ],
       "properties": {
         "$comment": {
@@ -1797,6 +1799,16 @@
         },
         "military_min": {
           "type": "number"
+        },
+        "social_crisis": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "social_austerity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

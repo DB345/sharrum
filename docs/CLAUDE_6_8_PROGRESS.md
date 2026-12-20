@@ -8,7 +8,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 2 | AI war duration and aggression balance | **Done** — see below |
 | 3 | War goals, peace and occupation (Phase 6) | **Done** — see below |
 | 4 | Economic recession investigation | **Done** — see below |
-| 5 | Domestic politics (Phase 4) | Not started |
+| 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
 | 6 | Diplomacy (Phase 5) | Not started |
 | 7 | Simulation performance | Not started |
 
@@ -120,10 +120,50 @@ Run time to 2050 is unchanged (110–157 s per seed on both).
 
 **Tests.** `RecessionTests.AOneMonthDipIsNotARecessionButASustainedSlideIs`.
 
+## 5. Domestic politics: government churn
+
+**Symptom.** After items 1–3 the five-seed 2050 sanity check failed `politics.changesPerDecade` (10–40 changes of government worldwide per decade): seed 4 had 44 in the 2020s, and changes per seed rose from 104–119 to 120–161.
+
+**Breakdown** (instrumented runs, five seeds 1999 → 2050, base a8aef70 → after item 4):
+
+| kind | base | item 4 |
+|---|---|---|
+| coup | 282 | 315 |
+| collapse | 46 | 83 |
+| revolution | 25 | 50 |
+| defeat (government falls after a lost war) | 16 | 41 |
+| backslide / settled / reform | 105 / 59 / 28 | 110 / 66 / 24 |
+
+New wars directly explain only the defeats. Most of the rise is churn: a second change in the same nation within four years went from 98 to 178 (collapse → coup 33, collapse → revolution 27, coup → collapse 25). China and Vatican City alone cycle through collapse, transitional rule, revolution and collapse again, in the base too.
+
+**Chain of causes.**
+1. Stability traces of the cycling nations: the persistent term is "Debt default" (−2.0 for the whole exclusion period), on top of transitional rule (−1.5 status, −0.6 government) once they collapse. Sovereign defaults across five seeds: base 134, item 4 299.
+2. Of 55 defaults traced (seeds 1–3 to 2040), 43 happened in peacetime. The defaulters run structural deficits of 8–13 % of GDP (revenue about 15 %, spending 22–28 %, mostly social), borrowing until interest passes 35 % of revenue.
+3. The economy AI cannot close such a deficit. It raises taxes to its cap, then cuts development to its floor, and then holds: social spending, the largest item, is only trimmed (10 %) once a debt crisis is already under way. Worse, when stability falls below −1 it *cuts* above-normal taxes even while the deficit grows. Wars (exhaustion, mobilization, lost trade) push more nations below −1, so the loop runs more often: instability → tax cut → deficit → default → −2 stability → collapse.
+4. After a collapse, defeat or revolution, the new regime has legitimacy 25–30 and stability at the floor, and nothing protects it: the coup cooldown was set only after a coup. Transitional regimes were overthrown again within months.
+
+**Fix.**
+- `EconomyAiSystem`: when the AI is cornered (taxes at the cap, development at the floor, books still need repair) it trims social spending to `ai_economy.social_austerity` (0.85) of its target; the crisis trim is now `ai_economy.social_crisis` (0.9, unchanged). Unrest no longer cuts taxes while the budget needs repair.
+- `PoliticsActions.ChangeGovernment`: a collapse, defeat, revolution or imposed regime change starts the coup cooldown (`coup_cooldown_months`, 36). Orderly handovers, reforms and elections do not.
+
+**Experiment (five seeds 1999 → 2050, item 4 → both fixes).** Defaults 299 → 173 (base 134). Changes per seed 120–161 → 105–140 (base 104–119). Highest decade 44 → 33, so every seed passes. World GDP in 2050 158–176 → 167–184 (base 175–184); mean stability 0.99–1.12 → 1.01–1.19. Wars 71–79 → 61–74 per seed. The cooldown alone fixed four seeds but pushed seed 1 to 47 in a decade (coups gave way to revolutions and collapses). The fiscal fix is what breaks the loop.
+
+**Verification.** Full suite 428/429 (only the wall-clock speed test). `scripts/observe.sh 2050-01-01`, five seeds: **Sanity PASS**. Changes per decade, 2000s–2040s:
+
+| seed | changes per decade | defaults | wars (attacker/defender/white) |
+|---|---|---|---|
+| 1 | 27, 16, 23, 28, 33 | 50 | 74 (48/19/7) |
+| 2 | 19, 21, 22, 28, 17 | 25 | 64 (44/7/13) |
+| 3 | 25, 22, 19, 21, 17 | 35 | 64 (40/14/8) |
+| 4 | 28, 29, 23, 33, 26 | 31 | 72 (55/5/12) |
+| 5 | 28, 24, 14, 25, 23 | 32 | 61 (39/14/6) |
+
+**Tests.** `DomesticPoliticsTests`: a forced change of government gets the cooldown (an orderly handover does not); a cornered AI trims social spending rather than default; unrest does not cut taxes while the budget needs repair.
+
+**Not changed (for the owner).** Vatican City still defaults 17 times in five seeds and China 10. Transitional rule still stacks two stability penalties (−1.5 status and −0.6 government), so a new transitional regime starts at the floor. Defeat falls (`defeat_fall_chance` 0.15) apply to any lost war, even reparations-only terms. All three are design calls.
+
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.
 - Seed 4 has a war that reaches the 10-year cap (`war_max_years`) while most wars still last under a year. Item 2.
-- `scripts/observe.sh`: the headless runner writes reports under `src/Meridian.Headless/reports/`, so the script's `cp` and sanity step fail silently (pre-existing). Sanity above was run by hand.
 - China–Taiwan still breaks out in 1999–2000 on most seeds (overwhelming Chinese power edge over Taiwan plus the US guarantee weight). Candidate for a deterrence/great-power restraint rule.
 - Small nations cannot afford even training-level supply. Item 2 or 4.
-- The observer's single-date "nations in recession" depth check flips between runs; item 4.

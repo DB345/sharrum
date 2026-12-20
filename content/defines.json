@@ -481,7 +481,9 @@
       0.012,
       0.035
     ],
-    "military_min": 0.01
+    "military_min": 0.01,
+    "social_crisis": 0.9,
+    "social_austerity": 0.85
   },
   "perf": {
     "$comment": "Performance budget (ROADMAP.md). Enforced from Phase 3; a phase fails if exceeded by more than tolerance.",

@@ -5,7 +5,7 @@ namespace Meridian.Sim.Economy;
 /// <summary>
 /// Economy AI for every nation except the player's. Monthly, before the economy pulse, it nudges the budget:
 /// fund social needs (to its personality), hold military and research spending, close deficits by raising
-/// taxes up to what the public tolerates and then cutting development, and spend surpluses on development
+/// taxes up to what the public tolerates, then cutting development and finally trimming social spending, and spend surpluses on development
 /// and lower taxes. Development money is spent by auto-invest (always on for AI nations).
 /// </summary>
 public sealed class EconomyAiSystem : ISimSystem
@@ -34,7 +34,6 @@ public sealed class EconomyAiSystem : ISimSystem
         double debtTarget = p.AiDebtTarget.At(m) / e.AiThrift;
         // In a debt crisis the AI trims guns and labs before it lets the country default.
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
-        e.Social = Toward(e.Social, Math.Min(p.SliderMax, e.SocialRequired * e.AiSocial * b.Social * (crisis ? 0.9 : 1) + b.SocialOffset), step);
         e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
         e.Research = Toward(e.Research, Math.Min(p.SliderMax, Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1)), step);
 
@@ -46,6 +45,10 @@ public sealed class EconomyAiSystem : ISimSystem
         var growth = new Utility(Math.Min(balanceShare, debtTarget - e.DebtRatio));
         bool tighten = e.DefaultMonthsLeft > 0 || repair.Score > 0;
         bool loosen = growth.Score > 0;
+        // Cornered: taxes at the cap and development at the floor while the books still need repair. Social spending is the last lever.
+        bool cornered = tighten && e.TaxRate + step > taxCap && e.Development - p.AiDevStep < p.AiDevMin + b.DevelopmentOffset;
+        double socialCut = cornered ? p.AiSocialAusterity : crisis ? p.AiSocialCrisis : 1;
+        e.Social = Toward(e.Social, Math.Min(p.SliderMax, e.SocialRequired * e.AiSocial * b.Social * socialCut + b.SocialOffset), step);
         sim?.Ai.Record(nation, "Budget", tighten ? "Consolidate" : loosen ? "Invest surplus" : "Hold",
             $"Balance {balanceShare:P1}, debt {e.DebtRatio:P1}, target {debtTarget:P1}", tighten ? repair : growth);
 
@@ -59,8 +62,8 @@ public sealed class EconomyAiSystem : ISimSystem
             if (e.Development + p.AiDevStep <= p.AiDevMax + b.DevelopmentOffset) e.Development += p.AiDevStep;
             else if (e.TaxRate - step >= Math.Max(p.TaxMin, normalTax)) e.TaxRate -= step;
         }
-        // Unrest: ease an above-normal tax burden unless the books are in crisis.
-        if (e.Stability < -1 && e.TaxRate > normalTax && e.DefaultMonthsLeft == 0 && e.DebtRatio < debtTarget + 0.3)
+        // Unrest: ease an above-normal tax burden unless the books need repair.
+        if (e.Stability < -1 && !tighten && e.TaxRate > normalTax && e.DefaultMonthsLeft == 0 && e.DebtRatio < debtTarget + 0.3)
             e.TaxRate = Math.Max(normalTax, e.TaxRate - step);
         // A promised development push is kept even when the books are tight.
         if (b.DevelopmentOffset > 0 && e.Development < p.AiDevMin + b.DevelopmentOffset) e.Development = Math.Min(p.AiDevMax + b.DevelopmentOffset, e.Development + p.AiDevStep);
