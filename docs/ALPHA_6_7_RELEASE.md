@@ -2,6 +2,15 @@
 
 A presentation update for the 1999–2200 campaign. The [verification log](ALPHA_6_7_PROGRESS.md) identifies the build and test evidence. See [Windows instructions](WINDOWS.md), [controls](../ALPHA.md), [command inventory](COMMANDS_6_7.md), [visual audit](UX_AUDIT_6_7.md), [asset register](ASSET_REGISTER.md) and [performance comparison](ALPHA_6_7_PERFORMANCE.md).
 
+## Windows x64 download
+
+[GitHub Actions artifact](https://github.com/DB345/sharrum/actions/runs/50634382989/artifacts/17370925669) · 173,142,108 bytes · build `91ba3b10`. Sign-in may be required and artifacts can expire. Extract the entire portable ZIP before starting Meridian.exe. The download supplied with the release report and the final Actions download have identical extracted files. The two containers were archived separately.
+
+| ZIP | SHA-256 |
+| --- | --- |
+| Tested copy supplied with report | `439e4deee332ea67860cf3393a539409c6f713d72ab05ba9a96ff70deae655a4` |
+| Final Actions artifact | `f5fbd405a9bd932544f0444f1f8aa8f0d27eb66e0ddb9cc7b9aad3e7907ca723` |
+
 ## First five minutes
 
 1. Start Italy. Switch between Political and Terrain with Q and E. Zoom north through the Alps, then south to the capital. Select a formation or click a stack to expand it.

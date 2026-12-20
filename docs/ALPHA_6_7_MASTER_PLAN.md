@@ -14,7 +14,7 @@ Base a8aef705 on chatgpt/meridian-alpha. The development branch is chatgpt/alpha
 | 8 Atmosphere | Partial | Water, cloud, vegetation, districts and sound transitions. Validate physical audio and distant weather |
 | 9 Performance | Measured on CPU renderer | [Paired 1080p and resolution survey](ALPHA_6_7_PERFORMANCE.md). Native GPU measurements remain open |
 | 10 Play | Primary scenarios exercised | Eight countries, test suite, observer hashes, campaign commands and private host. Continue long wars and remote multiplayer |
-| 11 Release | Verification | Confirm [latest package status](ALPHA_6_7_PROGRESS.md), ancestry, scans, archive contents, index and handoff |
+| 11 Release | Alpha package verified | [Package evidence](ALPHA_6_7_PROGRESS.md), clean scan, Windows startup, matching file hashes, regenerated index and handoff |
 
 ## Development commands
 
@@ -25,6 +25,8 @@ On the development branch the visual workflow reads the latest commit message. C
 | Marker | Job |
 | --- | --- |
 | `[audit]` | Four-size visual survey including two 1440p benchmark views |
+| `[verify index]` | Full checkout inventory check and regenerated code map |
+| `[reach]` | Isolated map, Politics, Military, Diplomacy and Ledger follow-up |
 | `[play]` | Campaign scenarios, department navigation, field commands and save/load |
 | `[exercise]` | Presets, air and recruitment, live join and disconnect. Optionally add `[trace polygons]` for a disposable instrumented checkout |
 | `[coverage]` | Small-window button and selection checks plus paired full-length campaigns |

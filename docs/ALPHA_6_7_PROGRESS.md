@@ -2,7 +2,7 @@
 
 Base a8aef705 on chatgpt/meridian-alpha. Presentation branch chatgpt/alpha-6.7-visual-overhaul. Windows payload and latest production code at 91ba3b10. Later changes are diagnostic scripts, workflow checks and documentation. No change to src, content, the simulation RNG, Claude branches, command semantics or save format.
 
-**Release state** — Candidate verification in progress. Read [phase status](ALPHA_6_7_MASTER_PLAN.md), [audit](UX_AUDIT_6_7.md), [release notes](ALPHA_6_7_RELEASE.md), [measurements](ALPHA_6_7_PERFORMANCE.md) and [asset register](ASSET_REGISTER.md).
+**Release state** — Windows x64 alpha verified on December 20, 2026. The remaining art and hardware checks are listed in the release notes. Read [phase status](ALPHA_6_7_MASTER_PLAN.md), [audit](UX_AUDIT_6_7.md), [release notes](ALPHA_6_7_RELEASE.md), [measurements](ALPHA_6_7_PERFORMANCE.md) and [asset register](ASSET_REGISTER.md).
 
 ## Recorded milestones
 
@@ -36,3 +36,12 @@ The known AI discrepancy is reproducible. Seed 1 reached 2050 with 76 wars and o
 ### Index and pointer checks
 
 The [full-checkout verification](https://github.com/DB345/sharrum/actions/runs/50635635130) regenerated the source map and verified the 98-family inventory against the actual client tree. The first small-screen reachability job exceeded its 1,460 s timeout after 483 unobstructed button centers on the main screen, Budget, Trade, Technology, Energy and Corporations. It saw 21 of 23 delayed tooltips and one unexpected province miss. The follow-up split the remaining panels, allowed delayed tooltips to settle and accounted for air contacts.
+
+The split checks completed with 23/23 map tooltips, 45/45 land selections, both drag directions and 268/268 remaining button centers. The single earlier province miss coincided with an air contact at the same pixel. See [pointer verification](UX_AUDIT_6_7.md) for filters and the original partial result.
+
+
+## Distribution verification
+
+[Run 50634382989](https://github.com/DB345/sharrum/actions/runs/50634382989) succeeded on 91ba3b10. ClamAV scanned 586 files including the export archive and reported 0 detections. The campaign job produced 59 PNG files, confirmed the drag, zoom, search and country picker paths and started Italy. All 34 supplemental tests passed. These tests overlap the full regression suite.
+
+Downloaded and decompressed both the scanned development upload and [final GitHub artifact](https://github.com/DB345/sharrum/actions/runs/50634382989/artifacts/17370925669). Both ZIP directories had 585 unique entries and 344,539,845 uncompressed bytes. All file paths and individual SHA-256 values matched. Verified the two executables, resource pack and managed client against hashes collected on the Windows runner. The downloadable copy supplied with the report contains the exact tested ZIP. See the [release notes](ALPHA_6_7_RELEASE.md) for the two archive hashes.
