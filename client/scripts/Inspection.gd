@@ -116,6 +116,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     last = key
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
     joints.clear()
+    turning_shell=null
     if root: root.free()
     root = Node3D.new()
     $Model/Stage.add_child(root)
@@ -253,6 +254,7 @@ func pattern() -> Texture2D:
     return fabric
 
 func assemble():
+    finish_shell()
     for shape in groups:
         var mesh: PrimitiveMesh
         if shape == 0: mesh = BoxMesh.new()
@@ -493,52 +495,129 @@ func prepare_piece(kind: String):
     camera.position = focus+(Vector3(3.1,2.5,9) if foot else Vector3(4.13,3.75,9))
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
-        camera.size = 6.34
+        camera.size = 6.52 if kind in ["air/bomber","air/transport"] else 5.91
         camera.position = Vector3(3.1,9.2,5.65)
     elif kind.begins_with("sea/"):
         focus = Vector3(0,0.52,0)
-        camera.size = 5.24
+        camera.size = 4.67 if kind=="sea/patrol" else 5.04
         camera.position = focus+Vector3(4.42,6.55,10)
     camera.look_at(focus)
     set_process(false)
     return stage
 
-# Extrude a convex plan with a narrower base for chines and swept wings.
-func skin(plan: PackedVector2Array, y: float, depth: float, taper: float, tint: Color):
-    var st := SurfaceTool.new()
-    st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var top := PackedVector3Array()
-    var bottom := PackedVector3Array()
-    for v in plan:
-        top.append(Vector3(v.x,y,v.y))
-        bottom.append(Vector3(v.x*taper,y-depth,v.y*taper))
-    for i in range(plan.size()):
-        var j := (i+1)%plan.size()
-        for vertex in [top[i],top[j],bottom[i],bottom[i],top[j],bottom[j]]:
-            st.add_vertex(vertex)
-        if i > 0 and j != 0:
-            for vertex in [top[0],top[j],top[i],bottom[0],bottom[i],bottom[j]]:
-                st.add_vertex(vertex)
-    st.generate_normals()
+# A single indexed mesh for hand-shaped shells, decks, wings and inset panels.
+# Cross-sections run from tail to nose on X. Godot faces are clockwise.
+var sheet: SurfaceTool
+var turning_shell: MeshInstance3D
+var turn_origin := Vector3.ZERO
+
+func face(a: Vector3,b: Vector3,c: Vector3,inside: Vector3,ink: Color):
+    var n := (b-a).cross(c-a)
+    if n.length_squared()<1e-14: return
+    var flip := n.dot(a-inside)>0
+    sheet.set_normal((-n if flip else n).normalized())
+    sheet.set_color(ink)
+    sheet.add_vertex(a)
+    sheet.add_vertex(c if flip else b)
+    sheet.add_vertex(b if flip else c)
+
+func shell(rings: Array,ink: Color,cap: Color):
+    if sheet==null:
+        sheet = SurfaceTool.new()
+        sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var prev := PackedVector3Array()
+    var mid := Vector3.ZERO
+    for k in range(rings.size()):
+        var row: PackedVector3Array = rings[k]
+        var centre := Vector3.ZERO
+        for p in row: centre += p
+        centre /= row.size()
+        for i in range(row.size()):
+            var j := (i+1)%row.size()
+            if k>0:
+                var inside := (mid+centre)*0.5
+                face(prev[i],prev[j],row[j],inside,ink)
+                face(prev[i],row[j],row[i],inside,ink)
+            if k==0:
+                face(centre,row[i],row[j],rings[1][0],ink)
+            if k==rings.size()-1:
+                face(centre,row[i],row[j],mid,cap)
+        prev=row
+        mid=centre
+
+func finish_shell(turning := false):
+    if sheet==null: return
     var mat := StandardMaterial3D.new()
-    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    mat.albedo_color = tint
-    mat.roughness = 0.72
-    mat.metallic = 0.18
-    st.set_material(mat)
+    mat.vertex_color_use_as_albedo=true
+    mat.vertex_color_is_srgb=true
+    mat.roughness=0.64
+    mat.metallic=0.16
+    sheet.set_material(mat)
+    sheet.index()
     var item := MeshInstance3D.new()
-    item.mesh = st.commit()
+    item.mesh=sheet.commit()
+    sheet=null
     root.add_child(item)
+    if turning:
+        turning_shell=item
+        turn_origin=pivot
+
+# Convex footprint, optional setbacks on the roof. Taper about the part centre
+# so an off-centre bridge or wing does not shear towards the model origin.
+func plate(plan: PackedVector2Array,top: float,depth: float,ink: Color,scale_top := 1.0,shift := Vector2.ZERO,edge := Color.TRANSPARENT):
+    var centre := Vector2.ZERO
+    for q in plan: centre+=q
+    centre/=plan.size()
+    var lower := PackedVector3Array()
+    var upper := PackedVector3Array()
+    for q in plan:
+        var r: Vector2=centre+(q-centre)*scale_top+shift
+        lower.append(Vector3(q.x,top-depth,q.y))
+        upper.append(Vector3(r.x,top,r.y))
+    shell([lower,upper],ink.darkened(0.16) if edge.a==0 else edge,ink)
+
+func skin(plan: PackedVector2Array, y: float, depth: float, taper: float, tint: Color):
+    var lower := PackedVector3Array()
+    var upper := PackedVector3Array()
+    for v in plan:
+        lower.append(Vector3(v.x*taper,y-depth,v.y*taper))
+        upper.append(Vector3(v.x,y,v.y))
+    shell([lower,upper],tint.darkened(0.12),tint)
+
+# Each station sets x, height of centreline, half beam and vertical radius.
+func fairing(stations: Array,ink: Color,z := 0.0,sides := 20):
+    var rings := []
+    for s in stations:
+        var row := PackedVector3Array()
+        for j in range(sides):
+            var angle := j*TAU/sides
+            row.append(Vector3(s[0],s[1]+s[3]*cos(angle),z+s[2]*sin(angle)))
+        rings.append(row)
+    shell(rings,ink,ink)
+
+func house(x: float,y: float,w: float,h: float,b: float,taper: float,ink: Color):
+    plate(PackedVector2Array([Vector2(x-w,-b*0.82),Vector2(x-w*0.85,-b),
+        Vector2(x+w*0.57,-b),Vector2(x+w,-b*0.57),Vector2(x+w,b*0.57),
+        Vector2(x+w*0.57,b),Vector2(x-w*0.85,b),Vector2(x-w,b*0.82)]),y+h,h,ink,taper)
+
+func spar(a: Vector3,b: Vector3,width: float,ink: Color):
+    if not groups.has(2): groups[2]=[]
+    var delta := b-a
+    var basis := Basis(Quaternion(Vector3.UP,delta.normalized())) * Basis.from_scale(Vector3(width,delta.length(),width))
+    groups[2].append([Transform3D(basis,(a+b)*0.5),ink,joint,pivot])
 
 func ship(kind: String):
     var deck := Color("7791a0")
     var hull := Color("3d5466")
     var white := Color("c8d6d6")
+    if kind in ["patrol","destroyer"]:
+        combatant(kind=="patrol")
+        return
     if kind == "submarine":
-        part(1,Vector3.ZERO,Vector3(6.3,1.01,1.12),Color("354959"))
+        fairing([[-3,0,.09,.104],[-2.343,0,.292,.29],[-1.39,0,.423,.404],
+            [1.42,0,.433,.417],[2.413,0,.382,.361],[2.871,0,.271,.254],[3.087,0,.038,.047]],Color("354959"))
         part(1,Vector3(0.29,0.379,0),Vector3(4.28,0.252,0.634),STEEL)
         part(2,Vector3(-3,0,0),Vector3(0.42,0.26,0.42),Color("9e8866"),PI/2)
-        part(1,Vector3(2.49,0,0),Vector3(1.35,0.641,0.682),RUBBER)
         for k in range(3):
             part(2,Vector3(-0.47-0.434*k,0.502,0),Vector3(0.262,0.054,0.262),Color("516371"))
         part(2,Vector3(0.29,1.16,0),Vector3(0.061,0.52,0.061),deck)
@@ -601,24 +680,74 @@ func ship(kind: String):
         for j in range(4):
             for k in range(3):
                 part(0,Vector3(-1.12+j*0.81,0.61,k*0.58-0.58),Vector3(0.77,0.64,0.53),[Color("ac5034"),Color("52729b"),Color("ceaa54")][(k+j)%3])
-    else:
-        bridge(Vector3(-0.28,0.26,0),0.78 if kind=="patrol" else 1.0)
-        # Stern landing circle, deck fittings and forward missile cells.
-        var pad := Vector3(-2.52,0.295,0)
-        part(2,pad,Vector3(0.799,0.038,0.799),white)
-        part(2,pad+Vector3.UP*0.023,Vector3(0.684,0.032,0.684),hull)
-        part(0,pad+Vector3.UP*0.045,Vector3(0.079,0.036,0.324),white)
+
+func combatant(patrol: bool):
+    var hull := Color("4d626d")
+    var deck := Color("6d8591")
+    var sky := Color("9eb3bb")
+    var rail := Color("c6cfcf")
+    var b := .54 if patrol else .493
+    var stern := -2.47 if patrol else -3.06
+    var bow := 2.52 if patrol else 3.19
+    var outline := PackedVector2Array([Vector2(stern,-b*.76),Vector2(stern+.31,-b*.93),
+        Vector2(-.77,-b),Vector2(1.07,-b),Vector2(bow*.7,-b*.69),Vector2(bow,0),
+        Vector2(bow*.7,b*.69),Vector2(1.07,b),Vector2(-.77,b),Vector2(stern+.31,b*.93),Vector2(stern,b*.76)])
+    skin(outline,.17,.54,.841,hull)
+    skin(outline,.222,.057,.99,deck)
+    skin(outline,-.206,.063,.901,Color("283947"))
+    for side in [-1,1]:
+        spar(Vector3(stern+.2,.246,side*b*.85),Vector3(1.08,.246,side*b*.96),.032,rail)
+        spar(Vector3(1.08,.246,side*b*.96),Vector3(bow*.71,.246,side*b*.65),.032,rail)
+        for j in range(7):
+            part(0,Vector3(-1.16+.307*j,.111,side*b),Vector3(.115,.042,.012),STEEL)
+    if patrol:
+        # Open working stern, rescue launch, swept wheelhouse and lattice mast.
+        house(.119,.219,.924,.356,.428,.864,sky)
+        house(.39,.542,.474,.236,.39,.762,rail)
+        house(.391,.772,.395,.137,.352,1.085,GLASS)
+        house(.39,.908,.453,.045,.413,.99,rail)
         for side in [-1,1]:
-            part(0,pad+Vector3(0,0.046,side*0.151),Vector3(0.331,0.038,0.067),white)
-            part(1,Vector3(-0.914,0.436,side*0.507),Vector3(0.686,0.197,0.212),Color("be673a"))
-            for j in range(2):
-                part(0,Vector3(0.648+j*0.242,0.369,side*0.184),Vector3(0.198,0.148,0.279),hull)
-        if kind == "destroyer":
-            part(0,Vector3(-1.63,0.52,0),Vector3(1.3,0.52,0.97),deck)
-            for j in range(2):
-                part(3,Vector3(-1.78+j*0.56,0.96,0),Vector3(0.56,0.66,0.78),hull,0.17)
-        part(3,Vector3(1.47,0.45,0),Vector3(0.75,0.44,0.63),white)
-        part(2,Vector3(2.03,0.67,0),Vector3(0.089,1.13,0.089),STEEL,-1.35)
+            spar(Vector3(-.58,.57,.24*side),Vector3(-.291,1.365,.05*side),.048,deck)
+            spar(Vector3(-.12,.564,.196*side),Vector3(-.291,1.365,.05*side),.043,sky)
+            spar(Vector3(.461,.747,.333*side),Vector3(.461,.943,.397*side),.034,sky)
+            part(1,Vector3(-1.452,.346,side*.247),Vector3(1.111,.216,.276),Color("d96633"))
+            part(1,Vector3(-1.514,.404,side*.247),Vector3(.765,.164,.221),STEEL)
+            part(0,Vector3(1.317,-.022,side*.424),Vector3(.136,.385,.046),Color("ce5c3f"),-.48)
+        part(2,Vector3(-.29,1.385,0),Vector3(.186,.214,.186),rail)
+        part(0,Vector3(-.315,1.158,0),Vector3(.076,.073,.784),STEEL)
+        part(3,Vector3(1.516,.344,0),Vector3(.324,.289,.308),deck)
+        spar(Vector3(1.511,.438,0),Vector3(2.091,.567,0),.046,STEEL)
+        return
+    # Faceted superstructure, distinct hangar and forward launch cells.
+    house(-.371,.219,1.505,.245,.456,.922,deck)
+    house(.456,.438,.536,.286,.401,.765,sky)
+    house(.497,.718,.371,.093,.333,1.083,GLASS)
+    house(.49,.81,.433,.059,.369,.967,rail)
+    house(.191,.846,.204,.519,.243,.498,deck)
+    house(-1.43,.437,.435,.207,.408,.891,sky)
+    part(0,Vector3(-1.874,.432,0),Vector3(.018,.345,.527),STEEL)
+    for j in range(2):
+        var x := -.52-.406*j
+        house(x,.451,.184,.317,.304,.717,deck)
+        house(x,.764,.124,.096,.232,.95,STEEL)
+    for j in range(3):
+        part(0,Vector3(.193,1.154+j*.151,0),Vector3(.077,.039,.846-j*.18),hull)
+    part(1,Vector3(.186,1.533,0),Vector3(.217,.2,.221),rail)
+    spar(Vector3(.18,1.34,0),Vector3(.18,1.893,0),.039,STEEL)
+    for side in [-1,1]:
+        part(1,Vector3(-.719,.525,side*.427),Vector3(.607,.127,.146),hull)
+        part(1,Vector3(-1.322,.744,side*.173),Vector3(.207,.248,.201),rail)
+        part(0,Vector3(.237,1.076,.19*side),Vector3(.208,.205,.025),hull,0,side*.18)
+        for j in range(4):
+            part(0,Vector3(1.228+j*.129,.248,side*.133),Vector3(.11,.051,.219),STEEL)
+    var pad := Vector3(-2.462,.234,0)
+    part(2,pad,Vector3(.712,.015,.712),rail)
+    part(2,pad+Vector3.UP*.015,Vector3(.638,.013,.638),hull)
+    for side in [-1,1]:
+        part(0,pad+Vector3(0,.03,side*.125),Vector3(.333,.021,.043),rail)
+    part(0,pad+Vector3.UP*.03,Vector3(.052,.022,.243),rail)
+    house(1.989,.222,.213,.216,.183,.735,sky)
+    spar(Vector3(1.99,.383,0),Vector3(2.736,.492,0),.056,STEEL)
 
 func bridge(p: Vector3, scale3: float):
     var s := scale3
@@ -640,22 +769,27 @@ func bridge(p: Vector3, scale3: float):
             part(0,p+Vector3(-0.42+i*0.28,0.845,side*0.469)*s,Vector3(0.044,0.193,0.041)*s,Color("aec3cf"))
 
 func aircraft(kind: String):
+    if kind=="bomber":
+        bomber()
+        return
+    if kind=="transport":
+        airlifter()
+        return
     var fighter := kind == "fighter"
-    var heavy := kind in ["bomber","transport"]
     var drone := kind == "drone"
-    var metal := Color("99b2bf") if kind != "bomber" else Color("627e94")
+    var metal := Color("99b2bf")
     var trim := metal.darkened(0.32)
     if kind == "cas": metal = Color("829489")
-    var diameter := 0.35 if drone else (0.83 if heavy else 0.57)
-    var sweep := 2.24 if fighter else (1.63 if kind=="bomber" else 0.53)
+    var diameter := 0.35 if drone else 0.57
+    var sweep := 2.24 if fighter else 0.53
     var span := 2.17 if fighter else 2.98
     var chord := 0.42 if drone else (2.71 if fighter else 1.52)
     part(1,Vector3.ZERO,Vector3(5.96,diameter,diameter),metal)
     part(1,Vector3(-0.356,diameter*0.314,0),Vector3(3.74,diameter*0.514,diameter*0.63),trim)
     part(1,Vector3(2.55,0,0),Vector3(0.868,diameter*0.492,diameter*0.496),trim)
     if not drone:
-        var canopy := Vector3(2.05 if heavy else 1.266,diameter*0.32,0)
-        var length2 := 0.69 if heavy else 1.302
+        var canopy := Vector3(1.266,diameter*0.32,0)
+        var length2 := 1.302
         part(1,canopy,Vector3(length2,diameter*0.608,diameter*0.763),Color("1b3347"))
         part(1,canopy+Vector3(0.127,diameter*0.133,0),Vector3(length2*0.732,diameter*0.397,diameter*0.613),Color("527f94"))
         part(1,canopy+Vector3(0.091,0.095,0),Vector3(0.072,diameter*0.544,diameter*0.767),metal)
@@ -672,9 +806,6 @@ func aircraft(kind: String):
             var r := j*0.209
             var panel := Vector3(1.0-r*sweep-chord*(1.0-0.64*r)*0.46,0.049,side*span*r)
             part(0,panel,Vector3(chord*(1.0-0.64*r)*0.72,0.014,0.018),trim.lightened(0.12))
-        if heavy:
-            for j in range(6):
-                part(0,Vector3(1.31-j*0.431,0.185,side*0.331),Vector3(0.082,0.085,0.063),GLASS)
         if fighter:
             part(0,Vector3(-2.299,0.632,side*0.624),Vector3(0.517,0.073,0.058),trim,0.48,side*0.36)
 
@@ -699,15 +830,9 @@ func aircraft(kind: String):
             part(0,Vector3(-2.18,0.42,side*0.46),Vector3(0.66,0.91,0.085),metal,0.48,side*0.36)
         if not drone:
             part(0,Vector3(-1.9,0.15,side*0.76),Vector3(0.084,0.064,0.58),Color("4a667c"))
-            for engine in range(2 if heavy else 1):
-                var hub := Vector3(-0.39-engine*0.41 if heavy else -1.31,-0.12,side*(1.02+engine*1.09 if heavy else 0.39))
-                var length3 := 1.19 if heavy else 2.28
-                part(2,hub,Vector3(0.42,length3,0.42),metal,PI/2)
-                if heavy:
-                    part(0,hub+Vector3.UP*0.133,Vector3(0.656,0.213,0.128),trim)
-                    part(2,hub+Vector3.RIGHT*0.512,Vector3(0.451,0.161,0.451),Color("ced8da"),PI/2)
-                part(2,hub-Vector3.RIGHT*length3/2,Vector3(0.36,0.24,0.36),STEEL,PI/2)
-                part(2,hub+Vector3.RIGHT*length3/2,Vector3(0.31,0.042,0.31),RUBBER,PI/2)
+            if fighter:
+                part(2,Vector3(-2.363,0,side*.418),Vector3(.431,.337,.432),STEEL,PI/2)
+                part(2,Vector3(-2.523,0,side*.418),Vector3(.342,.042,.342),RUBBER,PI/2)
     if fighter:
         for side in [-1,1]:
             part(2,Vector3(-0.46,0.094,side*1.67),Vector3(0.092,1.12,0.092),STEEL,PI/2)
@@ -716,3 +841,55 @@ func aircraft(kind: String):
     if drone:
         part(0,Vector3(-2.93,0,0),Vector3(0.08,0.1,1.48),STEEL)
         part(1,Vector3(1.77,-0.13,0),Vector3(0.47,0.42,0.41),GLASS)
+
+# Each air role has its own planform and fuselage stations.
+func bomber():
+    var skin_color := Color("586c7f")
+    var edge := Color("394e63")
+    fairing([[-3.12,0,.026,.042],[-2.4,.04,.145,.14],[-1.33,.06,.255,.23],
+        [.2,.075,.33,.26],[1.63,.055,.288,.24],[2.46,.048,.182,.171],[3.12,.01,.008,.009]],skin_color)
+    for side in [-1,1]:
+        # Long cranked wing with a tapered outer panel, flush intakes and twin exhausts.
+        plate(PackedVector2Array([Vector2(2.04,0),Vector2(-1.48,3.22*side),
+            Vector2(-1.97,3.22*side),Vector2(-1.56,1.05*side),Vector2(-1.31,0)]),.09,.14,skin_color)
+        plate(PackedVector2Array([Vector2(-1.45,1.22*side),Vector2(-1.8,3.13*side),
+            Vector2(-1.94,3.13*side),Vector2(-1.59,1.22*side)]),.101,.017,edge)
+        plate(PackedVector2Array([Vector2(-1.86,0),Vector2(-2.82,1.06*side),
+            Vector2(-3.06,1.06*side),Vector2(-2.68,0)]),.1,.084,skin_color)
+        for j in range(2):
+            var z: float=side*(.434+.28*j)
+            fairing([[-1.86,.032,.107,.116],[-1.51,.061,.134,.156],[.23,.05,.145,.146],[.49,.07,.114,.094]],edge,z,12)
+            part(2,Vector3(.5,.066,z),Vector3(.161,.024,.185),RUBBER,PI/2)
+            part(2,Vector3(-1.95,.024,z),Vector3(.198,.242,.198),STEEL,PI/2)
+        spar(Vector3(1.74,.104,side*.27),Vector3(-1.5,.104,side*3.19),.027,Color("98aab5"))
+    part(1,Vector3(1.86,.244,0),Vector3(.71,.17,.416),GLASS)
+    part(0,Vector3(1.9,.299,0),Vector3(.06,.051,.327),skin_color)
+    part(0,Vector3(-2.41,.395,0),Vector3(.56,.95,.067),edge,.61)
+    part(0,Vector3(-2.74,.767,0),Vector3(.35,.094,.081),skin_color)
+
+func airlifter():
+    var ink := Color("96a9b2")
+    var trim := Color("617787")
+    # Deep hold, raised aft ramp, high wing and high horizontal stabiliser.
+    fairing([[-3.01,.37,.05,.078],[-2.72,.316,.156,.155],[-1.51,.03,.424,.429],
+        [-.95,0,.465,.493],[1.45,0,.47,.496],[2.11,0,.437,.45],[2.51,-.046,.341,.363],[2.81,-.136,.213,.199],[2.94,-.15,.04,.064]],ink)
+    part(1,Vector3(2.37,.229,0),Vector3(.58,.246,.702),GLASS)
+    part(0,Vector3(2.49,.281,0),Vector3(.23,.125,.044),trim,-.38)
+    part(0,Vector3(-2.456,.719,0),Vector3(.747,1.36,.124),trim,.48)
+    for side in [-1,1]:
+        plate(PackedVector2Array([Vector2(.92,0),Vector2(-.41,3.12*side),Vector2(-.98,3.12*side),Vector2(-.87,0)]),.412,.149,ink)
+        plate(PackedVector2Array([Vector2(-.69,.62*side),Vector2(-.86,3.08*side),Vector2(-.968,3.08*side),Vector2(-.91,.62*side)]),.422,.021,trim)
+        plate(PackedVector2Array([Vector2(-2.12,0),Vector2(-2.85,1.32*side),Vector2(-3.17,1.32*side),Vector2(-3.02,0)]),1.337,.079,ink)
+        part(0,Vector3(-.741,.51,3.102*side),Vector3(.48,.301,.053),trim,0,.23*side)
+        part(1,Vector3(-.18,-.23,.405*side),Vector3(2.71,.511,.436),trim)
+        for j in range(2):
+            var z: float=(1.086+j*1.074)*side
+            var x := .47-.422*j
+            part(0,Vector3(x,.219,z),Vector3(1.012,.234,.065),trim)
+            part(2,Vector3(x,-.052,z),Vector3(.541,1.076,.541),trim,PI/2)
+            part(2,Vector3(x+.449,-.052,z),Vector3(.562,.185,.562),Color("cdd4d4"),PI/2)
+            part(2,Vector3(x+.548,-.052,z),Vector3(.443,.025,.443),STEEL,PI/2)
+            part(2,Vector3(x+.565,-.052,z),Vector3(.116,.039,.116),ink,PI/2)
+            part(3,Vector3(x-.611,-.052,z),Vector3(.445,.229,.445),STEEL,PI/2)
+        for j in range(4):
+            part(2,Vector3(1.744-.28*j,.093,.453*side),Vector3(.075,.038,.075),GLASS,0,PI/2)
