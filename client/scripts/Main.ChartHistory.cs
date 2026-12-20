@@ -17,6 +17,8 @@ public partial class Main
     private sealed record ChartHistory(string Fingerprint, int Nation, Observation[] Months);
     private static ChartHistory? _pendingHistory;
     private readonly List<Observation> _accounts = new();
+    // A LAN host may offer the same country and month as the paused local game.
+    private (int Nation, Observation[] Months)? _parkedLocal;
     private bool _realEconomy;
 
     private static string Fingerprint(string path)

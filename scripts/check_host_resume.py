@@ -9,7 +9,7 @@ import urllib.request
 from contextlib import contextmanager
 
 @contextmanager
-def host(home):
+def host(home, resumed=False):
     process = subprocess.Popen(
         ["dotnet", "src/Meridian.Headless/bin/Release/net8.0/Meridian.Headless.dll", "--host", "183,80"],
         env={**os.environ, "MERIDIAN_SLOT":"review", "XDG_DATA_HOME":home},
@@ -31,6 +31,12 @@ def host(home):
                 status=json.load(response)
             assert status["nation"]==nation and not status["error"],status.get("error")
             return status
+        if os.environ.get("MERIDIAN_SESSION") == "join" and resumed:
+            # Only the restarted host runs the rendered client. Never log seat secrets.
+            subprocess.run(["xvfb-run","-a","-s","-screen 0 1920x1080x24",os.environ["GODOT"],
+                "--path","client","--resolution","1600x900","--audio-driver","Dummy",
+                "--","--nation","183","--zoom","5","--click-probe"],
+                check=True, timeout=290, env={**os.environ,"MERIDIAN_TEST_SEAT":seats[183]})
         yield submit
     finally:
         process.terminate()
@@ -48,7 +54,7 @@ with tempfile.TemporaryDirectory() as home:
         saved=submit(183)
         submit(183,"ready",revision=saved["revision"])
     assert list(Path(home).rglob("campaign-review.json"))
-    with host(home) as submit:
+    with host(home, resumed=True) as submit:
         current=submit(183)
         for field in ("nation","date","gdp","taxRate","treasury"):
             assert saved[field]==current[field],field

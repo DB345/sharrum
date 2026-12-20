@@ -187,11 +187,20 @@ public partial class Main
             _worldButton.Text=emergency?"World  •  F2":"World  F2";
             _worldButton.AddThemeColorOverride("font_color",emergency?Copper:Parchment);
         }
-        if (_seat!=s.PlayerNation || d==null)
+        bool hosted = _link?.World != null;
+        bool switching = hosted != _parkedLocal.HasValue;
+        if (_seat!=s.PlayerNation || d==null || switching)
         {
             if (_veil.Visible) CloseDesk();
             ResetWorld();
-            _accounts.Clear(); _plant="";
+            if (switching && hosted) _parkedLocal = (_seat, _accounts.ToArray());
+            _accounts.Clear();
+            if (switching && !hosted && _parkedLocal is {} local)
+            {
+                if (local.Nation == s.PlayerNation) _accounts.AddRange(local.Months);
+                _parkedLocal = null;
+            }
+            _plant="";
             _seat=s.PlayerNation;
             _seenCase=_seenMonth=_seenNews=_answered=_newsId=_front=0;
             _needBrief=_needDecision=false;

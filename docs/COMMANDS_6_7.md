@@ -5,7 +5,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | Order family | Client sites |
 | --- | --- |
 | `AirMissionCommand` | [MilitaryPanel.cs L274](../client/scripts/Ui/MilitaryPanel.cs#L274), [MilitaryPanel.cs L283](../client/scripts/Ui/MilitaryPanel.cs#L283) |
-| `Answer` | [Main.Desk.cs L334](../client/scripts/Main.Desk.cs#L334) |
+| `Answer` | [Main.Desk.cs L343](../client/scripts/Main.Desk.cs#L343) |
 | `AnswerLoanCommand` | [Main.Ministries.cs L314](../client/scripts/Main.Ministries.cs#L314) |
 | `AnswerOfferCommand` | [Main.Panels.cs L76](../client/scripts/Main.Panels.cs#L76), [DiplomacyPanel.cs L264](../client/scripts/Ui/DiplomacyPanel.cs#L264), [DiplomacyPanel.cs L265](../client/scripts/Ui/DiplomacyPanel.cs#L265) |
 | `AnswerPeaceCommand` | [MilitaryPanel.cs L668](../client/scripts/Ui/MilitaryPanel.cs#L668), [MilitaryPanel.cs L669](../client/scripts/Ui/MilitaryPanel.cs#L669) |
@@ -39,7 +39,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `GeneralCommand` | [MilitaryPanel.cs L598](../client/scripts/Ui/MilitaryPanel.cs#L598), [MilitaryPanel.cs L603](../client/scripts/Ui/MilitaryPanel.cs#L603) |
 | `GiftTechCommand` | [TechPanel.cs L314](../client/scripts/Ui/TechPanel.cs#L314) |
 | `HireContractorsCommand` | [CorporationPanel.cs L235](../client/scripts/Ui/CorporationPanel.cs#L235), [CorporationPanel.cs L239](../client/scripts/Ui/CorporationPanel.cs#L239) |
-| `Hold` | [Main.Desk.cs L402](../client/scripts/Main.Desk.cs#L402) |
+| `Hold` | [Main.Desk.cs L411](../client/scripts/Main.Desk.cs#L411) |
 | `ImposeSanctionCommand` | [MilitaryPanel.cs L795](../client/scripts/Ui/MilitaryPanel.cs#L795) |
 | `IndustryCancelCommand` | [Main.Ministries.cs L99](../client/scripts/Main.Ministries.cs#L99) |
 | `IndustryInvestCommand` | [Main.Ministries.cs L92](../client/scripts/Main.Ministries.cs#L92) |

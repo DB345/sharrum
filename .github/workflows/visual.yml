@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[coverage]') && '["reach"]' || contains(github.event.head_commit.message, '[exercise]') && '["presets","sortie"]' || contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
+        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[coverage]') && '["reach"]' || contains(github.event.head_commit.message, '[exercise]') && '["presets","sortie","join"]' || contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -150,6 +150,14 @@ jobs:
           mkdir -p "$MERIDIAN_PLAY_DIR"
           dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
           timeout 240 "$GODOT" --headless --path client --import >build/scenes/import.log 2>&1
+          if [[ "$SCENES" == join ]]; then
+            set -o pipefail
+            dotnet build src/Meridian.Headless -c Release --nologo -v q
+            MERIDIAN_SESSION=join timeout 390 python3 scripts/check_host_resume.py 2>&1 | tee build/scenes/host.log
+            grep -q 'Local January restored = True' build/scenes/host.log
+            if grep -E '^(ERROR:|SCRIPT ERROR|SHADER ERROR)' build/scenes/host.log; then exit 1; fi
+            exit 0
+          fi
           if [[ "$SCENES" == reach ]]; then
             unset MERIDIAN_PLAY_DIR
             set -o pipefail

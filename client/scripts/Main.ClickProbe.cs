@@ -205,6 +205,45 @@ public partial class Main
             Click(pos);
             foreach(var f in Wait(5)) yield return f;
         }
+        if (scenario == "join")
+        {
+            Check(_accounts.Count == 1 && _seat == 183, "Local January observation");
+            var local = _accounts[0];
+            Press(Key.F9);
+            foreach (var f in Wait()) yield return f;
+            Check(_join.Visible && _code.Secret && _code.Text == "", "Empty join dialog");
+            Save("Join");
+            _code.Text = OS.GetEnvironment("MERIDIAN_TEST_SEAT");
+            foreach (var f in DialogClick(_join, _join.GetOkButton())) yield return f;
+            for (int i=0; i<160 && _lastStatus==null; i++) yield return true;
+            Check(_lastStatus?.Nation==183 && _code.Text == "", "Join resumed US seat");
+            Check(_accounts.Count==1 && _accounts[0].Month==local.Month+1, "Host February excludes local January");
+            foreach (var f in Wait()) yield return f;
+            if (_veil.Visible)
+            {
+                Press(Key.Escape);
+                foreach (var f in Wait()) yield return f;
+            }
+            Save("Host");
+            bool Ready() => _lastStatus!.Seats.Single(x=>x.Id==183).Ready;
+            foreach (bool vote in new[]{true,false})
+            {
+                Press(Key.Space);
+                for (int i=0; i<80 && Ready()!=vote; i++) yield return true;
+                Check(Ready()==vote, vote ? "Send ready" : "Withdraw ready");
+                if (vote) Save("Ready");
+            }
+            Press(Key.F10);
+            foreach (var f in Wait()) yield return f;
+            Check(_menu.Visible && _saveButton.Disabled && _loadButton.Disabled && _observe.Disabled, "Local controls locked");
+            Save("Locked");
+            foreach (var f in DialogClick(_menu, _menu.GetOkButton())) yield return f;
+            Press(Key.F9);
+            foreach (var f in Wait()) yield return f;
+            Check(_link==null && _parkedLocal==null && _accounts.Count==1 && _accounts[0]==local, "Local January restored");
+            Save("Local");
+            yield break;
+        }
         if(scenario=="film")
         {
             // A continuous viewport capture. Drive the map with the same input as a player.
