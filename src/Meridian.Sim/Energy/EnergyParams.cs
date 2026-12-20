@@ -6,11 +6,11 @@ namespace Meridian.Sim.Energy;
 /// <summary>Every electricity tunable (defines.json: energy, ai_energy), read once per content set.</summary>
 public sealed class EnergyParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, EnergyParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, EnergyParams> Cache = new();
 
     public static EnergyParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new EnergyParams(c.Defines));
+        return Cache.Get(content, c => new EnergyParams(c.Defines));
     }
 
     public static readonly string[] Sectors = { "agriculture", "resources", "manufacturing", "services", "tech" };

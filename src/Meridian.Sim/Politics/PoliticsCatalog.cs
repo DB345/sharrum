@@ -25,11 +25,11 @@ public sealed record PlanTargetDef(int Index, string Id, string Name, string Kin
 /// <summary>Governments, economic models, leader traits, agenda goals, factions, demands and plan targets (content/politics.json).</summary>
 public sealed class PoliticsCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, PoliticsCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, PoliticsCatalog> Cache = new();
 
     public static PoliticsCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new PoliticsCatalog(c));
+        return Cache.Get(content, c => new PoliticsCatalog(c));
     }
 
     public IReadOnlyList<GovernmentDef> Governments { get; }

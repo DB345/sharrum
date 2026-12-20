@@ -63,10 +63,10 @@ public sealed class LogisticsCatalog
     public LogisticsRules Rules { get; }
     public bool Present { get; }
 
-    private static readonly ConditionalWeakTable<ContentDatabase, LogisticsCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, LogisticsCatalog> Cache = new();
     public static LogisticsCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new LogisticsCatalog(c));
+        return Cache.Get(content, c => new LogisticsCatalog(c));
     }
 
     private sealed record KindJson(string Id, string Name, string Unit, double Price, bool Durable, string Budget);

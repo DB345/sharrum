@@ -6,11 +6,11 @@ namespace Meridian.Sim.Diplomacy;
 /// <summary>Every diplomacy tunable (defines.json: diplomacy, ai_diplomacy), read once per content set. AI keys carry the Ai prefix. Generated from defines.</summary>
 public sealed class DiplomacyParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, DiplomacyParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, DiplomacyParams> Cache = new();
 
     public static DiplomacyParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new DiplomacyParams(c.Defines));
+        return Cache.Get(content, c => new DiplomacyParams(c.Defines));
     }
 
     public double OpinionMin { get; }

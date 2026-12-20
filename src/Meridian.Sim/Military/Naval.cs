@@ -8,11 +8,11 @@ namespace Meridian.Sim.Military;
 /// <summary>Shortest sea routes between all sea zones (km between zone centres, canals included). Static per map.</summary>
 public sealed class SeaGeometry
 {
-    private static readonly ConditionalWeakTable<MapData, SeaGeometry> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<MapData, SeaGeometry> Cache = new();
 
     public static SeaGeometry For(MapData map)
     {
-        lock (Cache) return Cache.GetValue(map, m => new SeaGeometry(m));
+        return Cache.Get(map, m => new SeaGeometry(m));
     }
 
     /// <summary>Zone count; zone ids are 1..Zones.</summary>

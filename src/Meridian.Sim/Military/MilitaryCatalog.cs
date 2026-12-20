@@ -29,11 +29,11 @@ public sealed record StartWarDef(string Attacker, string Defender, string Cb);
 /// <summary>Unit types, ship types, terrain, climate, casus belli, peace terms, general traits and 1999 wars (content/military.json).</summary>
 public sealed class MilitaryCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, MilitaryCatalog> Cache = new();
 
     public static MilitaryCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new MilitaryCatalog(c));
+        return Cache.Get(content, c => new MilitaryCatalog(c));
     }
 
     public IReadOnlyList<UnitTypeDef> Units { get; }

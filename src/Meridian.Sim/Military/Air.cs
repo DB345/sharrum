@@ -7,11 +7,11 @@ namespace Meridian.Sim.Military;
 /// <summary>Air regions (the map's regions): their provinces, a centre for distances, and each province's region. Cached per map.</summary>
 public sealed class AirGeometry
 {
-    private static readonly ConditionalWeakTable<MapData, AirGeometry> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<MapData, AirGeometry> Cache = new();
 
     public static AirGeometry For(MapData map)
     {
-        lock (Cache) return Cache.GetValue(map, m => new AirGeometry(m));
+        return Cache.Get(map, m => new AirGeometry(m));
     }
 
     /// <summary>Region id by province id.</summary>

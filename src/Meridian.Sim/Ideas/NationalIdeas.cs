@@ -37,8 +37,8 @@ public sealed class IdeasCatalog
     public double StableLevel { get; }
     public double AiNeedWeight { get; }
 
-    private static readonly ConditionalWeakTable<ContentDatabase, IdeasCatalog> Cache = new();
-    public static IdeasCatalog For(ContentDatabase content) { lock (Cache) return Cache.GetValue(content, c => new IdeasCatalog(c)); }
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, IdeasCatalog> Cache = new();
+    public static IdeasCatalog For(ContentDatabase content) { return Cache.Get(content, c => new IdeasCatalog(c)); }
 
     private sealed record NamedJson(string Name, Dictionary<string, double> Effects);
     private sealed record ReformJson(string Id, string Name, Dictionary<string, double> Effects);

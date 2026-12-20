@@ -13,11 +13,11 @@ public readonly record struct Span(double Poor, double Rich)
 /// <summary>Every economy tunable, read once per content set from defines.json (population, development, gdp, tiers, budget, finance, stability, ai_economy).</summary>
 public sealed class EconomyParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, EconomyParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, EconomyParams> Cache = new();
 
     public static EconomyParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new EconomyParams(c.Defines));
+        return Cache.Get(content, c => new EconomyParams(c.Defines));
     }
 
     // population

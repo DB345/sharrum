@@ -44,11 +44,11 @@ public sealed class PlantDef
 /// <summary>Power plants and the 1999 electricity start data (content/energy.json), resolved against goods and technologies.</summary>
 public sealed class EnergyCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, EnergyCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, EnergyCatalog> Cache = new();
 
     public static EnergyCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new EnergyCatalog(c));
+        return Cache.Get(content, c => new EnergyCatalog(c));
     }
 
     public IReadOnlyList<PlantDef> Plants { get; }

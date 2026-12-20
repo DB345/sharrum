@@ -116,11 +116,11 @@ public sealed class FinanceCatalog
 
     private sealed record FileJson(TaxDef[] Taxes, double[][] MixByModel, double[] MixPoor, FinanceRules Rules);
 
-    private static readonly ConditionalWeakTable<ContentDatabase, FinanceCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, FinanceCatalog> Cache = new();
 
     public static FinanceCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new FinanceCatalog(c));
+        return Cache.Get(content, c => new FinanceCatalog(c));
     }
 
     private FinanceCatalog(ContentDatabase content)

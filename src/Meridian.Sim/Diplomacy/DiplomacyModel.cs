@@ -34,7 +34,22 @@ public static class DiplomacyModel
 {
     private static readonly ConditionalWeakTable<GameState, DiplomacyIndex> Indexes = new();
 
+    [ThreadStatic] private static DiplomacyIndex? _lastIndex;
+    [ThreadStatic] private static GameState? _lastIndexState;
+
     public static DiplomacyIndex Index(GameState s)
+    {
+        var w = s.Diplomacy;
+        // Fast path: the index this thread used last, still current.
+        if (ReferenceEquals(_lastIndexState, s) && _lastIndex is { } last && last.Revision == w.Revision && last.EconomyRevision == s.EconomyRevision && last.Nations == s.Nations.Count)
+            return last;
+        var idx = BuildOrFetch(s);
+        _lastIndexState = s;
+        _lastIndex = idx;
+        return idx;
+    }
+
+    private static DiplomacyIndex BuildOrFetch(GameState s)
     {
         var w = s.Diplomacy;
         lock (Indexes)
@@ -48,7 +63,7 @@ public static class DiplomacyModel
             if (!w.Blocs[b].Exists) continue;
             foreach (var m in w.Blocs[b].Members) if (m >= 1 && m <= n) blocs[m].Add(b);
         }
-        var treaties = new Dictionary<long, List<Treaty>>();
+        var treaties = new Dictionary<long, List<Treaty>>(w.Treaties.Count);
         var of = new List<Treaty>[n + 1];
         for (int i = 0; i <= n; i++) of[i] = new List<Treaty>();
         foreach (var t in w.Treaties)
@@ -59,7 +74,7 @@ public static class DiplomacyModel
             if (!treaties.TryGetValue(k, out var l)) treaties[k] = l = new List<Treaty>();
             l.Add(t);
         }
-        var mods = new Dictionary<long, List<OpinionModifier>>();
+        var mods = new Dictionary<long, List<OpinionModifier>>(w.Modifiers.Count);
         foreach (var m in w.Modifiers)
         {
             long k = DiplomacyIndex.Directed(m.From, m.To);
@@ -72,7 +87,7 @@ public static class DiplomacyModel
             long k = DiplomacyIndex.Key(h.A, h.B);
             hist[k] = hist.GetValueOrDefault(k) + h.Opinion;
         }
-        var agreements = new HashSet<long>();
+        var agreements = new HashSet<long>(s.Market.Agreements.Count);
         foreach (var a in s.Market.Agreements) agreements.Add(DiplomacyIndex.Key(a.A, a.B));
         var idx = new DiplomacyIndex
         {

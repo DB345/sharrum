@@ -10,7 +10,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 4 | Economic recession investigation | **Done** — see below |
 | 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
 | 6 | Diplomacy (Phase 5) | **Investigated**: no behaviour change kept (council and aggression is a design call) — see below |
-| 7 | Simulation performance | Not started |
+| 7 | Simulation performance | **Partly done**: −9 % runtime, no behaviour change; larger refactor left open — see below |
 
 ## 1. War/battle gap
 
@@ -182,6 +182,28 @@ New wars directly explain only the defeats. Most of the rise is churn: a second 
 The permanent members veto most sanctions on themselves and their friends, so council sanctions barely move. Meanwhile each passed condemnation spreads opinion penalties in both directions between the target and every yes voter, which feeds the brakes AI (it sanctions aggressors it dislikes), rivalries and wars. The change did not achieve its aim and made the war drift worse, so it was not kept. Making the council matter against aggression needs a design decision first: for example condemnations without the mutual opinion penalty, or abstention instead of a veto for great powers that are not involved.
 
 **Tests.** No behaviour change; the existing diplomacy tests pass (16/16).
+
+## 7. Simulation performance
+
+**Where the time goes** (seed 1, 1999 → 2050, after item 5): 176 s of simulation. Monthly pulses average 212 ms and account for about 130 s; daily ticks average 2.5 ms (47 s). By system, `diplomacy_ai` alone takes 79 s (base a8aef70: 55 s), then `military_ai` 14 s, `finance` 10 s, `workforce` 9 s and `trade` 8 s. Inside the diplomacy AI, `Treaties` and `Envoys` dominate: they weigh opinion and treaty acceptance for every candidate partner.
+
+**Causes found** (dotnet-trace, 1999 → 2010):
+- `DiplomacyModel.Index` is rebuilt about 115 times a month: every diplomacy action bumps the revision, and the rebuild re-indexes about 3,600 entries (treaties, about 2,400 opinion modifiers and trade agreements). It is also the reason the opinion cache is cleared after each action.
+- Every rules lookup (`DiplomacyParams.For`, `MilitaryParams.For` and 19 more) takes a lock and does a `ConditionalWeakTable` lookup, millions of times a campaign.
+
+**Changes** (no behaviour change; state hashes are identical):
+- `Core/WeakCache`: a lock-free fast path for the most recent key, used by the 21 rules and geometry caches.
+- `DiplomacyModel.Index`: a per-thread fast path for the current index, and collections presized on rebuild.
+
+**Result.** Seed 1 to 2010, three alternating runs: 32.6 s → 29.8 s (−9 %). Benchmark (10 years): monthly pulse 144 → 136 ms (budget 150), monthly snapshot 29.0 → 24.5 ms (budget 20). Tried and dropped: an allocation-free rewrite of the opinion-modifier grouping, with no measurable gain.
+
+**Verification.** Full suite 428/429 (only the wall-clock speed test), 16 m 16 s against 20 m 58 s before. Five-seed observer to 2050: Sanity PASS, and **state hashes identical** to the item 5 run on all five seeds. Wall time per seed 141–182 s → 128–153 s (parallel runs on 4 cores, so indicative only).
+
+**Not done (for the owner).**
+- The large win would be invalidating the diplomacy index and opinion cache per component (treaties, modifiers, blocs) instead of on every revision bump. About 40 call sites across systems bump revisions, so this needs a careful refactor and its own tests.
+- The monthly pulse grows over the campaign (about 140 ms in the first decade, about 212 ms averaged to 2050) as modifiers, wars and fleets accumulate; past 2030 it is over the 150 ms budget.
+- `RunnerTests.SpeedFiveMeetsTheBudgetWithAnEmptyWorld` measures the first 1.5 s after a 200 ms warm-up, so it mostly measures JIT and test-runner contention (56 days/s in the suite against about 110 days/s steady state in `--bench`). It fails on a8aef70 too. Making the warm-up realistic is a test-design call.
+- The monthly snapshot build (24.5 ms against 20 ms) is in the client-facing snapshot code; left to the UI track to avoid conflicts with the 6.7 overhaul.
 
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.

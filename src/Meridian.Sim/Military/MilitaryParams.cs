@@ -6,11 +6,11 @@ namespace Meridian.Sim.Military;
 /// <summary>Every land, naval and air war tunable (defines.json: military, ai_military, naval, ai_naval, air, ai_air), read once per content set. AI keys carry the Ai prefix, naval keys Naval, naval AI keys AiNaval, air keys Air, air AI keys AiAir. Generated from defines.</summary>
 public sealed class MilitaryParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, MilitaryParams> Cache = new();
 
     public static MilitaryParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new MilitaryParams(c.Defines));
+        return Cache.Get(content, c => new MilitaryParams(c.Defines));
     }
 
     public double LandShare { get; }
