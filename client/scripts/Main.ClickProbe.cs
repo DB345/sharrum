@@ -910,6 +910,10 @@ public partial class Main
         Vector2 Screen(Vector2 world) => vp.GetCanvasTransform() * world;
         bool OverUi(Vector2 screen) => Controls(GetTree().Root).Any(c => c.IsVisibleInTree() && c.MouseFilter == Control.MouseFilterEnum.Stop && c is not ColorRect && ScreenRect(c).HasPoint(screen) && c.GetViewport() == vp);
 
+        var group=OS.GetEnvironment("MERIDIAN_PANEL_SET");
+        int ok=0,fail=0,uok=0,ufail=0;
+        if(group is "" or "reach-map")
+        {
         // Exercise the content callbacks and the real delayed hover panel in every mode.
         var original = _map.Mode;
         int tips = 0;
@@ -924,27 +928,32 @@ public partial class Main
             yield return true;
             ulong until = Time.GetTicksMsec() + (ulong)(_defs.GetDouble("client.tooltip_delay_s") * 1000) + 500;
             bool Shown() => Ui.Tooltips.VisibleText?.StartsWith($"{mode} map mode", StringComparison.Ordinal) == true;
-            while (!Shown() && Time.GetTicksMsec() < until) yield return true;
+            for (int frame=0; !Shown() && (frame<5 || Time.GetTicksMsec()<until); frame++) yield return true;
             if (Shown() && MapTooltip(sample.Id)?.Text?.Contains(sample.Name) == true) tips++;
-            else GD.Print($"PROBE tooltip FAIL {mode}");
+            else GD.Print($"PROBE tooltip FAIL {mode}, button {Shown()}, text {MapTooltip(sample.Id)?.Text}");
         }
         GD.Print($"PROBE map tooltips {tips}/{_modeButtons.Count}");
         _map.SetMode(original);
         UpdateLegend();
 
         // 1. Provinces.
-        int ok = 0, fail = 0;
+
         for (int y = 160; y <= 600; y += 80)
             for (int x = 60; x <= 1000; x += 110)
             {
                 var pt = new Vector2(x, y);
                 int expected = _map.ProvinceAt(World(pt));
                 if (expected <= 0 || OverUi(pt)) continue;
+                if (_map.WingAt(World(pt))>0)
+                {
+                    GD.Print($"PROBE air contact takes precedence at {pt}");
+                    continue;
+                }
                 if (_map.ArmyAt(World(pt), _snap?.PlayerNation ?? 0) != 0 || _map.FleetAt(World(pt), _snap?.PlayerNation ?? 0) != 0) continue;
                 // a click on a unit stack opens the stack rather than selecting the province under it
                 if (_map.ExpandStackAt(World(pt))) { _map.CollapseStacks(); continue; }
-                Move(pt); yield return true;
-                Click(pt); yield return true;
+                Move(pt); yield return true; yield return true;
+                Click(pt); yield return true; yield return true;
                 if (_selected == expected) ok++;
                 else { fail++; GD.Print($"PROBE province miss at {pt}: expected {expected}, selected {_selected}, hovered {_map.Hovered}"); }
                 SelectProvince(0); _map.CollapseStacks(); yield return true;
@@ -952,7 +961,7 @@ public partial class Main
         GD.Print($"PROBE provinces ok {ok} fail {fail}");
 
         // 2. Our armies and fleets.
-        int uok = 0, ufail = 0;
+
         int me = _snap?.PlayerNation ?? 0;
         foreach (var (id, fleet, pos) in _map.UnitPositions(me).ToList())
         {
@@ -1004,6 +1013,7 @@ public partial class Main
             _camera.Position = before; yield return true;
         }
 
+        }
         // 3. Buttons, with each panel open in turn.
         var states = new (string Name, Action Open, Action Close)[]
         {
@@ -1016,6 +1026,12 @@ public partial class Main
         int bok = 0, bfail = 0;
         foreach (var (name, open, close) in states)
         {
+            if (group!="" && group != (name switch {
+                "politics" or "army" => "reach-state",
+                "diplomacy" or "ledger" => "reach-world",
+                "energy" or "corporations" or "tech" => "reach-industry",
+                _ => "reach-main"
+            })) continue;
             open(); yield return true; yield return true;
             foreach (var panel in new Control[] { _ledger, _budget, _trade, _tech, _energy, _corporations, _politics, _diplomacy, _military })
                 if (panel.Visible && !new Rect2(Vector2.Zero, size).Encloses(ScreenRect(panel)))
