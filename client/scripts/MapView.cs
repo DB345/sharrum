@@ -481,6 +481,19 @@ public partial class MapView : Node2D
         }
     }
 
+    // The engine's strict triangle test drops points on a shared edge. Accept the
+    // boundary for either winding. Iteration in map-file order resolves ties.
+    private static bool ContainsPoint(Vector2 pt, Vector2 a, Vector2 b, Vector2 c)
+    {
+        static double Side(Vector2 x, Vector2 y, Vector2 p)
+            => ((double)y.X-x.X)*(p.Y-(double)x.Y)-((double)y.Y-x.Y)*(p.X-(double)x.X);
+        double ab=Side(a,b,pt), bc=Side(b,c,pt);
+        if (ab*bc < 0) return false;
+        double ca=Side(c,a,pt);
+        return ((ab>=0 && bc>=0 && ca>=0) || (ab<=0 && bc<=0 && ca<=0))
+            && (ab!=0 || bc!=0 || ca!=0) && Side(a,b,c)!=0;
+    }
+
     /// <summary>The province under a map-space point, or 0.</summary>
     public int ProvinceAt(Vector2 pt)
     {
@@ -493,7 +506,7 @@ public partial class MapView : Node2D
             var p = _partById[id];
             if (!p.Bounds.Grow(0.01f).HasPoint(pt)) continue;
             for (int i = 0; i < p.Indices.Length; i += 3)
-                if (Geometry2D.PointIsInsideTriangle(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
+                if (ContainsPoint(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
                     return id;
         }
         return 0;
@@ -731,7 +744,7 @@ public partial class MapView : Node2D
         {
             if (!p.Bounds.Grow(0.01f).HasPoint(pt)) continue;
             for (int i = 0; i < p.Indices.Length; i += 3)
-                if (Geometry2D.PointIsInsideTriangle(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
+                if (ContainsPoint(pt, p.Vertices[p.Indices[i]], p.Vertices[p.Indices[i + 1]], p.Vertices[p.Indices[i + 2]]))
                     return p.Id;
         }
         return 0;

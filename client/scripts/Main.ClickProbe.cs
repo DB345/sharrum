@@ -441,7 +441,10 @@ public partial class Main
                 Save("Fleet-selected");
                 if(_military.Visible) Press(Key.G);
                 var widthPacific=_map.Geometry.Width;
-                var seaTarget=_map.Geometry.Project(164,32);
+                var boundary=_map.Geometry.Project(164,32);
+                Check(_map.SeaZoneAt(boundary)>0,"Shared Pacific edge is selectable");
+                // Give the actual order inside the zone, since mouse pixels round to integers.
+                var seaTarget=_map.Geometry.Project(165.413,33.192);
                 int targetZone=_map.SeaZoneAt(seaTarget);
                 Check(targetZone>0,"Locate western Pacific sea zone");
                 _camera.Position=_map.Geometry.Project(-178,32);
