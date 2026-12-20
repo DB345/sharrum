@@ -47,6 +47,12 @@ public partial class Main
     // Capture only after layout and rendering have settled. Excluded from exports.
     private IEnumerator<bool> Survey(string output)
     {
+        if (OS.GetEnvironment("MERIDIAN_BENCH") == "low")
+        {
+            _map.SetGraphics(false, false, false, false, false, 0);
+            _map.SetWeather(false);
+            for (int i=0; i<10; i++) yield return true;
+        }
         var size = GetViewportRect().Size;
         using var proc = System.Diagnostics.Process.GetCurrentProcess();
         GD.Print($"SURVEY {size} frame40_ms={Time.GetTicksMsec()} rss={proc.WorkingSet64}");

@@ -301,3 +301,64 @@ jobs:
         with:
           name: Full-campaign
           path: reports/
+
+  paired:
+    if: contains(github.event.head_commit.message, '[paired]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      GODOT_VERSION: 4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/checkout@v4
+        with:
+          ref: 338db4be536b9fd23c51d939b55a57fe3a448b2b
+          path: baseline
+      - name: Cache Godot and Windows templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-mono-windows
+      - name: Download Godot and Windows templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          curl -sSL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip
+          unzip -q g.zip -d ~/godot
+          curl -sSL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz
+          unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
+            -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          rm g.zip t.tpz
+
+      - name: Time the same 1080p camera on one machine
+        run: |
+          set -euo pipefail
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          export LIBGL_ALWAYS_SOFTWARE=1 MERIDIAN_SESSION=sample
+          mkdir -p build/paired
+          lscpu | grep 'Model name' | tee build/paired/device.txt
+          for scene in baseline high low; do
+            export MERIDIAN_PLAY_DIR="$PWD/build/paired/$scene" XDG_DATA_HOME="$(mktemp -d)" MERIDIAN_BENCH="$scene"
+            mkdir -p "$MERIDIAN_PLAY_DIR"
+            (
+              if [[ "$scene" == baseline ]]; then cd baseline; fi
+              if [[ "$scene" != low ]]; then
+                dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
+                timeout 240 "$GODOT" --headless --path client --import >"$MERIDIAN_PLAY_DIR/import.log" 2>&1
+              fi
+              /usr/bin/time -v xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1920x1080 --audio-driver Dummy --disable-vsync -- --nation 183 --zoom 5 --click-probe 2>&1 | tee "$MERIDIAN_PLAY_DIR/client.log"
+              grep -q 'SAMPLE .*Terrain' "$MERIDIAN_PLAY_DIR/client.log"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Paired
+          path: build/paired/
