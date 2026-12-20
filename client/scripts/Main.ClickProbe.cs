@@ -219,11 +219,14 @@ public partial class Main
             Check(_lastStatus?.Nation==183 && _code.Text == "", "Join resumed US seat");
             Check(_accounts.Count==1 && _accounts[0].Month==local.Month+1, "Host February excludes local January");
             foreach (var f in Wait()) yield return f;
-            if (_veil.Visible)
+            // Leaving a timed decision can open the pending monthly report.
+            for (int i=0; i<4 && _veil.Visible; i++)
             {
+                Save("Brief-"+i);
                 Press(Key.Escape);
                 foreach (var f in Wait()) yield return f;
             }
+            Check(!_veil.Visible,"Return from hosted monthly report");
             Save("Host");
             bool Ready() => _lastStatus!.Seats.Single(x=>x.Id==183).Ready;
             foreach (bool vote in new[]{true,false})
