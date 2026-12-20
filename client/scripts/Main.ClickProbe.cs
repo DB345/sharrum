@@ -615,12 +615,50 @@ public partial class Main
                 var course=_snap.PlayerMilitary!.Navy!.Fleets.First(s=>s.Id==ship.Id).Path;
                 Check(course.Contains(targetZone),"Fleet order to repeated Pacific sea zone");
                 Save("Sail-order");
+                _off.UnionWith(new[]{"World news","Crisis pause","Contact pause","Decisions","Decision pause","Briefing","Battle results","Investment news"});
+                ConfigureDeskClock();
+                var firstZone=_snap.PlayerMilitary.Navy.Fleets.First(f=>f.Id==ship.Id).Zone;
+                var track=course.Prepend(firstZone).ToArray();
+                GD.Print("PASSAGE planned "+string.Join(" ",track.Select(i=>$"{i}({_mapData.SeaZone(i).Lon:F1})")));
+                bool crossed=false,arrived=false;
+                int prior=firstZone;
+                SetZoom(6);
+                _camera.Position=_map.ZoneCentre(prior);
+                foreach(var f in Wait(4))yield return f;
+                Move(new Vector2(120,100));
                 Press(Key.Space);
-                foreach(var f in Wait(25))yield return f;
-                Press(Key.Space);
+                for(int i=0;i<140;i++)
+                {
+                    yield return true;
+                    var fleet=_snap!.PlayerMilitary!.Navy!.Fleets.FirstOrDefault(f=>f.Id==ship.Id);
+                    if(fleet==null)break;
+                    var marker=_map.UnitPositions(captain).FirstOrDefault(u=>u.Fleet && u.Id==ship.Id);
+                    if(marker.Id!=0)
+                    {
+                        _camera.Position=new Vector2(Mathf.PosMod(marker.Pos.X,widthPacific),marker.Pos.Y);
+                        if(i==3 || i==8 || i==13)Save("Voyage-"+i);
+                    }
+                    if(prior!=fleet.Zone)
+                    {
+                        var a=_mapData.SeaZone(prior).Lon;
+                        var b=_mapData.SeaZone(fleet.Zone).Lon;
+                        GD.Print($"PASSAGE {_snap.Date} ship {ship.Id} from {prior} ({a:F1}) to {fleet.Zone} ({b:F1})");
+                        if(Math.Abs(a-b)>180)
+                        {
+                            crossed=true;
+                            Save("Crossing");
+                            if(marker.Id!=0)
+                                Check(_map.FleetAt(marker.Pos+Vector2.Right*widthPacific,captain)==ship.Id,"Same moving fleet on adjacent world");
+                        }
+                        prior=fleet.Zone;
+                    }
+                    if(fleet.Zone==targetZone){arrived=true;break;}
+                }
+                if(!_runner.Paused)Press(Key.Space);
                 foreach(var f in Wait())yield return f;
                 Save("Sail-moving");
                 Check(_runner.TicksRun>0,"Advance after naval order");
+                GD.Print($"PASSAGE observed crossing {crossed} arrival {arrived}");
                 yield break;
             }
             foreach(var f in Page(3)) yield return f;
