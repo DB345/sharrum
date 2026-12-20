@@ -1,5 +1,9 @@
 # Progress
 
+## Alpha 6.7.1 visual preview
+
+[Models and borders](ART_REVIEW_6_7_1.md) builds on stable Alpha 6.7 on an isolated review branch. It changes client presentation only. The 6.7 evidence below remains the baseline.
+
 ## Alpha 6.7 presentation
 
 See [release notes](ALPHA_6_7_RELEASE.md), [phase status and remaining work](ALPHA_6_7_PROGRESS.md), [audit](UX_AUDIT_6_7.md) and [measurements](ALPHA_6_7_PERFORMANCE.md). No backend changes. Continue AI war investigation separately.

@@ -323,3 +323,7 @@ Repeat the world canvas horizontally. Wrap the camera and pointer into the exist
 - Use the existing formation lead and intelligence filter. A single model and its tactical counter describe the same entity. City silhouettes and traffic never assign national production to a province.
 - Route Find results to existing order handlers. Fiscal policy and Treasury keep distinct responsibilities. No editor was deleted.
 - Keep 36 observed months next to manual saves, verified against the exact save bytes and seat. Isolate local and hosted chart histories. The core save, network messages, RNG and AI remain unchanged.
+
+## 2026-12-20 · Alpha 6.7.1 visual preview
+
+Anchor France in blue, Italy in green and Portugal in blue by owner request. Use distinct national associations across the starting map and a two-tone international boundary that survives similar neighboring colors. Keep the palette client-side. Distinguish military roles by profile and running gear while retaining a single representative piece and the existing strength counter. See [visual review](ART_REVIEW_6_7_1.md).

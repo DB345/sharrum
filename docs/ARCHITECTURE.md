@@ -178,3 +178,9 @@ Three new namespaces in `src/Meridian.Sim`, each with content, schema, state, mo
 The map chooses visible lead models from snapshots and shares rendered poses. Inspection.gd groups model parts into MultiMeshes and animates selected transforms. `Ui/UnitModels.cs` remains the fallback. Screen-space annotations share their positions with the hit tester. Front-line teeth use explicit triangles to avoid loss of polygon area at large world coordinates. `MapView.Freight.cs` draws noninteractive movement on major existing urban links. These layers do not generate any simulation orders.
 
 `Main.ClickProbe.cs` is compiled only with the UI test symbol in Debug. The development visual workflow provides isolated test directories, headless benchmarks, loopback host restarts and rendered Godot sessions. Treat debug fixtures as explicit setup. An injected click can verify the rendered control path without verifying whether an AI will independently create the same scenario.
+
+### Political colors and model geometry in the 6.7.1 preview
+
+`MapView.Art.cs` maps starting country references to display colors. Recheck neighboring swatches with `python3 scripts/check_political_palette.py` when editing the palette or land graph. The political shader varies relief and tint with screen scale. The border layer caches whole paths split at longitude discontinuities and draws dark strokes first, light strokes second. Only international boundaries on Political and Terrain use this path.
+
+`Inspection.gd` builds indexed shells from cross sections and convex footprints. It separates rotating shell geometry at the turret pivot. MultiMesh batches group the remaining pieces by primitive and finish. Each map stage is shared by class and pose. Keep simulated composition, selection and strength in their existing data paths.
