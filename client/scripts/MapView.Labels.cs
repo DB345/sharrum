@@ -406,7 +406,7 @@ public partial class MapView
             float minPx = map.DefFloat("client.map.label_min_px"), maxPx = map.DefFloat("client.map.label_max_px");
             maxPx = Mathf.Min(maxPx, 30f);
             var font = Font;
-            var outline = new Color(0.05f, 0.07f, 0.1f, 0.78f * fade);
+            var outline = new Color(0.05f, 0.07f, 0.1f, 0.93f * fade);
             foreach (var (fit, show) in _labels.Where(l => l.Show).OrderByDescending(l => l.Fit.Size))
             {
                 float fs = fit.Size * z;
@@ -422,7 +422,7 @@ public partial class MapView
                 var shape = new Vector2[14];
                 for (int i = 0; i <= 6; i++)
                 {
-                    float along = (i / 6f - 0.5f) * (w + 2);
+                    float along = (i / 6f - 0.5f) * (w + 8);
                     shape[i] = centre + Along(Vector2.Zero, u, v, curve, along, -h / 2 - 1);
                     shape[13 - i] = centre + Along(Vector2.Zero, u, v, curve, along, h / 2 + 1);
                 }
@@ -432,7 +432,7 @@ public partial class MapView
                 occupied.Add((bounds, shape));
                 // Large names are lightly translucent so the land and borders read through them.
                 var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
-                int ol = Mathf.Max(2, px / 11);
+                int ol = Mathf.Max(2, px / 9);
                 var origin = fit.Pos + new Vector2(0, shift / z);
                 // Letter by letter along the curve: each sits on the arc, turned to its tangent.
                 for (int pass = 0; pass < 2; pass++)

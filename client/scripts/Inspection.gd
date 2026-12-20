@@ -115,6 +115,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     if key == last: return
     last = key
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
+    joints.clear()
     if root: root.free()
     root = Node3D.new()
     $Model/Stage.add_child(root)
@@ -161,7 +162,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         opened = true
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
-    camera.size = 3.68 if mounted else 2.52
+    camera.size = 4.25 if mounted else 2.24
     focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.88,0)
     frame()
     var paint := Color("838662").darkened(clampf((3-level)*0.07,0,0.24))
@@ -186,10 +187,10 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
             var straw := Color("b8a16a") if fighting else Color("a6a269")
             for j in range(3):
                 part(3,grass+Vector3(0.055*j,0,0),Vector3(0.042,rng.randf_range(0.14,0.49),0.058),straw.darkened(rng.randf_range(0.0,0.36)),0.6-j*0.47)
-    if mounted: vehicle(kind,paint,accent)
-    for i in range(2 if mounted else 3):
-        var origin := Vector3(-2.25+i*0.74,0.03,1.38+i*0.22) if mounted else Vector3((i-1)*1.19,0.03,0.32 if i==1 else -0.32)
-        trooper(origin,paint,accent,i,fighting or kind=="special_forces")
+    if mounted:
+        vehicle(kind,paint,accent)
+    else:
+        trooper(Vector3(0,0.03,0),paint,accent,0,fighting or kind=="special_forces")
     if fighting and not map_piece:
         for j in range(14):
             part(1,Vector3(j*0.78-5,0.16,-1.82),Vector3(0.94,0.37,0.65),Color("988265"))
@@ -197,6 +198,32 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
 
 var opened := false
 var groups := {}
+var joint := ""
+var pivot := Vector3.ZERO
+var joints := []
+
+# Animation changes only instance transforms. Each shared pose has its own stage.
+func motion(t: float, firing: bool):
+    for j in joints:
+        var mesh: MultiMesh = j[0]
+        var rest: Transform3D = j[2]
+        var anchor: Vector3 = j[4]
+        var basis := Basis.IDENTITY
+        if j[3]=="stride":
+            if firing: continue
+            var step := sin(t*7.0)*signf(anchor.x)
+            basis = Basis(Vector3.RIGHT,-0.28*step+signf(anchor.x)*0.16)
+            rest.origin.y += 0.08*maxf(0.0,cos(t*7.0)*signf(anchor.x))
+        elif j[3]=="turret":
+            basis = Basis(Vector3.UP,sin(t*1.4)*(0.24 if firing else 0.09))
+            if firing: rest.origin.x -= 0.11*maxf(0.0,1.0-fmod(t,1.6)/0.21)
+        elif firing: continue
+        elif j[3]=="wheel": basis = Basis(Vector3.BACK,-t*4.0)
+        elif j[3]=="track": rest.origin.x -= fmod(t*0.88,0.15)
+        rest.origin = anchor+basis*(rest.origin-anchor)
+        rest.basis = basis*rest.basis
+        mesh.set_instance_transform(j[1],rest)
+
 const STEEL := Color("272d30")
 const RUBBER := Color("181d20")
 const GLASS := Color("254459")
@@ -205,7 +232,7 @@ const GLASS := Color("254459")
 func part(shape: int, p: Vector3, size3: Vector3, tint: Color, roll := 0.0, pitch := 0.0):
     if not groups.has(shape): groups[shape] = []
     var basis := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)*Basis.from_scale(size3)
-    groups[shape].append([Transform3D(basis,p),tint])
+    groups[shape].append([Transform3D(basis,p),tint,joint,pivot])
 
 # Shared triplanar field pattern keeps camouflage continuous across equipment panels.
 static var fabric: Texture2D
@@ -262,10 +289,14 @@ func assemble():
         for j in range(mm.instance_count):
             mm.set_instance_transform(j,groups[shape][j][0])
             mm.set_instance_color(j,groups[shape][j][1])
+            var entry: Array = groups[shape][j]
+            if map_piece and entry.size()>2 and entry[2]!="":
+                joints.append([mm,j,entry[0],entry[2],entry[3]])
         var batch := MultiMeshInstance3D.new()
         batch.multimesh = mm
         root.add_child(batch)
     groups.clear()
+    joint = ""
 
 func vehicle(kind: String, paint: Color, accent: Color):
     var wheels := kind in ["mechanized","air_defense"]
@@ -275,13 +306,21 @@ func vehicle(kind: String, paint: Color, accent: Color):
         if not wheels:
             part(0,Vector3(0,0.39,side*0.88),Vector3(3.47,0.67,0.41),RUBBER)
             for j in range(24):
+                joint = "track"
                 part(0,Vector3(-1.72+j*0.15,0.086,side*0.9),Vector3(0.121,0.1,0.46),STEEL)
+        joint = ""
         var count := 4 if wheels else 7
         var d := 0.8 if wheels else 0.52
         for j in range(count):
             var hub := Vector3(-1.56+j*3.12/(count-1),0.04+d/2,side*0.97)
             part(2,hub,Vector3(d,0.38,d),RUBBER,0,PI/2)
             part(2,hub,Vector3(d*0.67,0.401,d*0.67),shade,0,PI/2)
+            for spoke in range(5):
+                var ang := TAU*spoke/5
+                joint = "wheel"
+                pivot = hub
+                part(0,hub+Vector3(cos(ang)*d*0.238,sin(ang)*d*0.238,side*0.207),Vector3(0.05,0.05,0.019),Color("b5b293"))
+                joint = ""
             part(2,hub,Vector3(d*0.31,0.43,d*0.31),paint,0,PI/2)
         for j in range(8):
             part(0,Vector3(-1.69+j*0.47,0.91,side*1.05),Vector3(0.45,0.26 if wheels else 0.43,0.15),[shade,paint,paint.lightened(0.1),paint][j%4])
@@ -295,6 +334,9 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,Vector3(1.64,1.019,side*0.56),Vector3(0.58,0.081,0.51),shade,-0.31)
     part(0,Vector3(-0.35,1,0),Vector3(3.32,0.29,2.05),paint)
     part(0,Vector3(1.55,0.97,0),Vector3(0.95,0.22,2.02),paint,-0.31)
+    for side in [-1,1]:
+        part(2,Vector3(-1.87,1.15,side*0.89),Vector3(0.21,0.53,0.21),STEEL,PI/2)
+        part(0,Vector3(1.94,0.87,side*0.77),Vector3(0.08,0.04,0.23),RUBBER)
     for j in range(8):
         part(0,Vector3(-1.92+j*0.082,1.15,0),Vector3(0.045,0.04,1.4),STEEL)
     part(0,Vector3(-1,0.93,1.14),Vector3(0.31,0.18,0.02),accent)
@@ -311,6 +353,8 @@ func vehicle(kind: String, paint: Color, accent: Color):
         return
     var gun := kind == "artillery"
     var center := Vector3(-0.66 if wheels or gun else -0.14,1.5 if gun else 1.39,0)
+    joint = "turret"
+    pivot = center
     part(2,center-Vector3.UP*0.24,Vector3(1.48,0.21,1.48),STEEL)
     part(3,center,Vector3(1.53 if wheels else 2.62,0.79 if gun else 0.54,1.72),paint)
     var roof := center+Vector3.UP*(0.42 if gun else 0.29)
@@ -339,6 +383,9 @@ func vehicle(kind: String, paint: Color, accent: Color):
     var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
     part(2,center+axis*(length3-0.29),Vector3(0.147,0.084,0.147),Color("d2ceb3"),angle-PI/2)
     part(2,center+axis*(length3+0.116),Vector3(0.114,0.01,0.114),RUBBER,angle-PI/2)
+    # Thermal sleeve bands and a recessed bore.
+    for ratio in [0.46,0.62,0.88]:
+        part(2,center+axis*length3*ratio,Vector3(0.166,0.07,0.166),shade,angle-PI/2)
     for segment in [[length3/2,length3,0.13,paint],[0.88,1.01,0.33,shade],[length3*0.73,0.33,0.19,shade],[length3,0.23,0.19,STEEL]]:
         part(2,center+axis*float(segment[0]),Vector3(segment[2],segment[1],segment[2]),segment[3],angle-PI/2)
 
@@ -347,7 +394,7 @@ func limb(a: Vector3, b: Vector3, width: float, tint: Color):
     var along := b-a
     if not groups.has(1): groups[1]=[]
     var frame3 := Basis(Quaternion(Vector3.UP,along.normalized())) * Basis.from_scale(Vector3(width,along.length()+width*0.58,width*1.09))
-    groups[1].append([Transform3D(frame3,(a+b)*0.5),tint])
+    groups[1].append([Transform3D(frame3,(a+b)*0.5),tint,joint,pivot])
 
 func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     var vest := cloth.darkened(0.32)
@@ -362,6 +409,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         if kneel:
             boot.z += 0.187 if side==1 else -0.287
             knee = p+Vector3(side*0.16,0.483 if side==1 else 0.117,0.382 if side==1 else -0.083)
+        joint = "stride"
+        pivot = p+Vector3(side*0.108,h,0)
         part(0,boot+Vector3(0,-0.064,0.047),Vector3(0.173,0.062,0.322),RUBBER)
         part(1,boot+Vector3(0,0,0.046),Vector3(0.189,0.161,0.35),STEEL)
         part(2,boot+Vector3.UP*0.065,Vector3(0.184,0.187,0.201),RUBBER)
@@ -370,12 +419,20 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         limb(knee,hip,0.232,cloth)
         part(0,hip.lerp(knee,0.36)+Vector3(side*0.097,0,0),Vector3(0.083,0.16,0.18),vest)
         part(1,knee+Vector3(0,0,0.065),Vector3(0.18,0.186,0.15),STEEL)
+        joint = ""
         part(0,chest+Vector3(side*0.131,0.12,0.178),Vector3(0.083,0.315,0.074),web,side*0.15)
         part(1,head+Vector3(side*0.147,0.002,0),Vector3(0.071,0.133,0.121),RUBBER)
     part(1,chest,Vector3(0.51,0.7,0.36),cloth)
     part(0,chest+Vector3(0,0,-0.226),Vector3(0.431,0.51,0.244),vest)
     part(2,chest+Vector3(0,0.253,-0.258),Vector3(0.142,0.477,0.142),web,PI/2)
-    if index==2:
+    # A radio, pack straps, sleeve pocket, chin strap and coated optics.
+    for side in [-1,1]:
+        part(0,chest+Vector3(side*0.157,0.039,-0.348),Vector3(0.037,0.38,0.027),web)
+        part(0,chest+Vector3(side*0.251,0.141,0.065),Vector3(0.108,0.144,0.121),cloth)
+        limb(head+Vector3(side*0.141,-0.02,0.08),head+Vector3(side*0.070,-0.136,0.126),0.019,STEEL)
+        part(1,head+Vector3(side*0.073,0.025,0.194),Vector3(0.058,0.012,0.009),Color("c5e9eb"))
+    if index==0:
+        part(0,chest+Vector3(-0.19,0.16,-0.268),Vector3(0.135,0.243,0.18),STEEL)
         part(2,chest+Vector3(-0.187,0.474,-0.249),Vector3(0.016,0.751,0.016),STEEL,0.107)
     part(0,chest,Vector3(0.428,0.445,0.38),vest)
     part(0,chest+Vector3(0,-0.227,0),Vector3(0.473,0.08,0.41),RUBBER)
@@ -391,7 +448,7 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     for side in [-1,1]:
         part(1,head+Vector3(side*0.064,0.009,0.164),Vector3(0.124,0.077,0.063),Color("5f8598"))
     part(1,head+Vector3(0,-0.094,0.06),Vector3(0.26,0.142,0.24),vest)
-    var slope := 0.012 if low else (-0.23 if index==1 else -0.51)
+    var slope := 0.012 if low else -0.29
     var grip := chest+Vector3(0,0.169 if low else 0.059,0.317)
     var axis := Vector3(cos(slope),sin(slope),0)
     for side in [-1,1]:
@@ -426,9 +483,9 @@ func prepare_piece(kind: String):
             child.light_energy = 1.04 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.56
             child.rotation_degrees = Vector3(-42,32,0)
     var foot := kind in ["infantry","special_forces"]
-    camera.size = 2.68 if foot else 4.63
-    focus = Vector3(0,0.84,0) if foot else Vector3(0.08,1.1,0.27)
-    camera.position = focus+Vector3(4.13,3.75,9)
+    camera.size = 2.17 if foot else 4.36
+    focus = Vector3(0,0.68 if kind=="special_forces" else 0.89,0) if foot else Vector3(0.49,1.07,0.17)
+    camera.position = focus+(Vector3(3.1,2.5,9) if foot else Vector3(4.13,3.75,9))
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
         camera.size = 6.34

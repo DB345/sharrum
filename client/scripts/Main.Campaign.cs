@@ -17,7 +17,7 @@ namespace Meridian.Client;
 public partial class Main
 {
     private const string Preferences = "user://meridian.cfg";
-    private static readonly Vector2I[] Sizes = { new(1280,720), new(1440,810), new(1600,900), new(1920,1080), new(2560,1440) };
+    private static readonly Vector2I[] Sizes = { new(1280,720), new(1440,810), new(1600,900), new(1920,1080), new(2560,1440), new(1366,768) };
     private static readonly int[] Scales = { 75, 90, 100, 110, 125, 150, 175, 200 };
     private static Simulation? _loaded;
     private ContentDatabase _content = null!;
@@ -27,6 +27,7 @@ public partial class Main
     private static readonly int[] TintLevels = { 0, 25, 40, 55, 70, 85, 100 };
     private OptionButton _opacity = null!;
     private OptionButton _weather = null!;
+    private OptionButton _quality = null!;
     private OptionButton _models = null!, _warFx = null!, _cities = null!, _perfChoice = null!;
     private PerfOverlay _perf = null!;
     private OptionButton _resolution = null!, _scale = null!, _autosave = null!, _slot = null!;
@@ -86,7 +87,7 @@ public partial class Main
         _confirm.Confirmed += () => _confirmed?.Invoke();
         var body = new VBoxContainer();
         _menu.AddChild(body);
-        body.AddThemeConstantOverride("separation", 9);
+        body.AddThemeConstantOverride("separation", 6);
         OptionButton Choice(string label, string[] choices, int index)
         {
             var row = new HBoxContainer();
@@ -134,12 +135,19 @@ public partial class Main
         _opacity = Choice("Political opacity", TintLevels.Select(t => $"{t}%").ToArray(),
             Preference("political_opacity", 3, TintLevels.Length));
         _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
-        body.AddChild(new Label { Text = "Graphics: turn effects down on slower PCs", Modulate = new Color(1, 1, 1, 0.7f) });
-        _models = Choice("Unit models", new[] { "Counters only", "Still models", "Animated models" }, Preference("unit_models", 2, 3));
-        Tooltips.Attach(_models, "When zoomed in, armies, fleets and air wings are drawn as models of their main unit type. Animation redraws every frame while they are on screen.");
+        _quality = Choice("Graphics preset", new[] { "Low", "Medium", "High", "Ultra" }, Preference("quality",2,4));
+        Tooltips.Attach(_quality,"Low removes surface motion and uses counters. Medium restores cities and still models. High adds field textures, weather and animation. Ultra adds terrain shadows and smoother motion. Adjust individual options below before applying.");
+        _models = Choice("Formations", new[] { "Counters only", "Models + counters (still)", "Models + counters", "Models only" }, Preference("unit_models", 2, 4));
+        Tooltips.Attach(_models, "At strategic zoom all views retain counters. Green shows strength, blue shows morale. Amber warns of low supply. A plus badge opens a stack.");
         _warFx = Choice("Fires and smoke", new[] { "Off", "On" }, Preference("war_effects", 1, 2));
         _cities = Choice("City texture", new[] { "Off", "On" }, Preference("city_texture", 1, 2));
         Tooltips.Attach(_cities, "Satellite-style streets, highways and night lights. Off shows plain terrain.");
+        _quality.ItemSelected += level => {
+            _models.Select(level == 0 ? 0 : level == 1 ? 1 : 2);
+            _cities.Select(level>0 ? 1 : 0);
+            _weather.Select(level>=2 ? 1 : 0);
+            _warFx.Select(level>=2 ? 1 : 0);
+        };
         _perfChoice = Choice("Readout (F3)", new[] { "Hidden", "Visible" }, Preference("perf_overlay", 0, 2));
         _musicChoice = Choice("Music / effects", Volumes.Select(v => v == 0 ? "Music off" : $"Music {v}%").ToArray(), Preference("music_volume", 3, Volumes.Length));
         _sfxChoice = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -222,7 +230,7 @@ public partial class Main
     private void ApplyGraphics()
     {
         _sound.SetVolumes(Volumes[_musicChoice.Selected] / 100f, Volumes[_sfxChoice.Selected] / 100f);
-        _map.SetGraphics(_models.Selected > 0, _models.Selected == 2, _warFx.Selected == 1, _cities.Selected == 1);
+        _map.SetGraphics(_models.Selected > 0, _models.Selected >= 2, _warFx.Selected == 1, _cities.Selected == 1, _models.Selected == 3, _quality.Selected);
         _perf.Visible = _perfChoice.Selected == 1;
     }
 
@@ -237,6 +245,7 @@ public partial class Main
         _prefs.SetValue("game","resolution",_resolution.Selected);
         _prefs.SetValue("game","scale",_scale.Selected);
         _prefs.SetValue("game","autosave",_autosave.Selected);
+        _prefs.SetValue("game","quality",_quality.Selected);
         _prefs.SetValue("game","unit_models",_models.Selected);
         _prefs.SetValue("game","war_effects",_warFx.Selected);
         _prefs.SetValue("game","city_texture",_cities.Selected);

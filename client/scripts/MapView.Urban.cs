@@ -65,8 +65,15 @@ public partial class MapView
     public bool ShowWarEffects { get; private set; } = true;
     public bool ShowCities { get; private set; } = true;
 
-    public void SetGraphics(bool unitModels, bool animate, bool warEffects, bool cities)
+    private bool ModelsOnly { get; set; }
+    private int DetailLevel { get; set; } = 2;
+
+    public void SetGraphics(bool unitModels, bool animate, bool warEffects, bool cities, bool modelsOnly, int quality)
     {
+        ModelsOnly = modelsOnly;
+        DetailLevel = quality;
+        _surface?.SetShaderParameter("quality",quality);
+        _ocean?.SetShaderParameter("quality",quality);
         ShowUnitModels = unitModels;
         AnimateUnits = animate;
         bool warChanged = ShowWarEffects != warEffects;

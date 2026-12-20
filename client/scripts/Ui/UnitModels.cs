@@ -53,13 +53,10 @@ public static class UnitModels
             case "artillery": Gun(c, pose, tt, body); break;
             case "air_defense": AirDefense(c, pose, tt, body); break;
             case "special_forces":
-                Soldier(c, new(-5, 0), pose, tt, body.Darkened(0.35f), 0.95f, true, sky == Sky.Snow);
-                Soldier(c, new(6, 0.5f), pose, tt + 0.45f, body.Darkened(0.35f), 0.95f, true, sky == Sky.Snow);
+                Soldier(c, Vector2.Zero, pose, tt, body.Darkened(0.35f), 1.25f, true, sky == Sky.Snow);
                 break;
             default:
-                Soldier(c, new(-9, -1), pose, tt + 0.3f, body, 0.9f, false, sky == Sky.Snow);
-                Soldier(c, new(9, -0.5f), pose, tt + 0.6f, body, 0.9f, false, sky == Sky.Snow);
-                Soldier(c, new(0, 1), pose, tt, body, 1f, false, sky == Sky.Snow);
+                Soldier(c, Vector2.Zero, pose, tt, body, 1.25f, false, sky == Sky.Snow);
                 break;
         }
         Pennant(c, new(-13, -18), tt, side);

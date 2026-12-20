@@ -4,7 +4,7 @@ Stable base a8aef705. Work is in development. Never treat a baseline workflow ex
 
 | Phase | Status | Evidence or next check |
 | --- | --- | --- |
-| 1 Audit | In progress | 97 client order families, UX review and automated survey on 338db4b |
+| 1 Audit | In progress | 98 client order families, UX review and automated survey on 338db4b |
 | 2 Map | In review | Material and wrap audit |
 | 3 Military | In review | Shared stage and fallback both draw squads |
 | 4 Cities | Pending | Check local inputs and industrial attribution |
@@ -15,3 +15,7 @@ Stable base a8aef705. Work is in development. Never treat a baseline workflow ex
 | 9 Performance | Measuring | Baseline software-rendered frame samples |
 | 10 Play | Running | Regression and observer workflow 50582958489, original campaign workflow 50582817392 |
 | 11 Release | Pending | No merge until verified |
+
+## Atlas and forces milestone
+
+Baseline survey finished on all four runners. Phases 2, 3, 8 and 9 now have implementation awaiting inspection. Land normals, field patches, vegetation, surf, map-space route wrapping, visible-only shared poses, one representative, tactical counters and F10 presets. Inspect the active client before treating this as verified.

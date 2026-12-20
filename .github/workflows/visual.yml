@@ -73,6 +73,12 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 MERIDIAN_PLAY_DIR="$PWD/build/review" MERIDIAN_SESSION=survey
           if [[ "$SIZE" == 2560x1440 ]]; then export MERIDIAN_SESSION=sample; fi
           du -ah client/terrain >build/review/assets.txt
+          if [[ "$SIZE" == 1600x900 ]]; then
+            for part in "Formation --nation 84 --capture-formation --zoom 10" "Alps --observer --center 11 46 --zoom 5 --mapmode terrain" "Model --observer --unit-gallery --gallery-page pieces" "Fleet --nation 183 --capture-sea --zoom 7"; do
+              read -ra args <<< "$part"
+              xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy -- --screenshot "$MERIDIAN_PLAY_DIR/${args[0]}.png" --quit-after-frames 16 "${args[@]:1}" 2>&1 | tee -a build/review/detail.log
+            done
+          fi
           /usr/bin/time -v xvfb-run -a -s "-screen 0 2560x1440x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy --disable-vsync -- --nation 183 --zoom 5 --click-probe 2>&1 | tee build/review/client.log
           grep -q 'SAMPLE .*Terrain' build/review/client.log
           if [[ "$MERIDIAN_SESSION" == survey ]]; then grep -q 'SURVEY complete' build/review/client.log; fi

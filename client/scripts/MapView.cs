@@ -520,6 +520,13 @@ public partial class MapView : Node2D
     }
 
     private float ArmyModelRadius => DefFloat("client.unit_model_px") * Mathf.Clamp(0.6f + (Zoom - 3) * 0.04f, 0.6f, 0.8f);
+    // Parallax2D repeats the entire canvas. Emit each leg once, in the nearest copy.
+    private Vector2 Near(Vector2 origin, Vector2 target)
+    {
+        target.X += Mathf.Round((origin.X-target.X)/_geo.Width)*_geo.Width;
+        return target;
+    }
+
     // Cull against the nearest longitude copy, including when the viewport straddles 180°.
     private bool InWorldView(Rect2 view, Vector2 point)
     {
@@ -565,17 +572,17 @@ public partial class MapView : Node2D
             float z = map.Zoom;
             bool atlas = map.Mode is MapMode.Political or MapMode.Terrain;
             if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0 && (!atlas || z >= 2.6f))
-                DrawMultiline(_prov, atlas ? new Color("14202c54") : map.DefColor("client.map.province_border_color"),
+                DrawMultiline(_prov, atlas ? new Color("17253670") : map.DefColor("client.map.province_border_color"),
                     (atlas ? 0.8f : map.DefFloat("client.map.province_border_px")) / z);
             if (_coast.Length > 0 && atlas)
             {
-                DrawMultiline(_coast, new Color("6ac7c524"), 5f / z);
-                DrawMultiline(_coast, new Color("ffe9b778"), 1.1f / z);
+                DrawMultiline(_coast, new Color("97cbcd29"), 3f / z);
+                DrawMultiline(_coast, new Color("f0dbb6a4"), 1.15f / z);
             }
             else if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
             if (_country.Length > 0 && atlas)
             {
-                DrawMultiline(_country, new Color("09172dbc"), 2.9f / z);
+                DrawMultiline(_country, new Color("09172dd8"), 3.3f / z);
                 DrawMultiline(_country, new Color(map.Mode == MapMode.Political ? "ffe4aedb" : "ffe4aba8"), 1.15f / z);
             }
             else if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
@@ -612,7 +619,7 @@ public partial class MapView : Node2D
                 for (int i = 1; i < p.Route.Length; i++)
                 {
                     var next = map._geo.Project(p.Route[i].Lon, p.Route[i].Lat);
-                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    segs.Add(prev); segs.Add(map.Near(prev,next));
                     prev = next;
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, width);
@@ -722,8 +729,8 @@ public partial class MapView : Node2D
         foreach (var (f, pos) in _armies.FleetPositions(mw))
         {
             if (owner > 0 && f.Owner != owner) continue;
-            float d = pos.DistanceTo(pt);
-            if (_armies.Models && Mathf.Abs(pos.X-pt.X)*Zoom<=16 && (pt.Y-pos.Y)*Zoom is >=15 and <=35) d = Mathf.Min(d,r);
+            float d = Near(pt,pos).DistanceTo(pt);
+            if (_armies.HitCounter(pos,pt)) d = Mathf.Min(d,r);
             if (d <= bestD) { bestD = d; best = f.Id; }
         }
         return best;
@@ -757,8 +764,8 @@ public partial class MapView : Node2D
         foreach (var (a, pos) in _armies.Positions(mw))
         {
             if (owner > 0 && a.Owner != owner) continue;
-            float d = pos.DistanceTo(pt);
-            if (_armies.Models && Mathf.Abs(pos.X-pt.X)*Zoom<=16 && (pt.Y-pos.Y)*Zoom is >=15 and <=35) d = Mathf.Min(d,r);
+            float d = Near(pt,pos).DistanceTo(pt);
+            if (_armies.HitCounter(pos,pt)) d = Mathf.Min(d,r);
             if (d <= bestD) { bestD = d; best = a.Id; }
         }
         return best;
@@ -818,8 +825,8 @@ void fragment() {
         {
             foreach (var (wing, pos) in _airTargets)
             {
-                var d = (point - pos) * map.Zoom;
-                if (d.LengthSquared() <= 25*25 || (Mathf.Abs(d.X) <= 17 && d.Y is >= 16 and <= 43)) return wing;
+                var d = (point - map.Near(point,pos)) * map.Zoom;
+                if (d.LengthSquared() <= (Models ? 25*25 : 14*14) || (Models && !map.ModelsOnly && Mathf.Abs(d.X) <= 22 && d.Y is >= 16 and <= 46)) return wing;
             }
             return 0;
         }
@@ -852,7 +859,7 @@ void fragment() {
         public IEnumerable<(FleetMarker Fleet, Vector2 Pos)> FleetPositions(MilitaryWorldSnapshot mw)
         {
             if (mw.Fleets.IsDefault) yield break;
-            float spacing = Models ? map.DefFloat("client.unit_model_px") * 0.9f / map.Zoom : map.DefFloat("client.fleet_marker_px") * 2.6f / map.Zoom;
+            float spacing = (Models ? 70f : 48f) / map.Zoom;
             int me = map._snap.PlayerNation;
             _fleetStackSize.Clear();
             var stacks = Stacks(mw.Fleets.Where(f => f.Ships > 0), f => f.Zone, f => f.Next == 0,
@@ -867,7 +874,7 @@ void fragment() {
                     if (f.Next > 0)
                     {
                         var next = map.ZoneCentre(f.Next);
-                        if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)f.Progress);
+                        pos = pos.Lerp(map.Near(pos,next), (float)f.Progress);
                     }
                     if (!open) _fleetStackSize[f.Id] = members.Count;
                     yield return (f, pos + (open ? Cluster(k, members.Count, spacing * (Models ? 1.2f : 1f), spacing * 0.75f) : Vector2.Zero));
@@ -893,7 +900,7 @@ void fragment() {
         public bool Models => map.ShowUnitModels && map.Zoom >= map.DefFloat("client.unit_model_zoom") * 0.6f;
 
         // Spacing between markers sharing a province: counters or (wider) models.
-        private float Spacing => (Models ? map.ArmyModelRadius * 2.1f : map.DefFloat("client.army_marker_px") * 2.6f) / map.Zoom;
+        private float Spacing => (Models ? Mathf.Max(68f,map.ArmyModelRadius*2.1f) : 48f) / map.Zoom;
 
         public IEnumerable<(ArmyMarker Army, Vector2 Pos)> Positions(MilitaryWorldSnapshot mw)
         {
@@ -929,7 +936,7 @@ void fragment() {
                     if (a.Next > 0)
                     {
                         var next = map.ProvinceCentre(a.Next);
-                        if (Mathf.Abs(next.X - pos.X) <= map._geo.Width / 2) pos = pos.Lerp(next, (float)a.Progress * (a.AtSea ? 1f : 0.5f));
+                        pos = pos.Lerp(map.Near(pos,next), (float)a.Progress * (a.AtSea ? 1f : 0.5f));
                     }
                     // Leave the capital ring visible. ArmyAt uses these same positions.
                     int holder = map.OwnerOf(a.Location);
@@ -983,7 +990,7 @@ void fragment() {
         /// </summary>
         private void Trail(Vector2 from, Vector2 at, Vector2 to, string lead, Color col, bool ground)
         {
-            if (Mathf.Abs(from.X - at.X) > map._geo.Width / 2 || Mathf.Abs(to.X - at.X) > map._geo.Width / 2) return;
+            from = map.Near(at,from); to = map.Near(at,to);
             UnitModels.Trail(this, from, at, to, lead is "armor" or "mechanized" or "artillery" or "air_defense", col, ground, map.Zoom);
         }
 
@@ -1003,14 +1010,20 @@ void fragment() {
         }
 
         /// <summary>Opens the nested stack under a map point, if any; returns false when there is none.</summary>
+        public bool HitCounter(Vector2 pos,Vector2 pt)
+        {
+            var d=(map.Near(pos,pt)-pos)*map.Zoom;
+            return Mathf.Abs(d.X)<=22 && (Models ? !map.ModelsOnly && d.Y is >=15 and <=37 : Mathf.Abs(d.Y)<=12);
+        }
+
         public bool ExpandAt(Vector2 pt)
         {
             if (map.Contacts is not { } mw) return false;
             float r = (Models ? map.ArmyModelRadius : map.DefFloat("client.army_marker_px") * 1.6f) / map.Zoom;
             foreach (var (a, pos) in Positions(mw))
-                if (StackSize(a.Id) > 1 && pos.DistanceTo(pt) <= r) { ExpandedArmyStack = a.Location; ExpandedFleetStack = 0; QueueRedraw(); return true; }
+                if (StackSize(a.Id) > 1 && (map.Near(pt,pos).DistanceTo(pt) <= r || HitCounter(pos,pt))) { ExpandedArmyStack = a.Location; ExpandedFleetStack = 0; QueueRedraw(); return true; }
             foreach (var (f, pos) in FleetPositions(mw))
-                if (_fleetStackSize.GetValueOrDefault(f.Id, 1) > 1 && pos.DistanceTo(pt) <= r) { ExpandedFleetStack = f.Zone; ExpandedArmyStack = 0; QueueRedraw(); return true; }
+                if (_fleetStackSize.GetValueOrDefault(f.Id, 1) > 1 && (map.Near(pt,pos).DistanceTo(pt) <= r || HitCounter(pos,pt))) { ExpandedFleetStack = f.Zone; ExpandedArmyStack = 0; QueueRedraw(); return true; }
             return false;
         }
 
@@ -1060,52 +1073,65 @@ void fragment() {
 
         public override void _Process(double delta)
         {
-            // Unit models animate, so redraw every frame while they are shown.
             if (!Models || map.Contacts is null) return;
+            if (_pending.Count>0)
+            {
+                foreach(var (key,kind) in _pending) MakePiece(key,kind);
+                _pending.Clear();
+                QueueRedraw();
+            }
             var origin = GetCanvasTransform().Origin;
-            if (map.AnimateUnits || origin != _cameraOrigin) QueueRedraw();
+            ulong frame = Time.GetTicksMsec() / (map.DetailLevel==3 ? 16ul : 33ul);
+            if ((map.AnimateUnits && frame!=_animationFrame) || origin != _cameraOrigin) QueueRedraw();
+            _animationFrame = frame;
             _cameraOrigin = origin;
         }
 
-        // Map pieces are real lit scenes, shared by class, independent of the number of armies.
-        // Only request another render when a visible model changes orientation.
-        private readonly Dictionary<string, (SubViewport Stage, Node3D Mesh, Texture2D Image)> _pieces = new();
-        private readonly Dictionary<string, int> _frames = new();
+        // Build only visible class/pose pairs. The fallback is drawn during first allocation.
+        private ulong _animationFrame;
+        private readonly Dictionary<string,string> _pending = new();
+        private readonly Dictionary<string,(Control Actor,SubViewport Stage, Node3D Mesh, Texture2D Image)> _pieces = new();
+        private readonly Dictionary<string,int> _frames = new();
+        private PackedScene? _scene;
 
-        public override void _Ready()
+        private void MakePiece(string key,string kind)
         {
-            if (DisplayServer.GetName() == "headless") return;
-            var scene = GD.Load<PackedScene>("res://scenes/Inspection.tscn");
-            foreach (string kind in UnitModels.Classes)
-            {
-                var piece = scene.Instantiate<Control>();
-                piece.Visible = false;
-                AddChild(piece);
-                var stage = piece.Call("prepare_piece", kind).AsGodotObject() as SubViewport;
-                if (stage == null) continue;
-                var mesh = piece.Get("root").AsGodotObject() as Node3D;
-                if (mesh != null) _pieces[kind] = (stage, mesh, stage.GetTexture());
-            }
+            _scene ??= GD.Load<PackedScene>("res://scenes/Inspection.tscn");
+            var actor = _scene.Instantiate<Control>();
+            actor.Visible = false;
+            AddChild(actor);
+            var stage = actor.Call("prepare_piece",kind).AsGodotObject() as SubViewport;
+            var mesh = actor.Get("root").AsGodotObject() as Node3D;
+            if(stage==null || mesh==null){actor.QueueFree();return;}
+            _pieces[key]=(actor,stage,mesh,stage.GetTexture());
         }
 
-        private Texture2D? Piece(string kind, float now)
+        private Texture2D? Piece(string kind,float now,UnitModels.Pose pose=UnitModels.Pose.Idle)
         {
-            if (!_pieces.TryGetValue(kind, out var piece)) return null;
-            int frame = map.AnimateUnits ? (int)(now * 12) : -1;
-            if (!_frames.TryGetValue(kind, out int previous) || previous != frame)
+            if(DisplayServer.GetName()=="headless" || !System.Array.Exists(UnitModels.Classes,c=>c==kind)) return null;
+            if(!map.AnimateUnits)pose=UnitModels.Pose.Idle;
+            string key=pose==UnitModels.Pose.Idle ? kind : kind+"/"+pose;
+            if(!_pieces.TryGetValue(key,out var piece))
             {
-                _frames[kind] = frame;
-                float turn = map.AnimateUnits ? Mathf.Sin(now * 0.78f) : 0;
-                piece.Mesh.Rotation = kind.StartsWith("air/", System.StringComparison.Ordinal)
-                    ? new Vector3(turn * 0.18f, 0, 0) : new Vector3(0, turn * 0.12f, 0);
-                piece.Stage.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+                _pending[key]=kind;
+                return null;
+            }
+            bool moving=pose!=UnitModels.Pose.Idle;
+            int frame = moving ? (int)(now*(map.DetailLevel==3?24:14)) : -1;
+            if(!_frames.TryGetValue(key,out var previous) || frame!=previous)
+            {
+                _frames[key]=frame;
+                if(kind.StartsWith("air/",System.StringComparison.Ordinal))
+                    piece.Mesh.Rotation=new Vector3(moving ? 0.26f*Mathf.Sin(now*1.4f) : 0,0,0);
+                else if(moving) piece.Actor.Call("motion",now,pose==UnitModels.Pose.Firing);
+                piece.Stage.RenderTargetUpdateMode=SubViewport.UpdateMode.Once;
             }
             return piece.Image;
         }
 
         private void DrawFormation(string kind, UnitModels.Pose pose, float now, float seed, Color dress, Color side, UnitModels.Sky sky)
         {
-            var texture = Piece(kind, now) ?? Piece("infantry", now);
+            var texture = Piece(kind, now, pose);
             if (texture == null)
             {
                 UnitModels.Land(this, kind, pose, now, seed, dress, side, sky);
@@ -1126,7 +1152,9 @@ void fragment() {
 
         private Vector2 Smooth(int id, Vector2 target)
         {
-            if (!_shown.TryGetValue(id, out var p) || p.DistanceTo(target) > 60f / map.Zoom * 10f) p = target;
+            if (!_shown.TryGetValue(id, out var p)) p = target;
+            p = map.Near(target,p);
+            if (p.DistanceTo(target) > 60f / map.Zoom * 10f) p = target;
             p = p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f));
             _shown[id] = p;
             return p;
@@ -1180,35 +1208,70 @@ void fragment() {
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
 
-        private void Chip(Vector2 pos, int count, double strength, Color col, bool selected, bool battle, bool retreating, int rank = 0, double supply = 1, float now = 0)
+        // Screen-space tactical symbol, strength and (for land formations) morale.
+        private void Chip(Vector2 pos,int count,double strength,Color col,bool selected,bool battle,bool retreating,
+            string kind,int owner,bool moving=false,double morale=-1,int rank=0,double supply=1,float now=0,bool model=true)
         {
-            var font = Ui.UiTheme.Bold ?? ThemeDB.FallbackFont;
-            DrawSetTransform(pos, 0, Vector2.One / map.Zoom);
-            string text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 12);
-            var box = new Rect2(-w.X / 2 - 8, 15, w.X + 16, 17);
-            var rim=selected?new Color("ffe1a1"):battle?new Color("fa774b"):col.Lerp(Colors.White,0.34f);
-            DrawRect(box.Grow(2), new Color("02091496"));
-            DrawRect(box, new Color("081728f5"));
-            DrawRect(box, rim, false, 1f);
-            DrawRect(new Rect2(box.Position+new Vector2(1,1),new Vector2(4,14)),col);
-            DrawString(font, new Vector2(2-w.X/2,27.5f), text, HorizontalAlignment.Left,-1,12,new Color("fff8df"));
-            var bar=new Rect2(box.Position + new Vector2(0,box.Size.Y),new Vector2(box.Size.X,2.5f));
-            DrawRect(bar,new Color("441e24"));
-            DrawRect(new Rect2(bar.Position,new Vector2(bar.Size.X*(float)System.Math.Clamp(strength,0,1),bar.Size.Y)),strength<0.4?new Color("ff9069"):new Color("6ed9b6"));
-            if(retreating) DrawLine(new(-6,38),new(6,38),Colors.White,1.5f);
-            if(selected || battle)
-            {
+            var font=Ui.UiTheme.Bold ?? ThemeDB.FallbackFont;
+            DrawSetTransform(pos,0,Vector2.One/map.Zoom);
+            var rim=selected?new Color("ffe1a1"):battle?new Color("ff7758"):col.Lerp(Colors.White,0.27f);
+            if(model && (selected || battle))
                 for(int j=0;j<4;j++)
                 {
                     float arc=j*Mathf.Pi*0.5f+0.2f;
                     DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,new Color("081422b0"),4,true);
                     DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,rim,2,true);
                 }
+            if(!model || !map.ModelsOnly)
+            {
+                float y=model?15:-11;
+                var box=new Rect2(-21,y,42,21);
+                var white=new Color("f2eee0");
+                DrawRect(box.Grow(1.5f),new Color("020914ba"));
+                DrawRect(box,new Color("081728f8"));
+                DrawRect(box,rim,false,selected||battle?2:1);
+                DrawRect(new Rect2(-20,y+1,4,15),owner>0?map.PoliticalInk(owner):col);
+                Vector2 c=new(-8,y+8.5f);
+                void Stroke(float x,float h,float u,float v)=>DrawLine(c+new Vector2(x,h),c+new Vector2(u,v),white,1.25f,true);
+                if(kind.StartsWith("sea/",System.StringComparison.Ordinal))
+                {
+                    Stroke(-6,0,-3,3); Stroke(-3,3,4,3); Stroke(4,3,6,0); Stroke(-6,0,6,0); Stroke(0,-4,0,0);
+                }
+                else if(kind.StartsWith("air/",System.StringComparison.Ordinal))
+                {Stroke(-6,2,0,-3);Stroke(0,-3,6,2);Stroke(0,-4,0,4);}
+                else if(kind=="artillery") DrawCircle(c,3,white);
+                else if(kind=="air_defense") DrawArc(c+new Vector2(0,3),5,Mathf.Pi,Mathf.Tau,12,white,1.4f,true);
+                else
+                {
+                    if(kind is "armor" or "mechanized")
+                    {
+                        DrawArc(c+new Vector2(-3,0),3,Mathf.Pi/2,1.5f*Mathf.Pi,8,white,1.25f,true);
+                        DrawArc(c+new Vector2(3,0),3,-Mathf.Pi/2,Mathf.Pi/2,8,white,1.25f,true);
+                        Stroke(-3,-3,3,-3);Stroke(-3,3,3,3);
+                    }
+                    else DrawRect(new Rect2(c-new Vector2(6,4),new Vector2(12,8)),white,false,1);
+                    if(kind!="armor"){Stroke(-5,-3,5,3);Stroke(5,-3,-5,3);}
+                }
+                string text=count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                DrawString(font,new Vector2(0,y+13),text,HorizontalAlignment.Center,19,count>=100?10:12,white);
+                void Meter(float dy,double fraction,Color ink)
+                {
+                    DrawRect(new Rect2(-20,y+dy,40,2),new Color("394251"));
+                    DrawRect(new Rect2(-20,y+dy,40*Mathf.Clamp((float)fraction,0,1),2),ink);
+                }
+                Meter(16,strength,strength<0.4?new Color("f78864"):new Color("72dbad"));
+                if(morale>=0)Meter(19,morale,new Color("71bcff"));
+                if(moving||retreating)
+                {
+                    int d=retreating?-1:1;
+                    var tone=retreating?new Color("ff926b"):white;
+                    DrawLine(new(22*d,y+4),new(26*d,y+8),tone,2,true);
+                    DrawLine(new(26*d,y+8),new(22*d,y+12),tone,2,true);
+                }
+                if(rank>0 && !moving && !retreating)UnitModels.Chevrons(this,new Vector2(26,y+13),rank);
+                if(supply<0.5)UnitModels.SupplyWarning(this,new Vector2(-27,y+6),supply,now);
             }
-            if (rank > 0) UnitModels.Chevrons(this, new Vector2(box.End.X + 5, box.End.Y - 1), rank);
-            if (supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(box.Position.X - 8, box.Position.Y + 6), supply, now);
-            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            DrawSetTransform(Vector2.Zero,0,Vector2.One);
         }
 
         /// <summary>
@@ -1228,7 +1291,7 @@ void fragment() {
                     int x = a.SupplyRoute[i], y = a.SupplyRoute[i + 1];
                     var p = x > 0 ? map.ProvinceCentre(x) : map.ZoneCentre(-x);
                     var q = y > 0 ? map.ProvinceCentre(y) : map.ZoneCentre(-y);
-                    if (Mathf.Abs(p.X - q.X) > map._geo.Width / 2) continue;
+                    q = map.Near(p,q);
                     if (!map.InWorldView(view,p) && !map.InWorldView(view,q)) continue;
                     bool sea = x < 0 || y < 0;
                     bool raided = !a.SupplyRaided.IsDefault && a.SupplyRaided.Contains(i);
@@ -1321,8 +1384,8 @@ void fragment() {
                 {
                     var point=map.ProvinceCentre(objective);
                     var tint=new Color("8debd1");
-                    if(last.HasValue && Mathf.Abs(point.X-last.Value.X)<map._geo.Width/2)
-                        DrawDashedLine(last.Value,point,tint,1.8f/z,8/z);
+                    if(last.HasValue)
+                        DrawDashedLine(last.Value,map.Near(last.Value,point),tint,1.8f/z,8/z);
                     DrawArc(point,15/z,0,Mathf.Tau,32,tint,2/z,true);
                     last=point;
                 }
@@ -1334,7 +1397,7 @@ void fragment() {
                 foreach (var step in Path)
                 {
                     var next = map.ProvinceCentre(System.Math.Abs(step)); // negative: a sea leg
-                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    segs.Add(prev); segs.Add(map.Near(prev,next));
                     prev = next;
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.army_path_color"), 2.5f / z);
@@ -1383,7 +1446,7 @@ void fragment() {
                 foreach (var zid in FleetPath)
                 {
                     var next = map.ZoneCentre(zid);
-                    if (Mathf.Abs(prev.X - next.X) <= map._geo.Width / 2) { segs.Add(prev); segs.Add(next); }
+                    segs.Add(prev); segs.Add(map.Near(prev,next));
                     prev = next;
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.fleet_route_color"), 2.5f / z);
@@ -1401,28 +1464,17 @@ void fragment() {
                     if (!map.InWorldView(view,pos)) continue;
                     var shown = Smooth(-f.Id, pos);
                     if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
-                    int face = Facing(-f.Id, f.Next > 0 ? map.ZoneCentre(f.Next).X - map.ZoneCentre(f.Zone).X : 0);
+                    int face = Facing(-f.Id, f.Next > 0 ? map.Near(map.ZoneCentre(f.Zone),map.ZoneCentre(f.Next)).X - map.ZoneCentre(f.Zone).X : 0);
                     bool rough = map.RoughSea(f.Zone);
                     DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
-                        now, Seed(f.Id), col, rough, Piece("sea/" + f.Lead, now) ?? Piece("sea/destroyer", now)), UnitModels.ShipPitch(now, Seed(f.Id), rough));
-                    Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating);
+                        now, Seed(f.Id), col, rough, Piece("sea/" + f.Lead, now)), UnitModels.ShipPitch(now, Seed(f.Id), rough));
+                    Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating,"sea/"+f.Lead,f.Owner,f.Next>0);
                     StackBadge(shown, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(14, -6));
                     continue;
                 }
-                float P = map.DefFloat("client.fleet_marker_px");
-                DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
-                Badge(Vector2.Zero, P, new Color("102943"), col, f.Id == SelectedFleet);
-                DrawSetTransform(pos + new Vector2(0, -5) / z, 0, Vector2.One / z);
-                DrawColoredPolygon(Ship, col);
-                DrawSetTransform(pos, 0, Vector2.One / z);
-                if (f.Retreating) DrawLine(new(-7, 10), new(7, 10), Colors.White, 1.5f);
-                if (f.Carriers) DrawCircle(new(P - 1, -11), 3, new Color("ffce71"));
-                string text = f.Ships.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                int fs2 = (int)(P * 1.05f);
-                var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs2);
-                DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs2, col);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-                StackBadge(pos, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(P - 2, -12));
+                Chip(pos,f.Ships,f.Strength,col,f.Id==SelectedFleet,false,f.Retreating,"sea/"+f.Lead,f.Owner,f.Next>0,model:false);
+                if(f.Carriers)DrawCircle(pos+new Vector2(18,-11)/z,3/z,new Color("ffce71"));
+                StackBadge(pos,_fleetStackSize.GetValueOrDefault(f.Id,1),new Vector2(15,-13));
             }
             var placed = Positions(mw).ToList(); // Also reserve ground markers before laying out airbases.
             if (models && !mw.AirWings.IsDefault)
@@ -1443,17 +1495,9 @@ void fragment() {
                     slot.TryGetValue(w.Location, out int k);
                     slot[w.Location] = k + 1;
                     var pos = map.ProvinceCentre(w.Location);
-                    DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
-                    var o = new Vector2(k * P * 2.4f, -P * 2.6f);
-                    Badge(o, P, w.Role == "drone" ? new Color("462755") : new Color("202741"), col, w.Id == SelectedWing);
-                    DrawSetTransform(pos + (o + new Vector2(0, -5)) / z, 0, Vector2.One / z);
-                    DrawColoredPolygon(Plane, col);
-                    DrawSetTransform(pos, 0, Vector2.One / z);
-                    string text = w.Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    int fs3 = 11;
-                    var ws = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs3);
-                    DrawString(font, o + new Vector2(-ws.X / 2, 9), text, HorizontalAlignment.Left, -1, fs3, col);
-                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                    var badge=pos+new Vector2(k*46,-P*2.8f)/z;
+                    Chip(badge,w.Size,w.Strength,col,w.Id==SelectedWing,false,false,"air/"+w.Role,w.Owner,w.Mission is not ("none" or ""),model:false);
+                    _airTargets.Add((w.Id,badge));
                 }
             }
             var body = map.DefColor("client.unit_model_color");
@@ -1479,30 +1523,14 @@ void fragment() {
                     var sky = map.SkyAt(a.Location);
                     var dress = a.Contractor != 0 ? ContractorBody : body;
                     DrawModel(shown, face, () => DrawFormation(a.Lead, pose, now, Seed(a.Id), dress, col, sky));
-                    Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating, UnitModels.Rank(a.Experience), a.AtSea ? 1 : a.Supply, now);
-                    if (a.Contractor != 0) ContractorTag(shown, new Vector2(0, 35), a.Guard);
+                    Chip(shown, a.Units, a.Strength, col, a.Id == Selected, a.InBattle, a.Retreating,a.Lead,a.Owner,a.Next>0,a.Morale, UnitModels.Rank(a.Experience), a.AtSea ? 1 : a.Supply, now);
+                    if (a.Contractor != 0) ContractorTag(shown, new Vector2(0, map.ModelsOnly?19:44), a.Guard);
                     StackBadge(shown, StackSize(a.Id), new Vector2(16, -10));
                     continue;
                 }
-                // drawn in screen pixels around the marker's map position
-                float P = map.DefFloat("client.army_marker_px");
-                DrawSetTransform(pos, 0, new Vector2(1 / z, 1 / z));
-                var rect = new Rect2(-P, -12, P * 2, 24);
-                Badge(Vector2.Zero, P, a.AtSea ? new Color("183862") : new Color("16212a"), col, a.Id == Selected);
-                DrawRect(new Rect2(-7, -9, 14, 7), col, false, 1);
-                DrawLine(new(-7, -9), new(7, -2), col, 1.3f, true);
-                DrawLine(new(7, -9), new(-7, -2), col, 1.3f, true);
-                DrawRect(new Rect2(rect.Position + new Vector2(0, rect.Size.Y), new Vector2(rect.Size.X * (float)System.Math.Clamp(a.Strength, 0, 1), 2.5f)), new Color(0.4f, 0.9f, 0.4f));
-                if (a.InBattle) DrawRect(rect.Grow(2.5f), new Color(1f, 0.2f, 0.1f), false, 1.5f);
-                string text = a.Units.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                int fs = 11;
-                var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, fs);
-                DrawString(font, new Vector2(-w.X / 2, 9), text, HorizontalAlignment.Left, -1, fs, col);
-                int rank = UnitModels.Rank(a.Experience);
-                if (rank > 0) UnitModels.Chevrons(this, new Vector2(-P - 5, 8), rank);
-                if (!a.AtSea && a.Supply < 0.5) UnitModels.SupplyWarning(this, new Vector2(-P - 5, -6), a.Supply, now);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-                StackBadge(pos, StackSize(a.Id), new Vector2(P - 2, -12));
+                Chip(pos,a.Units,a.Strength,col,a.Id==Selected,a.InBattle,a.Retreating,
+                    a.AtSea?"sea/transport":a.Lead,a.Owner,a.Next>0,a.Morale,UnitModels.Rank(a.Experience),a.AtSea?1:a.Supply,now,false);
+                StackBadge(pos,StackSize(a.Id),new Vector2(15,-13));
                 if (a.Contractor != 0) ContractorTag(pos, new Vector2(0, 20), a.Guard);
             }
             if (models && !mw.AirWings.IsDefault) AirModels(mw, true, now, showAll, view);
@@ -1541,9 +1569,9 @@ void fragment() {
                 var basePos = map.ProvinceCentre(w.Location);
                 if (!map.InWorldView(view,basePos)) continue;
                 var col = ColourOf(w.Owner);
-                int n = System.Math.Clamp(w.Size, 1, 3);
+
                 float seed = Seed(w.Id);
-                var plane = Piece("air/" + w.Role, flying ? now : 0) ?? Piece("air/fighter", now);
+                var plane = Piece("air/" + w.Role, now, flying ? UnitModels.Pose.Moving : UnitModels.Pose.Idle);
                 if (!flying)
                 {
                     // Try nearby slots in stable order. Airfields have a leader back to their province.
@@ -1575,7 +1603,7 @@ void fragment() {
                     UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true, model: plane);
                     DrawSetTransform(apron, -0.58f, new Vector2(s, s));
                     UnitModels.Aircraft(this, w.Role, now, false, col, model: plane);
-                    Chip(apron + new Vector2(0, 9) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                    Chip(apron + new Vector2(0, 9) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false,"air/"+w.Role,w.Owner,flying);
                     StackBadge(apron + new Vector2(0, -6) / z, parked[w.Location], new Vector2(20, -10));
                     continue;
                 }
@@ -1587,11 +1615,10 @@ void fragment() {
                 float dir = w.Id % 2 == 0 ? 1 : -1;
                 var centre = basePos + new Vector2(k * 40, -40 - k * 16) / z;
                 var lift = new Vector2(-7, -16) / z; // planes fly above their shadows
-                for (int i = 0; i < n; i++)
                 {
-                    // a loose echelon: each wingman a little behind and outside the one ahead
-                    float a = dir * (now * speed + seed * Mathf.Tau) - dir * i * 0.74f;
-                    float r = radius + i * 16f;
+                    // One representative aircraft per wing.
+                    float a = dir * (now * speed + seed * Mathf.Tau);
+                    float r = radius;
                     Vector2 At(float ang) => centre + new Vector2(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r * 0.62f) / z;
                     var p = At(a);
                     var tangent = new Vector2(-Mathf.Sin(a) * r, Mathf.Cos(a) * r * 0.62f) * dir;
@@ -1615,7 +1642,6 @@ void fragment() {
                     UnitModels.Aircraft(this, w.Role, now, true, col, silhouette: outline, model: plane);
                     DrawSetTransform(p + lift, heading, new Vector2(s, s));
                     UnitModels.Aircraft(this, w.Role, now, true, col, model: plane);
-                    if (i == 0)
                     {
                         if (w.Owner == me) _airTargets.Add((w.Id,p+lift));
                         DrawSetTransform(p + lift, 0, Vector2.One / z);
@@ -1623,7 +1649,8 @@ void fragment() {
                     }
                     DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                 }
-                Chip(centre + new Vector2(radius + 14, -4) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false);
+                if(w.Owner==me && !map.ModelsOnly)_airTargets.Add((w.Id,centre+new Vector2(radius+14,21)/z));
+                Chip(centre + new Vector2(radius + 14, -4) / z, w.Size, w.Strength, col, w.Id == SelectedWing, false, false,"air/"+w.Role,w.Owner,flying);
             }
         }
     }

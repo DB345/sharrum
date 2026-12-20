@@ -50,3 +50,9 @@ Baseline a8aef705. See [command inventory](COMMANDS_6_7.md) for individual order
 ## Map navigation
 
 Drag or use arrows and WASD, scroll to zoom, left select and right order, Escape to unwind. F6 cycles lighting and F7 toggles weather. Preserve Q ownership, E terrain, R climate/risk, T elevation, C regions/continents, Y economy, U development, P population, O resources and goods, J technology, V power, M government, B separatism, Z opinion/relations/blocs, period supply, comma air, slash corporate, apostrophe deterrence and backslash intelligence. Specialized modes encode different metrics and warrant separate legends. No mode is redundant.
+
+## Render evidence
+
+The unchanged 4.4.1 .NET client launched under Mesa llvmpipe in workflow 50582958489. The survey completed at 1366×768, 1600×900 and 1920×1080. The 2560×1440 run sampled Political and Terrain. The first three sets each contain 84 JPEG files including benchmark repeats. The previous 6.6 Windows run 50436477638 (parent of the index-only stable commit) provides the equivalent starting views for the title, picker, Rome, the Alps, fleets, aircraft, campaign clicks and Pacific crossing.
+
+The Rome close-up shows soldiers competing with the airfield, count and capital, concentric surf and a blurred Apennine ridge. The smallest viewport cuts off the last national statistic, while the map-mode row has space to enlarge text. Military reaches y=691 and Tech y=693 over the bottom strip at 1366×768. The Diplomacy window extends to x=1248 over the outliner. The first Readiness view cuts off the next equipment row at the scroll boundary. Tables and charts need visible scroll affordances. These are sampled observations. Submenus, alternate Ledger pages, treaty states, tooltips, long lists, all nested windows and multiplayer are not exhaustively captured.

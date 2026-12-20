@@ -116,7 +116,8 @@ public partial class MapView
             };
             _readings[i + 3] = terrain switch
             {
-                Terrain.Forest or Terrain.Jungle => 100,
+                Terrain.Forest => 100,
+                Terrain.Jungle => 125,
                 Terrain.Mountains => 155,
                 Terrain.Hills => 180,
                 Terrain.Tundra => 210,
