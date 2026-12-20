@@ -771,6 +771,7 @@
         "ai_interval",
         "ai_min_gdp",
         "ai_gap_factor",
+        "umbrella_factor",
         "delay_months",
         "incident_factor",
         "NUKE_LAST_RESORT_ENABLED"
@@ -870,6 +871,10 @@
           "minimum": 1
         },
         "ai_gap_factor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "umbrella_factor": {
           "type": "number",
           "minimum": 0
         },
@@ -5367,6 +5372,10 @@
         "war_min_units",
         "war_exhaustion_max",
         "war_ally_weight",
+        "war_second_ally_weight",
+        "war_naval_weight",
+        "war_naval_overseas_weight",
+        "war_air_weight",
         "war_no_cause_opinion",
         "war_no_cause_factor",
         "war_claim_factor",
@@ -5452,6 +5461,22 @@
         },
         "war_ally_weight": {
           "type": "number"
+        },
+        "war_second_ally_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_naval_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_naval_overseas_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_air_weight": {
+          "type": "number",
+          "minimum": 0
         },
         "war_no_cause_opinion": {
           "type": "integer"

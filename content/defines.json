@@ -182,6 +182,7 @@
     "ai_interval": 12,
     "ai_min_gdp": 300,
     "ai_gap_factor": 1.6,
+    "umbrella_factor": 0.05,
     "delay_months": 12,
     "incident_factor": 2,
     "NUKE_LAST_RESORT_ENABLED": false
@@ -1454,6 +1455,10 @@
     "war_min_units": 2,
     "war_exhaustion_max": 3,
     "war_ally_weight": 0.6,
+    "war_second_ally_weight": 0.3,
+    "war_naval_weight": 0.25,
+    "war_naval_overseas_weight": 1.0,
+    "war_air_weight": 0.5,
     "war_no_cause_opinion": -120,
     "war_no_cause_factor": 0.1,
     "war_claim_factor": 2.0,

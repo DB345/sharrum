@@ -11,6 +11,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
 | 6 | Diplomacy (Phase 5) | **Investigated**: no behaviour change kept (council and aggression is a design call) — see below |
 | 7 | Simulation performance | **Partly done**: −9 % runtime, no behaviour change; larger refactor left open — see below |
+| 8 | Alliances as a deterrent (follow-up) | **Done** — see below |
 
 ## 1. War/battle gap
 
@@ -204,6 +205,36 @@ The permanent members veto most sanctions on themselves and their friends, so co
 - The monthly pulse grows over the campaign (about 140 ms in the first decade, about 212 ms averaged to 2050) as modifiers, wars and fleets accumulate; past 2030 it is over the 150 ms budget.
 - `RunnerTests.SpeedFiveMeetsTheBudgetWithAnEmptyWorld` measures the first 1.5 s after a 200 ms warm-up, so it mostly measures JIT and test-runner contention (56 days/s in the suite against about 110 days/s steady state in `--bench`). It fails on a8aef70 too. Making the warm-up realistic is a test-design call.
 - The monthly snapshot build (24.5 ms against 20 ms) is in the client-facing snapshot code; left to the UI track to avoid conflicts with the 6.7 overhaul.
+
+## 8. Alliances as a deterrent (follow-up)
+
+**Question.** Does an attacker weigh the strength of its target's alliances? (The US network is the usual brake on China.)
+
+**What the AI did.** A declaration compared land armies only: the attacker plus willing allies against the defender plus direct allies and guarantors, each at `war_ally_weight` 0.6, with a 1.4× edge needed. Navies and air forces did not count, nor did a protector's own allies, and nuclear deterrence covered only the target's own arsenal. Border conflicts (`ConsiderConflict`) and their escalation to war (`ConflictAi`) ignored alliances altogether. In 1999 China counted 95 (army) against Taiwan's 32 (3 own, plus 60 % of the US army), with US ships, air wings, alliances and arsenal counting for nothing.
+
+**Changes.**
+- `MilitaryAiSystem.Forces`: war strength is army + `war_air_weight` (0.5) × air + navy at `war_naval_weight` (0.25) along a land border or `war_naval_overseas_weight` (1.0) across the sea.
+- `SideStrength`: a defender's allies and guarantors (counted once each) bring their own allies at `war_second_ally_weight` (0.3) of the ally weight. Escalating a border conflict to war uses the same coalition comparison.
+- `Deterrence.Strategy.Umbrella`: if an ally or guarantor of the target, not allied with the attacker, has an arsenal the attacker cannot stop, war, conflict and escalation chances are multiplied by `deterrence.umbrella_factor` (0.05). This is a strong brake, not a bar: a 0.25 factor still left China–Taiwan war near-certain within a decade, because the check repeats every quarter.
+
+**Five seeds 1999 → 2050 (before → after).**
+
+| seed | wars | China–Taiwan war starts | wars naming Japan, Korea or the Philippines | most government changes in a decade |
+|---|---|---|---|---|
+| 1 | 74 → 59 | 1999 → 2003 | 2 → 1 | 33 → 32 |
+| 2 | 64 → 56 | 2000 → 2021 | 5 → 0 | 28 → 23 |
+| 3 | 64 → 50 | 1999 → 2027 | 1 → 1 | 25 → 29 |
+| 4 | 72 → 51 | 1999 → none | 4 → 1 | 33 → 30 |
+| 5 | 61 → 51 | 2001 → 2008 | 3 → 0 | 28 → 30 |
+
+Sanity PASS. Wars per decade in the 2030s–2040s fall from 13–17 to 7–16, which eases the war-count drift noted under item 2.
+
+**Notes for the owner.**
+- Kinmen borders the mainland on the map, so China–Taiwan counts as a land-border war, and navies count at a quarter.
+- In the start content China out-ranks the US in army (95 vs 48), navy (64 vs 31) and air power (84 vs 55), and Russia's army is 11. Raw coalition strength therefore still favours China, and the umbrella carries most of the deterrence. The starting forces are a content call.
+- Ally strength ignores distance and reach.
+
+**Tests.** `DeterrenceOfAlliesTests`: navies and air forces count, the navy most across the sea; a protector brings its own allies, while an attacker's allies count only when willing; an ally's arsenal shields Taiwan and Japan but does not deter the protector itself.
 
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.

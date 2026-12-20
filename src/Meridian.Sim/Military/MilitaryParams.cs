@@ -174,6 +174,10 @@ public sealed class MilitaryParams
     public int AiWarMinUnits { get; }
     public int AiWarExhaustionMax { get; }
     public double AiWarAllyWeight { get; }
+    public double AiWarSecondAllyWeight { get; }
+    public double AiWarNavalWeight { get; }
+    public double AiWarNavalOverseasWeight { get; }
+    public double AiWarAirWeight { get; }
     public int AiWarNoCauseOpinion { get; }
     public double AiWarNoCauseFactor { get; }
     public double AiWarClaimFactor { get; }
@@ -496,6 +500,10 @@ public sealed class MilitaryParams
         AiWarMinUnits = d.GetInt("ai_military.war_min_units");
         AiWarExhaustionMax = d.GetInt("ai_military.war_exhaustion_max");
         AiWarAllyWeight = d.GetDouble("ai_military.war_ally_weight");
+        AiWarSecondAllyWeight = d.GetDouble("ai_military.war_second_ally_weight");
+        AiWarNavalWeight = d.GetDouble("ai_military.war_naval_weight");
+        AiWarNavalOverseasWeight = d.GetDouble("ai_military.war_naval_overseas_weight");
+        AiWarAirWeight = d.GetDouble("ai_military.war_air_weight");
         AiWarNoCauseOpinion = d.GetInt("ai_military.war_no_cause_opinion");
         AiWarNoCauseFactor = d.GetDouble("ai_military.war_no_cause_factor");
         AiWarClaimFactor = d.GetDouble("ai_military.war_claim_factor");
