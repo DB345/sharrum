@@ -50,7 +50,8 @@ func frame():
         camera.look_at(focus)
         return
     var angle := 0.52 + 0.09 * sin(clock * 0.28)
-    if facing != 0: angle = -facing * angle
+    if not last.is_empty() and last[0]=="special_forces": angle=-.46+.067*sin(clock*.28)
+    if facing != 0: angle = -facing * absf(angle)
     camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
     camera.look_at(focus)
 
@@ -122,8 +123,12 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" else .916,0)
     if not map_piece:
         FieldStage.new().build(root,location,mounted,fighting,terrain)
-        camera.environment.background_color=Color("526460")
-        camera.environment.ambient_light_energy=.74
+        camera.environment.background_color=Color("b9c6b8")
+        camera.environment.ambient_light_energy=.93
+        for light in camera.get_parent().get_children():
+            if light is DirectionalLight3D and light.shadow_enabled:
+                light.rotation_degrees=Vector3(-46,34,0)
+                light.light_energy=1.21
     frame()
     var paint := (Color("7d8267") if mounted else Color("888366")).darkened(clampf((3-level)*0.07,0,0.24))
     if kind == "special_forces": paint = Color("47565c")
@@ -249,9 +254,80 @@ func assemble():
     groups.clear()
     joint = ""
 
+# Chunky tire tread rotates with the actual axle, never the hull.
+func tread(hub:Vector3,d:float):
+    pivot=hub
+    joint="wheel"
+    for j in range(20):
+        var theta:=TAU*j/20.
+        part(0,hub+Vector3(cos(theta),sin(theta),0)*d*.487,
+            Vector3(.047,d*.108,.392),RUBBER,theta)
+    joint=""
+
+func launcher(paint:Color,accent:Color):
+    var deep:=paint.darkened(.287)
+    var trim:=paint.lightened(.167)
+    # Three-axle truck with a forward cab and an open chassis under the rack.
+    part(0,Vector3(0,.548,0),Vector3(4.508,.299,1.206),STEEL)
+    part(0,Vector3(-.548,.816,0),Vector3(3.391,.168,1.873),deep)
+    house(1.472,.661,.754,.513,.971,.961,paint)
+    house(1.446,1.159,.706,.612,.934,.818,paint)
+    part(0,Vector3(1.383,1.786,0),Vector3(1.294,.092,1.642),trim)
+    part(0,Vector3(2.196,.946,0),Vector3(.176,.443,1.226),RUBBER)
+    for j in range(5):
+        part(0,Vector3(2.289,.783+j*.079,0),Vector3(.03,.032,1.123),deep)
+    part(0,Vector3(2.216,.593,0),Vector3(.233,.171,1.88),STEEL)
+    for side in [-1,1]:
+        part(0,Vector3(2.098,1.432,side*.396),Vector3(.091,.421,.731),GLASS,.235)
+        part(0,Vector3(2.154,1.539,side*.396),Vector3(.019,.041,.664),Color("7097a2"),.235)
+        part(0,Vector3(1.469,1.43,.871*side),Vector3(.749,.359,.119),GLASS)
+        part(0,Vector3(1.455,1.116,.953*side),Vector3(.871,.244,.049),deep)
+        part(0,Vector3(1.237,1.164,.989*side),Vector3(.173,.041,.035),STEEL)
+        part(0,Vector3(2.207,.828,.781*side),Vector3(.121,.16,.241),Color("f2ddbb"))
+        part(0,Vector3(1.606,1.099,.987*side),Vector3(.269,.132,.03),accent)
+        spar(Vector3(1.858,1.174,.952*side),Vector3(1.691,1.657,1.137*side),.04,STEEL)
+        part(0,Vector3(1.69,1.646,1.138*side),Vector3(.082,.221,.154),STEEL)
+        for x in [-1.749,-.858,1.437]:
+            var hub:=Vector3(x,.418,.841*side)
+            part(2,hub,Vector3(.818,.39,.818),RUBBER,0,PI/2)
+            part(2,hub,Vector3(.564,.419,.564),deep,0,PI/2)
+            part(2,hub,Vector3(.343,.448,.343),paint,0,PI/2)
+            tread(hub,.819)
+            part(0,hub+Vector3.UP*.459,Vector3(.874,.061,.479),paint)
+        part(0,Vector3(.133,.578,.718*side),Vector3(.827,.444,.499),deep)
+        for j in range(2):
+            part(0,Vector3(-.139+.511*j,.573,.98*side),Vector3(.048,.454,.057),STEEL)
+        spar(Vector3(-.48,.92,.576*side),Vector3(.219,1.551,.576*side),.128,STEEL)
+    part(2,Vector3(-1.253,1.061,0),Vector3(1.181,.362,1.181),paint)
+    part(0,Vector3(.406,1.14,0),Vector3(.541,.504,1.754),paint)
+    for side in [-1,1]:
+        part(0,Vector3(.416,1.182,.887*side),Vector3(.421,.213,.027),STEEL)
+        for i in range(4): part(0,Vector3(.416,1.102+i*.05,.906*side),Vector3(.396,.018,.022),trim)
+    # Boxed cradle, reinforcement bands and recessed end caps.
+    var axis:=Vector3(cos(.398),sin(.398),0)
+    var up:=Vector3(-axis.y,axis.x,0)
+    var center:=Vector3(-.774,1.864,0)
+    for j in [-1,1]:
+        part(0,center+axis*j*.953,Vector3(.117,1.049,1.569),deep,.398)
+    for z in [-.482,0,.482]:
+        for y in [-.232,.232]:
+            var tube:Vector3=center+up*y+Vector3(0,0,z)
+            part(2,tube,Vector3(.416,2.936,.416),paint,.398-PI/2)
+            for k in [-1,1]:
+                part(2,tube+axis*1.428*k,Vector3(.435,.115,.435),STEEL,.398-PI/2)
+                part(2,tube+axis*1.494*k,Vector3(.341,.044,.341),trim,.398-PI/2)
+                part(2,tube+axis*.696*k,Vector3(.451,.071,.451),trim,.398-PI/2)
+    part(3,Vector3(1.197,1.891,0),Vector3(.499,.223,.479),deep)
+    part(1,Vector3(1.194,2.024,0),Vector3(.456,.364,.463),trim)
+    spar(Vector3(.891,1.779,-.747),Vector3(.734,2.634,-.763),.024,STEEL)
+
 func vehicle(kind: String, paint: Color, accent: Color):
-    var wheels := kind in ["mechanized","air_defense"]
+    if kind=="air_defense":
+        launcher(paint,accent)
+        return
+    var wheels := kind=="mechanized"
     var shade := paint.darkened(0.32)
+    var trim:=paint.lightened(.146)
     # Undercut hull and angled nose leave the tracks visible at both ends.
     var chassis := PackedVector2Array([Vector2(-1.96,-.774),Vector2(-1.72,-.899),
         Vector2(1.6,-.899),Vector2(2.115,-.631),Vector2(2.115,.631),
@@ -278,16 +354,25 @@ func vehicle(kind: String, paint: Color, accent: Color):
         for j in range(count):
             var hub := Vector3(-1.56+j*3.12/(count-1),0.04+d/2,side*0.97)
             part(2,hub,Vector3(d,0.38,d),RUBBER,0,PI/2)
-            part(2,hub,Vector3(d*0.75,0.401,d*0.75),shade,0,PI/2)
-            for spoke in range(5):
-                var ang := TAU*spoke/5
+            part(2,hub,Vector3(d*.766,.395,d*.766),trim,0,PI/2)
+            part(2,hub,Vector3(d*.647,.401,d*.647),shade,0,PI/2)
+            if wheels: tread(hub,d)
+            for spoke in range(6):
+                var ang := TAU*spoke/6
                 joint = "wheel"
                 pivot = hub
-                part(0,hub+Vector3(cos(ang)*d*0.238,sin(ang)*d*0.238,side*0.207),Vector3(0.035,0.035,0.019),STEEL)
+                part(0,hub+Vector3(cos(ang)*d*0.238,sin(ang)*d*0.238,side*0.207),Vector3(.048,.048,.024),STEEL)
                 joint = ""
             part(2,hub,Vector3(d*0.31,0.43,d*0.31),paint,0,PI/2)
         for j in range(8):
             part(0,Vector3(-1.69+j*0.47,0.91,side*1.05),Vector3(0.45,0.26 if wheels else 0.43,0.15),[shade,paint,paint.lightened(0.1),paint][j%4])
+        for j in range(7):
+            var seam:=Vector3(-1.458+j*.47,.949,side*1.131)
+            part(0,seam,Vector3(.017,.24 if wheels else .379,.018),RUBBER)
+            part(0,seam+Vector3.UP*.068,Vector3(.107,.034,.038),trim)
+        if not wheels:
+            for j in range(11):
+                part(0,Vector3(1.117+j*.07,.819-j*.054,side*1.146),Vector3(.061,.078,.033),STEEL,.71)
         part(0,Vector3(1.93,0.93,side*0.77),Vector3(0.11,0.095,0.22),Color("ffdfa0"))
         # Recessed running gear, spaced skirt hinges, and towing eyes on the glacis.
         part(0,Vector3(-0.09,1.119,side*1.059),Vector3(3.88,0.055,0.141),shade)
@@ -311,27 +396,30 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,Vector3(-1.869+j*0.082,1.202,0),Vector3(0.045,0.04,1.4),STEEL)
     part(0,Vector3(-1,0.93,1.14),Vector3(0.31,0.18,0.02),accent)
     if wheels:
-        house(1.181,1.106,.706,.575,.919,.791,paint)
-        part(0,Vector3(1.233,1.664,0),Vector3(.906,.09,1.438),shade)
+        house(1.061,1.119,.724,.281,.887,.699,paint)
         for side in [-1,1]:
-            spar(Vector3(1.86,1.31,side*.612),Vector3(1.486,1.688,side*.611),.072,paint)
-            spar(Vector3(1.58,1.358,side*.827),Vector3(1.46,1.725,side*1.141),.043,STEEL)
-            part(0,Vector3(1.467,1.713,side*1.144),Vector3(.089,.236,.139),STEEL)
-        part(0,Vector3(1.771,1.478,0),Vector3(.072,.292,1.373),GLASS,.277)
-        part(0,Vector3(1.203,1.48,0),Vector3(.648,.239,1.622),GLASS)
+            var hatch:=Vector3(1.055,1.413,side*.363)
+            part(2,hatch,Vector3(.526,.044,.532),shade)
+            part(2,hatch+Vector3.UP*.037,Vector3(.424,.048,.434),paint)
+            for i in range(3):
+                part(0,hatch+Vector3(.213,.082,-.144+i*.144),Vector3(.121,.117,.126),STEEL,.14)
+                part(0,hatch+Vector3(.277,.081,-.144+i*.144),Vector3(.016,.061,.11),GLASS,.14)
+            spar(Vector3(1.56,1.214,side*.824),Vector3(1.423,1.57,side*1.124),.034,STEEL)
+            part(0,Vector3(1.413,1.57,side*1.124),Vector3(.069,.191,.124),STEEL)
+            for i in range(5):
+                part(0,Vector3(-1.552+i*.492,1.157,side*.932),Vector3(.228,.106,.196),shade)
+            spar(Vector3(-1.759,1.233,.921*side),Vector3(.462,1.233,.921*side),.04,trim)
+    else:
+        # A forward driver's hatch, a shallow V of angled cheeks and rear stowage.
+        for side in [-1,1]:
+            for j in range(3):
+                part(0,Vector3(1.216+j*.228,1.174-j*.076,.473*side),Vector3(.201,.099,.552),paint,-.315)
+                part(0,Vector3(1.223+j*.228,1.227-j*.076,.473*side),Vector3(.142,.018,.426),trim,-.315)
+            spar(Vector3(1.596,1.154,.753*side),Vector3(1.922,.711,.696*side),.046,STEEL)
+        part(2,Vector3(1.194,1.168,0),Vector3(.446,.073,.439),shade)
+        part(0,Vector3(1.344,1.227,0),Vector3(.131,.103,.294),STEEL)
+        part(0,Vector3(1.419,1.245,0),Vector3(.041,.058,.252),GLASS)
     finish_shell()
-    if kind == "air_defense":
-        # Roof-mounted search sensor, optical window and a tapered protective housing.
-        var sensor := Vector3(1.19,1.86,0)
-        part(3,sensor,Vector3(0.54,0.35,0.54),shade)
-        part(1,sensor+Vector3.UP*0.21,Vector3(0.49,0.38,0.49),paint.lightened(0.13))
-        part(1,sensor+Vector3(0.19,0.21,0.105),Vector3(0.131,0.16,0.21),GLASS)
-        for z in [-0.58,0,0.58]:
-            for y in [1.62,2.06]:
-                var p := Vector3(-0.84,y,z)
-                part(2,p,Vector3(0.41,2.8,0.41),shade,-1.12)
-                part(2,p+Vector3(1.24,0.6,0),Vector3(0.42,0.12,0.42),Color("c5bfa0"),-1.12)
-        return
     var gun := kind == "artillery"
     var center := Vector3(-0.66 if wheels or gun else -0.14,1.5 if gun else 1.39,0)
     joint = "turret"
@@ -361,10 +449,25 @@ func vehicle(kind: String, paint: Color, accent: Color):
             for j in range(3):
                 part(0,Vector3(-.461+.171*j,1.71,side*.416),Vector3(.13,.089,.174),GLASS)
     finish_shell(true)
+    if not wheels:
+        for side in [-1,1]:
+            # Retaining straps and equipment baskets sit outside the moving shell.
+            var load_pos:=center+Vector3(-.815,.078,.80*side)
+            part(1,load_pos,Vector3(.716,.316,.237),Color("817859"))
+            for k in range(3):
+                part(0,load_pos+Vector3(-.19+k*.194,.016,.069*side),Vector3(.037,.29,.103),shade)
+            spar(load_pos+Vector3(-.368,-.105,.129*side),load_pos+Vector3(.364,-.105,.129*side),.039,STEEL)
+        for j in range(3):
+            part(0,center+Vector3(.268+j*.188,.273,.338),Vector3(.158,.058,.342),trim,-.026)
     var roof := center+Vector3.UP*(0.42 if gun else 0.29)
     part(2,roof,Vector3(0.73,0.12,0.73),shade)
     part(0,roof+Vector3(0.12,0.12,0.19),Vector3(0.21,0.13,0.21),GLASS)
     part(2,roof+Vector3(-0.44,0.4,-0.25),Vector3(0.027,0.98,0.027),STEEL)
+    var sight:=roof+Vector3(-.461,.131,.381)
+    part(3,sight,Vector3(.348,.367,.308),shade)
+    part(0,sight+Vector3(0,.169,0),Vector3(.349,.172,.247),paint)
+    part(0,sight+Vector3(.179,.169,0),Vector3(.023,.102,.191),GLASS)
+    part(0,sight+Vector3(.194,.188,0),Vector3(.017,.023,.133),Color("78afaf"))
     for j in range(4):
         part(0,center+Vector3(-0.51+j*0.27,0,0.76),Vector3(0.24,0.29,0.18),shade,-0.17)
     for side in [-1,1]:
@@ -380,9 +483,14 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,center+Vector3(-1.02,0,0),Vector3(0.41,0.38,1.22),shade)
         for z in [-0.38,0,0.38]:
             part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
-    var angle := 0.528 if gun else (0.29 if wheels else 0.046)
+    var angle := 0.468 if gun else (0.29 if wheels else 0.046)
     var axis := Vector3(cos(angle),sin(angle),0)
-    var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
+    var length3 := 4.07 if gun else (2.58 if wheels else 3.74)
+    if wheels:
+        part(2,center+axis*1.471,Vector3(.082,2.38,.082),STEEL,angle-PI/2)
+        part(2,center+axis*.712,Vector3(.196,.576,.196),shade,angle-PI/2)
+        part(2,center+axis*2.58,Vector3(.126,.233,.126),RUBBER,angle-PI/2)
+        return
     part(2,center+axis*(length3-0.29),Vector3(0.147,0.084,0.147),Color("d2ceb3"),angle-PI/2)
     part(2,center+axis*(length3+0.116),Vector3(0.114,0.01,0.114),RUBBER,angle-PI/2)
     if gun:
@@ -519,8 +627,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         part(1,head+Vector3(side*.131,-.037,-.02),Vector3(.063,.12,.106),vest)
         part(2,head+Vector3(side*.152,-.033,-.019),Vector3(.083,.035,.074),STEEL,PI/2)
         spar(head+Vector3(side*.136,.044,-.099),head+Vector3(side*.139,.035,.077),.036,vest)
-        part(1,head+Vector3(side*.054,-.011,.144),Vector3(.116,.056,.051),GLASS)
-        part(1,head+Vector3(side*.051,.003,.163),Vector3(.071,.008,.011),Color("78a8b7"))
+        part(1,head+Vector3(side*.054,-.011,.144),Vector3(.115,.051,.038),GLASS)
+        part(1,head+Vector3(side*.051,.001,.161),Vector3(.058,.005,.008),Color("78a8b7"))
         spar(head+Vector3(side*.112,-.021,.019),head+Vector3(side*.064,-.141,.112),.021,RUBBER)
         if kneel:
             part(2,head+Vector3(side*.048,.083,.184),Vector3(.063,.107,.065),STEEL,0,PI/2)
@@ -528,8 +636,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     spar(head+Vector3(.134,-.056,.019),head+Vector3(.093,-.069,.162),.009,STEEL)
     part(1,head+Vector3(.086,-.069,.162),Vector3(.044,.028,.027),RUBBER)
     # Buttstock into shoulder, dominant hand at the grip and support hand forward.
-    var slope := .026 if low else -.405
-    var grip := chest+Vector3(.089,.191 if low else .089,.325)
+    var slope := .026 if low else -.381
+    var grip := chest+Vector3(.059,.203 if low else .072,.312)
     var axis := Vector3(cos(slope),sin(slope),0)
     var up := Vector3(-axis.y,axis.x,0)
     for side in [-1,1]:
@@ -551,7 +659,9 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     for k in range(5):
         part(0,grip+axis*(.093+.024*k)+up*.058,Vector3(.011,.013,.042),RUBBER,slope)
     part(0,grip,Vector3(.582,.077,.062),RUBBER,slope)
-    part(0,grip-axis*.252,Vector3(.162,.099,.067),Color("494c43"),slope)
+    part(0,grip-axis*.251,Vector3(.171,.079,.067),Color("494c43"),slope)
+    part(0,grip-axis*.329-up*.012,Vector3(.031,.127,.079),RUBBER,slope)
+    part(0,grip-axis*.243-up*.051,Vector3(.139,.025,.051),STEEL,slope+.27)
     part(0,grip-up*.099,Vector3(.069,.165,.06),STEEL,slope+.11)
     part(0,grip+axis*.196,Vector3(.188,.082,.073),Color("514e41"),slope)
     for i in range(5):
@@ -560,6 +670,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     spar(grip+axis*.443,grip+axis*(.596 if low else .506),.043,RUBBER)
     part(0,grip-axis*.038+up*.05,Vector3(.134,.039,.062),STEEL,slope)
     part(2,grip-axis*.038+up*.085,Vector3(.055,.165,.051),RUBBER,slope-PI/2)
+    part(2,grip+axis*.049+up*.085,Vector3(.041,.012,.041),GLASS,slope-PI/2)
+    part(2,grip-axis*.101+up*.085,Vector3(.067,.031,.067),STEEL,slope-PI/2)
 
 # The map shares one transparent 3D render per class across all visible formations.
 func prepare_piece(kind: String):
@@ -581,7 +693,7 @@ func prepare_piece(kind: String):
     camera.size = 2.04 if foot else 4.22
     focus = Vector3(0,0.68 if kind=="special_forces" else 0.89,0) if foot else Vector3(0.49,1.07,0.17)
     if kind=="artillery": focus.y=1.32
-    camera.position = focus+(Vector3(2.15,1.87,9) if foot else Vector3(4.13,3.75,9))
+    camera.position = focus+(Vector3(-3.68 if kind=="special_forces" else 1.18,1.87,9) if foot else Vector3(4.13,3.75,9))
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
         camera.size = 6.52 if kind in ["air/bomber","air/transport"] else 5.91

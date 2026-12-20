@@ -9,7 +9,11 @@ var mounted: bool
 var noise := FastNoiseLite.new()
 
 func tri(a:Vector3,b:Vector3,c:Vector3,color:Color):
-    mesh.set_color(color)
+    # The far berm fades toward the same cool horizon as the camera backdrop.
+    var depth:=-(a.z*.88+a.x*.39)/scale
+    var mist:=smoothstep(.74,4.3,depth)
+    var distant:=Color("91a69f").lerp(Color("c6cec2"),smoothstep(2.9,4.35,depth))
+    mesh.set_color(color.lerp(distant,mist*.87))
     mesh.set_normal(Vector3.UP)
     mesh.add_vertex(a)
     mesh.add_vertex(b)
@@ -26,7 +30,7 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
     noise.seed=location+251
     noise.frequency=.72
     earth=Color("9d7853") if battle else Color("96856c")
-    turf=Color("605f38")
+    turf=Color("79795a")
     if terrain=="Desert":
         turf=Color("ac885b")
         earth=Color("c3a072")
@@ -45,7 +49,7 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
             var ink:=earth.lerp(turf,smoothstep(.43,1.03,dist))
             var shadow:=Vector2(x*(.65 if mounted else 1.6),z).length()
             ink=ink.darkened(.48*(1.-smoothstep(.066,.66,shadow)))
-            ink=ink.darkened(rng.randf_range(.07,.149)+patch*.14)
+            ink=ink.darkened(rng.randf_range(.018,.067)+patch*.14)
             if mounted and absf(dist-.45)<.085: ink=ink.darkened(.13)
             tri(a,c,b,ink)
             tri(a,d,c,ink.darkened(.018))
@@ -55,15 +59,15 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
         var p:=vertex(x,z)
         var visible:=absf(z)>.94 or absf(x)>1.59
         if visible:
-            var height:=rng.randf_range(.051,.202)*scale
-            var green:=turf.lerp(Color("c4a56c"),rng.randf_range(.04,.8))
+            var height:=rng.randf_range(.023,.111)*scale
+            var green:=turf.lerp(Color("c4a56c"),rng.randf_range(.024,.57))
             if z< -1.46:
-                height*=1.48
+                height*=1.08
                 green=green.lerp(Color("374a36"),.42)
             for blade in range(7):
                 var a:=p+Vector3(rng.randf_range(-.055,.055),-.009,rng.randf_range(-.066,.066))*scale
                 var tip:=a+Vector3(rng.randf_range(-.44,.54),rng.randf_range(.42,1.14),rng.randf_range(-.32,.32))*height
-                tri(a,tip,a+Vector3.RIGHT*height*.132,green.darkened(rng.randf_range(0,.31)))
+                tri(a,tip,a+Vector3.RIGHT*height*.087,green.darkened(rng.randf_range(0,.31)))
         else:
             var w:=rng.randf_range(.007,.037)*scale
             tri(p,p+Vector3(.45,.47,-.41)*w,p+Vector3.RIGHT*w,earth.darkened(rng.randf_range(.1,.47)))
@@ -71,6 +75,7 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
     mat.vertex_color_use_as_albedo=true
     mat.vertex_color_is_srgb=true
     mat.roughness=1.
+    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
     mat.cull_mode=BaseMaterial3D.CULL_DISABLED
     mesh.set_material(mat)
     mesh.index()
