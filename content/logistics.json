@@ -59,6 +59,8 @@
     "aiUnsustainableMonths": 4.0,
     "aiMobilizeExhaustion": 25.0,
     "aiDemobilizeMonths": 6,
-    "aiPeaceSustainability": 0.35
+    "aiPeaceSustainability": 0.35,
+    "aiPeaceGraceMonths": 4,
+    "aiMobilizeWarscore": 10
   }
 }

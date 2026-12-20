@@ -245,11 +245,13 @@ public sealed class LogisticsSystem : ISimSystem
         var ep = Economy.EconomyParams.For(sim.Content);
         var limits = new List<(string, double)>();
         int posture = sim.State.Affairs.Get(n.Id).Posture;
+        var capacity = Capacity(sim, cat, n, l);
         for (int k = 0; k < LogisticsCatalog.Kinds; k++)
         {
             if (cat.Supplies[k].Durable || l.Burn[k] <= 1e-9) continue;
             double perMonth = l.Burn[k] * (1 + posture * r.PostureUse);
-            double production = l.Produced[k];
+            // What the nation can buy each month at its current budget and industry, not last month's top-up: a full depot buys nothing.
+            double production = Math.Max(l.Produced[k], capacity[k]);
             double net = perMonth - production;
             limits.Add((cat.Supplies[k].Name, net > 1e-9 ? l.Inventory[k] / net : 120));
         }
@@ -262,6 +264,45 @@ public sealed class LogisticsSystem : ISimSystem
         if (limits.Count == 0) return (1, "", 120);
         var (name, months) = limits.OrderBy(x => x.Item2).ThenBy(x => x.Item1, StringComparer.Ordinal).First();
         return (Math.Clamp(months / (2 * r.AiUnsustainableMonths), 0, 1), name, months);
+    }
+
+    /// <summary>
+    /// Monthly purchasing capacity for each consumable: the procurement pool shared by the value of wartime use, bought at home up to
+    /// the industry limit and abroad at a premium beyond it. Uses the same funding weights as procurement, without the depot cap.
+    /// </summary>
+    public static double[] Capacity(Simulation sim, LogisticsCatalog cat, NationState n, NationLogistics l)
+    {
+        var r = cat.Rules;
+        var icat = IndustryCatalog.For(sim.Content);
+        var mil = n.Military;
+        var cap = new double[LogisticsCatalog.Kinds];
+        double pool = Math.Max(0, n.Economy.SpendMilitary) * r.ProcurementShare;
+        var want = new double[LogisticsCatalog.Kinds];
+        double total = 0;
+        for (int k = 0; k < LogisticsCatalog.Kinds; k++)
+        {
+            var kind = cat.Supplies[k];
+            if (kind.Durable) continue;
+            double funding = kind.Budget switch
+            {
+                "land" => mil.Funding,
+                "air" => mil.AirFunding,
+                "air_navy" => (mil.AirFunding + mil.NavyFunding) / 2,
+                _ => (mil.Funding + mil.AirFunding + mil.NavyFunding) / 3,
+            };
+            want[k] = l.Burn[k] * kind.Price * Math.Clamp(funding, 0, 1);
+            total += want[k];
+        }
+        if (total <= 1e-12 || pool <= 0) return cap;
+        for (int k = 0; k < LogisticsCatalog.Kinds; k++)
+        {
+            if (want[k] <= 0) continue;
+            var kind = cat.Supplies[k];
+            double money = pool * want[k] / total;
+            double domestic = Math.Min(money / kind.Price, IndustryLimit(sim, cat, icat, n.Id, k, l.Level));
+            cap[k] = domestic + Math.Max(0, money - domestic * kind.Price) / (kind.Price * (1 + r.StockPremium));
+        }
+        return cap;
     }
 
     private static void Sustain(Simulation sim, LogisticsCatalog cat, NationState n, NationLogistics l)
@@ -408,7 +449,8 @@ public sealed class LogisticsSystem : ISimSystem
         int target = l.Level;
         if (war)
         {
-            bool losing = s.Military.Wars.Any(w => w.Involves(n.Id) && MilitaryModel.WarscoreFor(w, w.Side(n.Id) > 0 ? w.AttackerLeader : w.DefenderLeader) < 0);
+            // Full mobilization only when clearly losing: every war opens slightly negative, and full mobilization costs output.
+            bool losing = s.Military.Wars.Any(w => w.Involves(n.Id) && MilitaryModel.WarscoreFor(w, w.Side(n.Id) > 0 ? w.AttackerLeader : w.DefenderLeader) < -r.AiMobilizeWarscore);
             target = losing && n.Military.WarExhaustion < r.AiMobilizeExhaustion && l.Sustainability > r.AiPeaceSustainability ? Mobilization.Full : Math.Max(target, Mobilization.Partial);
         }
         else if (l.PeaceMonths >= r.AiDemobilizeMonths) target = Mobilization.Peace;
@@ -423,8 +465,12 @@ public sealed class LogisticsSystem : ISimSystem
         }
         if (!war || l.Sustainability >= r.AiPeaceSustainability) return;
         // An unsustainable war: leaders seek a white peace the enemy accepts; junior partners leave.
+        // A fresh war is fought for a few months before supply alone decides it: a side with empty depots fights on short supply
+        // and loses battles, rather than walking away with a white peace before a shot is fired.
+        int today = s.Clock.Date.DayNumber;
         foreach (var w in s.Military.Wars.Where(w => w.Involves(n.Id)).OrderBy(w => w.Id).ToList())
         {
+            if (today - w.StartDay < r.AiPeaceGraceMonths * 30) continue;
             int leader = w.Side(n.Id) > 0 ? w.AttackerLeader : w.DefenderLeader;
             int enemy = w.Side(n.Id) > 0 ? w.DefenderLeader : w.AttackerLeader;
             if (leader != n.Id)

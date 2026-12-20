@@ -546,22 +546,24 @@ public sealed class TradeModel
             {
                 if (_remN[i] <= 1e-12) continue;
                 IReadOnlyList<int> cands = agreementsOnly ? partners[i] : exporters;
+                // A closed route (enemy-held chokepoint) drops out and its trade diverts to open ones; a blockade cuts the volume a route
+                // carries. Applying the cut as a weight only would cancel out for a nation whose every route is cut by its own blockade.
                 double wsum = 0;
                 foreach (var e in cands)
                 {
                     double c = _cut is null ? 1 : _cut[e * n + i];
-                    double gw = _gravity[e * n + i] * c;
+                    double gw = c > 0 ? _gravity[e * n + i] : 0;
                     if (_embargo is not null && _embargo[e * n + i]) continue;
-                    if (_remS[e] > 1e-12 && gw > 0) wsum += _remS[e] * (useGravity ? gw : c);
+                    if (_remS[e] > 1e-12 && gw > 0) wsum += _remS[e] * (useGravity ? gw : 1);
                 }
                 if (wsum <= 0) continue;
                 foreach (var e in cands)
                 {
                     double c = _cut is null ? 1 : _cut[e * n + i];
-                    double gw = _gravity[e * n + i] * c;
+                    double gw = c > 0 ? _gravity[e * n + i] : 0;
                     if (_remS[e] <= 1e-12 || gw <= 0) continue;
                     if (_embargo is not null && _embargo[e * n + i]) continue;
-                    double r = _remN[i] * _remS[e] * (useGravity ? gw : c) / wsum;
+                    double r = _remN[i] * _remS[e] * (useGravity ? gw : 1) / wsum * c;
                     _req.Add((e, i, r));
                     _reqTotal[e] += r;
                 }

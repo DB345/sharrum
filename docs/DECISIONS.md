@@ -316,3 +316,7 @@ Every existing foreign country is a potential formal war target. Keep geographic
 ## 2026-12-18 • Continuous campaign longitude
 
 Repeat the world canvas horizontally. Wrap the camera and pointer into the existing map coordinate range, keep zoom anchoring in continuous space and cull against the nearest visible copy. Retain a single game state and leave military movement rules, save format and latitude unchanged.
+
+## Alpha 6.8 simulation track (Claude)
+- Logistics sustainability counts monthly purchasing capacity, not last month's depot top-up; the logistics AI waits `aiPeaceGraceMonths` (4) before suing for peace on supply grounds; full mobilization needs warscore below −`aiMobilizeWarscore` (10). Fixes wars ending on the day of declaration (see docs/CLAUDE_6_8_PROGRESS.md).
+- A blockade cuts trade volume on each route; only closed routes drop out of the gravity weights (previously a nation's own blockade cancelled out in the weighting).

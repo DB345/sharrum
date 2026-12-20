@@ -42,6 +42,8 @@ public sealed class LogisticsRules
     public double AiMobilizeExhaustion { get; init; }
     public int AiDemobilizeMonths { get; init; }
     public double AiPeaceSustainability { get; init; }
+    public int AiPeaceGraceMonths { get; init; }
+    public double AiMobilizeWarscore { get; init; }
 }
 
 /// <summary>Supply kinds, per-formation use and rules of a content set, resolved against the military catalogue once.</summary>

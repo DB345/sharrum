@@ -151,10 +151,11 @@ public class LogisticsTests
         sim.RunUntil(new GameDate(1999, 2, 1));
         // Strip the attacker's supplies and money: it should look for a way out.
         var l = LogisticsSystem.Get(sim, Iraq)!;
-        for (int i = 0; i < 4; i++)
+        // Supply alone decides only after the opening grace period (Alpha 6.8).
+        int months = LogisticsCatalog.For(sim.Content).Rules.AiPeaceGraceMonths + 3;
+        for (int i = 0; i < months; i++)
         {
             Array.Clear(l.Inventory);
-            s.Nation(Iraq).Military.WarExhaustion = MilitaryParams.For(sim.Content).ExhaustionMax * 0.9;
             sim.RunUntil(s.Clock.Date.AddDays(31));
             if (!s.Military.Wars.Contains(war)) break;
         }
