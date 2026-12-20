@@ -18,6 +18,6 @@ void fragment() {
     NORMAL=normalize(NORMAL-vec3(ripple,0.)*.54);
     ROUGHNESS=.96;
     SPECULAR=.13;
-    ALBEDO=base*.73*(1.-depth);
-    EMISSION=mix(base*.198,COLOR.rgb,depth);
+    ALBEDO=base*.645*(1.-depth);
+    EMISSION=mix(base*.318,COLOR.rgb,depth);
 }

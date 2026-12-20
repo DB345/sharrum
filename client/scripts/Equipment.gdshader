@@ -75,7 +75,7 @@ void fragment() {
         if (camouflage) {
             vec3 stain=mix(vec3(.46,.49,.435),vec3(.69,.636,.534),smoothstep(.369-band,.369+band,n));
             stain=mix(stain,vec3(.91,.935,.867),smoothstep(.457-band,.457+band,n));
-            stain=mix(stain,vec3(1.17,1.098,.913),smoothstep(.563-band,.563+band,n));
+            stain=mix(stain,vec3(1.034,.999,.886),smoothstep(.563-band,.563+band,n));
             dye*=stain;
         }
         if (fabric) {
@@ -97,10 +97,12 @@ void fragment() {
         }
     }
     if (finish<2.5 && camouflage) {
-        float soil=dust*(.048+.295*grit+.128*chips);
-        dye=mix(dye,vec3(.42,.344,.253),soil);
+        float soil=dust*(.023+.171*grit+.081*chips);
+        dye=mix(dye,vec3(.32,.271,.205),soil);
         rough+=soil*.22;
     }
+    // Lower hems, tyres and the underside of the hull receive less bounced light.
+    if (camouflage) dye*=.61+.39*smoothstep(0.,fabric?.315:.713,altitude);
     // Screen-space surface gradient projected into the tangent plane.
     vec3 dx=dFdx(VERTEX);
     vec3 dy=dFdy(VERTEX);

@@ -5,6 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
+  regression:
+    if: contains(github.event.head_commit.message, '[regression]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: bash scripts/test.sh -c Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Regression
+          path: reports/test.log
   frames:
     if: contains(github.event.head_commit.message, '[proof]')
     runs-on: ubuntu-latest
@@ -70,6 +85,10 @@ jobs:
             timeout 780 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" film 2>&1 | tee "$out/render.log"
             test "$(find "$out" -name '*.jpg' | wc -l)" = 384
           elif [[ "$VIEW" == study ]]; then
+            cp scripts/check_motion.gd client/check_motion.gd
+            timeout 90 "$GODOT" --headless --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
+            grep -q 'Pose checks passed' "$out/pose.log"
+            if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:' "$out/pose.log"; then exit 1; fi
             cp scripts/art_study.gd client/art_study.gd
             timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" 2>&1 | tee "$out/render.log"
             test "$(find "$out" -name '*.png' | wc -l)" = 15

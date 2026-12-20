@@ -158,7 +158,6 @@ public partial class MapView : Node2D
             _armies.QueueRedraw();
         }
         if (snap.Date != old.Date || snap.ClimateRisks != old.ClimateRisks) UpdateSurface();
-        if (snap.Date != old.Date) _lastTickMsec = Time.GetTicksMsec();
         UpdateUrban();
         UpdateFront();
         DetectFx();
@@ -744,8 +743,6 @@ public partial class MapView : Node2D
 
     private OccupationLayer _occupation = null!;
     private ArmyLayer _armies = null!;
-    // When the date last advanced: unit models stop walking once the game is paused.
-    private ulong _lastTickMsec;
 
     /// <summary>The army the player has selected (its route is drawn); 0 for none.</summary>
     public int SelectedArmy { get => _armies.Selected; set { if (_armies.Selected != value) { _armies.Selected = value; _armies.QueueRedraw(); } } }
@@ -1172,7 +1169,8 @@ void fragment() {
             var actor = _scene.Instantiate<Control>();
             actor.Visible = false;
             AddChild(actor);
-            var stage = actor.Call("prepare_piece",kind).AsGodotObject() as SubViewport;
+            var stage = actor.Call("prepare_piece",kind,key.EndsWith("/Moving", System.StringComparison.Ordinal),
+                key.EndsWith("/Firing", System.StringComparison.Ordinal)).AsGodotObject() as SubViewport;
             var mesh = actor.Get("root").AsGodotObject() as Node3D;
             if(stage==null || mesh==null){actor.QueueFree();return;}
             _pieces[key]=(actor,stage,mesh,stage.GetTexture());
@@ -1189,13 +1187,17 @@ void fragment() {
                 return null;
             }
             bool moving=pose!=UnitModels.Pose.Idle;
-            int frame = moving ? (int)(now*(map.DetailLevel==3?24:14)) : -1;
+            // The redraw clock already limits detail to 30/60 Hz. A second 14/24
+            // Hz gate caused an uneven cadence. Render each shared pose once per draw.
+            int frame = moving ? unchecked((int)Engine.GetProcessFrames()) : -1;
             if(!_frames.TryGetValue(key,out var previous) || frame!=previous)
             {
                 _frames[key]=frame;
                 if(kind.StartsWith("air/",System.StringComparison.Ordinal))
-                    piece.Mesh.Rotation=new Vector3(moving ? 0.26f*Mathf.Sin(now*1.4f) : 0,0,0);
-                else if(moving) piece.Actor.Call("motion",now,pose==UnitModels.Pose.Firing);
+                    piece.Mesh.Rotation=new Vector3(moving ? 0.22f*Mathf.Sin(now*1.14f)+0.054f*Mathf.Sin(now*2.28f) : 0,0,
+                        moving ? 0.036f*Mathf.Sin(now*1.14f-0.6f) : 0);
+                else if(moving) piece.Actor.Call("motion",now,pose==UnitModels.Pose.Firing,
+                    pose==UnitModels.Pose.Moving ? 1f : 0f,pose==UnitModels.Pose.Moving ? now : 0f);
                 piece.Stage.RenderTargetUpdateMode=SubViewport.UpdateMode.Once;
             }
             return piece.Image;
@@ -1214,10 +1216,12 @@ void fragment() {
             var tint = dress == ContractorBody ? new Color("a0a8b3") : Colors.White;
             if (sky == UnitModels.Sky.Snow) tint *= new Color(1.16f, 1.2f, 1.35f);
             if (sky == UnitModels.Sky.Rain) tint *= new Color("c3ccdc");
-            UnitModels.PieceEffects(this, pose, t, side, sky);
-            float step = pose == UnitModels.Pose.Moving ? Mathf.Abs(Mathf.Sin(t * 7)) * 0.9f : 0;
-            float kick = pose == UnitModels.Pose.Firing && Mathf.PosMod(t, 1.6f) < 0.12f ? 1f : 0;
-            var rect = new Rect2(-width/2 - kick, 6 - width*0.75f - step, width, width*0.75f);
+            // The shared rig already applies body weight and barrel recoil. Keep
+            // effects in phase with its clock, without shifting the whole sprite.
+            UnitModels.PieceEffects(this, pose, pose==UnitModels.Pose.Firing ? now : t, side, sky);
+            float rise = pose == UnitModels.Pose.Idle && map.AnimateUnits &&
+                (kind is "infantry" or "special_forces") ? 0.26f*Mathf.Sin(t*2.43f) : 0;
+            var rect = new Rect2(-width/2, 6 - width*0.75f - rise, width, width*0.75f+rise);
             DrawTextureRect(texture, new Rect2(rect.Position + new Vector2(0.85f,1.1f),rect.Size),false,new Color("090d19a8"));
             DrawTextureRect(texture, rect, false, tint);
         }
@@ -1227,7 +1231,7 @@ void fragment() {
             if (!_shown.TryGetValue(id, out var p)) p = target;
             p = map.Near(target,p);
             if (p.DistanceTo(target) > 60f / map.Zoom * 10f) p = target;
-            p = p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f));
+            p = map.AnimateUnits ? p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f)) : target;
             _shown[id] = p;
             return p;
         }
@@ -1526,7 +1530,7 @@ void fragment() {
             bool models = Models;
             var view = models ? VisibleRect() : default;
             float now = map.AnimateUnits ? Time.GetTicksMsec() / 1000f : 0.35f;
-            bool paused = Time.GetTicksMsec() - map._lastTickMsec > 2500;
+            bool paused = map._snap.Paused || !map.AnimateUnits;
             foreach (var (f, pos) in FleetPositions(mw))
             {
                 if (!showAll && f.Owner != me) continue;
@@ -1590,7 +1594,7 @@ void fragment() {
                         if (Mathf.Abs(dx) > map._geo.Width / 2) dx = -dx;
                     }
                     int face = _battleFace.TryGetValue(a.Id, out int bf) ? bf : Facing(a.Id, dx);
-                    var pose = a.InBattle ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
+                    var pose = a.InBattle && !paused ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     var sky = map.SkyAt(a.Location);
                     var dress = a.Contractor != 0 ? ContractorBody : body;

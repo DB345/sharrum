@@ -74,6 +74,7 @@ public partial class Main
                 name.Text=v.Name+(v.Country==_seat?"   ·   You":"");
                 general.Text=v.General;
                 morale.Value=v.Morale;
+                stage.Call("activity",false,_map.AnimateUnits && !_snap!.Paused);
                 stage.Call("inspect",v.Lead,battle.Province,2,v.Country>0?_map.PoliticalInk(v.Country):tint,true);
                 stats.Text=$"{v.Personnel:N0} personnel   ·   {men:N0} casualties\nPower {v.Power:0.#}   ·   Roll {roll}   ·   Morale {v.Morale:P0}\n"+
                     $"Front {v.Front}   ·   Support {v.Back}   ·   Reserve {v.Reserve}";

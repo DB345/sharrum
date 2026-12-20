@@ -57,7 +57,21 @@ public partial class Main
 
     private void ReadPreferences()
     {
-        if (_checkCampaign || _prefs.Load(Preferences) != Error.Ok) return;
+        if (_checkCampaign) return;
+        if (_prefs.Load(Preferences) != Error.Ok)
+        {
+            // First launch and command-line windows bypass ApplyDisplay. Keep
+            // the logical HUD width when the OS forces a smaller client area.
+            if (DisplayServer.GetName() != "headless")
+            {
+                var window = GetWindow();
+                window.ContentScaleMode = Window.ContentScaleModeEnum.CanvasItems;
+                window.ContentScaleAspect = Window.ContentScaleAspectEnum.Expand;
+                window.ContentScaleSize = window.Size.X < 1280 || window.Size.Y < 720
+                    ? new Vector2I(1280,720) : window.Size;
+            }
+            return;
+        }
         ApplyDisplay(Preference("resolution", 0, Sizes.Length), Preference("scale", 2, Scales.Length));
     }
 

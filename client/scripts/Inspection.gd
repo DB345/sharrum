@@ -41,11 +41,13 @@ func _ready():
     camera.environment.ambient_light_energy = 0.65
 
 func _process(delta):
-    if map_piece or expanded: return
-    if not $Model.is_visible_in_tree() or not root: return
-    clock += delta
-    if city_scene: city_scene.animate(clock)
-    frame()
+    if map_piece or not $Model.is_visible_in_tree() or not root: return
+    if expanded:
+        var target:=base_size/preview_zoom
+        if absf(target-camera.size)>.0001:
+            camera.size=lerpf(camera.size,target,1.-exp(-delta*19.))
+            frame()
+    if animated: tick_pose(delta)
 
 var facing := 0
 
@@ -54,12 +56,12 @@ func face_line(attacking: bool):
 
 func frame():
     if not last.is_empty() and last[0]=="city":
-        var az := .304+.062*sin(clock*.139)+yaw_offset
+        var az := .304+(.0 if expanded else .062*sin(clock*.139))+yaw_offset
         camera.position=focus+16.*Vector3(sin(az),.626,cos(az))
         camera.look_at(focus)
         return
-    var angle := 0.52 + 0.09 * sin(clock * 0.28)
-    if not last.is_empty() and last[0]=="special_forces": angle=-.46+.067*sin(clock*.28)
+    var angle := .52+(.0 if expanded else .09*sin(clock*.28))
+    if not last.is_empty() and last[0]=="special_forces": angle=-.46+(.0 if expanded else .067*sin(clock*.28))
     if facing != 0: angle = -facing * absf(angle)
     angle+=yaw_offset
     camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
@@ -89,11 +91,16 @@ func expand_view():
     add_child(dialog)
     var view=load("res://scenes/Inspection.tscn").instantiate()
     view.expanded=true
+    view.clock=clock
+    view.travel=travel
+    view.stride_weight=stride_weight
+    view.activity(walking,animated)
     dialog.add_child(view)
     view.district=district.duplicate()
     view.facing=facing
     view.field_cache=field_cache
     view.inspect.callv(last.slice(0,7))
+    view.show_model(true)
     view.get_node("Switch").hide()
     view.mouse_filter=Control.MOUSE_FILTER_STOP
     view.mouse_default_cursor_shape=Control.CURSOR_DRAG
@@ -112,7 +119,6 @@ func orbit(event: InputEvent):
     if event is InputEventMouseButton and event.pressed:
         if event.button_index==MOUSE_BUTTON_WHEEL_UP: preview_zoom=minf(2.,preview_zoom*1.12)
         if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: preview_zoom=maxf(1.,preview_zoom/1.12)
-        camera.size=base_size/preview_zoom
     frame()
 
 func expansion_control():
@@ -152,7 +158,7 @@ func illustrate(kind: String, level: int, fighting: bool, terrain: String, coast
     $Painting.texture = tile
 
 func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool, terrain := "", coastal := false):
-    var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled]
+    var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled, kind=="special_forces" and walking]
     if key == last: return
     last = key
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
@@ -160,6 +166,11 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     pending_city=false
     city_scene=null
     joints.clear()
+    legs.clear()
+    upper=null
+    foot_model=false
+    turn_origin=Vector3.ZERO
+    joint=""
     turning_shell=null
     if root: root.free()
     root = Node3D.new()
@@ -183,7 +194,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
     camera.size = (4.52 if kind=="artillery" else 3.84) if mounted else 2.13
-    focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" else .916,0)
+    focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" and not walking or fighting else .916,0)
     if kind=="air_defense": focus=Vector3(0,1.341,0)
     if not map_piece:
         var field:=FieldStage.new()
@@ -194,9 +205,9 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         for light in camera.get_parent().get_children():
             if light is DirectionalLight3D and light.shadow_enabled:
                 light.rotation_degrees=Vector3(-46,34,0)
-                light.light_energy=1.21
+                light.light_energy=1.03
     frame()
-    var paint := (Color("7d8267") if mounted else Color("888366")).darkened(clampf((3-level)*0.07,0,0.24))
+    var paint := (Color("717861") if mounted else Color("79785f")).darkened(clampf((3-level)*0.07,0,0.24))
     if kind == "special_forces": paint = Color("47565c")
     if facing != 0:
         paint = paint.lerp(accent,0.22)
@@ -204,7 +215,10 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     if mounted:
         vehicle(kind,paint,accent)
     else:
-        trooper(Vector3(0,0.03,0),paint,accent,0,fighting or kind=="special_forces")
+        foot_model=true
+        knee_down=fighting or (kind=="special_forces" and not walking)
+        trooper(Vector3(0,0.012,0),paint,accent,0,knee_down)
+    joint=""
     if fighting and not map_piece:
         for j in range(14):
             part(1,Vector3(j*0.78-5,0.16,-1.82),Vector3(0.94,0.37,0.65),Color("988265"))
@@ -216,31 +230,131 @@ var joint := ""
 var pivot := Vector3.ZERO
 var joints := []
 
-# Animation changes only instance transforms. Each shared pose has its own stage.
-func motion(t: float, firing: bool):
-    var slew := Basis(Vector3.UP,sin(t*1.4)*(0.24 if firing else 0.09))
-    var recoil := Vector3.LEFT*0.11*maxf(0.0,1.0-fmod(t,1.6)/0.21) if firing else Vector3.ZERO
-    if turning_shell:
-        turning_shell.transform=Transform3D(slew,turn_origin+slew*(recoil-turn_origin))
+# Shared class stages and live inspectors run the same pose solver. Angles
+# and offsets are always evaluated from rest. No transform is integrated.
+var legs:=[]
+var upper:MeshInstance3D
+var barrel_axis:=Vector3.RIGHT
+var walking:=false
+var animated:=true
+var travel:=0.
+var stride_weight:=0.
+var foot_model:=false
+var knee_down:=false
+var sway_origin:=Vector3.ZERO
+
+func activity(marching:bool,enabled:bool):
+    walking=marching
+    animated=enabled
+    if not enabled and (clock>0. or travel>0.):
+        stride_weight=0.
+        travel=0.
+        clock=0.
+        if root and not last.is_empty():
+            if city_scene: city_scene.animate(0.)
+            elif last[0]!="city": motion(0.,false,0.,0.)
+            frame()
+
+func tick_pose(delta:float):
+    var dt:=minf(.08,delta)
+    clock+=dt
+    var target:=1. if walking and not last[4] else 0.
+    var prev:=stride_weight
+    stride_weight=lerpf(prev,target,1.-exp(-dt*9.))
+    if absf(target-stride_weight)<.001: stride_weight=target
+    travel+=dt*(prev+stride_weight)*.5
+    if city_scene: city_scene.animate(clock)
+    elif last[0]!="city": motion(clock,last[4],stride_weight,travel)
+    frame()
+
+func around(at:Vector3,rot:Basis,delta:=Vector3.ZERO)->Transform3D:
+    return Transform3D(rot,at+delta-rot*at)
+
+# Two-link leg with a level planted sole. The support foot travels at constant
+# speed, then swings forward on a cubic with matching entry and exit velocity.
+func step_leg(rest:Array,phase:float,body:Transform3D,weight:float)->Array:
+    if weight==0.: return [Transform3D.IDENTITY,Transform3D.IDENTITY,Transform3D.IDENTITY]
+    var hip:Vector3=rest[0]
+    var knee:Vector3=rest[1]
+    var ankle:Vector3=rest[2]
+    var side:=signf(hip.x)
+    var u:=fposmod(phase+(.5 if side<0. else 0.),1.)
+    var swing:=clampf((u-.58)/.42,0.,1.)
+    var reach:=.226-.452*u/.58+(.452/.58)*smoothstep(0.,1.,swing)
+    var lift:=pow(sin(swing*PI),2.)
+    var goal:=ankle.lerp(Vector3(.128*side,ankle.y+.116*lift,reach),weight)
+    var h:=body*hip
+    var dir:=(goal-h).normalized()
+    var a:=hip.distance_to(knee)
+    var b:=knee.distance_to(ankle)
+    var length:=clampf(goal.distance_to(h),absf(a-b)+.001,a+b-.0001)
+    var along:=(length*length+a*a-b*b)/(2.*length)
+    var pole:=knee-hip
+    pole=pole.lerp(Vector3(.08*side,0,1),weight)
+    var bend:=(pole-dir*pole.dot(dir)).normalized()
+    var k:=h+dir*along+bend*sqrt(maxf(0.,a*a-along*along))
+    var foot:=h+dir*length
+    var thigh_rot:=Basis(Quaternion((knee-hip).normalized(),(k-h).normalized()))
+    var shin_rot:=Basis(Quaternion((ankle-knee).normalized(),(foot-k).normalized()))
+    var toe:=Basis(Vector3.RIGHT,.31*sin(swing*TAU)*lift*weight)
+    return [around(hip,thigh_rot,h-hip),around(knee,shin_rot,k-knee),around(ankle,toe,foot-ankle)]
+
+# Closed belt with tangents at the idlers. Every shoe follows the same path.
+const RUN:=3.39
+const RADIUS:=.286
+const BELT:=2.*RUN+TAU*RADIUS
+const SHOES:=58
+func shoe_pose(distance:float,side:float)->Transform3D:
+    var d:=fposmod(distance,BELT)
+    var angle:=0.
+    var x:=RUN*.5-d
+    if d>RUN+PI*RADIUS:
+        angle=PI+clampf((d-2.*RUN-PI*RADIUS)/RADIUS,0.,PI)
+        x=minf(RUN*.5,d-RUN-PI*RADIUS-RUN*.5)
+    elif d>RUN:
+        angle=(d-RUN)/RADIUS
+        x=-RUN*.5
+    var at:=Vector3(x-RADIUS*sin(angle),.374-RADIUS*cos(angle),side*.901)
+    return Transform3D(Basis(Vector3.BACK,-angle),at)
+
+func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
+    var path:=distance if distance>=0. else t
+    var age:=fposmod(t,1.6)
+    var impulse:=smoothstep(0.,.043,age)*(1.-smoothstep(.054,.419,age)) if firing else 0.
+    var phase:=path*.927
+    var stride:=phase*TAU
+    var body:=Transform3D.IDENTITY
+    var chains:=[]
+    if foot_model:
+        var walk:=0. if knee_down or firing else weight
+        var breath:=sin(t*2.43)*.008+sin(t*1.21)*.003
+        var lean:=Vector3(.034*sin(stride)*walk-.031*impulse,breath+(.014*cos(stride*2.)-.031)*walk,.011*sin(stride*2.)*walk)
+        var turn:=Basis.from_euler(Vector3(.062*walk+breath,.071*sin(stride+.35)*walk+.019*sin(t*1.137),.025*impulse-.024*cos(stride)*walk))
+        body=around(sway_origin,turn,lean)
+        if upper: upper.transform=body
+        for leg in legs: chains.append(step_leg(leg,phase,body,walk))
+    var pitch:=.009*weight*sin(8.31*path)+.016*impulse
+    var yaw:=sin(t*.93)*(.164 if firing else .063)+.024*sin(t*1.63)
+    var slew:=around(turn_origin,Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,pitch))
+    var barrel:=slew*Transform3D(Basis.IDENTITY,-barrel_axis*impulse*.226)
+    if turning_shell: turning_shell.transform=slew
+    var speed:=.98
+    var wheel:=Basis(Vector3.BACK,-path*speed/(.4 if last[0]=="mechanized" else (.409 if last[0]=="air_defense" else .26)))
     for j in joints:
-        var mesh: MultiMesh = j[0]
-        var rest: Transform3D = j[2]
-        var anchor: Vector3 = j[4]
-        var basis := Basis.IDENTITY
-        if j[3]=="stride":
-            if firing: continue
-            var step := sin(t*7.0)*signf(anchor.x)
-            basis = Basis(Vector3.RIGHT,-0.28*step+signf(anchor.x)*0.16)
-            rest.origin.y += 0.08*maxf(0.0,cos(t*7.0)*signf(anchor.x))
-        elif j[3]=="turret":
-            basis = slew
-            rest.origin += recoil
-        elif firing: continue
-        elif j[3]=="wheel": basis = Basis(Vector3.BACK,-t*4.0)
-        elif j[3]=="track": rest.origin.x -= fmod(t*0.88,0.15)
-        rest.origin = anchor+basis*(rest.origin-anchor)
-        rest.basis = basis*rest.basis
-        mesh.set_instance_transform(j[1],rest)
+        var mm:MultiMesh=j[0]
+        var rest:Transform3D=j[2]
+        var anchor:Vector3=j[4]
+        var pose:=rest
+        match j[3]:
+            "body": pose=body*rest
+            "thigh","shin","boot":
+                var segment:=0 if j[3]=="thigh" else (1 if j[3]=="shin" else 2)
+                pose=chains[0 if anchor.x<0 else 1][segment]*rest
+            "turret": pose=slew*rest
+            "barrel": pose=barrel*rest
+            "wheel": pose=around(anchor,wheel)*rest
+            "track": pose=shoe_pose(anchor.x+path*speed,anchor.y)*rest
+        mm.set_instance_transform(j[1],pose)
 
 const STEEL := Color("272d30")
 const RUBBER := Color("181d20")
@@ -291,7 +405,10 @@ func assemble():
             var id:=1 if entry[1]==STEEL else (2 if entry[1]==RUBBER else (3 if entry[1]==GLASS else 0))
             mm.set_instance_custom_data(j,Color(o.x,o.y,o.z,id))
             if entry.size()>2 and entry[2]!="":
-                joints.append([mm,j,entry[0],entry[2],entry[3]])
+                var rest:Transform3D=entry[0]
+                if entry[2]=="track":
+                    rest=shoe_pose(entry[3].x,entry[3].y).affine_inverse()*rest
+                joints.append([mm,j,rest,entry[2],entry[3]])
         var batch := MultiMeshInstance3D.new()
         batch.multimesh = mm
         root.add_child(batch)
@@ -333,6 +450,8 @@ func launcher(paint:Color,accent:Color):
         part(0,Vector3(1.69,1.646,1.138*side),Vector3(.082,.221,.154),STEEL)
         for x in [-1.749,-.858,1.437]:
             var hub:=Vector3(x,.418,.841*side)
+            joint="wheel"
+            pivot=hub
             part(2,hub,Vector3(.818,.39,.818),RUBBER,0,PI/2)
             part(2,hub,Vector3(.564,.419,.564),deep,0,PI/2)
             part(2,hub,Vector3(.343,.448,.343),paint,0,PI/2)
@@ -389,14 +508,18 @@ func vehicle(kind: String, paint: Color, accent: Color):
                 part(2,drive,Vector3(.307,.443,.307),STEEL,0,PI/2)
                 part(2,drive,Vector3(.185,.456,.185),shade,0,PI/2)
                 part(0,Vector3(1.792*end,.189,.938*side),Vector3(.415,.102,.448),STEEL,.751*end)
-            for j in range(24):
-                joint = "track"
-                part(0,Vector3(-1.72+j*0.15,0.086,side*0.9),Vector3(0.121,0.1,0.46),STEEL)
+            if not groups.has(4): groups[4]=[]
+            for j in range(SHOES):
+                var pitch:=j*BELT/SHOES
+                var rest:=Transform3D(Basis.from_scale(Vector3(.129,.094,.465)),Vector3.ZERO)
+                groups[4].append([shoe_pose(pitch,side)*rest,STEEL,"track",Vector3(pitch,side,0)])
         joint = ""
         var count := 4 if wheels else 7
         var d := 0.8 if wheels else 0.52
         for j in range(count):
             var hub := Vector3(-1.56+j*3.12/(count-1),0.04+d/2,side*0.97)
+            joint="wheel"
+            pivot=hub
             part(2,hub,Vector3(d,0.38,d),RUBBER,0,PI/2)
             part(2,hub,Vector3(d*.766,.395,d*.766),trim,0,PI/2)
             part(2,hub,Vector3(d*.647,.401,d*.647),shade,0,PI/2)
@@ -529,6 +652,8 @@ func vehicle(kind: String, paint: Color, accent: Color):
             part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
     var angle := 0.468 if gun else (0.29 if wheels else 0.046)
     var axis := Vector3(cos(angle),sin(angle),0)
+    joint="barrel"
+    barrel_axis=axis
     var length3 := 4.07 if gun else (2.58 if wheels else 3.74)
     if wheels:
         part(2,center+axis*1.471,Vector3(.082,2.38,.082),STEEL,angle-PI/2)
@@ -598,7 +723,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         if kneel:
             boot.z += .197 if side==1 else -.297
             knee = p+Vector3(side*.154,.467 if side==1 else .094,.407 if side==1 else -.076)
-        joint = "stride"
+        legs.append([hip,knee,boot+Vector3.UP*.121])
+        joint = "boot"
         pivot = hip
         part(1,boot+Vector3(0,-.061,.046),Vector3(.158,.061,.296),RUBBER)
         for k in range(6):
@@ -607,10 +733,14 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         part(2,boot+Vector3.UP*.076,Vector3(.153,.174,.17),Color("49463a"))
         for j in range(3):
             part(0,boot+Vector3(0,.062+j*.033,.079),Vector3(.087,.013,.027),RUBBER)
+        joint="thigh"
         garment(hip,knee,.212,cloth)
+        joint="shin"
         garment(knee,boot+Vector3.UP*.121,.178,cloth.darkened(.084))
+        joint="thigh"
         part(0,hip.lerp(knee,.531)+Vector3(side*.081,.004,0),Vector3(.068,.175,.157),vest)
         part(0,hip.lerp(knee,.447)+Vector3(side*.09,.014,0),Vector3(.068,.047,.161),web)
+        joint="shin"
         for sign_y in [-1,1]:
             part(2,knee+Vector3(0,.068*sign_y,-.008),Vector3(.203,.029,.211),vest)
         part(1,knee,Vector3(.188,.213,.199),vest)
@@ -618,6 +748,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         for y in [-.039,.039]:
             part(0,knee+Vector3(0,y,.111),Vector3(.085,.014,.015),STEEL)
         joint = ""
+    joint="body"
+    sway_origin=p+Vector3.UP*h
     # Pelvis, jacket, plate carrier, side belt, pack and shoulder webbing.
     tailored(chest,[[-.373,.172,.133,-.067],[-.312,.206,.157,-.054],
         [-.211,.186,.147,-.038],[.029,.212,.142,-.012],[.182,.231,.134,0],
@@ -718,10 +850,11 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     part(2,grip-axis*.101+up*.085,Vector3(.067,.031,.067),STEEL,slope-PI/2)
 
 # The map shares one transparent 3D render per class across all visible formations.
-func prepare_piece(kind: String):
+func prepare_piece(kind: String, marching:=false, fighting:=false):
+    walking=marching
     map_piece = true
     visible = false
-    inspect(kind,0,3,Color("d8bb78"),false)
+    inspect(kind,0,3,Color("d8bb78"),fighting)
     var stage := $Model/Stage as SubViewport
     stage.reparent(self)
     stage.transparent_bg = true
@@ -735,7 +868,7 @@ func prepare_piece(kind: String):
             child.rotation_degrees = Vector3(-42,32,0)
     var foot := kind in ["infantry","special_forces"]
     camera.size = 2.04 if foot else 4.22
-    focus = Vector3(0,0.68 if kind=="special_forces" else 0.89,0) if foot else Vector3(0.49,1.07,0.17)
+    focus = Vector3(0,.68 if knee_down else .89,0) if foot else Vector3(0.49,1.07,0.17)
     if kind=="artillery": focus.y=1.32
     if kind=="air_defense": focus=Vector3(0,1.36,0)
     camera.position = focus+(Vector3(-3.68 if kind=="special_forces" else 1.18,1.87,9) if foot else Vector3(4.13,3.75,9))
@@ -799,6 +932,7 @@ func finish_shell(turning := false):
     item.mesh=sheet.commit()
     sheet=null
     root.add_child(item)
+    if foot_model: upper=item
     if turning:
         turning_shell=item
         turn_origin=pivot
