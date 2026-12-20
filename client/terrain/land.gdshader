@@ -240,8 +240,14 @@ void fragment() {
     base = mix(base,mix(vec3(0.123,0.257,0.24),vec3(0.307,0.38,0.179),reeds),0.72*marsh);
     float opacity = political ? political_opacity : 0.0;
     float pigment = dot(COLOR.rgb,vec3(0.3,0.55,0.15));
-    vec3 tint = max(vec3(0.038),mix(vec3(pigment),COLOR.rgb,1.17))*0.79;
-    base = mix(base,tint,opacity*(1.26-0.26*opacity));
+    // At atlas scale let relief contribute mostly value. Local ochre or
+    // forest hues used to turn blues grey and change greens across a border.
+    float atlas_weight = smoothstep(0.18,1.05,fwidth(position.x));
+    float land_value = dot(base,vec3(0.25,0.62,0.13));
+    vec3 tint = clamp(mix(vec3(pigment),COLOR.rgb,1.06),0.03,1.0);
+    vec3 wash = tint * clamp(0.79+land_value*0.35,0.80,1.08);
+    float ink = opacity + opacity*(1.0-opacity)*(0.55+0.27*atlas_weight);
+    base = mix(base,wash,ink);
     float frost = 0.0;
     if (weather) {
         if (cover.a > 0.6 && cover.a < 0.9)

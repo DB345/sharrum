@@ -1,0 +1,85 @@
+name: Political and model proof
+on:
+  push:
+    branches: [chatgpt/alpha-6.7.1-models-and-borders]
+permissions:
+  contents: read
+jobs:
+  frames:
+    if: contains(github.event.head_commit.message, '[proof]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || '["atlas","models"]') }}
+    env:
+      GODOT_VERSION: 4.4.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.view == 'old' && '76b41ca3a5dabf0efd2b47b0f53700d3f9ff3094' || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Check source palette and generate code map
+        if: matrix.view != 'old'
+        run: |
+          python3 scripts/check_political_palette.py
+          python3 scripts/codemap.py
+          mkdir -p build/proof
+          cp docs/CODEMAP.md build/proof
+      - name: Cache Godot and Windows templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-mono-windows
+      - name: Download Godot and Windows templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          curl -sSL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip
+          unzip -q g.zip -d ~/godot
+          curl -sSL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz
+          unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
+            -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          rm g.zip t.tpz
+      - name: Render shared geographic cameras and live models
+        env:
+          VIEW: ${{ matrix.view }}
+        run: |
+          set -euo pipefail
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          export LIBGL_ALWAYS_SOFTWARE=1
+          out="$PWD/build/proof"
+          mkdir -p "$out"
+          dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
+          timeout 240 "$GODOT" --headless --path client --import >"$out/import.log" 2>&1
+          capture() {
+            name="$1"
+            shift
+            timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --screenshot "$out/$name.png" --quit-after-frames 16 "$@" 2>&1 | tee -a "$out/render.log"
+            test -s "$out/$name.png"
+          }
+          if [[ "$VIEW" == models ]]; then
+            capture Gallery --observer --unit-gallery --gallery-page pieces
+            capture Italy --nation 84 --capture-formation --zoom 10
+            capture Navy --nation 183 --capture-sea --zoom 7
+            capture Air --nation 183 --capture-air --zoom 10
+          else
+            capture Europe --observer --center 7 47 --zoom 2.1
+            capture Iberia --observer --center -3 40 --zoom 5.0
+            capture Asia --observer --center 101 30 --zoom 1.35
+            capture Africa --observer --center 16 6 --zoom 1.8
+            capture Globe --observer
+          fi
+          if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:|Unhandled exception' "$out/render.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Proof-${{ matrix.view }}
+          path: build/proof/

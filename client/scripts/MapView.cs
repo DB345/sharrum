@@ -556,8 +556,13 @@ public partial class MapView : Node2D
     {
         private Vector2[] _coast = System.Array.Empty<Vector2>(), _prov = System.Array.Empty<Vector2>(), _country = System.Array.Empty<Vector2>();
 
+        // Keep the original geographic paths intact. Drawing disconnected
+        // line segments left pinholes in the light rule around sharp bends.
+        private readonly List<(Vector2[] Points, bool Similar)> _frontiers = new();
+
         public void Rebuild()
         {
+            _frontiers.Clear();
             var coast = new List<Vector2>();
             var prov = new List<Vector2>();
             var country = new List<Vector2>();
@@ -567,6 +572,21 @@ public partial class MapView : Node2D
                 if (b.B == 0) target = coast;
                 else if (map.GroupOf(b.A) != map.GroupOf(b.B)) target = country;
                 else target = prov;
+                if (target == country && map.Mode is MapMode.Political or MapMode.Terrain)
+                {
+                    int a = map.OwnerOf(b.A), c = map.OwnerOf(b.B);
+                    bool similar = a > 0 && c > 0 &&
+                        Mathf.Abs(map.PoliticalInk(a).GetLuminance() - map.PoliticalInk(c).GetLuminance()) < 0.12f;
+                    // Split a wrapped path without drawing a chord over the map.
+                    int start = 0;
+                    for (int end = 1; end <= b.Points.Length; end++)
+                    {
+                        if (end < b.Points.Length && Mathf.Abs(b.Points[end].X - b.Points[end-1].X) <= map._geo.Width / 2) continue;
+                        if (end-start >= 2) _frontiers.Add((start==0 && end==b.Points.Length ? b.Points : b.Points[start..end],similar));
+                        start = end;
+                    }
+                    continue;
+                }
                 for (int i = 0; i + 1 < b.Points.Length; i++)
                 {
                     if (Mathf.Abs(b.Points[i].X - b.Points[i + 1].X) > map._geo.Width / 2) continue; // antimeridian
@@ -593,10 +613,19 @@ public partial class MapView : Node2D
                 DrawMultiline(_coast, new Color("f0dbb6a4"), 1.15f / z);
             }
             else if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
-            if (_country.Length > 0 && atlas)
+            if (atlas)
             {
-                DrawMultiline(_country, new Color("09172dd8"), 3.3f / z);
-                DrawMultiline(_country, new Color(map.Mode == MapMode.Political ? "ffe4aedb" : "ffe4aba8"), 1.15f / z);
+                bool political = map.Mode == MapMode.Political;
+                float detail = Mathf.SmoothStep(0.5f, 3.2f, z);
+                float width = (political ? 3.25f : 2.65f) + detail * 1.35f;
+                var ink = new Color(political ? "081420f5" : "091926cf");
+                var rule = new Color(political ? "fff3d6ff" : "faeac9df");
+                // Two passes keep junctions lit. Extra width helps equal-value
+                // neighbours, including states formed during the campaign.
+                foreach (var (path, similar) in _frontiers)
+                    DrawPolyline(path, ink, (width + (similar ? 0.7f : 0)) / z, true);
+                foreach (var (path, similar) in _frontiers)
+                    DrawPolyline(path, rule, (1.04f + detail*0.4f + (similar ? 0.32f : 0)) / z, true);
             }
             else if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
         }
