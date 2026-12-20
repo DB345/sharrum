@@ -350,6 +350,22 @@ public partial class Main
                 foreach(var f in Hit("Economic trends")) yield return f;
                 Check(_realEconomy,"Compare GDP, population, jobs and output");
                 Save("Reloaded");
+                var chart=Controls(_page).First(c=>c.GetType()==typeof(Control) && c.CustomMinimumSize.Y==60);
+                var box=ScreenRect(chart);
+                Move(new Vector2(box.End.X-5,box.GetCenter().Y));
+                foreach (var f in Wait(7)) yield return f;
+                Check(chart.TooltipText.Contains("Previous month"),"February chart has January comparison");
+                Save("Compare");
+                var transfer=Controls(_page).OfType<Button>().FirstOrDefault(b=>b.Text=="Transfer");
+                if (transfer!=null && !transfer.Disabled)
+                {
+                    Check(transfer.TooltipText.Contains("→"),"Tax preview shows both shares");
+                    _deskScroll.EnsureControlVisible(transfer);
+                    foreach (var f in Wait(4)) yield return f;
+                    Move(ScreenRect(transfer).GetCenter());
+                    foreach (var f in Wait(7)) yield return f;
+                    Save("Shares");
+                }
                 yield break;
             }
             Press(Key.Space);

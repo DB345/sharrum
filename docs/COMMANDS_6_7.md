@@ -6,7 +6,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | --- | --- |
 | `AirMissionCommand` | [MilitaryPanel.cs L274](../client/scripts/Ui/MilitaryPanel.cs#L274), [MilitaryPanel.cs L283](../client/scripts/Ui/MilitaryPanel.cs#L283) |
 | `Answer` | [Main.Desk.cs L343](../client/scripts/Main.Desk.cs#L343) |
-| `AnswerLoanCommand` | [Main.Ministries.cs L314](../client/scripts/Main.Ministries.cs#L314) |
+| `AnswerLoanCommand` | [Main.Ministries.cs L330](../client/scripts/Main.Ministries.cs#L330) |
 | `AnswerOfferCommand` | [Main.Panels.cs L76](../client/scripts/Main.Panels.cs#L76), [DiplomacyPanel.cs L264](../client/scripts/Ui/DiplomacyPanel.cs#L264), [DiplomacyPanel.cs L265](../client/scripts/Ui/DiplomacyPanel.cs#L265) |
 | `AnswerPeaceCommand` | [MilitaryPanel.cs L668](../client/scripts/Ui/MilitaryPanel.cs#L668), [MilitaryPanel.cs L669](../client/scripts/Ui/MilitaryPanel.cs#L669) |
 | `Assess` | [Main.Strategy.cs L261](../client/scripts/Main.Strategy.cs#L261), [Main.Strategy.cs L268](../client/scripts/Main.Strategy.cs#L268), [Main.Strategy.cs L309](../client/scripts/Main.Strategy.cs#L309) |
@@ -35,7 +35,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `ExpandExtractionCommand` | [TradePanel.cs L214](../client/scripts/Ui/TradePanel.cs#L214) |
 | `FormNationCommand` | [Main.Panels.cs L122](../client/scripts/Main.Panels.cs#L122) |
 | `FoundBlocCommand` | [DiplomacyPanel.cs L390](../client/scripts/Ui/DiplomacyPanel.cs#L390) |
-| `FundCommand` | [Main.Ministries.cs L299](../client/scripts/Main.Ministries.cs#L299) |
+| `FundCommand` | [Main.Ministries.cs L315](../client/scripts/Main.Ministries.cs#L315) |
 | `GeneralCommand` | [MilitaryPanel.cs L598](../client/scripts/Ui/MilitaryPanel.cs#L598), [MilitaryPanel.cs L603](../client/scripts/Ui/MilitaryPanel.cs#L603) |
 | `GiftTechCommand` | [TechPanel.cs L314](../client/scripts/Ui/TechPanel.cs#L314) |
 | `HireContractorsCommand` | [CorporationPanel.cs L235](../client/scripts/Ui/CorporationPanel.cs#L235), [CorporationPanel.cs L239](../client/scripts/Ui/CorporationPanel.cs#L239) |
@@ -54,7 +54,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `LeaveCoalitionCommand` | [MilitaryPanel.cs L820](../client/scripts/Ui/MilitaryPanel.cs#L820) |
 | `LeaveProjectCommand` | [TechPanel.cs L351](../client/scripts/Ui/TechPanel.cs#L351) |
 | `LeaveWarCommand` | [MilitaryPanel.cs L715](../client/scripts/Ui/MilitaryPanel.cs#L715) |
-| `LendCommand` | [Main.Ministries.cs L325](../client/scripts/Main.Ministries.cs#L325) |
+| `LendCommand` | [Main.Ministries.cs L341](../client/scripts/Main.Ministries.cs#L341) |
 | `LicenseTechCommand` | [TechPanel.cs L301](../client/scripts/Ui/TechPanel.cs#L301) |
 | `LiftSanctionCommand` | [MilitaryPanel.cs L795](../client/scripts/Ui/MilitaryPanel.cs#L795), [MilitaryPanel.cs L839](../client/scripts/Ui/MilitaryPanel.cs#L839) |
 | `MergeArmiesCommand` | [MilitaryPanel.cs L589](../client/scripts/Ui/MilitaryPanel.cs#L589) |
@@ -69,7 +69,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `OfferTreatyCommand` | [DiplomacyPanel.cs L334](../client/scripts/Ui/DiplomacyPanel.cs#L334) |
 | `Operations` | [Main.Strategy.cs L348](../client/scripts/Main.Strategy.cs#L348), [Main.Strategy.cs L385](../client/scripts/Main.Strategy.cs#L385) |
 | `PolicyCommand` | [DiplomacyPanel.cs L404](../client/scripts/Ui/DiplomacyPanel.cs#L404) |
-| `PrintCommand` | [Main.Ministries.cs L214](../client/scripts/Main.Ministries.cs#L214) |
+| `PrintCommand` | [Main.Ministries.cs L224](../client/scripts/Main.Ministries.cs#L224) |
 | `ProposeAgreementCommand` | [TradePanel.cs L237](../client/scripts/Ui/TradePanel.cs#L237), [TradePanel.cs L250](../client/scripts/Ui/TradePanel.cs#L250) |
 | `ProposeResolutionCommand` | [DiplomacyPanel.cs L384](../client/scripts/Ui/DiplomacyPanel.cs#L384) |
 | `RecognizeCommand` | [DiplomacyPanel.cs L377](../client/scripts/Ui/DiplomacyPanel.cs#L377) |
@@ -80,7 +80,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `ReliefCommand` | [Main.Panels.cs L49](../client/scripts/Main.Panels.cs#L49), [BudgetPanel.cs L103](../client/scripts/Ui/BudgetPanel.cs#L103) |
 | `RelocateCommand` | [TradePanel.cs L304](../client/scripts/Ui/TradePanel.cs#L304), [TradePanel.cs L309](../client/scripts/Ui/TradePanel.cs#L309) |
 | `Respond` | [Main.Strategy.cs L143](../client/scripts/Main.Strategy.cs#L143), [Main.Strategy.cs L158](../client/scripts/Main.Strategy.cs#L158) |
-| `RestructureCommand` | [Main.Ministries.cs L304](../client/scripts/Main.Ministries.cs#L304) |
+| `RestructureCommand` | [Main.Ministries.cs L320](../client/scripts/Main.Ministries.cs#L320) |
 | `SetAutoInvestCommand` | [Main.Panels.cs L51](../client/scripts/Main.Panels.cs#L51), [BudgetPanel.cs L96](../client/scripts/Ui/BudgetPanel.cs#L96) |
 | `SetBudgetCommand` | [BudgetPanel.cs L143](../client/scripts/Ui/BudgetPanel.cs#L143) |
 | `SetEconomicModelCommand` | [PoliticsPanel.cs L244](../client/scripts/Ui/PoliticsPanel.cs#L244) |
@@ -90,7 +90,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `SetPlanCommand` | [PoliticsPanel.cs L280](../client/scripts/Ui/PoliticsPanel.cs#L280) |
 | `SetPlantPolicyCommand` | [EnergyPanel.cs L312](../client/scripts/Ui/EnergyPanel.cs#L312) |
 | `SetPlayerNationCommand` | [Main.Atlas.cs L268](../client/scripts/Main.Atlas.cs#L268), [Main.Campaign.cs L120](../client/scripts/Main.Campaign.cs#L120), [Main.cs L470](../client/scripts/Main.cs#L470) |
-| `SetRateCommand` | [Main.Ministries.cs L209](../client/scripts/Main.Ministries.cs#L209), [Main.Ministries.cs L210](../client/scripts/Main.Ministries.cs#L210) |
+| `SetRateCommand` | [Main.Ministries.cs L219](../client/scripts/Main.Ministries.cs#L219), [Main.Ministries.cs L220](../client/scripts/Main.Ministries.cs#L220) |
 | `SetResearchFocusCommand` | [TechPanel.cs L249](../client/scripts/Ui/TechPanel.cs#L249) |
 | `SetResearchTargetCommand` | [TechPanel.cs L288](../client/scripts/Ui/TechPanel.cs#L288), [TechPanel.cs L295](../client/scripts/Ui/TechPanel.cs#L295) |
 | `SetRivalCommand` | [DiplomacyPanel.cs L349](../client/scripts/Ui/DiplomacyPanel.cs#L349), [DiplomacyPanel.cs L350](../client/scripts/Ui/DiplomacyPanel.cs#L350) |
@@ -98,7 +98,7 @@ Read with [the interface audit](UX_AUDIT_6_7.md). Links identify order construct
 | `SplitFleetCommand` | [MilitaryPanel.cs L373](../client/scripts/Ui/MilitaryPanel.cs#L373) |
 | `StartConflictCommand` | [MilitaryPanel.cs L787](../client/scripts/Ui/MilitaryPanel.cs#L787) |
 | `StartProjectCommand` | [TechPanel.cs L348](../client/scripts/Ui/TechPanel.cs#L348) |
-| `TaxMixCommand` | [Main.Ministries.cs L238](../client/scripts/Main.Ministries.cs#L238) |
+| `TaxMixCommand` | [Main.Ministries.cs L248](../client/scripts/Main.Ministries.cs#L248) |
 | `Ventures.Order` | [Main.Investments.cs L88](../client/scripts/Main.Investments.cs#L88) |
 | `VoteCommand` | [DiplomacyPanel.cs L470](../client/scripts/Ui/DiplomacyPanel.cs#L470) |
 | `WithdrawCommand` | [Main.Battles.cs L112](../client/scripts/Main.Battles.cs#L112) |

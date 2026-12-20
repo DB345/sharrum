@@ -183,7 +183,17 @@ public partial class Main
                 plot.GuiInput+=ev=>{
                     if(ev is not InputEventMouseMotion m) return;
                     int i=Enumerable.Range(0,dates.Length).OrderBy(k=>Math.Abs(Point(k).X-m.Position.X)).First();
-                    plot.TooltipText=$"{dates[i]/12}-{dates[i]%12+1:00} • {title} {series[i].ToString(format)}";
+                    var hint=$"{dates[i]/12}-{dates[i]%12+1:00} • {title} {series[i].ToString(format)}";
+                    string Difference(int previous)
+                    {
+                        double delta=series[i]-series[previous];
+                        if (format=="P2") return $"{delta*100:+0.00;-0.00;0.00} percentage points";
+                        return (delta>0?"+":"")+delta.ToString(format);
+                    }
+                    if(i>0 && dates[i-1]==dates[i]-1) hint+=$"\nPrevious month  {Difference(i-1)}";
+                    int year=Array.IndexOf(dates,dates[i]-12);
+                    if(year>=0) hint+=$"\nSame month last year  {Difference(year)}";
+                    plot.TooltipText=hint;
                 };
             }
             if (_realEconomy)
@@ -239,8 +249,14 @@ public partial class Main
             },"Transfer percentage points without changing the overall rate.");
             void ValidateMix()
             {
-                apply.Disabled=from.Selected==to.Selected || delta.Value<=0 || delta.Value/100>f.Taxes[from.Selected].Share;
-                apply.TooltipText=apply.Disabled?"Choose different taxes and a positive amount within the source share.":"Transfer points once this month. Collection efficiency affects receipts.";
+                var source=f.Taxes[from.Selected];
+                var target=f.Taxes[to.Selected];
+                var points=delta.Value/100;
+                string? reason=from.Selected==to.Selected?"Choose a different receiving tax.":
+                    points<=0?"Enter a positive transfer in percentage points.":
+                    points>source.Share?$"{source.Name} has only {source.Share:P2} available to transfer.":null;
+                apply.Disabled=reason!=null;
+                apply.TooltipText=reason??$"{source.Name} {source.Share:P2} → {source.Share-points:P2}\n{target.Name} {target.Share:P2} → {target.Share+points:P2}\nUses this month's transfer. The total tax rate stays fixed. Collection efficiency affects receipts.";
             }
             from.ItemSelected+=_=>ValidateMix();to.ItemSelected+=_=>ValidateMix();delta.ValueChanged+=_=>ValidateMix();ValidateMix();
         }
@@ -322,7 +338,9 @@ public partial class Main
             foreach(var n in _snap!.Nations.Where(n=>n.Exists && n.Id!=_seat).OrderBy(n=>n.Name)) country.AddItem(n.Name,n.Id);
             var amount=Entry(line,0.001,f.LendingLimit,Math.Min(1,f.LendingLimit),0.001,"Principal in billions. Cash leaves on acceptance.");
             var years=Entry(line,1,15,5,1,"Years until repayment.");
-            Tap(line,"Offer loan",()=>Issue(new LendCommand{Nation=_seat,Borrower=country.GetSelectedId(),Amount=amount.Value,Years=(int)years.Value}),"A borrower may decline. Default can cost you principal.").Disabled=country.ItemCount==0;
+            var offerLoan=Tap(line,"Offer loan",()=>Issue(new LendCommand{Nation=_seat,Borrower=country.GetSelectedId(),Amount=amount.Value,Years=(int)years.Value}),"A borrower may decline. Default can cost you principal.");
+            offerLoan.Disabled=country.ItemCount==0;
+            if(offerLoan.Disabled) offerLoan.TooltipText="There is no other existing country to receive this loan.";
         }
         else Copy(credit,"Lending requires free treasury funds and a government outside default.",14,InkLight);
         var book=Sheet(_page);
