@@ -54,19 +54,7 @@ func frame():
     camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
     camera.look_at(focus)
 
-func block(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0) -> MeshInstance3D:
-    var item := MeshInstance3D.new()
-    var shape := BoxMesh.new()
-    shape.size = dims
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = tint
-    shape.material = mat
-    item.mesh = shape
-    item.position = pos
-    item.rotation.z = slope
-    root.add_child(item)
-    return item
-
+const FieldStage=preload("res://scripts/FieldStage.gd")
 const CityScene=preload("res://scripts/CityDiorama.gd")
 var district := ["Tower",false,false,0,0,false,2]
 var prefer_city := true
@@ -126,38 +114,22 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
             show_model(city_enabled)
         CityScene.new().build(self,district,location,level,accent,coastal)
         return
-    if not map_piece: block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("776a59" if fighting else "596353"))
-    var rng := RandomNumberGenerator.new()
-    rng.seed = location
     if not opened and not map_piece:
         opened = true
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
-    camera.size = 4.25 if mounted else 2.24
-    focus = Vector3(0.18,0.98,0.24) if mounted else Vector3(0,0.88,0)
+    camera.size = (4.52 if kind=="artillery" else 3.84) if mounted else 2.13
+    focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" else .916,0)
+    if not map_piece:
+        FieldStage.new().build(root,location,mounted,fighting,terrain)
+        camera.environment.background_color=Color("526460")
+        camera.environment.ambient_light_energy=.74
     frame()
-    var paint := Color("838662").darkened(clampf((3-level)*0.07,0,0.24))
+    var paint := (Color("7d8267") if mounted else Color("888366")).darkened(clampf((3-level)*0.07,0,0.24))
     if kind == "special_forces": paint = Color("47565c")
     if facing != 0:
         paint = paint.lerp(accent,0.22)
         if mounted and facing < 0: root.scale.x = -1.0
-    var earth := Color("917a5d") if fighting else Color("6d7157")
-    if not map_piece: part(0,Vector3.ZERO,Vector3(24,0.055,5.5),earth)
-    for j in range(0 if map_piece else 120):
-        var spot := Vector3(rng.randf_range(-5,5),0.027,rng.randf_range(-2.7,2.7))
-        part(1,spot,Vector3(rng.randf_range(0.04,0.38),0.011,0.08),earth.darkened(rng.randf_range(0.05,0.32)))
-    if not map_piece:
-        # Keep the foreground clear. Earth, stone and dry grass are instanced with the unit.
-        for i in range(82):
-            var edge := Vector3(rng.randf_range(-6.3,6.3),0,rng.randf_range(-4.8,-2.1))
-            var stone := earth.lerp(Color("4b5149"),rng.randf_range(0.15,0.9))
-            part(1,edge,Vector3(rng.randf_range(0.75,2.9),rng.randf_range(0.45,1.65),1.36),stone,rng.randf_range(-0.32,0.32))
-        for i in range(67):
-            var grass := Vector3(rng.randf_range(-5.6,5.6),0.08,rng.randf_range(-2.1,2.4))
-            if abs(grass.x)<1.8 and abs(grass.z)<1.05: continue
-            var straw := Color("b8a16a") if fighting else Color("a6a269")
-            for j in range(3):
-                part(3,grass+Vector3(0.055*j,0,0),Vector3(0.042,rng.randf_range(0.14,0.49),0.058),straw.darkened(rng.randf_range(0.0,0.36)),0.6-j*0.47)
     if mounted:
         vehicle(kind,paint,accent)
     else:
@@ -218,12 +190,12 @@ func pattern() -> Texture2D:
     if fabric != null: return fabric
     var noise := FastNoiseLite.new()
     noise.seed = 531
-    noise.frequency = 0.071
+    noise.frequency = 0.056
     var image := Image.create(96,96,false,Image.FORMAT_RGB8)
     for y in range(96):
         for x in range(96):
-            var value := noise.get_noise_2d(x,y)
-            var ink := Color("7f846f") if value < -0.24 else (Color("b59e81") if value < -0.09 else (Color("e6e7ce") if value < 0.19 else Color("fffae9")))
+            var value := noise.get_noise_2d(x,y)+noise.get_noise_2d(x*3.7,y*3.7)*.193
+            var ink := Color("676b60") if value < -0.24 else (Color("a29a85") if value < -0.09 else (Color("dadac8") if value < 0.19 else Color("f6e6c6")))
             image.set_pixel(x,y,ink)
     image.generate_mipmaps()
     fabric = ImageTexture.create_from_image(image)
@@ -258,7 +230,7 @@ func assemble():
             mat.albedo_texture = pattern()
             mat.uv1_triplanar = true
             mat.uv1_world_triplanar = true
-            mat.uv1_scale = Vector3.ONE * 0.52
+            mat.uv1_scale = Vector3.ONE * (1.83 if last[0] in ["infantry","special_forces"] else .354)
         mesh.material = mat
         var mm := MultiMesh.new()
         mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -408,11 +380,6 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,center+Vector3(-1.02,0,0),Vector3(0.41,0.38,1.22),shade)
         for z in [-0.38,0,0.38]:
             part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
-    if not last.is_empty() and last[0]=="city":
-        var az := .304+.062*sin(clock*.139)
-        camera.position=focus+16.*Vector3(sin(az),.626,cos(az))
-        camera.look_at(focus)
-        return
     var angle := 0.528 if gun else (0.29 if wheels else 0.046)
     var axis := Vector3(cos(angle),sin(angle),0)
     var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
@@ -428,99 +395,161 @@ func vehicle(kind: String, paint: Color, accent: Color):
     for segment in [[length3/2,length3,0.13,paint],[0.88,1.01,0.33,shade],[length3*0.73,0.33,0.19,shade],[length3,0.23,0.19,STEEL]]:
         part(2,center+axis*float(segment[0]),Vector3(segment[2],segment[1],segment[2]),segment[3],angle-PI/2)
 
-# A tapered sleeve or trouser leg, with creases at the cuff. The four
-# pieces inherit the same stride transform, including when the unit moves.
-func garment(a: Vector3,b: Vector3,width: float,cloth: Color):
-    var along := b-a
-    var orientation := Basis(Quaternion(Vector3.UP,along.normalized()))
-    for strip in [[.47,1.08,1.0,cloth],[.73,.11,.909,cloth.darkened(.123)],[.823,.075,.882,cloth],[.934,.109,.804,cloth.darkened(.172)]]:
-        var scale3 := Vector3(width*strip[2],along.length()*strip[1],width*strip[2]*1.048)
-        var shape := 3 if strip[0]<.5 else 2
+# A folded fabric profile. Each segment follows the same hip / shoulder axis.
+func garment(a:Vector3,b:Vector3,width:float,cloth:Color):
+    var axis:=b-a
+    var rotation:=Basis(Quaternion(Vector3.UP,axis.normalized()))
+    # Taper into the joint, gather towards the knee or elbow and return at the cuff.
+    for strip in [[.175,.475,1.19,0.],[.408,.213,1.03,.08],[.535,.151,1.02,.01],
+            [.642,.16,.961,.064],[.731,.125,.984,.026],[.815,.14,.982,.104],
+            [.905,.128,.889,.046],[.985,.124,.803,.197]]:
+        var shape:=2 if strip[0]<.26 else 3
+        var extent:=Vector3(width*strip[2],axis.length()*strip[1],width*strip[2]*.966)
         if not groups.has(shape): groups[shape]=[]
-        groups[shape].append([Transform3D(orientation*Basis.from_scale(scale3),a.lerp(b,strip[0])),strip[3],joint,pivot])
+        groups[shape].append([Transform3D(rotation*Basis.from_scale(extent),a.lerp(b,strip[0])),cloth.darkened(strip[3]),joint,pivot])
+
+# Loft sections in the horizontal plane. A superellipse gives the plate carrier
+# flat panels with radiused corners, and the helmet a continuous curved crown.
+func tailored(base:Vector3,sections:Array,ink:Color,exponent:float=1.):
+    var rings:=[]
+    for section in sections:
+        var row:=PackedVector3Array()
+        for k in range(16):
+            var theta:=k*TAU/16
+            var x:=cos(theta)
+            var z:=sin(theta)
+            row.append(base+Vector3(signf(x)*pow(absf(x),exponent)*section[1],section[0],
+                signf(z)*pow(absf(z),exponent)*section[2]+section[3]))
+        rings.append(row)
+    shell(rings,ink,ink)
+
+func glove(hand:Vector3,axis:Vector3,up:Vector3,cloth:Color,side:int):
+    var leather:=cloth.darkened(.54)
+    part(1,hand,Vector3(.112,.096,.086),leather)
+    for i in range(4):
+        var finger:=hand+axis*(-.034+.022*i)+Vector3(0,.002,.035)
+        spar(finger-up*.026,finger+up*(.026+.005*(i%2)),.021,leather)
+        part(1,finger+up*.012,Vector3(.023,.029,.021),cloth.darkened(.338))
+    spar(hand-axis*.034*side+up*.036,hand+axis*.023*side+up*.054,.037,leather)
 
 func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
-    var vest := cloth.darkened(.284)
+    var vest := cloth.darkened(.244)
     var web := cloth.lightened(.138)
     var kneel := low and index==0
     var h := .578 if kneel else .881
-    var chest := p+Vector3(0,h+.267,.121 if low else .041)
-    var head := chest+Vector3(.033,.42,.091 if low else .059)
+    var chest := p+Vector3(0,h+.267,.163 if low else .069)
+    var head := chest+Vector3(.033,.43,.117 if low else .083)
     for side in [-1,1]:
-        var boot := p+Vector3(side*.167,.081,side*.168)
-        var knee := p+Vector3(side*.164,.455,.087+side*.118)
-        var hip := p+Vector3(side*.09,h,0)
+        var boot := p+Vector3(side*.214,.081,side*.187)
+        var knee := p+Vector3(side*.189,.46,.126+side*.131)
+        var hip := p+Vector3(side*.105,h,0)
         if kneel:
             boot.z += .197 if side==1 else -.297
             knee = p+Vector3(side*.154,.467 if side==1 else .094,.407 if side==1 else -.076)
         joint = "stride"
         pivot = hip
-        part(0,boot+Vector3(0,-.06,.047),Vector3(.133,.041,.282),RUBBER)
+        part(1,boot+Vector3(0,-.061,.046),Vector3(.158,.061,.296),RUBBER)
+        for k in range(6):
+            part(0,boot+Vector3(0,-.073,-.053+k*.041),Vector3(.126,.021,.029),RUBBER)
         part(1,boot+Vector3(0,-.008,.057),Vector3(.146,.123,.277),Color("433e34"))
-        part(2,boot+Vector3.UP*.076,Vector3(.138,.155,.159),Color("49463a"))
+        part(2,boot+Vector3.UP*.076,Vector3(.153,.174,.17),Color("49463a"))
         for j in range(3):
             part(0,boot+Vector3(0,.062+j*.033,.079),Vector3(.087,.013,.027),RUBBER)
-        garment(hip,knee,.204,cloth)
-        garment(knee,boot+Vector3.UP*.121,.166,cloth.darkened(.084))
+        garment(hip,knee,.212,cloth)
+        garment(knee,boot+Vector3.UP*.121,.178,cloth.darkened(.084))
         part(0,hip.lerp(knee,.531)+Vector3(side*.081,.004,0),Vector3(.068,.175,.157),vest)
         part(0,hip.lerp(knee,.447)+Vector3(side*.09,.014,0),Vector3(.068,.047,.161),web)
-        part(1,knee,Vector3(.16,.178,.169),vest)
+        for sign_y in [-1,1]:
+            part(2,knee+Vector3(0,.068*sign_y,-.008),Vector3(.203,.029,.211),vest)
+        part(1,knee,Vector3(.188,.213,.199),vest)
         part(1,knee+Vector3(0,0,.077),Vector3(.138,.154,.087),Color("474e45"))
         for y in [-.039,.039]:
             part(0,knee+Vector3(0,y,.111),Vector3(.085,.014,.015),STEEL)
         joint = ""
     # Pelvis, jacket, plate carrier, side belt, pack and shoulder webbing.
-    part(1,p+Vector3(0,h,0),Vector3(.397,.308,.298),cloth)
-    part(1,chest,Vector3(.436,.586,.303),cloth)
-    part(2,chest+Vector3(0,.277,.04),Vector3(.184,.209,.174),vest)
-    part(0,chest+Vector3(0,-.012,-.195),Vector3(.378,.448,.191),vest)
-    part(2,chest+Vector3(0,.195,-.211),Vector3(.121,.39,.124),cloth,PI/2)
-    part(0,chest+Vector3(0,.018,.04),Vector3(.373,.414,.294),vest)
-    part(0,chest+Vector3(0,-.19,0),Vector3(.414,.061,.334),RUBBER)
-    part(0,chest+Vector3(0,-.191,.176),Vector3(.081,.052,.019),web)
+    tailored(chest,[[-.373,.172,.133,-.067],[-.312,.206,.157,-.054],
+        [-.211,.186,.147,-.038],[.029,.212,.142,-.012],[.182,.231,.134,0],
+        [.224,.172,.124,.014],[.269,.097,.089,.026]],cloth,.849)
+    tailored(chest,[[-.164,.187,.156,.024],[-.122,.214,.171,.019],
+        [.072,.21,.168,.026],[.171,.157,.148,.032],[.193,.132,.137,.031]],vest,.49)
+    tailored(chest,[[.192,.117,.127,.022],[.235,.13,.131,.025],
+        [.268,.114,.115,.029],[.319,.093,.098,.043]],cloth.darkened(.18))
+    tailored(chest,[[-.169,.166,.082,-.205],[-.101,.183,.119,-.207],
+        [.137,.191,.127,-.193],[.241,.146,.09,-.182]],vest,.54)
+    part(2,chest+Vector3(0,.203,-.224),Vector3(.133,.368,.124),cloth,PI/2)
+    tailored(chest,[[-.234,.203,.164,-.033],[-.181,.205,.168,-.029]],cloth.darkened(.507),.7)
+    part(0,chest+Vector3(0,-.207,.14),Vector3(.081,.052,.023),web)
+    for j in range(4):
+        var y:=.023+j*.031
+        part(0,chest+Vector3(0,y,.199-j*.003),Vector3(.303,.019,.011),cloth)
+        for i in range(7):
+            part(0,chest+Vector3(-.133+i*.044,y,.205-j*.003),Vector3(.011,.021,.006),vest)
+    part(0,chest+Vector3(.011,.143,.182),Vector3(.118,.037,.016),STEEL)
+    part(0,chest+Vector3(.008,.144,.194),Vector3(.082,.009,.006),cloth)
     for i in range(4):
-        var pouch:=chest+Vector3(-.132+i*.088,-.067,.214)
-        part(0,pouch,Vector3(.081,.143,.069),cloth)
+        var pouch:=chest+Vector3(-.132+i*.088,-.078,.219)
+        part(0,pouch,Vector3(.079,.137,.072),cloth)
         part(0,pouch+Vector3.UP*.05,Vector3(.084,.039,.081),web)
         part(0,pouch+Vector3(0,-.002,.037),Vector3(.017,.116,.009),vest)
     for side in [-1,1]:
-        part(0,chest+Vector3(.138*side,.143,.158),Vector3(.064,.238,.064),web,side*.156)
+        spar(chest+Vector3(.156*side,.071,.166),chest+Vector3(.127*side,.228,.106),.061,cloth)
+        spar(chest+Vector3(.127*side,.228,.106),chest+Vector3(.144*side,.248,-.143),.058,cloth)
+        for j in range(3):
+            part(0,chest+Vector3(side*.207,-.197,-.085+.094*j),Vector3(.081,.107,.082),vest)
+            part(0,chest+Vector3(side*.239,-.166,-.085+.094*j),Vector3(.025,.043,.084),cloth)
         part(0,chest+Vector3(.134*side,.113,.192),Vector3(.077,.049,.029),STEEL)
         part(0,chest+Vector3(.21*side,-.117,.019),Vector3(.064,.132,.154),cloth)
         part(0,chest+Vector3(.11*side,.006,-.293),Vector3(.032,.397,.021),web)
     part(0,chest+Vector3(-.187,.149,-.185),Vector3(.089,.178,.126),STEEL)
     spar(chest+Vector3(-.187,.21,-.193),chest+Vector3(-.258,.545,-.209),.011,STEEL)
     # Rim, jaw, side rails, visor and helmet mount, with a recessed eye line.
-    part(1,head,Vector3(.216,.274,.234),Color("b08567"))
-    part(1,head+Vector3(0,-.076,.043),Vector3(.21,.147,.176),vest)
-    part(1,head+Vector3(0,.083,-.012),Vector3(.298,.229,.321),cloth)
-    part(2,head+Vector3(0,.059,-.002),Vector3(.304,.028,.332),vest)
-    part(0,head+Vector3(0,.103,.136),Vector3(.066,.072,.032),STEEL)
-    part(1,head+Vector3(0,.006,.087),Vector3(.246,.082,.108),RUBBER)
+    # A close-fitting cowl beneath the helmet. Continuous brow, side rails,
+    # covered mouth and folded chin guard keep the profile readable at 48 px.
+    tailored(head,[[-.159,.054,.071,.042],[-.134,.087,.103,.021],
+        [-.08,.104,.119,.011],[.018,.108,.116,.002],[.116,.074,.089,-.018]],cloth.darkened(.486))
+    tailored(head,[[-.128,.079,.074,.062],[-.097,.102,.101,.042],
+        [-.062,.105,.116,.033],[-.029,.099,.109,.024]],vest,.788)
+    tailored(head,[[-.009,.141,.15,-.012],[.038,.148,.167,-.005],
+        [.105,.132,.139,-.009],[.149,.093,.111,-.008],[.163,.044,.049,-.007]],cloth,.865)
+    tailored(head,[[.027,.152,.166,-.004],[.045,.153,.17,-.005]],cloth.darkened(.38))
+    part(0,head+Vector3(0,.084,.149),Vector3(.067,.083,.024),STEEL,.013,-.174)
+    part(0,head+Vector3(0,.091,.162),Vector3(.039,.049,.016),vest)
+    part(1,head+Vector3(0,-.012,.098),Vector3(.238,.083,.129),RUBBER)
     for side in [-1,1]:
-        part(1,head+Vector3(side*.132,-.006,-.016),Vector3(.056,.118,.1),STEEL)
-        part(1,head+Vector3(side*.052,.008,.128),Vector3(.108,.061,.045),GLASS)
-        part(0,head+Vector3(side*.056,.024,.146),Vector3(.047,.009,.006),Color("a3c5c9"))
-        spar(head+Vector3(side*.124,-.021,.027),head+Vector3(side*.059,-.128,.093),.016,RUBBER)
+        part(1,head+Vector3(side*.131,-.037,-.02),Vector3(.063,.12,.106),vest)
+        part(2,head+Vector3(side*.152,-.033,-.019),Vector3(.083,.035,.074),STEEL,PI/2)
+        spar(head+Vector3(side*.136,.044,-.099),head+Vector3(side*.139,.035,.077),.036,vest)
+        part(1,head+Vector3(side*.054,-.011,.144),Vector3(.116,.056,.051),GLASS)
+        part(1,head+Vector3(side*.051,.003,.163),Vector3(.071,.008,.011),Color("78a8b7"))
+        spar(head+Vector3(side*.112,-.021,.019),head+Vector3(side*.064,-.141,.112),.021,RUBBER)
         if kneel:
-            part(2,head+Vector3(side*.048,.102,.184),Vector3(.063,.107,.065),STEEL,0,PI/2)
-            part(2,head+Vector3(side*.048,.102,.242),Vector3(.042,.011,.041),GLASS,0,PI/2)
+            part(2,head+Vector3(side*.048,.083,.184),Vector3(.063,.107,.065),STEEL,0,PI/2)
+            part(2,head+Vector3(side*.048,.083,.242),Vector3(.042,.011,.041),GLASS,0,PI/2)
+    spar(head+Vector3(.134,-.056,.019),head+Vector3(.093,-.069,.162),.009,STEEL)
+    part(1,head+Vector3(.086,-.069,.162),Vector3(.044,.028,.027),RUBBER)
     # Buttstock into shoulder, dominant hand at the grip and support hand forward.
-    var slope := .018 if low else -.339
-    var grip := chest+Vector3(.061,.199 if low else .072,.294)
+    var slope := .026 if low else -.405
+    var grip := chest+Vector3(.089,.191 if low else .089,.325)
     var axis := Vector3(cos(slope),sin(slope),0)
     var up := Vector3(-axis.y,axis.x,0)
     for side in [-1,1]:
         var shoulder := chest+Vector3(side*.203,.177,.017)
-        var elbow := chest+Vector3(side*.281,-.019 if low else -.089,.182)
+        var elbow := chest+Vector3(side*.301,-.014 if low else -.095,.211)
         var hand: Vector3 = grip+axis*(.186 if side>0 else -.11)-up*(.047 if side>0 else .074)+Vector3(0,0,.017)
         part(1,shoulder,Vector3(.174,.194,.19),cloth)
         garment(shoulder,elbow,.164,cloth)
         part(1,elbow,Vector3(.134,.141,.128),vest)
         garment(elbow,hand,.127,cloth.darkened(.108))
-        part(1,hand,Vector3(.114,.113,.114),STEEL)
+        glove(hand,axis,up,cloth,side)
         part(0,shoulder+Vector3(.081*side,-.061,.027),Vector3(.036,.095,.108),vest)
-    part(0,chest+Vector3(.303,.123,.067),Vector3(.018,.046,.07),accent)
+    part(0,chest+Vector3(.311,.123,.067),Vector3(.018,.046,.07),accent)
+    spar(chest+Vector3(-.146,.249,.045),grip-axis*.193,.019,vest)
+    spar(grip-axis*.193,chest+Vector3(-.186,-.11,.216),.017,vest)
+    part(0,grip-axis*.126-up*.084,Vector3(.047,.14,.058),RUBBER,slope-.21)
+    part(0,grip+axis*.023+up*.049,Vector3(.376,.017,.055),STEEL,slope)
+    part(0,grip-axis*.222-up*.021,Vector3(.108,.093,.058),vest,slope)
+    for k in range(5):
+        part(0,grip+axis*(.093+.024*k)+up*.058,Vector3(.011,.013,.042),RUBBER,slope)
     part(0,grip,Vector3(.582,.077,.062),RUBBER,slope)
     part(0,grip-axis*.252,Vector3(.162,.099,.067),Color("494c43"),slope)
     part(0,grip-up*.099,Vector3(.069,.165,.06),STEEL,slope+.11)
@@ -615,8 +644,14 @@ func finish_shell(turning := false):
         mat.albedo_texture=pattern()
         mat.uv1_triplanar=true
         mat.uv1_world_triplanar=true
-        mat.uv1_scale=Vector3.ONE*.52
-    mat.metallic=0.16
+        mat.uv1_scale=Vector3.ONE*.354
+    if str(last[0]) in ["infantry","special_forces"]:
+        mat.albedo_texture=pattern()
+        mat.uv1_triplanar=true
+        mat.uv1_world_triplanar=true
+        mat.uv1_scale=Vector3.ONE*1.83
+        mat.roughness=.91
+    mat.metallic=.034 if mat.roughness>.9 else .16
     sheet.set_material(mat)
     sheet.index()
     var item := MeshInstance3D.new()
