@@ -32,10 +32,14 @@ for symbol in ("ParseInputEvent", "WarpMouse", "ProbeClicks", "ArrangeCrisis", "
 print("Verified release client excludes mouse test harness")
 CHECK
 cp docs/MULTIPLAYER.md ALPHA.md "$OUT/"
+mkdir -p "$OUT/Notices"
+cp docs/ASSET_REGISTER.md "$OUT/Notices/"
+find client/fonts -maxdepth 1 -type f -iname '*.txt' -exec cp '{}' "$OUT/Notices/" \;
 cat > "$OUT/README.txt" <<'TXT'
 Project Meridian 0.1.0-alpha.6.7 (Windows x86_64)
 
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.
+Ctrl+K finds departments and map modes. F10 changes presentation settings.
 F2 opens World. Read ALPHA.md for an opening playtest and the controls.
 Supply tracks trade disruptions, oil reserves and international responses.
 Forces sets field orders, equipment priorities, wartime posture and multiplayer turn length.

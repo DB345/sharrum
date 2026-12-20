@@ -11,20 +11,7 @@ namespace Meridian.Client;
 public partial class Main
 {
     private string _plant="";
-    private readonly List<(int Month,double Cash,double Debt,double Inflation,double Currency)> _accounts=new();
     private (long?,long?,long?) _deskVersions;
-    private void TrackAccounts()
-    {
-        var s=_snap!;
-        if(s.Finance is not {} f) return;
-        int month=s.Date.Year*12+s.Date.Month-1;
-        if(_accounts.Count>0 && _accounts[^1].Month>month) _accounts.Clear();
-        var entry=(month,f.Closing,f.Debt,f.Inflation,f.Currency);
-        if(_accounts.Count>0 && _accounts[^1].Month==month) _accounts[^1]=entry;
-        else _accounts.Add(entry);
-        if(_accounts.Count>36) _accounts.RemoveAt(0);
-    }
-
     private void Ministries()
     {
         var bar=Row(_page);
@@ -166,9 +153,16 @@ public partial class Main
         var links=Row(top);
         Tap(links,"Budget and taxes",()=>OpenSection("Economy"),"Change overall tax rate and spending.");
         if(_snap?.Strategy!=null)Tap(links,"Fiscal policy",()=>WorldPage("Treasury"),"Reserve purchases, bond programs, rate bias and tax policy.");
-        if(_accounts.Count<2) Copy(top,"Cash, debt and inflation trends appear after a second month of observations.",14,InkLight);
+        Tap(links,_realEconomy ? "Financial trends" : "Economic trends",()=>{
+            _realEconomy=!_realEconomy;
+            OpenDesk("Treasury");
+        },"Switch between financial history and GDP growth, population, industrial jobs and gross output. Manual saves retain up to 36 observed months.");
+        if(_accounts.Count<2) Copy(top,"Trend lines appear after the second observed month.",14,InkLight);
         else
         {
+            var first=_accounts[0].Month;
+            var last=_accounts[^1].Month;
+            Copy(top,$"{(_realEconomy?"Economy":"Finance")}    /    {first/12}-{first%12+1:00} to {last/12}-{last%12+1:00}    ·    Hover a point for monthly values",14,InkLight);
             var charts=Row(top);
             void Plot(string title,double[] series,Color ink,string format)
             {
@@ -192,10 +186,21 @@ public partial class Main
                     plot.TooltipText=$"{dates[i]/12}-{dates[i]%12+1:00} • {title} {series[i].ToString(format)}";
                 };
             }
+            if (_realEconomy)
+            {
+                Plot("GDP growth",_accounts.Select(x=>x.Growth).ToArray(),Teal,"P2");
+                Plot("Population (m)",_accounts.Select(x=>x.People).ToArray(),Parchment,"N3");
+                Plot("Industry jobs (m)",_accounts.Select(x=>x.Jobs).ToArray(),new Color("8ac5fe"),"N3");
+                Plot("Gross output ($bn/yr)",_accounts.Select(x=>x.Output).ToArray(),Copper,"N2");
+                Copy(top,"Jobs count industrial workers. Gross output sums industry output before deducting intermediate inputs.",13,InkLight);
+            }
+            else
+            {
             Plot("Cash ($bn)",_accounts.Select(x=>x.Cash).ToArray(),Teal,"N2");
             Plot("Debt ($bn)",_accounts.Select(x=>x.Debt).ToArray(),Parchment,"N2");
             Plot("Currency",_accounts.Select(x=>x.Currency).ToArray(),new Color("8ac5fe"),"N3");
             Plot("Inflation",_accounts.Select(x=>x.Inflation).ToArray(),Copper,"P2");
+            }
         }
         var bank=Sheet(_page);
         Copy(bank,$"Central bank   /   {f.BankMode}   •   Policy {f.PolicyRate:P2}   •   Real {f.RealRate:P2}   •   Neutral {f.NeutralRate:P2}",17,Parchment,true);

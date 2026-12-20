@@ -301,11 +301,17 @@ public partial class Main
                 Press(Key.F4);
                 foreach(var f in Wait(8)) yield return f;
                 foreach(var f in Hit("Treasury")) yield return f;
+                Check(_accounts.Count>=2 && _accounts[0].Month==1999*12,"Restored January economic trends");
+                foreach(var f in Hit("Economic trends")) yield return f;
+                Check(_realEconomy,"Compare GDP, population, jobs and output");
                 Save("Reloaded");
                 yield break;
             }
-            Press(Key.F4);
-            foreach(var f in Wait(8)) yield return f;
+            Press(Key.Space);
+            for(int i=0;i<180 && _tab!="Decisions";i++) yield return true;
+            foreach(var f in Wait()) yield return f;
+            Check(_accounts.Count>=2 && _tab=="Decisions","Record second observation");
+            foreach(var f in Hit("Choose 1")) yield return f;
             foreach(var f in Hit("Treasury")) yield return f;
             foreach(var f in Hit("Set manual %")) yield return f;
             Check(_snap!.Finance?.BankMode=="manual","Changed bank before saving");
@@ -318,6 +324,7 @@ public partial class Main
             foreach(var f in Wait()) yield return f;
             for(int i=0;i<300 && _busy;i++) yield return true;
             Check(!_busy && !_loadButton.Disabled && System.IO.File.Exists(SavePath(0)),"Save completed");
+            Check(ReadHistory(SavePath(0))?.Months.Length>=2,"Chart file matches saved campaign");
             Save("Saved");
             foreach(var f in DialogClick(_menu,_loadButton)) yield return f;
             foreach(var f in Wait()) yield return f;

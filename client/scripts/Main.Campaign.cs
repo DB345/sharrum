@@ -313,22 +313,27 @@ public partial class Main
         {
             if (load)
             {
-                var sim = await Task.Run(() =>
+                var (sim, history) = await Task.Run(() =>
                 {
                     var data = SaveGame.Read(path);
                     if (data.State.HumanNations.Length != 0) throw new InvalidDataException("This file belongs to a multiplayer host.");
-                    return Simulation.FromState(data.State, _content);
+                    return (Simulation.FromState(data.State, _content), ReadHistory(path));
                 });
                 if (!IsInsideTree()) return;
                 _loaded = sim;
+                _pendingHistory = history;
                 _resume = false;
                 var err = GetTree().ReloadCurrentScene();
                 if (err == Error.Ok) return;
                 _loaded = null;
+                _pendingHistory = null;
                 throw new InvalidOperationException(err.ToString());
             }
+            var nation = _seat;
+            var chart = _accounts.ToArray();
             await _runner.SaveAsync(path);
-            _saveStatus.Text = $"Saved {_runner.Snapshot.Date}.";
+            bool cached = await Task.Run(() => WriteHistory(path, nation, chart));
+            if (IsInsideTree()) _saveStatus.Text = $"Saved {_runner.Snapshot.Date}." + (cached ? "" : " Chart history unavailable.");
         }
         catch (Exception ex) { if (IsInsideTree()) _saveStatus.Text = ex.Message; }
         finally

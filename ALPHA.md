@@ -1,12 +1,12 @@
 # Meridian 0.1.0-alpha.6.7
 
-## Alpha 6.7 development build
+## Exploring Alpha 6.7
 
 Use **Find** or **Ctrl+K** to open a department or map mode. Try “mobilization”, “debt” or “navy”. The lower bar opens factories, treasury, readiness, businesses and intelligence directly. Click the national indicators to inspect their source departments. F2 → Fiscal policy manages reserves and program choices. Use Treasury for interest, credit and tax composition and F for spending.
 
 F10 → Formations switches between counters, combined still or animated models, and models only. At strategic scale counters remain for orientation. An edge in national color identifies the owner. The number counts units, ships or squadrons. The green bar measures strength and the blue bar measures land morale. A warning marks supply below half. A chevron indicates movement or retreat. A plus sign shows additional formations. Select the stack to expand it.
 
-Low disables moving water, model and weather defaults. Medium adds cities and still models. High adds weather and field detail. Ultra increases terrain shading and animation sampling. Adjust the individual controls after choosing a preset, then apply settings. Commercial and urban detail is illustrative. Map colors do not show navigable depths.
+Low disables moving water, model and weather defaults. Medium adds cities and still models. High adds weather and field detail. Ultra increases terrain shading and animation sampling. Adjust the individual controls after choosing a preset, then apply settings. Commercial and urban detail is illustrative. Ocean shading follows smoothed Natural Earth depth contours and is unsuitable for navigation. Freight lights on major transport links and pulses in Trade are decorative. Select Medium or Low to turn them off.
 
 ## Pacific navigation
 
@@ -21,7 +21,7 @@ Open F4 → Briefing. The three new views show only your own government. Hover o
 - **Treasury** shows recent balances, inflation and debt, credit terms and monthly ledger movements. Change the policy rate or transfer percentage points between tax sources. Use F for spending and the overall tax rate. Monetary financing can increase inflation. Review creditor consequences before restructuring.
 - Zoom in on your capital in Economy or Supply to see a national summary. Projects are national, with no invented local sites.
 
-Keep backups of earlier saves. Format 12 initializes new accounts from the existing economy. Use matching builds on all multiplayer seats. Chart history covers up to 36 observed months in this client session. Initial inflation uses policy targets. Loan offers have accept and decline options only.
+Keep backups of earlier saves. Format 12 initializes new accounts from the existing economy. Use matching builds on all multiplayer seats. Treasury displays up to 36 observed months. Select Economic trends for GDP growth, population, industrial employment and gross output. Manual single-player saves store the chart cache in a matching .meridian.charts.json file. Copy both files when moving a save. A missing or mismatched chart file starts a fresh series. Automatic saves and multiplayer continue to use session charts. Initial inflation uses policy targets. Loan offers have accept and decline options only.
 
 ## Try the Gulf crisis
 
@@ -63,13 +63,13 @@ As the US in January 1999, select Passos in Brazil or filter **Cabinet → Inves
 
 ## Units and saves
 
-Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.6 writes format 12. Archive your format 10 and 11 saves before migration. Older campaigns begin without active world supply restrictions or new ministerial orders.
+Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.7 retains save format 12. Archive your format 10 and 11 saves before migration. Older campaigns begin without active world supply restrictions or new ministerial orders.
 
 Click an expanded formation to inspect it. With a local army or fleet selected, a crosshair permits an order and a barred cursor blocks it. Hover a land battle for morale, rolls, forces and losses. Allied control reveals land inside allied territory. Shared blocs alone no longer combine wars.
 
 In Army → Wars, demand occupied provinces including capitals. Taking the last province requires a territorial settlement without other terms. Deterrence still applies. In Budget, full upkeep is the minimum slider step to cover all three services at current GDP.
 
-This Windows x64 preview is on chatgpt/meridian-alpha. The development branch remains separate. The game version is independent of simulation milestones and save formats. Increment the final alpha number for each test build.
+The 6.7 presentation work was developed on chatgpt/alpha-6.7-visual-overhaul. The Windows package is an unsigned alpha for playtesting.
 
 ## From the source ZIP
 
@@ -82,7 +82,7 @@ Use **Capture Alpha.cmd** for twelve PNG files in Screens. **Host Alpha.cmd** pr
 Extract all files together. Run Meridian.exe or Host.cmd. The packaged client excludes the automated mouse tests. Screenshot automation requires the source checkout. The Windows workflow scans the payload with ClamAV before uploading. Treat any browser or antivirus block as unresolved and report it. No SDK installation is needed with the packaged build.
 
 ## Campaign models
-Start a campaign to open at 4× over your capital. At 3× and above, armies, fleets and air wings use 3D models of their leading class. Zoom out for counters. Use the Unit models setting for still or animated models, or counters only. Click your army to inspect its formation and switch between the model and illustration. Screenshots 8 through 11 show an army on the map, a fleet, an airbase and the sixteen models.
+Start a campaign to open at 4× over your capital. At 3× and above, armies, fleets and air wings use 3D models of their leading class. Zoom out for counters. Use F10 → Formations for animated or still models with counters, models alone at close zoom or counters only. Click your army to inspect its formation and switch between the model and illustration. Screenshots 8 through 11 show an army on the map, a fleet, an airbase and the sixteen models.
 
 ## Country selection
 Choose New campaign, drag to pan and use the wheel to zoom. Click land to compare countries. Find capital centers the current selection. World view zooms back out. Search by name and press Enter or click a result for small states. Start campaign commits your choice.
