@@ -1,6 +1,6 @@
 # Meridian 6.7 handoff
 
-**Follow-up on 20 December 2026.** See [6.7.1 visual preview](ART_REVIEW_6_7_1.md) first. Continue from the current tip of `chatgpt/alpha-6.7.1-models-and-borders`. Preserve stable and simulation work separately. The older 6.7 release below is the comparison target.
+**Follow-up on 20 December 2026.** Start with [6.7.2 cities and formations](ART_REVIEW_6_7_2.md). The older [6.7.1 palette review](ART_REVIEW_6_7_1.md) covers the country colors. Continue from the current tip of `chatgpt/alpha-6.7.1-models-and-borders`. Preserve stable and simulation work separately. The older 6.7 release below is the comparison target.
 
 Start with [status](ALPHA_6_7_PROGRESS.md), [plan](ALPHA_6_7_MASTER_PLAN.md), [release notes](ALPHA_6_7_RELEASE.md), [audit](UX_AUDIT_6_7.md) and [performance](ALPHA_6_7_PERFORMANCE.md). The release payload comes from 91ba3b10 on chatgpt/alpha-6.7-visual-overhaul. The starting stable SHA was a8aef7050b4ea47a4185c47ba5535d3e52dc11c3. Verify the two current tips before taking further action. Preserve all newer changes. The simulation branch is separate.
 

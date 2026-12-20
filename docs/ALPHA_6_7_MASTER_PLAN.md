@@ -1,5 +1,7 @@
 # Meridian 0.1.0-alpha.6.7 · Presentation
 
+Follow-up to phases 3, 4, 6 and 9. [Alpha 6.7.2](ART_REVIEW_6_7_2.md) adds model and city refinements on the separate preview branch. The table below describes the stable 6.7 release.
+
 Base a8aef705 on chatgpt/meridian-alpha. The development branch is chatgpt/alpha-6.7-visual-overhaul. Keep game rules, source data, save format 12 and Claude's branches intact. The [progress log](ALPHA_6_7_PROGRESS.md) records builds, known gaps and the continuation point.
 
 | Phase | Status | Acceptance evidence and outstanding scope |

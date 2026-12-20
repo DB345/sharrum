@@ -327,3 +327,7 @@ Repeat the world canvas horizontally. Wrap the camera and pointer into the exist
 ## 2026-12-20 · Alpha 6.7.1 visual preview
 
 Anchor France in blue, Italy in green and Portugal in blue by owner request. Use distinct national associations across the starting map and a two-tone international boundary that survives similar neighboring colors. Keep the palette client-side. Distinguish military roles by profile and running gear while retaining a single representative piece and the existing strength counter. See [visual review](ART_REVIEW_6_7_1.md).
+
+## 2026-12-20 · 6.7.2 city and military studies
+
+Keep regional street plans illustrative, with local density, light and damage supplied by the snapshot. Preserve the artwork toggle, compact counter and one model per formation. Open enlarged studies as a static selection with independent camera controls. [Evidence](ART_REVIEW_6_7_2.md).

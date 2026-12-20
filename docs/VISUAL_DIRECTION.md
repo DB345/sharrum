@@ -17,3 +17,7 @@ Review at world, theater and close scale. Inspect the Pacific seam, the Alps, hi
 ## Review sequence
 
 Compare the Italian peninsula at zoom 10, the Alps at 5, a US fleet at 7 and a Pacific crossing at theater scale. Inspect night lights and run the four presets on the same camera. Use the office at 1366×768 with loans and production already active. An empty state is insufficient evidence for fitting a table.
+
+## Province and military studies
+
+Read silhouettes at map scale first. At inspection scale, use restrained cloth patterns, bare optics and running gear, cool distant haze and warmer edges. Use a consistent civic square to connect the six regional architectural families. Palette and roof height should reflect local conditions. A waterfront requires a coastal province. See [6.7.2](ART_REVIEW_6_7_2.md).

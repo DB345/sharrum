@@ -1,5 +1,9 @@
 # Progress
 
+## Alpha 6.7.2 art preview
+
+See [cities and formations](ART_REVIEW_6_7_2.md) for the updated inspector, evidence and remaining review. No changes to the simulation branch.
+
 ## Alpha 6.7.1 visual preview
 
 [Models and borders](ART_REVIEW_6_7_1.md) builds on stable Alpha 6.7 on an isolated review branch. It changes client presentation only. The 6.7 evidence below remains the baseline.

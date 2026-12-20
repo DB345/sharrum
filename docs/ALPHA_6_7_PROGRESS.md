@@ -1,5 +1,7 @@
 # Alpha 6.7 verification log
 
+For the later 6.7.2 art pass, see [preview verification](ART_REVIEW_6_7_2.md).
+
 A separate [6.7.1 visual preview](ART_REVIEW_6_7_1.md) follows this release. The measurements below apply only to 6.7.
 
 Base a8aef705 on chatgpt/meridian-alpha. Presentation branch chatgpt/alpha-6.7-visual-overhaul. Windows payload and latest production code at 91ba3b10. Later changes are diagnostic scripts, workflow checks and documentation. No change to src, content, the simulation RNG, Claude branches, command semantics or save format.

@@ -1,5 +1,7 @@
 # Alpha 6.7 UX audit
 
+**6.7.2 update.** The original city inspector defaulted to one of four static illustrations. The updated inspector exposes local development in 3D and preserves Artwork. Expand adds drag and wheel inspection for provinces and armies. It introduces no gameplay orders. See [art review](ART_REVIEW_6_7_2.md).
+
 Baseline a8aef705. See [command inventory](COMMANDS_6_7.md) for individual order factories. A page that offers a unique operation stays available. Remove duplicate entry steps only after providing a route to the same operation.
 
 ## Priority by player impact

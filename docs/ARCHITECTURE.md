@@ -184,3 +184,7 @@ The map chooses visible lead models from snapshots and shares rendered poses. In
 `MapView.Art.cs` maps starting country references to display colors. Recheck neighboring swatches with `python3 scripts/check_political_palette.py` when editing the palette or land graph. The political shader varies relief and tint with screen scale. The border layer caches whole paths split at longitude discontinuities and draws dark strokes first, light strokes second. Only international boundaries on Political and Terrain use this path.
 
 `Inspection.gd` builds indexed shells from cross sections and convex footprints. It separates rotating shell geometry at the turret pivot. MultiMesh batches group the remaining pieces by primitive and finish. Each map stage is shared by class and pose. Keep simulated composition, selection and strength in their existing data paths.
+
+### 6.7.2 inspection scenes
+
+MapView.Places quantizes city state before Main refreshes the inspector. Inspection.gd owns the selection key, optional artwork and expanded dialog. CityDiorama.gd uses a seeded generator with MultiMesh batches by shape and finish. FieldStage.gd indexes the terrain once per variant. Its cache is bounded to four meshes per inspector and shared with its enlarged view. The script under scripts/art_study.gd is copied into the test checkout only by the capture jobs.
