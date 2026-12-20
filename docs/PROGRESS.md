@@ -1,5 +1,9 @@
 # Progress
 
+## Alpha 6.7 presentation
+
+See [release notes](ALPHA_6_7_RELEASE.md), [phase status and remaining work](ALPHA_6_7_PROGRESS.md), [audit](UX_AUDIT_6_7.md) and [measurements](ALPHA_6_7_PERFORMANCE.md). No backend changes. Continue AI war investigation separately.
+
 ## Alpha 6.6 integration
 
 The cabinet now exposes the industrial input graph, mobilization and equipment coverage, tax composition, lending and monetary policy. F4 → Briefing opens the three national views. The Economy and Supply map modes place aggregate indicators at the capital. See ALPHA.md for controls and docs/CHATGPT_HANDOFF.md for simulation details.

@@ -1,6 +1,14 @@
-# 6.7 visual branch
+# Meridian 6.7 handoff
 
-Read [current progress](ALPHA_6_7_PROGRESS.md), [plan](ALPHA_6_7_MASTER_PLAN.md) and [audit](UX_AUDIT_6_7.md). Continue from the latest chatgpt/alpha-6.7-visual-overhaul head. Keep Claude's simulation branch separate. The 76 declarations and one recorded land battle are a simulation investigation for Claude. No AI behavior changes belong here.
+Start with [status](ALPHA_6_7_PROGRESS.md), [plan](ALPHA_6_7_MASTER_PLAN.md), [release notes](ALPHA_6_7_RELEASE.md), [audit](UX_AUDIT_6_7.md) and [performance](ALPHA_6_7_PERFORMANCE.md). The release payload comes from 91ba3b10 on chatgpt/alpha-6.7-visual-overhaul. The starting stable SHA was a8aef7050b4ea47a4185c47ba5535d3e52dc11c3. Verify the two current tips before taking further action. Preserve all newer changes. The simulation branch is separate.
+
+## Continuation prompt
+
+> Continue Project Meridian in DB345/sharrum from the latest verified 6.7 state. Read CLAUDE.md and docs/CHATGPT_HANDOFF.md, ALPHA_6_7_PROGRESS.md, ALPHA_6_7_MASTER_PLAN.md, UX_AUDIT_6_7.md, ASSET_REGISTER.md and ALPHA_6_7_RELEASE.md. Check both branch tips and Actions run 50634382989 before writing. Preserve the tested Windows payload at 91ba3b10 and all newer changes. If stable already contains 6.7, create a separate follow-up visual branch from its newest tip. Otherwise continue chatgpt/alpha-6.7-visual-overhaul. Finish the open acceptance checklist first, starting with narrow windows, long tables, physical Windows GPU and audio checks, multi-PC hosting and a full Pacific engagement through peace. Reuse the existing captures and observer hashes. Run affected tests, refresh the command inventory and code map and update the handoff. Keep the simulation and Claude's work isolated. Publish only a verified candidate.
+
+## Simulation coordination
+
+For Claude's next cycle start with the reproducible seed-1 discrepancy of 76 declarations and one recorded land battle. Separate actual initiation from reporting, then inspect access, lift and assignment. Do not integrate backend experiments into the visual release.
 
 ## Historical notes from the 6.6 simulation handoff
 

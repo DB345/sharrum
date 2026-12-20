@@ -56,3 +56,45 @@ Drag or use arrows and WASD, scroll to zoom, left select and right order, Escape
 The unchanged 4.4.1 .NET client launched under Mesa llvmpipe in workflow 50582958489. The survey completed at 1366×768, 1600×900 and 1920×1080. The 2560×1440 run sampled Political and Terrain. The first three sets each contain 84 JPEG files including benchmark repeats. The previous 6.6 Windows run 50436477638 (parent of the index-only stable commit) provides the equivalent starting views for the title, picker, Rome, the Alps, fleets, aircraft, campaign clicks and Pacific crossing.
 
 The Rome close-up shows soldiers competing with the airfield, count and capital, concentric surf and a blurred Apennine ridge. The smallest viewport cuts off the last national statistic, while the map-mode row has space to enlarge text. Military reaches y=691 and Tech y=693 over the bottom strip at 1366×768. The Diplomacy window extends to x=1248 over the outliner. The first Readiness view cuts off the next equipment row at the scroll boundary. Tables and charts need visible scroll affordances. These are sampled observations. Submenus, alternate Ledger pages, treaty states, tooltips, long lists, all nested windows and multiplayer are not exhaustively captured.
+
+## Consolidation results
+
+The redesign keeps the existing order handlers and adds direct entry points. **Find** (Ctrl+K) searches by all typed words. Enter opens the first result. Opening a result never submits an order. The national office hides commands that require the local player's private data when observing. Department names group related tasks in the search results. They are not ten new windows.
+
+| Task | Previous route | 6.7 route and disposition |
+| --- | --- | --- |
+| Locate a supply shortfall, expand its producer | F4 → Briefing → Readiness → producer | Readiness → producer. The producer remains in Factories |
+| Check a bottleneck and fund a plant | F4 → Briefing → Factories | Factories. Preserve supplier and trade links |
+| Compare national accounts | F4 → Briefing → Treasury | Treasury → Economic trends. Return to Financial trends for nominal measures |
+| Move money between departments | F → sliders | Still F. Treasury links back to the one spending editor |
+| Change tax mix or central bank rate | F4 → Briefing → Treasury | Treasury. A preview shows both shares and the monthly commitment |
+| Manage reserves and policy stance | F2 → Treasury | F2 → Fiscal policy, also linked from Treasury. Removed the ambiguous second title |
+| Inspect government and long-term goals | F2 → Cabinet or Goals, I → politics | Find → Government. Keep appointment, law and election rules separate |
+| Set up deployment | F2 → Forces, G → service | Find → Armed forces. Separate group posture, service orders, mobilization and field combat |
+| House diplomatic operations | H → Intelligence or Deterrence | Intelligence shortcut or Find. Preserve selected country and H access |
+| Compare a firm's contracts with local bids | Semicolon → Corporations and F4 → Investments | Corporations shortcut plus linked investment review. Keep local bids distinct from national contracts |
+| Locate a map mode on a narrow screen | Scroll strip or use hotkey | Type the mode in Find. Keep the strip, shortcuts and selected state |
+| Adjust interruptions or hardware | F4 or F10 | Find → Settings. Keep campaign rules and display preferences distinct |
+
+### Tab review
+
+The order inventory links to each command constructor. The following covers the secondary navigation inside the large panels. The groupings are the recorded Godot tab captions in survey order, with the decision about each group.
+
+| Window | Captured tabs | Decision |
+| --- | --- | --- |
+| Trade | World market, Our goods, Agreements, Chokepoints, Workforce | Keep prices, holdings, active contracts and access separate. Route employment from Economy directly to Workforce |
+| Energy | Overview, Plants, Links, Subsidy, Climate response, Climate | Preserve generation, grid and subsidies. Keep climate observations adjacent to the response editor |
+| Politics | Overview, Factions, Elections, Government, World, Ideas | Keep each domestic editor. Review whether world comparisons belong in the Ledger after matching all columns |
+| Military | Armies, Recruit, Generals, Wars, Declare war, World, Navy, Air, Sanctions | Keep service-specific orders. Give each page a Find result. Preserve confirmation and peace checks |
+| Diplomacy | Nations, Relations, Offers, Blocs, Council, World, Intelligence, Deterrence | Keep target selection and replies. Link to Intelligence directly without a second editor |
+| Technology | Research, World projects, History | Keep local focus separate from partners and discovery logs |
+| Corporations | Corporations, Concessions, World | Keep rights and contracts separate. Test wide concession names on small screens |
+| Ledger | Nations, Corporations, Resources, Blocs | Preserve sortable comparison views and map focus. These are summaries. Keep the order buttons in their existing departments |
+
+### Follow-up observations
+
+Run 50632507182 recorded 87 JPEGs at each of 1366×768, 1600×900 and 1920×1080, including the three additional Ledger views and two benchmark frames. The 2560×1440 run sampled the two benchmark modes. Six regional terrain captures and four model, fleet and relief captures supplement them. A view in a survey means the window opened. It does not imply that every order in it was legal or executed.
+
+At 1366×768 the Military frame now ends at y=621 and Technology at y=623, gaining 70 pixels below each. Diplomacy still reaches x=1248 and the Concessions frame reaches x=1343. These tables can cover the outliner. Keep this as a medium-priority layout issue. Test content scaling, long names, scrollbar discoverability, disabled controls and tab focus in every language before removing any legacy paths.
+
+The before and after inventories both contain 98 order families. The scanner excludes test fixtures, host administration and renderer-only inputs. Commands that share a dispatcher, e.g. a specific bid response, require a separate stateful check. No strategic editor or map mode was deleted. The baseline did not capture every expanded row, modal, rare crisis, tooltip or multiplayer state. Continue the state matrix from [progress](ALPHA_6_7_PROGRESS.md).

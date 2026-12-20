@@ -2,11 +2,9 @@
 
 Modern-day grand strategy, 1999–2200. EU4-style conquest meets HOI4-style resources and air war.
 
-## Getting started with Claude Code
-1. Put these files in an empty folder and run `git init`.
-2. Install the .NET 8 SDK and Godot 4 (.NET edition).
-3. Open Claude Code in the folder and say:
-   > Read CLAUDE.md and start Phase 0. Keep going phase by phase until you're blocked or I stop you.
+## Alpha 6.7
+
+See [release notes](docs/ALPHA_6_7_RELEASE.md), [controls](ALPHA.md), [Windows instructions](docs/WINDOWS.md) and the [test record](docs/ALPHA_6_7_PROGRESS.md). The game uses Godot 4.4.1 .NET and .NET 8. Open the existing checkout and follow CLAUDE.md and the [handoff](docs/CHATGPT_HANDOFF.md) before development.
 
 ## Docs
 - `CLAUDE.md`: working rules for Claude Code

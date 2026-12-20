@@ -316,3 +316,10 @@ Every existing foreign country is a potential formal war target. Keep geographic
 ## 2026-12-18 • Continuous campaign longitude
 
 Repeat the world canvas horizontally. Wrap the camera and pointer into the existing map coordinate range, keep zoom anchoring in continuous space and cull against the nearest visible copy. Retain a single game state and leave military movement rules, save format and latitude unchanged.
+
+## 2026-12-20 · Alpha 6.7 presentation
+
+- Preserve the 2D province projection and wrap longitude at lookup time. A height-shaded material keeps map hits stable. Ocean depth is visual only.
+- Use the existing formation lead and intelligence filter. A single model and its tactical counter describe the same entity. City silhouettes and traffic never assign national production to a province.
+- Route Find results to existing order handlers. Fiscal policy and Treasury keep distinct responsibilities. No editor was deleted.
+- Keep 36 observed months next to manual saves, verified against the exact save bytes and seat. Isolate local and hosted chart histories. The core save, network messages, RNG and AI remain unchanged.
