@@ -417,6 +417,9 @@ public partial class Main
                 Press(Key.X);
                 foreach(var f in Wait(6))yield return f;
                 Save("Pacific-trade");
+                if (_trade.Visible) Press(Key.X);
+                foreach(var f in Wait()) yield return f;
+                Check(!_trade.Visible,"Return to the map from Trade");
                 // Select a real US contact. Give the order on the adjacent copy of the Pacific.
                 Press(Key.Q);
                 int captain=_snap.PlayerNation;

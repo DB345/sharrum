@@ -9,7 +9,7 @@ public partial class MapView
 {
     private const int ForecastWidth = 128;
     private ShaderMaterial? _surface, _ocean;
-    private ImageTexture? _forecast, _relief, _water, _landform, _grain, _shelf;
+    private ImageTexture? _forecast, _relief, _water, _landform, _grain, _shelf, _depth;
     private Image? _pixels;
     private Color[] _palette = [];
     private byte[] _readings = [];
@@ -41,6 +41,21 @@ public partial class MapView
         return ImageTexture.CreateFromImage(image);
     }
 
+    // Miller grid of sqrt(depth / 10,000 m) from Natural Earth's bathymetric polygons.
+    private static ImageTexture DepthGrid()
+    {
+        using var data = new System.IO.MemoryStream(Asset("depth.grid.gz"));
+        using var zipped = new System.IO.Compression.GZipStream(data, System.IO.Compression.CompressionMode.Decompress);
+        using var input = new System.IO.BinaryReader(zipped);
+        int width = input.ReadInt32(), height = input.ReadInt32();
+        if (width != 4096 || height != 2120) throw new System.IO.InvalidDataException("Invalid depth grid size");
+        var plane = input.ReadBytes(width * height);
+        if (plane.Length != width * height) throw new System.IO.InvalidDataException("Incomplete depth grid");
+        using var image = Image.CreateFromData(width, height, false, Image.Format.R8, plane);
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
     private void BuildSurface()
     {
         // Skip GPU resources during headless campaign checks.
@@ -50,6 +65,7 @@ public partial class MapView
         _landform = Atlas("landform.jpg");
         _grain = Atlas("grain.png");
         _shelf = Atlas("shelf.png");
+        _depth = DepthGrid();
         int rows = (_mapData.Provinces.Count + ForecastWidth - 1) / ForecastWidth;
         // Upper half stores daily weather. Lower half stores current terrain RGB
         // and a monthly hazard code at the same column, half a texture below.
@@ -74,9 +90,9 @@ public partial class MapView
         using var ocean = new Shader { Code = System.Text.Encoding.UTF8.GetString(Asset("ocean.gdshader")) };
         _ocean = new ShaderMaterial { Shader = ocean };
         _ocean.SetShaderParameter("extent", new Vector2(_geo.Width, _geo.Height));
-        _ocean.SetShaderParameter("relief", _relief);
         _ocean.SetShaderParameter("paper", _grain);
         _ocean.SetShaderParameter("shore", _shelf);
+        _ocean.SetShaderParameter("bathymetry", _depth);
         _ocean.SetShaderParameter("weather", ShowWeather);
     }
 
@@ -168,5 +184,6 @@ public partial class MapView
         _landform?.Dispose();
         _grain?.Dispose();
         _shelf?.Dispose();
+        _depth?.Dispose();
     }
 }

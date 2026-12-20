@@ -24,7 +24,7 @@ jobs:
           name: Regression
           path: reports/
   survey:
-    if: contains(github.event.head_commit.message, '[audit]')
+    if: contains(github.event.head_commit.message, '[audit]') || contains(github.event.head_commit.message, '[review]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -80,6 +80,12 @@ jobs:
               xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --verbose --path client --resolution "$SIZE" --audio-driver Dummy -- --screenshot "$MERIDIAN_PLAY_DIR/${args[0]}.png" --quit-after-frames 16 "${args[@]:1}" 2>&1 | tee -a build/review/detail.log
             done
           fi
+          if [[ "$SIZE" == 1366x768 ]]; then
+            for region in "Rockies -112 47" "Andes -72 -27" "Himalaya 85 29" "Pacific 179 38" "Amazon -62 -5" "Boreal 85 61"; do
+              read -ra coords <<< "$region"
+              xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy -- --screenshot "$MERIDIAN_PLAY_DIR/${coords[0]}.png" --quit-after-frames 16 --observer --center "${coords[@]:1}" --zoom 5 --mapmode terrain 2>&1 | tee -a build/review/regions.log
+            done
+          fi
           /usr/bin/time -v xvfb-run -a -s "-screen 0 2560x1440x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy --disable-vsync -- --nation 183 --zoom 5 --click-probe 2>&1 | tee build/review/client.log
           grep -q 'SAMPLE .*Terrain' build/review/client.log
           if [[ "$MERIDIAN_SESSION" == survey ]]; then grep -q 'SURVEY complete' build/review/client.log; fi
@@ -97,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenes: ["china directory pacific", "persistence lift treaty armistice", "USA CHN RUS DEU", "BRA IRN ETH ISL", "desk crisis iran war"]
+        scenes: ["china", "directory pacific", "persistence lift", "treaty armistice", "USA CHN RUS DEU", "BRA IRN ETH ISL", "desk crisis iran war"]
     env:
       GODOT_VERSION: 4.4.1
     steps:

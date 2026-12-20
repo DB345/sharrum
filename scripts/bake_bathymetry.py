@@ -16,7 +16,10 @@ from rasterio.features import rasterize
 from scipy.ndimage import gaussian_filter
 
 source = Path(sys.argv[1])
-print("Natural Earth source SHA256",hashlib.sha256(source.read_bytes()).hexdigest())
+digest=hashlib.sha256(source.read_bytes()).hexdigest()
+if digest != "9c5ea31402e5eb322a49f56136bfdc2732ab4e60c85720a4f83606f08088e5c2":
+    raise ValueError("Natural Earth source changed. Inspect the upstream version and contours before rebuilding.")
+print("Natural Earth source SHA256",digest)
 with gzip.open("content/map_geometry.bin.gz") as data:
     magic, version, w, h, north, south = struct.unpack("<4si4f", data.read(24))
     assert magic==b"MGEO" and version==1

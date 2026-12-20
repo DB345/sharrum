@@ -1,5 +1,5 @@
 shader_type canvas_item;
-uniform sampler2D relief : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D bathymetry : filter_linear_mipmap, repeat_enable;
 uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shore : filter_linear_mipmap, repeat_disable;
 uniform vec2 extent;
@@ -46,14 +46,23 @@ vec3 atmosphere(vec3 rgb, vec2 pos) {
 }
 
 void fragment() {
-    vec3 earth = texture(relief, position / extent).rgb;
+    vec2 uv = position / extent;
+    uv.y = clamp(uv.y, 0.001, 0.999);
+    float depth = texture(bathymetry, uv).r;
     vec3 noise = texture(paper,atlas_uv(position,411.0)).rgb;
     float coast = texture(shore,position/extent).r;
-    // This atlas is a relief and shore-distance proxy. It has no sounding depths.
-    float basin = clamp(0.46 + (earth.g-0.49)*1.04 + dot(noise.rg-0.5,vec2(0.21,0.11)),0.0,1.0);
-    vec3 sea = mix(vec3(0.019,0.062,0.135),vec3(0.057,0.235,0.335),basin);
-    float shelf = smoothstep(0.035,0.73,coast+0.052*(noise.b-0.5));
-    sea = mix(sea,vec3(0.075,0.325,0.386),shelf*0.91);
+    // The 200 m and 1,000 m contours delimit the shelf break. The coastline is finer than the grid.
+    float d = clamp(depth + 0.035*(noise.b-0.5),0.0,1.0);
+    vec3 abyss = mix(vec3(0.030,0.102,0.194),vec3(0.011,0.043,0.103),smoothstep(0.54,0.92,d));
+    vec3 sea = mix(vec3(0.044,0.229,0.325),abyss,smoothstep(0.22,0.69,d));
+    float shelf = 1.0-smoothstep(0.08,0.33,d);
+    sea = mix(sea,vec3(0.073,0.325,0.367),shelf*0.72);
+    sea += vec3(0.023,0.036,0.039)*(noise.r-0.5);
+    if (quality>=2) {
+        float sunward = texture(bathymetry,uv-vec2(0.00058,0.00084)).r;
+        sea += vec3(0.045,0.089,0.108)*clamp((sunward-depth)*4.2,-0.65,0.65);
+    }
+    sea = mix(sea,vec3(0.087,0.356,0.406),0.64*smoothstep(0.13,0.83,coast+0.053*(noise.b-0.5)));
     float shoal = smoothstep(0.57,1.0,coast);
     sea = mix(sea,vec3(0.26,0.55,0.54),shoal*0.82);
     float detail = 1.0-smoothstep(0.45,1.85,fwidth(position.x));
