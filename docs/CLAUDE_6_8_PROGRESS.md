@@ -9,7 +9,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 3 | War goals, peace and occupation (Phase 6) | **Done** — see below |
 | 4 | Economic recession investigation | **Done** — see below |
 | 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
-| 6 | Diplomacy (Phase 5) | Not started |
+| 6 | Diplomacy (Phase 5) | **Investigated**: no behaviour change kept (council and aggression is a design call) — see below |
 | 7 | Simulation performance | Not started |
 
 ## 1. War/battle gap
@@ -161,6 +161,27 @@ New wars directly explain only the defeats. Most of the rise is churn: a second 
 **Tests.** `DomesticPoliticsTests`: a forced change of government gets the cooldown (an orderly handover does not); a cornered AI trims social spending rather than default; unrest does not cut taxes while the budget needs repair.
 
 **Not changed (for the owner).** Vatican City still defaults 17 times in five seeds and China 10. Transitional rule still stacks two stability penalties (−1.5 status and −0.6 government), so a new transitional regime starts at the floor. Defeat falls (`defeat_fall_chance` 0.15) apply to any lost war, even reparations-only terms. All three are design calls.
+
+## 6. Diplomacy
+
+**Survey** (five-seed 2050 reports after item 5). Diplomacy sanity passes: the council is active (4–19 resolutions a decade), the 18 starting blocs survive, and average opinion is balanced. Findings:
+- **Non-aggression pacts jump from 5 to about 280 in the first year.** This is working as designed: each AI may hold two (`non_aggression_max`) for 10 years, and it asks for them from nearby nations at least `nap_threat_ratio` times its power. Pacts block declarations (`MilitaryModel`: "cancel it first"), and the military AI never cancels one. So these pacts are a real brake on wars between neighbours of unequal power. Not changed. One presentation bug fixed: in the acceptance breakdown for a pact, the stronger side's power-gap line was labelled "They are stronger" when it is the one accepting from a weaker nation. It now reads "They are weaker and want peace".
+- **The council never reacts to wars.** The AI tables condemnations only for coups and suspended democracies, and sanctions only after two condemnations. Council sanctions are active for 0–2 nations at any time across 60–75 wars per seed. Sanctions by individual nations (the Phase 11 brakes) do work: 139–225 imposed per seed, with aggressors sanctioned within about 60 days.
+
+**Tried and reverted: condemning aggressors at the council.** The AI tabled a condemnation against a fresh conqueror (an annexation within a year, or a war without a cause), and voters added `vote_aggression` (0.6) against holders of unrecognized annexations. Five seeds to 2050:
+
+| | after item 5 | with the change |
+|---|---|---|
+| resolutions passed per seed | 11–34 | 32–75 |
+| vetoes per seed | 9–21 | 29–47 |
+| council sanctions active (peak) | 0–2 | 1–3 |
+| brakes sanctions imposed per seed | 139–225 | 421–572 |
+| wars per seed | 61–74 | 69–80 |
+| highest decade of government changes | 33 | 39 |
+
+The permanent members veto most sanctions on themselves and their friends, so council sanctions barely move. Meanwhile each passed condemnation spreads opinion penalties in both directions between the target and every yes voter, which feeds the brakes AI (it sanctions aggressors it dislikes), rivalries and wars. The change did not achieve its aim and made the war drift worse, so it was not kept. Making the council matter against aggression needs a design decision first: for example condemnations without the mutual opinion penalty, or abstention instead of a veto for great powers that are not involved.
+
+**Tests.** No behaviour change; the existing diplomacy tests pass (16/16).
 
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.

@@ -441,8 +441,10 @@ public static class DiplomacyModel
         if (pf > 0 && pt > 0 && kind is "alliance" or "guarantee" or "non_aggression")
         {
             double rel = Math.Clamp(Math.Log10(pf / pt), -1, 1);
-            if (kind == "non_aggression") rel = Math.Abs(rel); // the weaker side wants it, the stronger does not mind
-            lines.Add(new(rel >= 0 ? "They are stronger" : "They are weaker", Math.Round(p.AiAcceptPowerWeight * rel, 1)));
+            // A non-aggression pact appeals to both sides of a power gap: the weaker wants it, the stronger does not mind.
+            string label = kind == "non_aggression" ? (rel >= 0 ? "They are stronger" : "They are weaker and want peace") : rel >= 0 ? "They are stronger" : "They are weaker";
+            if (kind == "non_aggression") rel = Math.Abs(rel);
+            lines.Add(new(label, Math.Round(p.AiAcceptPowerWeight * rel, 1)));
         }
         if (kind is "alliance" or "access" or "guarantee" && CapitalKm(sim, from, to) > p.AiAcceptDistanceKm)
             lines.Add(new("Far away", p.AiAcceptDistancePenalty));
