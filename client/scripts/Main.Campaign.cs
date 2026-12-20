@@ -72,7 +72,7 @@ public partial class Main
         AddChild(_sound);
         _map.Sound += _sound.Play;
         // every button in the interface clicks, including ones created later
-        GetTree().NodeAdded += n => { if (n is BaseButton b) Clicks(b); };
+        GetTree().NodeAdded += OnCampaignNodeAdded;
         foreach (var b in AllButtons(GetTree().Root)) Clicks(b);
         _perf = new PerfOverlay(() => _snap?.Date.DayNumber ?? 0) { Position = new(12, 64), Visible = false };
         layer.AddChild(_perf);
@@ -166,6 +166,11 @@ public partial class Main
     private SoundBoard _sound = null!;
     private readonly HashSet<string> _alertsHeard = new();
     private bool _alertsPrimed;
+
+    private void OnCampaignNodeAdded(Node node)
+    {
+        if (node is BaseButton button && IsAncestorOf(button)) Clicks(button);
+    }
 
     private void Clicks(BaseButton b)
     {

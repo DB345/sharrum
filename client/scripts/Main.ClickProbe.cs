@@ -417,6 +417,49 @@ public partial class Main
                 Press(Key.X);
                 foreach(var f in Wait(6))yield return f;
                 Save("Pacific-trade");
+                // Select a real US contact. Give the order on the adjacent copy of the Pacific.
+                Press(Key.Q);
+                int captain=_snap.PlayerNation;
+                var ocean=_map.Geometry.Project(-155,32);
+                SetZoom(6);
+                foreach(var f in Wait())yield return f;
+                var ship=_map.UnitPositions(captain).Where(u=>u.Fleet).OrderBy(u=>u.Pos.DistanceTo(ocean)).First();
+                _camera.Position=ship.Pos;
+                foreach(var f in Wait())yield return f;
+                for(int attempt=0;attempt<2 && _fleet==0;attempt++)
+                {
+                    var marker=_map.UnitPositions(captain).First(u=>u.Fleet && u.Id==ship.Id);
+                    var markerScreen=Screen(marker.Pos);
+                    Move(markerScreen);yield return true;
+                    Click(markerScreen);
+                    foreach(var f in Wait())yield return f;
+                }
+                Check(_fleet==ship.Id,"Selected US fleet on map");
+                Save("Fleet-selected");
+                if(_military.Visible) Press(Key.G);
+                var widthPacific=_map.Geometry.Width;
+                var seaTarget=_map.Geometry.Project(164,32);
+                int targetZone=_map.SeaZoneAt(seaTarget);
+                Check(targetZone>0,"Locate western Pacific sea zone");
+                _camera.Position=_map.Geometry.Project(-178,32);
+                SetZoom(4f*GetViewportRect().Size.X/widthPacific);
+                foreach(var f in Wait())yield return f;
+                var sail=Screen(seaTarget-Vector2.Right*widthPacific);
+                Move(sail);
+                foreach(var f in Wait(9))yield return f;
+                GD.Print($"PLAY sail {_fleet} to {targetZone} preview {_orderTip}");
+                Save("Sail-preview");
+                Click(sail,MouseButton.Right);
+                foreach(var f in Wait(10))yield return f;
+                var course=_snap.PlayerMilitary!.Navy!.Fleets.First(s=>s.Id==ship.Id).Path;
+                Check(course.Contains(targetZone),"Fleet order to repeated Pacific sea zone");
+                Save("Sail-order");
+                Press(Key.Space);
+                foreach(var f in Wait(25))yield return f;
+                Press(Key.Space);
+                foreach(var f in Wait())yield return f;
+                Save("Sail-moving");
+                Check(_runner.TicksRun>0,"Advance after naval order");
                 yield break;
             }
             foreach(var f in Page(3)) yield return f;

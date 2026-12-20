@@ -353,7 +353,14 @@ public partial class Main : Node2D
         while (!condition(_runner.Snapshot) && DateTime.UtcNow < until) System.Threading.Thread.Sleep(2);
     }
 
-    public override void _ExitTree() { _link?.Dispose(); _runner?.Dispose(); _flags?.Dispose(); }
+    public override void _ExitTree()
+    {
+        // The scene tree outlives a campaign on load, restart and return to the title.
+        if (_sound != null) GetTree().NodeAdded -= OnCampaignNodeAdded;
+        _link?.Dispose();
+        _runner?.Dispose();
+        _flags?.Dispose();
+    }
 
     // ------------------------------------------------------------------ UI
 

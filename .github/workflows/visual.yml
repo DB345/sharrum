@@ -83,7 +83,7 @@ jobs:
           /usr/bin/time -v xvfb-run -a -s "-screen 0 2560x1440x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy --disable-vsync -- --nation 183 --zoom 5 --click-probe 2>&1 | tee build/review/client.log
           grep -q 'SAMPLE .*Terrain' build/review/client.log
           if [[ "$MERIDIAN_SESSION" == survey ]]; then grep -q 'SURVEY complete' build/review/client.log; fi
-          ! grep -Ei 'SCRIPT ERROR|SHADER ERROR|shader compilation failed|Unhandled exception|PLAY failed' build/review/*.log
+          if grep -Ei 'SCRIPT ERROR|SHADER ERROR|shader compilation failed|Unhandled exception|ERROR: System\..*Exception|PLAY failed' build/review/*.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenes: ["directory pacific china", "treaty armistice persistence lift", "USA CHN RUS DEU", "BRA IRN ETH ISL", "desk crisis iran war"]
+        scenes: ["china directory pacific", "persistence lift treaty armistice", "USA CHN RUS DEU", "BRA IRN ETH ISL", "desk crisis iran war"]
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -140,7 +140,7 @@ jobs:
             if [[ "$scene" == iran ]]; then export MERIDIAN_ISO=IRN; fi
             set -o pipefail
             timeout 340 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --nation 183 --zoom 6 --speed 3 --click-probe 2>&1 | tee "build/scenes/$scene.log" || failed=1
-            if grep -Ei 'SCRIPT ERROR|SHADER ERROR|Unhandled exception|PLAY failed' "build/scenes/$scene.log"; then failed=1; fi
+            if grep -Ei 'SCRIPT ERROR|SHADER ERROR|Unhandled exception|ERROR: System\..*Exception|PLAY failed' "build/scenes/$scene.log"; then failed=1; fi
           done
           exit "$failed"
       - uses: actions/upload-artifact@v4
