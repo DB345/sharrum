@@ -9,7 +9,8 @@ namespace Meridian.Sim.Diplomacy;
 
 /// <summary>
 /// Lookups derived from the diplomacy state (blocs per nation, treaties and modifiers per pair, trade agreements),
-/// rebuilt whenever the diplomacy revision or the economy revision changes. Never saved: it is a pure function of the state.
+/// checked whenever the diplomacy revision or the economy revision changes and rebuilt part by part where the lists changed.
+/// Never saved: it is a pure function of the state.
 /// </summary>
 public sealed class DiplomacyIndex
 {
@@ -25,8 +26,27 @@ public sealed class DiplomacyIndex
     /// <summary>Treaties per nation id (index 0 unused).</summary>
     public List<Treaty>[] TreatiesOf { get; init; } = Array.Empty<List<Treaty>>();
 
+    /// <summary>The lists this index was built from, to tell which parts a later revision really changed.</summary>
+    internal IndexSource Source { get; init; } = new();
+    /// <summary>A token that changes exactly when any part of the index was rebuilt (shared by indexes with identical contents).</summary>
+    internal object Content { get; init; } = new();
+
     public static long Key(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
     public static long Directed(int from, int to) => ((long)from << 32) | (uint)to;
+}
+
+internal sealed class IndexSource
+{
+    public int[] Blocs = Array.Empty<int>();
+    public Treaty[] Treaties = Array.Empty<Treaty>();
+    public long[] TreatyKeys = Array.Empty<long>();
+    public OpinionModifier[] Mods = Array.Empty<OpinionModifier>();
+    public long[] ModKeys = Array.Empty<long>();
+    public HistoricOpinion[] Hist = Array.Empty<HistoricOpinion>();
+    public long[] HistKeys = Array.Empty<long>();
+    public double[] HistValues = Array.Empty<double>();
+    public TradeAgreement[] Agreements = Array.Empty<TradeAgreement>();
+    public long[] AgreementKeys = Array.Empty<long>();
 }
 
 /// <summary>Opinion, power, treaty acceptance and Council votes: the rules shared by the systems, the AI, commands and the UI.</summary>
@@ -52,50 +72,144 @@ public static class DiplomacyModel
     private static DiplomacyIndex BuildOrFetch(GameState s)
     {
         var w = s.Diplomacy;
+        DiplomacyIndex? prev;
         lock (Indexes)
-            if (Indexes.TryGetValue(s, out var hit) && hit.Revision == w.Revision && hit.EconomyRevision == s.EconomyRevision && hit.Nations == s.Nations.Count)
-                return hit;
+        {
+            if (Indexes.TryGetValue(s, out prev) && prev.Revision == w.Revision && prev.EconomyRevision == s.EconomyRevision && prev.Nations == s.Nations.Count)
+                return prev;
+        }
         int n = s.Nations.Count;
-        var blocs = new List<int>[n + 1];
-        for (int i = 0; i <= n; i++) blocs[i] = new List<int>();
-        for (int b = 0; b < w.Blocs.Count; b++)
+        // Most revision bumps (envoys, offers, influence, rivals) leave the indexed lists as they were: rebuild only the parts whose
+        // contents changed. The comparison is exact (same objects, same keys, in the same order), so a reused part is identical to a rebuilt one.
+        var old = prev is not null && prev.Nations == n ? prev.Source : null;
+        var src = new IndexSource();
+
+        List<int>[] blocs;
+        if (old is not null && SameBlocs(w.Blocs, old.Blocs)) { blocs = prev!.BlocsOf; src.Blocs = old.Blocs; }
+        else
         {
-            if (!w.Blocs[b].Exists) continue;
-            foreach (var m in w.Blocs[b].Members) if (m >= 1 && m <= n) blocs[m].Add(b);
+            blocs = new List<int>[n + 1];
+            for (int i = 0; i <= n; i++) blocs[i] = new List<int>();
+            for (int b = 0; b < w.Blocs.Count; b++)
+            {
+                if (!w.Blocs[b].Exists) continue;
+                foreach (var m in w.Blocs[b].Members) if (m >= 1 && m <= n) blocs[m].Add(b);
+            }
+            src.Blocs = BlocSignature(w.Blocs);
         }
-        var treaties = new Dictionary<long, List<Treaty>>(w.Treaties.Count);
-        var of = new List<Treaty>[n + 1];
-        for (int i = 0; i <= n; i++) of[i] = new List<Treaty>();
-        foreach (var t in w.Treaties)
+
+        Dictionary<long, List<Treaty>> treaties;
+        List<Treaty>[] of;
+        if (old is not null && Same(w.Treaties, old.Treaties, old.TreatyKeys, x => DiplomacyIndex.Directed(x.A, x.B)))
+        { treaties = prev!.Treaties; of = prev.TreatiesOf; src.Treaties = old.Treaties; src.TreatyKeys = old.TreatyKeys; }
+        else
         {
-            if (t.A >= 1 && t.A <= n) of[t.A].Add(t);
-            if (t.B >= 1 && t.B <= n && t.B != t.A) of[t.B].Add(t);
-            long k = DiplomacyIndex.Key(t.A, t.B);
-            if (!treaties.TryGetValue(k, out var l)) treaties[k] = l = new List<Treaty>();
-            l.Add(t);
+            treaties = new Dictionary<long, List<Treaty>>(w.Treaties.Count);
+            of = new List<Treaty>[n + 1];
+            for (int i = 0; i <= n; i++) of[i] = new List<Treaty>();
+            foreach (var t in w.Treaties)
+            {
+                if (t.A >= 1 && t.A <= n) of[t.A].Add(t);
+                if (t.B >= 1 && t.B <= n && t.B != t.A) of[t.B].Add(t);
+                long k = DiplomacyIndex.Key(t.A, t.B);
+                if (!treaties.TryGetValue(k, out var l)) treaties[k] = l = new List<Treaty>();
+                l.Add(t);
+            }
+            (src.Treaties, src.TreatyKeys) = Snapshot(w.Treaties, x => DiplomacyIndex.Directed(x.A, x.B));
         }
-        var mods = new Dictionary<long, List<OpinionModifier>>(w.Modifiers.Count);
-        foreach (var m in w.Modifiers)
+
+        Dictionary<long, List<OpinionModifier>> mods;
+        if (old is not null && Same(w.Modifiers, old.Mods, old.ModKeys, x => DiplomacyIndex.Directed(x.From, x.To)))
+        { mods = prev!.Modifiers; src.Mods = old.Mods; src.ModKeys = old.ModKeys; }
+        else
         {
-            long k = DiplomacyIndex.Directed(m.From, m.To);
-            if (!mods.TryGetValue(k, out var l)) mods[k] = l = new List<OpinionModifier>();
-            l.Add(m);
+            mods = new Dictionary<long, List<OpinionModifier>>(w.Modifiers.Count);
+            foreach (var m in w.Modifiers)
+            {
+                long k = DiplomacyIndex.Directed(m.From, m.To);
+                if (!mods.TryGetValue(k, out var l)) mods[k] = l = new List<OpinionModifier>();
+                l.Add(m);
+            }
+            (src.Mods, src.ModKeys) = Snapshot(w.Modifiers, x => DiplomacyIndex.Directed(x.From, x.To));
         }
-        var hist = new Dictionary<long, double>();
-        foreach (var h in w.History)
+
+        // History sums values into the index, so the values are part of the comparison.
+        Dictionary<long, double> hist;
+        if (old is not null && Same(w.History, old.Hist, old.HistKeys, x => DiplomacyIndex.Directed(x.A, x.B)) && SameValues(w.History, old.HistValues))
+        { hist = prev!.History; src.Hist = old.Hist; src.HistKeys = old.HistKeys; src.HistValues = old.HistValues; }
+        else
         {
-            long k = DiplomacyIndex.Key(h.A, h.B);
-            hist[k] = hist.GetValueOrDefault(k) + h.Opinion;
+            hist = new Dictionary<long, double>();
+            foreach (var h in w.History)
+            {
+                long k = DiplomacyIndex.Key(h.A, h.B);
+                hist[k] = hist.GetValueOrDefault(k) + h.Opinion;
+            }
+            (src.Hist, src.HistKeys) = Snapshot(w.History, x => DiplomacyIndex.Directed(x.A, x.B));
+            src.HistValues = w.History.Select(x => x.Opinion).ToArray();
         }
-        var agreements = new HashSet<long>(s.Market.Agreements.Count);
-        foreach (var a in s.Market.Agreements) agreements.Add(DiplomacyIndex.Key(a.A, a.B));
+
+        HashSet<long> agreements;
+        if (old is not null && Same(s.Market.Agreements, old.Agreements, old.AgreementKeys, x => DiplomacyIndex.Directed(x.A, x.B)))
+        { agreements = prev!.TradeAgreements; src.Agreements = old.Agreements; src.AgreementKeys = old.AgreementKeys; }
+        else
+        {
+            agreements = new HashSet<long>(s.Market.Agreements.Count);
+            foreach (var a in s.Market.Agreements) agreements.Add(DiplomacyIndex.Key(a.A, a.B));
+            (src.Agreements, src.AgreementKeys) = Snapshot(s.Market.Agreements, x => DiplomacyIndex.Directed(x.A, x.B));
+        }
+
+        bool unchanged = prev is not null && ReferenceEquals(blocs, prev.BlocsOf) && ReferenceEquals(treaties, prev.Treaties)
+            && ReferenceEquals(mods, prev.Modifiers) && ReferenceEquals(hist, prev.History) && ReferenceEquals(agreements, prev.TradeAgreements);
         var idx = new DiplomacyIndex
         {
             Revision = w.Revision, EconomyRevision = s.EconomyRevision, Nations = n, BlocsOf = blocs, Treaties = treaties,
-            Modifiers = mods, History = hist, TradeAgreements = agreements, TreatiesOf = of,
+            Modifiers = mods, History = hist, TradeAgreements = agreements, TreatiesOf = of, Source = src,
+            Content = unchanged ? prev!.Content : new object(),
         };
         lock (Indexes) Indexes.AddOrUpdate(s, idx);
         return idx;
+    }
+
+    private static bool Same<T>(List<T> list, T[] refs, long[] keys, Func<T, long> key) where T : class
+    {
+        if (list.Count != refs.Length) return false;
+        for (int i = 0; i < refs.Length; i++)
+            if (!ReferenceEquals(list[i], refs[i]) || key(list[i]) != keys[i]) return false;
+        return true;
+    }
+
+    private static bool SameValues(List<HistoricOpinion> list, double[] values)
+    {
+        for (int i = 0; i < values.Length; i++) if (list[i].Opinion != values[i]) return false;
+        return true;
+    }
+
+    private static (T[], long[]) Snapshot<T>(List<T> list, Func<T, long> key)
+    {
+        var refs = list.ToArray();
+        var keys = new long[refs.Length];
+        for (int i = 0; i < refs.Length; i++) keys[i] = key(refs[i]);
+        return (refs, keys);
+    }
+
+    private static int[] BlocSignature(List<BlocState> blocs)
+    {
+        var sig = new List<int>(blocs.Count * 8);
+        foreach (var b in blocs) { sig.Add(b.Exists ? b.Members.Count : -1); if (b.Exists) sig.AddRange(b.Members); }
+        return sig.ToArray();
+    }
+
+    private static bool SameBlocs(List<BlocState> blocs, int[] sig)
+    {
+        int i = 0;
+        foreach (var b in blocs)
+        {
+            if (i >= sig.Length || sig[i++] != (b.Exists ? b.Members.Count : -1)) return false;
+            if (!b.Exists) continue;
+            foreach (var m in b.Members) if (i >= sig.Length || sig[i++] != m) return false;
+        }
+        return i == sig.Length;
     }
 
     public static void Touch(GameState s) => s.Diplomacy.Revision++;
@@ -280,17 +394,50 @@ public static class DiplomacyModel
         if (c is null || !ReferenceEquals(c.State, s)) return null;
         if (c.Revision != s.Diplomacy.Revision || c.EconomyRevision != s.EconomyRevision)
         {
-            c.Values.Clear();
+            // Inside the cached scope only diplomacy actions change the state. Of what they touch, opinions read the indexed lists
+            // (treaties, modifiers, blocs, history, trade agreements) and rivalries: keep the cache when neither changed.
+            var idx = Index(s);
+            bool keep = c.EconomyRevision == s.EconomyRevision && ReferenceEquals(c.Content, idx.Content) && SameRivals(s, c.Rivals);
+            if (!keep)
+            {
+                c.Values.Clear();
+                c.Rivals = RivalSignature(s);
+            }
+            c.Content = idx.Content;
             c.Revision = s.Diplomacy.Revision;
             c.EconomyRevision = s.EconomyRevision;
         }
         return c;
     }
 
+    private static List<(int, int, string)> RivalSignature(GameState s)
+    {
+        var sig = new List<(int, int, string)>();
+        foreach (var n in s.Nations)
+            foreach (var r in n.Rivals) sig.Add((n.Id, r, n.Diplomacy.RivalKinds.TryGetValue(r, out var k) ? k : ""));
+        return sig;
+    }
+
+    private static bool SameRivals(GameState s, List<(int A, int B, string Kind)>? sig)
+    {
+        if (sig is null) return false;
+        int i = 0;
+        foreach (var n in s.Nations)
+            foreach (var r in n.Rivals)
+            {
+                if (i >= sig.Count) return false;
+                var (a, b, kind) = sig[i++];
+                if (a != n.Id || b != r || !string.Equals(kind, n.Diplomacy.RivalKinds.TryGetValue(r, out var k) ? k : "", StringComparison.Ordinal)) return false;
+            }
+        return i == sig.Count;
+    }
+
     private sealed class OpinionCache
     {
         public GameState State = null!;
         public long Revision = -1, EconomyRevision = -1;
+        public object? Content;
+        public List<(int, int, string)>? Rivals;
         public readonly Dictionary<long, double> Values = new();
     }
 

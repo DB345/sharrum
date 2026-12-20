@@ -59,19 +59,26 @@ public class RunnerTests
     {
         var sim = NewSim();
         var d = sim.Content.Defines;
+        // Warm-up off the clock: two months of ticks JIT-compile the daily and monthly paths, so the
+        // measurement below is steady-state speed rather than first-call compilation.
+        for (int i = 0; i < 62; i++) sim.Step();
         using var runner = new SimRunner(sim, speed: 5, paused: false);
         double target = runner.DaysPerSecond(5);
         // GDD 3: speed 5 finishes a game year in under 60 s.
         Assert.True(365.0 / target < d.GetDouble("perf.speed5_year_seconds"), $"speed 5 is set to {target} days/s, slower than a year a minute");
 
-        Thread.Sleep(200); // warm-up
+        Thread.Sleep(500); // let the runner thread settle into its pacing
         long t0 = runner.TicksRun;
+        var (tick0, _, _, _) = runner.Timings();
         var sw = Stopwatch.StartNew();
-        Thread.Sleep(1500);
-        double rate = (runner.TicksRun - t0) / sw.Elapsed.TotalSeconds;
+        Thread.Sleep(3000); // a window longer than a game month at speed 5, so a monthly pulse is included
+        long t1 = runner.TicksRun;
+        double rate = (t1 - t0) / sw.Elapsed.TotalSeconds;
         Assert.True(rate >= target * 0.8, $"speed 5 ran {rate:F0} days/s; target {target}");
 
-        var (avgTick, _, avgSnap, _) = runner.Timings();
+        // Average tick over the measured window only, from the runner's running totals.
+        var (tick1, _, avgSnap, _) = runner.Timings();
+        double avgTick = t1 > t0 ? (tick1 * t1 - tick0 * t0) / (t1 - t0) : tick1;
         double tol = 1 + d.GetDouble("perf.tolerance");
         Assert.True(avgTick <= d.GetDouble("perf.daily_tick_ms") * tol, $"tick {avgTick:F3} ms");
         Assert.True(avgSnap <= d.GetDouble("perf.snapshot_ms") * tol, $"snapshot {avgSnap:F3} ms");

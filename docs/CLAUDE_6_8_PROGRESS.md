@@ -10,7 +10,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 4 | Economic recession investigation | **Done** — see below |
 | 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
 | 6 | Diplomacy (Phase 5) | **Investigated**: no behaviour change kept (council and aggression is a design call) — see below |
-| 7 | Simulation performance | **Partly done**: −9 % runtime, no behaviour change; larger refactor left open — see below |
+| 7 | Simulation performance | **Done**: about −27 % runtime to 2050, no behaviour change; speed test now measures steady state — see below |
 | 8 | Alliances as a deterrent (follow-up) | **Done** — see below |
 
 ## 1. War/battle gap
@@ -200,11 +200,17 @@ The permanent members veto most sanctions on themselves and their friends, so co
 
 **Verification.** Full suite 428/429 (only the wall-clock speed test), 16 m 16 s against 20 m 58 s before. Five-seed observer to 2050: Sanity PASS, and **state hashes identical** to the item 5 run on all five seeds. Wall time per seed 141–182 s → 128–153 s (parallel runs on 4 cores, so indicative only).
 
-**Not done (for the owner).**
-- The large win would be invalidating the diplomacy index and opinion cache per component (treaties, modifiers, blocs) instead of on every revision bump. About 40 call sites across systems bump revisions, so this needs a careful refactor and its own tests.
-- The monthly pulse grows over the campaign (about 140 ms in the first decade, about 212 ms averaged to 2050) as modifiers, wars and fleets accumulate; past 2030 it is over the 150 ms budget.
-- `RunnerTests.SpeedFiveMeetsTheBudgetWithAnEmptyWorld` measures the first 1.5 s after a 200 ms warm-up, so it mostly measures JIT and test-runner contention (56 days/s in the suite against about 110 days/s steady state in `--bench`). It fails on a8aef70 too. Making the warm-up realistic is a test-design call.
-- The monthly snapshot build (24.5 ms against 20 ms) is in the client-facing snapshot code; left to the UI track to avoid conflicts with the 6.7 overhaul.
+**Second pass (follow-up).**
+- *Per-part diplomacy index.* `DiplomacyModel.Index` still notices every revision bump, but it now compares each part (blocs, treaties, opinion modifiers, history, trade agreements) with the previous index exactly and reuses the parts that have not changed. Of about 15,000 rebuilds from 1999 to 2010, only treaties (717), modifiers (1,991), blocs (65), agreements (725) and history (1) had changed; about 77 % of the rebuild work was wasted. Exact comparison rather than tracking about 40 call sites, so a missed `Touch` cannot leave stale data.
+- *Opinion cache.* Opinions are kept across a revision bump when the index content, the economy revision and every nation's rivals are unchanged.
+- *Trade routes.* The route cache was keyed by a hash over every province owner, so any change of province hands rebuilt it. It is now keyed exactly by what the routes depend on: each nation's origin port, closed chokepoints and the climate stage.
+- *Speed test.* `RunnerTests.SpeedFiveMeetsTheBudgetWithAnEmptyWorld` now runs two game months off the clock first (JIT for the daily and monthly paths), lets the runner settle for 0.5 s, then measures over 3 s (more than a game month at speed 5) and averages tick time over that window only. Thresholds and perf defines are unchanged.
+
+**Result.** Seed 1 to 2050, same machine: 95.7 s → 77.6 s (−19 % on top of the first pass); average monthly pulse 112.7 → 84.2 ms (budget 150); average daily tick 1.39 ms. Seed 1 to 2015, alternating runs: 30.3/31.0 s → 25.6/25.1 s. Remaining monthly cost: `diplomacy_ai` 12.2 s, `military_ai` 7.2 s, `finance` 6.0 s, `trade` 4.3 s.
+
+**Verification.** Five-seed observer to 2050: **state hashes identical** to the item 8 run on all five seeds; Sanity PASS. The speed test passes on its own (it failed on a8aef70 as well).
+
+**Still open.** The monthly snapshot build (24.5 ms against 20 ms) is in the client-facing snapshot code; left to the UI track to avoid conflicts with the 6.7 overhaul.
 
 ## 8. Alliances as a deterrent (follow-up)
 

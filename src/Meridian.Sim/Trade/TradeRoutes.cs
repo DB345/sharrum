@@ -15,7 +15,6 @@ public sealed class TradeRoutes
     /// <summary>Bit i set when the route passes chokepoint i (map order).</summary>
     public int[] ChokepointMask { get; }
     public int NationCount { get; }
-    public long Fingerprint { get; }
 
     private readonly Graph _graph;
     private readonly int[] _origin;
@@ -33,10 +32,10 @@ public sealed class TradeRoutes
         lock (Cache)
         {
             if (Cache.TryGetValue(sim, out var r) && r._checkedDay == day && r._closedCount == sim.State.Market.ClosedChokepoints.Count) return r;
-            long fp = ComputeFingerprint(sim);
-            if (r is null || r.Fingerprint != fp)
+            var key = RouteKey.Of(sim);
+            if (r is null || !r._key.Equals(key))
             {
-                r = new TradeRoutes(sim, fp);
+                r = new TradeRoutes(sim, key);
                 Cache.AddOrUpdate(sim, r);
             }
             r._checkedDay = day;
@@ -54,18 +53,29 @@ public sealed class TradeRoutes
     private int _checkedDay = int.MinValue;
     private int _closedCount = -1;
 
-    private static long ComputeFingerprint(Simulation sim)
+    /// <summary>
+    /// Everything the routes depend on: the climate stage (Arctic routes), the closed chokepoints and each nation's trade origin.
+    /// The sea and land graph itself does not depend on who owns a province, so ordinary cessions keep the routes.
+    /// </summary>
+    private sealed class RouteKey
     {
-        unchecked
+        public int Stage;
+        public int[] Origins = Array.Empty<int>();
+        public string[] Closed = Array.Empty<string>();
+
+        public static RouteKey Of(Simulation sim)
         {
-            long h = 1469598103934665603L ^ sim.State.Climate.Stage;
-            foreach (var p in sim.State.Provinces) h = (h ^ p.Owner) * 1099511628211L;
-            foreach (var n in sim.State.Nations) h = (h ^ (n.Exists ? n.Capital : -1)) * 1099511628211L;
-            foreach (var c in sim.State.Market.ClosedChokepoints)
-                foreach (var ch in c) h = (h ^ ch) * 1099511628211L;
-            return h;
+            var s = sim.State;
+            var origins = new int[s.Nations.Count + 1];
+            for (int i = 1; i < origins.Length; i++) origins[i] = Origin(sim, i);
+            return new RouteKey { Stage = s.Climate.Stage, Origins = origins, Closed = s.Market.ClosedChokepoints.ToArray() };
         }
+
+        public bool Equals(RouteKey o) => Stage == o.Stage && Origins.AsSpan().SequenceEqual(o.Origins)
+            && Closed.Length == o.Closed.Length && Closed.Zip(o.Closed).All(x => string.Equals(x.First, x.Second, StringComparison.Ordinal));
     }
+
+    private readonly RouteKey _key;
 
     /// <summary>Where a nation's trade starts: its capital if it still owns it, else its first province (0 if none).</summary>
     public static int Origin(Simulation sim, int nation)
@@ -99,9 +109,9 @@ public sealed class TradeRoutes
         return false;
     }
 
-    private TradeRoutes(Simulation sim, long fingerprint)
+    private TradeRoutes(Simulation sim, RouteKey key)
     {
-        Fingerprint = fingerprint;
+        _key = key;
         var map = sim.Map;
         var tp = TradeParams.For(sim.Content);
         _graph = new Graph(map, tp, sim.State.Market.ClosedChokepoints,
