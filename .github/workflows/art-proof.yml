@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: ${{ fromJSON(contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -65,7 +65,17 @@ jobs:
             timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --screenshot "$out/$name.png" --quit-after-frames 16 "$@" 2>&1 | tee -a "$out/render.log"
             test -s "$out/$name.png"
           }
-          if [[ "$VIEW" == models ]]; then
+          if [[ "$VIEW" == study ]]; then
+            cp scripts/art_study.gd client/art_study.gd
+            timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" 2>&1 | tee "$out/render.log"
+            test "$(find "$out" -name '*.png' | wc -l)" = 13
+          elif [[ "$VIEW" == cities ]]; then
+            capture Tokyo --nation 87 --capture-capital --zoom 19
+            capture Cairo --nation 52 --capture-capital --zoom 18
+            capture Rome --nation 84 --capture-capital --zoom 14
+            capture Washington --nation 183 --capture-capital --zoom 16
+            capture TokyoNight --nation 87 --capture-capital --zoom 19 --night
+          elif [[ "$VIEW" == models ]]; then
             capture Gallery --observer --unit-gallery --gallery-page pieces
             capture Italy --nation 84 --capture-formation --zoom 10
             capture Navy --nation 183 --capture-sea --zoom 7
