@@ -85,6 +85,11 @@ public partial class MapView
             // teeth: small triangles every few pixels on both sides, like a front on a staff map
             float step = 18f / z, size = 5f / z;
             var tooth = new Color(1f, 0.28f, 0.18f, 0.9f);
+            // Already a triangle. Polygon triangulation loses the signed area of
+            // a sub-map-unit tooth at large world coordinates and high zoom.
+            var colors = new[] { tooth, tooth, tooth };
+            var uv = new Vector2[3];
+            var corners = new Vector2[3];
             float carry = 0;
             foreach (var (a, b, n) in _segments)
             {
@@ -94,7 +99,10 @@ public partial class MapView
                 {
                     var m = a + d * s;
                     float side = ((int)(s / step) % 2 == 0) ? 1 : -1;
-                    DrawColoredPolygon(new[] { m - d * size * 0.7f, m + d * size * 0.7f, m + n * side * size }, tooth);
+                    corners[0] = m - d * size * 0.7f;
+                    corners[1] = m + d * size * 0.7f;
+                    corners[2] = m + n * side * size;
+                    DrawPrimitive(corners, colors, uv);
                 }
                 carry = Mathf.PosMod(carry - len, step);
             }
