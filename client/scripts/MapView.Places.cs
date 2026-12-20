@@ -87,12 +87,14 @@ public partial class MapView
     private partial class PlacesLayer(MapView map) : Node2D
     {
         private object? _drawnFor;
+        private ulong _second;
 
         public override void _Process(double delta)
         {
             // redraw when the zoom or the data behind the places changes
-            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.ShowNight, map.Mode, map.ShowWarEffects);
-            if (Equals(key, _drawnFor)) return;
+            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.Night, map.Mode, map.ShowWarEffects, map.DetailLevel, map._war);
+            if (Equals(key, _drawnFor) && (map.Night != NightMode.Live || _second == Time.GetTicksMsec() / 5000)) return;
+            _second = Time.GetTicksMsec() / 5000;
             _drawnFor = key;
             QueueRedraw();
         }
@@ -117,8 +119,10 @@ public partial class MapView
                             float darkness=map.Darkness(province.Lon,province.Lat);
                             float light=(float)u.Lights[i]*darkness;
                             float damage=map._war.Length>i?(float)map._war[i]:0;
-                            DrawSetTransform(point,0,Vector2.One/z);
-                            District(i,population/min,u.IndustrialKm2[i]/u.FootprintKm2[i],light,damage);
+                            float size = (0.76f + 0.45f * Mathf.SmoothStep(8,23,z)) / z;
+                            DrawSetTransform(point,0,Vector2.One*size);
+                            District(i,population/min,u.IndustrialKm2[i]/u.FootprintKm2[i],light,damage,
+                                darkness,map.StyleOf(i+1),map.DetailLevel>=2);
                         }
                     }
                     if (u.UrbanPopulation[i] < min || !map._mapData.Provinces[i].Coastal) continue;
@@ -139,48 +143,81 @@ public partial class MapView
                     Runway();
                 }
             }
-            if (z < map.DefFloat("client.unit_model_zoom") * 1.15f) return;
+            if (!map.ShowCities || z < map.DefFloat("client.unit_model_zoom") * 1.15f) return;
             foreach (var n in map._snap.Nations)
             {
                 if (n.Capital <= 0 || map.OwnerOf(n.Capital) != n.Id) continue;
                 var c = map.ProvinceCentre(n.Capital) + new Vector2(26, -2) / z;
                 if (!map.InWorldView(view,c)) continue;
                 DrawSetTransform(c, 0, Vector2.One / z * 1.25f);
-                Landmark(map.StyleOf(n.Capital), map.ShowNight);
+                var p=map._mapData.Province(n.Capital);
+                Landmark(map.StyleOf(n.Capital),map.Darkness(p.Lon,p.Lat)>0.52f && map._snap.Urban is { } city && city.Lights[n.Capital-1]>0);
             }
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
 
-        /// <summary>Piers reaching out to sea (along +x) with a crane and two docked hulls.</summary>
-        // Small illustrative clusters. Province urban footprint and industrial share
-        // are local. National factories and unplaced projects never produce markers.
-        private void District(int seed,double scale,double industry,float light,float damage)
+        // The cluster grows to the north-west, away from the army and the capital
+        // marker. Depth-sort streets from the back row to the front. No new hit targets.
+        private void District(int seed, double scale, double industry, float light, float damage,
+            float dark, LandmarkStyle style, bool detailed)
         {
-            int count=scale>=12?9:scale>=4?6:scale>=1?4:2;
-            var roof=new Color("b4b8b2").Darkened(damage*0.63f);
-            var shade=new Color("263242c7");
-            var windows=new Color("ffda8b",Mathf.Clamp(light*1.4f,0,1));
+            int count = scale >= 12 ? 15 : scale >= 4 ? 11 : scale >= 1 ? 7 : 3;
+            if (!detailed) count = System.Math.Min(count, 6);
+            var tile = new Color(style is LandmarkStyle.Columns or LandmarkStyle.Pagoda ? "ba6751" :
+                style == LandmarkStyle.Minarets ? "d4ab7d" : "738296");
+            var stone = new Color(style == LandmarkStyle.Minarets ? "efcc94" : "ded3bf");
+            var blue = new Color("7097ac");
+            var lamp = new Color("ffdb93",Mathf.Clamp(light*1.6f,0,1));
+            float fade = (1-.55f*damage)*(1-.65f*dark);
+            int columns = count > 7 ? 4 : 3;
+            int rows = (count + columns - 1) / columns;
             for(int i=0;i<count;i++)
             {
-                int hash=(seed*113+i*47)%31;
-                float x=-9-(i%3)*5+(hash%4), y=-6+i/3*4;
-                float height=(3+hash%5+(count>5?hash%9:0))*(1-0.65f*damage);
-                bool works=i==0 && industry>0.15;
-                float width=works?8:4;
-                if(works)height=4;
-                DrawLine(new(x,y),new(x+height*0.6f,y+height*0.37f),new Color("11162862"),width);
-                DrawRect(new Rect2(x,y-height,width,height),shade);
-                DrawRect(new Rect2(x,y-height,width*0.57f,height),roof.Darkened(0.32f));
-                DrawRect(new Rect2(x,y-height,width,1.7f),roof);
-                if(works)DrawRect(new Rect2(x+2,y-9,1.5f,6),new Color("975845"));
-                if(light>0.02f)
-                    for(float dy=3;dy<height;dy+=3) DrawRect(new Rect2(x+1,y-dy,2,1),windows);
+                int hash = (seed*113+i*47+i*i*7)%107;
+                int row=i/columns, col=i%columns;
+                float x = -9-(columns-1-col)*6.35f+(rows-row-1)*2.4f;
+                float y = -5-(rows-row-1)*5.4f+col*1.2f;
+                bool works = i==0 && industry>.15;
+                bool tower = count>7 && row<rows-1 && hash%3!=0 && !works;
+                float w = works ? 6.5f : 4.5f;
+                float h = (works ? 3 : tower ? 9+hash%14 : 3+hash%5)*(1-.62f*damage);
+                var face = (tower ? blue : stone).Lightened((hash%4)*.042f)*fade;
+                face.A=1;
+                var roof = (tower || works ? face.Lightened(.19f) : tile.Darkened(1-fade));
+                var origin = new Vector2(x,y);
+                var front = new Vector2(w,1);
+                var side = new Vector2(2.4f,-2.1f);
+                var up = new Vector2(0,-h);
+                var top = origin+up;
+                DrawLine(origin,origin+new Vector2(h*.54f+3,h*.32f),new Color("08101d72"),w,true);
+                DrawColoredPolygon([origin,origin+front,top+front,top],face.Darkened(.12f));
+                DrawColoredPolygon([origin+front,origin+front+side,top+front+side,top+front],face.Darkened(.52f));
+                DrawColoredPolygon([top,top+front,top+front+side,top+side],roof);
+                if (!tower && !works)
+                    DrawLine(top+side*.52f,top+front+side*.52f,roof.Lightened(.22f),.83f,true);
+                if (works)
+                {
+                    DrawLine(top+side,top+side+new Vector2(0,-7),new Color("9e5642"),1.75f);
+                    DrawLine(top+side+new Vector2(0,-5),top+side+new Vector2(0,-6),stone,1.75f);
+                }
+                if (!detailed) continue;
+                if (tower && hash%2==0)
+                    DrawLine(top+side+front*.5f,top+side+front*.5f+new Vector2(0,-4),face,1);
+                for(int floor=2;floor<h-1;floor+=3)
+                {
+                    var start=origin+new Vector2(.55f,-floor);
+                    DrawLine(start,start+front*.72f,light>.01f && (hash+floor)%5!=0 ? lamp : new Color("263446a8"),.86f);
+                }
             }
         }
 
+        /// <summary>Piers oriented along the local coastline with a warehouse and gantry.</summary>
         private void Port(int seed)
         {
             var quay = new Color("8c8f91");
+            DrawRect(new Rect2(-8,-8,6,16),new Color("475461"));
+            for(int i=0;i<4;i++)
+                DrawRect(new Rect2(-7,i*3.6f-7,4.6f,2.6f),new Color((i+seed)%2==0?"b96146":"b5c7ca"));
             DrawRect(new Rect2(-3, -9, 5, 18), quay);
             for (int i = -1; i <= 1; i++) DrawRect(new Rect2(1, i * 6 - 1, 13, 2.4f), quay);
             DrawRect(new Rect2(4, -5.5f, 9, 2.6f), new Color("4f5a63"));
@@ -209,6 +246,9 @@ public partial class MapView
             var roof = new Color("6f8a8f");
             var glow = night ? new Color(1f, 0.8f, 0.45f) : new Color("5a5f66");
             DrawColoredPolygon(new Vector2[] { new(-12, 1), new(12, 1), new(10, 3), new(-10, 3) }, new Color(0, 0, 0, 0.25f));
+            DrawRect(new Rect2(-10,-1,20,2),new Color("615e5b"));
+            DrawRect(new Rect2(-12,1,24,1.4f),stone);
+            DrawRect(new Rect2(-10,-5,20,4),new Color("454448"));
             switch (style)
             {
                 case LandmarkStyle.Spire: // a long gothic hall with a clock tower
@@ -219,11 +259,15 @@ public partial class MapView
                     DrawColoredPolygon(new Vector2[] { new(4.5f, -18), new(10.5f, -18), new(7.5f, -26) }, roof);
                     break;
                 case LandmarkStyle.Columns: // a portico with columns under a dome
+                    DrawRect(new Rect2(-10,-11,20,10),new Color(night?"765838":"615b52"));
                     DrawRect(new Rect2(-11, -2, 22, 2), shade);
                     for (int i = 0; i < 6; i++) DrawRect(new Rect2(-10 + i * 4, -11, 1.6f, 9), stone);
                     DrawColoredPolygon(new Vector2[] { new(-12, -11), new(12, -11), new(0, -15) }, shade);
                     DrawRect(new Rect2(-4, -18, 8, 4), stone);
-                    DrawArc(new(0, -18), 4.5f, Mathf.Pi, Mathf.Tau, 10, roof, 3f);
+                    DrawCircle(new(0,-18),4.5f,roof);
+                    DrawArc(new(0,-18),4.6f,Mathf.Pi,Mathf.Tau,12,stone,1f,true);
+                    DrawLine(new(0,-22),new(0,-25),shade,1.8f);
+                    DrawRect(new Rect2(-5,-17,10,2),stone);
                     break;
                 case LandmarkStyle.Minarets: // a great dome between two slim minarets
                     DrawRect(new Rect2(-8, -8, 16, 8), stone);

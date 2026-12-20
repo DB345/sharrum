@@ -38,14 +38,14 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
     accent=tint
     rng.seed=site*7919
     var env: Environment=actor.camera.environment
-    env.ambient_light_energy=.56 if night else .88
+    env.ambient_light_energy=.56 if night else .51
     env.ambient_light_color=Color("738ac8") if night else Color("c1d1e0")
     env.background_color=Color("23314a") if night else Color("94b8c2")
     for light in actor.camera.get_parent().get_children():
         if light is DirectionalLight3D:
             var key: bool=light.shadow_enabled
             light.light_color=Color("86a3dc") if night else (Color("ffdfb2") if key else Color("aad5ff"))
-            light.light_energy=(.38 if key else .21) if night else (1.34 if key else .48)
+            light.light_energy=(.38 if key else .21) if night else (.83 if key else .28)
             if key:
                 light.rotation_degrees=Vector3(-43,38,0)
                 light.directional_shadow_max_distance=36
@@ -54,7 +54,7 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
     actor.frame()
     if style=="Columns": stone=Color("f1cf9d")
     if dry: stone=Color("e1bf8f")
-    var earth := Color("ae9163") if dry else (Color("718054") if level<3 else Color("878a75"))
+    var earth := Color("ae9163") if dry else (Color("536844") if level<3 else Color("878a75"))
     box(0,-.22,-5.05 if coast else -1,38,.4,14.6 if coast else 27,earth)
     if coast: waterfront()
     for row in range(-5,3 if not coast else 1):
@@ -71,26 +71,27 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
                 works(x,z)
                 continue
             var park:=rng.randf()>.49+level*.069
-            if row>0 and abs(col)<3: park=true
+            if row>0 and abs(col)<3: park=(row==1 and col in [-1,0,1]) or park
             if park:
                 garden(x,z)
                 continue
             box(x,.003,z,1.84,.046,1.54,curb)
-            var lots:=2 if row>0 or level<3 else 3
+            var lots:=2 if row>0 or level<3 or rng.randf()<.37 else 3
             for slot in range(lots):
                 rng.seed=site*1307+(row+6)*193+(col+6)*17+slot
                 var xx:=x+(slot-(lots-1)*.5)*(1.69/lots)
-                var tall: bool=level>=4 and row<0 and row>=-3 and abs(col)<3 and rng.randf()<.08*level
+                var tall: bool=level>=4 and row<0 and row>=-3 and abs(col)<3 and rng.randf()<.063*level and style!="Columns"
                 var h:=rng.randf_range(.32,.61)+level*rng.randf_range(.032,.137)
-                if tall: h+=rng.randf_range(.38,.33*level)
-                if row>0: h*=.45
+                if tall: h+=rng.randf_range(.38,.31*level)
+                if row>0: h*=.32
                 if row==0 and abs(col)<2: h*=.78
                 var ruined:=rng.randf()<damage*.122
                 if ruined: h*=.37
                 address(xx,z+rng.randf_range(-.25,.15),1.52/lots,h,tall,ruined)
             for k in range(3):
                 tree(x-.69+k*.68,z+.58)
-    for i in range(32):
+    rng.seed=site*179
+    for i in range(27 if level>=4 else 8):
         var xx:=rng.randf_range(-8,8)
         car(xx,1.+(.092 if i%2==0 else -.092))
         if i%3==0: lamp(xx,1.28)
@@ -145,7 +146,7 @@ func road(x:float,z:float,vertical:bool,major:bool):
     var width:=.44 if major else .276
     var asphalt:=Color("42484b")
     if vertical:
-        box(x,-.008,z,width,.022,21,asphalt)
+        box(x,-.008,-4.4 if coast else z,width,.022,10.8 if coast else 21,asphalt)
     else:
         box(x,-.005,z,26,.022,width,asphalt)
         if major:
@@ -163,7 +164,7 @@ func car(x:float,z:float):
 func tree(x:float,z:float):
     var h:=rng.randf_range(.21,.48)
     box(x,h*.34,z,.036,h*.68,.037,Color("594335"))
-    var green:Color=[Color("496031"),Color("324d37"),Color("687940"),Color("5a754c")][rng.randi()%4]
+    var green:Color=[Color("415331"),Color("273829"),Color("545f2c"),Color("354c33")][rng.randi()%4]
     if dry:
         for i in range(4):
             add(TREE,Vector3(x,h*.74,z),Vector3(.32,.059,.098),green,Vector3(0,.82*i,.22))
@@ -173,9 +174,10 @@ func tree(x:float,z:float):
         box(x-.046,h*.94,z+.02,width*.69,h*.61,width*.7,green.lightened(.09),TREE)
 
 func garden(x:float,z:float):
-    box(x,0,z,1.79,.023,1.51,Color("c0a171") if dry else Color("70864c"))
-    box(x,.015,z,1.74,.011,.115,curb)
-    box(x,.015,z,.106,.011,1.47,curb)
+    box(x,0,z,1.79,.023,1.51,Color("c0a171") if dry else Color("617044"))
+    if level>2:
+        add(BLOCK,Vector3(x,.015,z),Vector3(1.674,.011,.071),curb,Vector3(0,rng.randf_range(-.48,.48),0))
+        if rng.randf()<.48: box(x,.015,z,.081,.011,1.47,curb)
     for k in range(8 if dry else 14):
         tree(x+rng.randf_range(-.8,.8),z+rng.randf_range(-.64,.64))
 
@@ -192,6 +194,11 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
         facade=Color("534c47")
         tall=false
     var depth:=rng.randf_range(.64,.93)
+    if tall: facade=facade.lerp(Color("3c414f"),rng.randf_range(0,.33))
+    elif style=="Spire": facade=facade.lerp(Color("984b37"),.32)
+    elif style=="Columns": facade=facade.lerp(Color("d4945e"),.27)
+    elif style=="Tower" and level<3: facade=facade.lerp(Color("ae6446"),.4)
+    box(x+.044,.032,z-.061,w+.105,.012,depth+.142,Color("605e55"))
     box(x,h*.5,z,w,h,depth,facade)
     box(x,.072,z,w+.034,.135,depth+.032,facade.darkened(.32))
     var floors:=maxi(1,int(h/.181))
@@ -209,6 +216,11 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
                 box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane,kind)
             for k in [-1,1]:
                 box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind)
+    if not tall:
+        box(x,.107,z+depth*.515,.092,.165,.035,shade)
+        if h>.81:
+            for k in range(1,floors,2):
+                box(x,k*step,z+depth*.525,w*.93,.027,.088,facade.lightened(.1))
     box(x,h,z,w+.039,.049,depth+.04,facade.lightened(.13))
     if ruined:
         box(x-.15,h+.085,z,.087,.204,depth*.81,shade)
@@ -221,7 +233,7 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
         if rng.randf()<.38:
             box(x,h+.508,z,.024,.55,.024,shade)
             box(x,h+.788,z,.048,.054,.048,Color("fc7441"),LAMP)
-    elif dry or style in ["Capitol","Tower"] or h>1.22:
+    elif dry or (style in ["Capitol","Tower"] and h>.58) or h>1.22:
         box(x,h+.064,z,w*.947,.057,depth*.951,facade.darkened(.18))
         box(x+.074,h+.132,z-.11,w*.38,.104,depth*.31,curb)
         if dry: box(x-.088,h+.156,z+.129,.131,.152,.131,shade,ROUND)
@@ -289,7 +301,10 @@ func works(x:float,z:float):
         for k in range(2): box(sx,1.702+k*.228,z-.388,.18,.106,.18,stone,ROUND)
 
 func waterfront():
-    box(0,-.181,6.89,38,.067,9.89,Color("21697b"))
+    # Bands run parallel to the quay to suggest deeper water and lee shade.
+    box(0,-.181,6.89,38,.067,9.89,Color("1a5264"))
+    for j in range(16):
+        box(0,-.15,2.318+j*.104,38,.017,.104,Color("133642").lerp(Color("1a5264"),j/15.))
     box(0,-.061,1.844,30,.217,.873,Color("988979"))
     box(0,.037,2.253,30,.081,.062,stone)
     for i in range(27):
@@ -298,17 +313,19 @@ func waterfront():
         if i%2==0: tree(x,1.639)
         if i%3==0: lamp(x,1.937)
     for j in range(198):
-        box(rng.randf_range(-9,9),-.143,rng.randf_range(2.31,6.89),rng.randf_range(.059,.66),.004,.021,Color("589299") if not night else Color("2b5369"))
+        box(rng.randf_range(-9,9),-.14,rng.randf_range(2.31,6.89),rng.randf_range(.059,.66),.004,.021,Color("397584") if not night else Color("2b5369"))
     if level>=4:
         for j in range(2):
             var x:float=-3.45+j*1.287
             box(x,-.048,3.064,.643,.157,1.781,slate)
+            box(x,.119,3.837,.703,.121,.074,stone)
             box(x,.542,2.68,.111,1.184,.111,Color("d68a35"))
             add(BLOCK,Vector3(x,1.168,3.089),Vector3(.089,.095,1.451),glow,Vector3(-.183,0,0))
             box(x,.934,3.718,.014,.657,.018,shade)
             for k in range(3):
                 box(x,.141,2.949+k*.278,.47,.193,.224,[clay,glass,curb][k])
     for x in [1.41,4.269]:
+        box(x,-.129,3.131,1.753,.066,.438,Color("11303e"))
         box(x,-.031,3.131,1.658,.222,.367,shade)
         box(x,.114,3.131,1.417,.079,.347,stone)
         box(x-.376,.249,3.131,.504,.246,.313,stone)

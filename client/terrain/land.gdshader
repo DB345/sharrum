@@ -111,7 +111,7 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
     float n = fbm(p * 0.11) + (fbm(p * 1.9) - 0.5) * 0.07;
     float e = max(fwidth(n), 0.003);
     float inner = clamp((thr - n) / 0.16, 0.0, 1.0);
-    mask = cover <= 0.0 ? 0.0 : smoothstep(thr + e, thr - e, n) * mix(0.85, 1.0, detail);
+    mask = cover <= 0.0 ? 0.0 : (1.0 - smoothstep(thr - e, thr + e, n)) * mix(0.85, 1.0, detail);
 
     float pick = grain(cell + 3.7), tone = grain(cell + 11.1);
     bool industry = grain(dcell + 9.1) < u.g * 1.4 && inner > 0.1;
@@ -152,16 +152,33 @@ vec3 city(vec2 p, vec4 u, out float mask, out float glow) {
     }
 
     // Streets: a local grid, wider arterials every six blocks.
-    float street = gridline(q, mix(0.05, 0.08, 1.0 - inner));
-    float arterial = gridline(q / 6.0, 0.02);
-    vec3 near = mix(roof, vec3(0.47,0.47,0.46), street * mix(0.6, 0.9, inner));
-    near = mix(near, vec3(0.58,0.57,0.54), arterial);
+    float street = gridline(q, mix(0.036, 0.059, 1.0 - inner));
+    // Discontinuous rows are local streets. The broader avenues cross several
+    // rows, with neighborhood-specific spacing and gentler light falloff.
+    vec2 avenue = rot * (p / scale) / vec2(5.0+floor(grain(dcell+7.5)*4.0),7.0);
+    float arterial = gridline(avenue, 0.013);
+    float edge_aa = clamp(aa * 0.53,0.01,0.23);
+    vec2 lot = fract(q);
+    float face = smoothstep(0.66-edge_aa,0.89+edge_aa,lot.y);
+    float cast = smoothstep(0.62-edge_aa,0.93+edge_aa,lot.x);
+    if (!park && quality>=2) {
+        // A sunlit parapet, shaded facade and short cast shadow per block.
+        float height = mix(0.24,0.95,tone)*inner;
+        if (industry) height *= 0.38;
+        roof *= 1.0 + detail * height * (0.22-0.49*face-0.38*cast);
+        if (industry) {
+            float bay = fract(q.x*2.0);
+            roof *= 1.0+0.29*(bay-0.5)*detail;
+        }
+    }
+    vec3 near = mix(roof, vec3(0.24,0.26,0.275), street * mix(0.43,0.75,inner));
+    near = mix(near,vec3(0.68,0.64,0.562),arterial*0.78);
     vec3 far = mix(vec3(0.50,0.49,0.44), vec3(0.45,0.44,0.43), inner) * (0.9 + 0.2 * fbm(p * 0.6));
     float light = u.b;
-    // Streets glow unevenly from block to block; arterials and the core shine brightest.
-    float flicker = 0.35 + 0.9 * grain(cell + 29.0);
-    glow = light * mix(0.18 + 0.32 * inner, (street * 0.45 * flicker + arterial * 0.9) * (0.5 + 0.6 * inner)
-        + (park ? 0.0 : 0.08 * inner * footprint), detail);
+    float flicker = 0.08 + 0.87*grain(cell+29.0);
+    float windows = (park ? 0.0 : inner * footprint * smoothstep(0.22,0.82,b) * 0.56);
+    float lamps = street * flicker * 0.42 + arterial * mix(0.21,0.58,pick);
+    glow = light * mix(0.13+0.29*inner,lamps*(0.46+0.54*inner)+windows,detail);
     return mix(far, near, detail);
 }
 
