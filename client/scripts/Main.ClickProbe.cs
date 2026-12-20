@@ -400,6 +400,12 @@ public partial class Main
             foreach(var f in SelectPage(7))yield return f;
             foreach(var f in Order("Select"))yield return f;
             Check(_wing>0,"Select a wing");
+            // The opening US fighter wing is already on air superiority over its home region.
+            if(_snap.PlayerMilitary!.Air!.Wings.First(w=>w.Id==_wing).Mission!="none")
+            {
+                foreach(var f in Order("At base"))yield return f;
+                Check(_snap.PlayerMilitary!.Air!.Wings.First(w=>w.Id==_wing).Mission=="none","Stand down opening patrol");
+            }
             Press(Key.G);
             _camera.Position=_map.ProvinceCentre(_snap.Nation(_seat).Capital);
             SetZoom(6);

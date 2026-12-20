@@ -130,6 +130,14 @@ jobs:
           unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
             -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
           rm g.zip t.tpz
+      - name: Refresh source map for debug scripts
+        if: matrix.scenes == 'sortie'
+        run: python3 scripts/codemap.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.scenes == 'sortie'
+        with:
+          name: Client-index
+          path: docs/CODEMAP.md
       - name: Play isolated campaigns
         env:
           SCENES: ${{ matrix.scenes }}
