@@ -44,12 +44,84 @@ public partial class Main
         Input.ParseInputEvent(new InputEventMouseButton { Position = pt, GlobalPosition = pt, ButtonIndex = button, Pressed = false });
     }
 
+    // Capture only after layout and rendering have settled. Excluded from exports.
+    private IEnumerator<bool> Survey(string output)
+    {
+        var size = GetViewportRect().Size;
+        using var proc = System.Diagnostics.Process.GetCurrentProcess();
+        GD.Print($"SURVEY {size} frame40_ms={Time.GetTicksMsec()} rss={proc.WorkingSet64}");
+        void Save(string name)
+        {
+            using var image = GetViewport().GetTexture().GetImage();
+            if(image.SaveJpg($"{output}/{name}.jpg",0.91f)!=Error.Ok) throw new InvalidOperationException(name);
+            GD.Print($"VIEW {name}");
+        }
+        foreach(var mode in new[]{MapMode.Political, MapMode.Terrain})
+        {
+            SetMapMode(mode);
+            for(int i=0;i<5;i++) yield return true;
+            var samples=new List<double>();
+            for(int i=0;i<60;i++)
+            {
+                var start=Time.GetTicksUsec();
+                yield return true;
+                samples.Add((Time.GetTicksUsec()-start)/1000.0);
+            }
+            samples.Sort();
+            proc.Refresh();
+            GD.Print($"SAMPLE {size} {mode} mean={samples.Average():F2} median={samples[30]:F2} p95={samples[56]:F2} rss={proc.WorkingSet64}");
+            Save("Bench-"+mode);
+        }
+        if(OS.GetEnvironment("MERIDIAN_SESSION")=="sample")yield break;
+        foreach(var (mode,button) in _modeButtons)
+        {
+            SetMapMode(mode);
+            for(int i=0;i<3;i++) yield return true;
+            Save("Map-"+mode);
+        }
+        SetMapMode(MapMode.Political);
+        foreach(var (panel,toggle) in new (Control,Action)[]{
+            (_budget,ToggleBudget),(_trade,ToggleTrade),(_tech,ToggleTech),(_energy,ToggleEnergy),
+            (_corporations,ToggleCorporations),(_politics,TogglePolitics),(_military,ToggleMilitary),
+            (_diplomacy,ToggleDiplomacy),(_ledger,ToggleLedger)})
+        {
+            toggle();
+            yield return true;
+            var tabs=Controls(panel).OfType<TabContainer>().FirstOrDefault();
+            for(int i=0;i<(tabs?.GetTabCount()??1);i++)
+            {
+                if(tabs!=null)tabs.CurrentTab=i;
+                for(int j=0;j<4;j++)yield return true;
+                GD.Print($"TAB {panel.GetType().Name} {i} {tabs?.GetTabTitle(i)} {ScreenRect(panel)}");
+                Save(panel.GetType().Name+"-"+i);
+            }
+            toggle();
+        }
+        foreach(var name in new[]{"Briefing","Decisions","Investments","Battles","History","Settings","Factories","Readiness","Treasury"})
+        {
+            OpenDesk(name);
+            for(int j=0;j<4;j++)yield return true;
+            Save("Office-"+name);
+        }
+        foreach(var section in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals"})
+        {
+            WorldPage(section);
+            for(int j=0;j<4;j++)yield return true;
+            Save("World-"+section);
+        }
+        CloseDesk();
+        OpenMenu();
+        for(int j=0;j<6;j++)yield return true;
+        Save("Menu");
+        GD.Print("SURVEY complete");
+    }
+
     private void ProbeClicks()
     {
         if (!_clickProbe || _frames < 40) return;
         var dir=OS.GetEnvironment("MERIDIAN_PLAY_DIR");
         var scenario=OS.GetEnvironment("MERIDIAN_SESSION");
-        _probe ??= scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
+        _probe ??= scenario is "survey" or "sample" ? Survey(dir) : scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
         try
         {
             if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }

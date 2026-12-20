@@ -7,7 +7,7 @@ on:
 
 jobs:
   windows:
-    if: "!contains(github.event.head_commit.message, '[sim only]')"
+    if: "!contains(github.event.head_commit.message, '[sim only]') && !contains(github.event.head_commit.message, '[audit]')"
     runs-on: ubuntu-latest
     env:
       GODOT_VERSION: 4.4.1
