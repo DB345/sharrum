@@ -44,9 +44,22 @@ No save-format change: the new values are content rules.
 | Provinces ceded | 0 | 17 |
 | Longest war | 0.4 yr | 0.8 yr |
 
-Five-seed 2050 comparison: see below.
+**Five seeds, 1999 → 2050** (seed 1 on a8aef70 reproduces the reported campaign exactly: 76 wars, 1 battle). Observer sanity checks PASS on all five seeds before and after.
+
+| Seed | Wars 6.6 → 6.8 | Land battles | Decisive (att/def) | White | Provinces ceded | Longest war (yr) |
+|---|---|---|---|---|---|---|
+| 1 | 76 → 82 | 1 → 144 | 15/1 → 39/16 | 60 → 27 | 0 → 21 | 0.4 → 3.3 |
+| 2 | 93 → 79 | 6 → 145 | 25/1 → 44/10 | 67 → 24 | 0 → 18 | 0.1 → 3.2 |
+| 3 | 74 → 88 | 1 → 183 | 14/3 → 46/7 | 57 → 35 | 0 → 23 | 0.7 → 1.0 |
+| 4 | 72 → 93 | 1 → 128 | 17/0 → 40/15 | 54 → 38 | 1 → 10 | 0.7 → 10.0 |
+| 5 | 71 → 76 | 3 → 174 | 15/1 → 38/14 | 55 → 24 | 0 → 21 | 0.5 → 1.2 |
+| **Total** | **386 → 418** | **12 → 774** | **86/6 → 207/62** | **293 → 148** | **1 → 93** | |
+
+Run time to 2050 is unchanged (110–157 s per seed on both).
 
 ## Known issues / for later items
+- Seed 4 has a war that reaches the 10-year cap (`war_max_years`) while most wars still last under a year. Item 2.
+- `scripts/observe.sh`: the headless runner writes reports under `src/Meridian.Headless/reports/`, so the script's `cp` and sanity step fail silently (pre-existing). Sanity above was run by hand.
 - Wars are still short (under a year). Item 2.
 - Early unhistorical wars (China–Taiwan in 1999 on seed 7). Item 2.
 - Small nations cannot afford even training-level supply. Item 2 or 4.
