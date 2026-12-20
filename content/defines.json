@@ -1357,7 +1357,7 @@
     "battle_score_cap": 10.0,
     "control_days": 30,
     "control_urban": 2.0,
-    "control_infra": 0.1,
+    "control_infra": 0.25,
     "control_units_ref": 4,
     "liberate_factor": 2.0,
     "resistance_base": 2.0,
@@ -1466,6 +1466,9 @@
     "supply_fallback": 0.3,
     "defend_border_share": 0.7,
     "peace_min_warscore": 20,
+    "peace_press_months": 12,
+    "peace_press_warscore": 50,
+    "peace_press_exhaustion": 6,
     "separate_peace_exhaustion": 10
   },
   "naval": {

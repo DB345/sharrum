@@ -5369,6 +5369,9 @@
         "supply_fallback",
         "defend_border_share",
         "peace_min_warscore",
+        "peace_press_months",
+        "peace_press_warscore",
+        "peace_press_exhaustion",
         "separate_peace_exhaustion"
       ],
       "properties": {
@@ -5477,6 +5480,18 @@
         },
         "peace_min_warscore": {
           "type": "integer"
+        },
+        "peace_press_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "peace_press_warscore": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peace_press_exhaustion": {
+          "type": "number",
+          "minimum": 0
         },
         "separate_peace_exhaustion": {
           "type": "integer"

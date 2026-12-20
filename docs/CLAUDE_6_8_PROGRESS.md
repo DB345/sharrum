@@ -6,7 +6,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 |---|---|---|
 | 1 | War/battle gap (declarations without fighting) | **Fixed** — see below |
 | 2 | AI war duration and aggression balance | **Done** — see below |
-| 3 | War goals, peace and occupation (Phase 6) | Not started |
+| 3 | War goals, peace and occupation (Phase 6) | **Done** — see below |
 | 4 | Economic recession investigation | Not started |
 | 5 | Domestic politics (Phase 4) | Not started |
 | 6 | Diplomacy (Phase 5) | Not started |
@@ -68,9 +68,37 @@ Run time to 2050 is unchanged (110–157 s per seed on both).
 - *Tension opened at its cap.* `MilitaryAiSystem.Tension` counted the decade before 1999 as calm (0 wars against 6 expected → (7/1)² = 49, capped at 8), so the AI began eight times as aggressive as normal and every hotspot fought in early 1999. Pre-campaign years now count at the target rate; tension opens at 1.
 - *Rivalries went to war almost at once.* `ai_military.war_chance` 0.4 → 0.12 per quarterly check. Tension still steers the decade total toward `war_target_decade` (12), so wars spread over time and pairs instead of firing the hottest rivalries together.
 
-**Seeds 1–3, 1999 → 2030** (after item 1 → after item 2): median war length 0.3 → 0.5 years; wars of a year or more 4 → 28 of about 107; white peaces 47 → 13; wars per decade 10–17 → 9–15. Five-seed 2050 figures below.
+**Seeds 1–3, 1999 → 2030** (after item 1 → after item 2): median war length 0.3 → 0.5 years; wars of a year or more 4 → 28 of about 107; white peaces 47 → 13; wars per decade 10–17 → 9–15. Five-seed 2050 figures are under item 3 (items 2 and 3 were verified together).
+
+**Test note.** In the item-2-only state, `BrakesTests.AConquerorIsSanctionedAndFacesACoalition(seed 3)` failed (no sanction inside its 3-year window); it passes on a8aef70 and with item 3 applied (sanctioned after 396 days). Items 2 and 3 are committed separately but were verified together.
+
+## 3. War goals, peace and occupation
+
+**Audit (seeds 1–3 to 2030, after item 2).** Occupation barely happened: 0–4 provinces held by an enemy at any yearly snapshot, worldwide. Only 36 of about 107 settlements ceded land; most were "reparations, humiliate". 90 % of wars use the rival cause, whose goal is the enemy capital (claim wars target their claims).
+
+**Causes and fixes.**
+- *Sieges scaled linearly with infrastructure*: `days = 30 × urban × (1 + 0.1 × (infra − 1))`. Developed regions now reach infrastructure 8–32, so Taipei needed about 246 days at the reference force and Baghdad about 150 (300 with Iran's two units), against wars of about six months. New `MilitaryModel.ControlDays` scales logarithmically: `1 + control_infra × ln(infra)` with `control_infra` 0.1 → 0.25 (infra 2.7 → ×1.25, 16 → ×1.69, 32 → ×1.87).
+- *Winners settled at the first sign of advantage.* The AI took peace as soon as warscore reached `peace_min_warscore` (20), mostly from battles, before occupying anything. `MilitaryAiSystem.Pressing`: a winning AI fights on for its goal (an attacker until it holds its goal provinces or the enemy capital; a defender until its own land is clear) unless the war is `peace_press_months` (12) old, warscore reaches `peace_press_warscore` (50) or its own exhaustion reaches `peace_press_exhaustion` (6).
+
+**Seeds 1–3, 1999 → 2030** (item 2 → item 3): provinces ceded 52 → 80; settlements ceding land 36 → 46; white peaces 13 → 6; land battles 390 → 448. The top-3 province share stays about 0.26 (no snowballing).
+
+**Tests.** `WarBattleTests.DevelopedProvincesTakeLongerButNotMostOfAYearToControl`, `AWinnerPressesForItsGoalBeforeSettling`.
+
+**Five seeds, 1999 → 2050, items 1–3 together** (a8aef70 → this branch). Full suite 424/425 (only the wall-clock speed test fails, as on a8aef70).
+
+| Seed | Wars 6.6 → 6.8 | Land battles | Decisive (att/def) | White | Provinces ceded | Longest war (yr) |
+|---|---|---|---|---|---|---|
+| 1 | 76 → 75 | 1 → 359 | 15/1 → 56/15 | 60 → 2 | 0 → 57 | 0.4 → 4.1 |
+| 2 | 93 → 75 | 6 → 353 | 25/1 → 49/18 | 67 → 8 | 0 → 64 | 0.1 → 10.0 |
+| 3 | 74 → 75 | 1 → 277 | 14/3 → 52/14 | 57 → 7 | 0 → 47 | 0.7 → 7.1 |
+| 4 | 72 → 82 | 1 → 329 | 17/0 → 61/9 | 54 → 9 | 1 → 80 | 0.7 → 3.5 |
+| 5 | 71 → 71 | 3 → 351 | 15/1 → 47/14 | 55 → 10 | 0 → 75 | 0.5 → 3.3 |
+| **Total** | 386 → 378 | 12 → 1669 | | 293 → 36 | 1 → 323 | |
+
+**Sanity: FAIL on one check, `politics.changesPerDecade`** (range 10–40): seed 4 has 44 government changes in the 2020s. Changes per seed rose from 104–119 to 120–161 (coups 48–73 against 49–59; more revolutions and collapses), consistent with real war exhaustion, defeats and the doubled number of "humiliate" settlements feeding legitimacy and approval. Carried to item 5 (domestic politics); not yet fixed.
 
 ## Known issues / for later items
+- Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.
 - Seed 4 has a war that reaches the 10-year cap (`war_max_years`) while most wars still last under a year. Item 2.
 - `scripts/observe.sh`: the headless runner writes reports under `src/Meridian.Headless/reports/`, so the script's `cp` and sanity step fail silently (pre-existing). Sanity above was run by hand.
 - China–Taiwan still breaks out in 1999–2000 on most seeds (overwhelming Chinese power edge over Taiwan plus the US guarantee weight). Candidate for a deterrence/great-power restraint rule.

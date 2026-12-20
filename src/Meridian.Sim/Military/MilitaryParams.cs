@@ -188,6 +188,9 @@ public sealed class MilitaryParams
     public double AiSupplyFallback { get; }
     public double AiDefendBorderShare { get; }
     public int AiPeaceMinWarscore { get; }
+    public int AiPeacePressMonths { get; }
+    public double AiPeacePressWarscore { get; }
+    public double AiPeacePressExhaustion { get; }
     public int AiSeparatePeaceExhaustion { get; }
     public double NavalBudgetShare { get; }
     public double NavalShipUpkeep { get; }
@@ -507,6 +510,9 @@ public sealed class MilitaryParams
         AiSupplyFallback = d.GetDouble("ai_military.supply_fallback");
         AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");
         AiPeaceMinWarscore = d.GetInt("ai_military.peace_min_warscore");
+        AiPeacePressMonths = d.GetInt("ai_military.peace_press_months");
+        AiPeacePressWarscore = d.GetDouble("ai_military.peace_press_warscore");
+        AiPeacePressExhaustion = d.GetDouble("ai_military.peace_press_exhaustion");
         AiSeparatePeaceExhaustion = d.GetInt("ai_military.separate_peace_exhaustion");
         NavalBudgetShare = d.GetDouble("naval.budget_share");
         NavalShipUpkeep = d.GetDouble("naval.ship_upkeep");

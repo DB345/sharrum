@@ -476,6 +476,17 @@ public static class MilitaryModel
         return d.Capital > 0 && w.Attackers.Contains(s.Province(d.Capital).Controller);
     }
 
+    /// <summary>
+    /// Days a reference force needs to take control of a province: longer in cities and, logarithmically, with infrastructure
+    /// (Alpha 6.8; linear scaling made developed capitals take most of a year as infrastructure grew past 10).
+    /// </summary>
+    public static double ControlDays(Simulation sim, int prov)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var pr = sim.State.Province(prov);
+        return p.ControlDays * (sim.Map.Province(prov).Terrain == Map.Terrain.Urban ? p.ControlUrban : 1) * (1 + p.ControlInfra * Math.Log(Math.Max(1, pr.Infrastructure)));
+    }
+
     public static bool HoldsAny(GameState s, WarState w) => s.Provinces.Any(p => p.Owner == w.DefenderLeader && w.Attackers.Contains(p.Controller));
 
     // ---- Peace ----

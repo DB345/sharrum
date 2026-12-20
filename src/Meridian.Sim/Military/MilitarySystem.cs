@@ -137,7 +137,7 @@ public sealed class MilitarySystem : IHourlySystem
             if (MilitaryActions.InBattle(s, a.Id)) continue;
             double units = here.Where(x => !x.Retreating && x.Path.Count == 0 && (x.Owner == a.Owner || MilitaryModel.CoBelligerents(s, x.Owner, a.Owner))).Sum(x => x.Units.Sum(u => u.Strength));
             var def = sim.Map.Province(prov);
-            double days = p.ControlDays * (def.Terrain == Map.Terrain.Urban ? p.ControlUrban : 1) * (1 + p.ControlInfra * Math.Max(0, pr.Infrastructure - 1));
+            double days = MilitaryModel.ControlDays(sim, prov);
             double rate = 100 / days * Math.Min(2, units / p.ControlUnitsRef);
             var g = MilitaryModel.General(s, a.General);
             if (g is not null) rate *= 1 + cat.Traits[g.Trait].Control;

@@ -505,6 +505,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 double ws = MilitaryModel.WarscoreFor(w, leader);
                 List<PeaceTerm>? terms = null;
                 var settlement = new Utility(ws, p.AiPeaceMinWarscore);
+                if (settlement.Score >= 0 && Pressing(sim, w, leader, ws, years)) continue;
                 if (settlement.Score >= 0) terms = Demands(sim, w, leader, ws + p.PeaceExhaustionWeight * s.Nation(other).Military.WarExhaustion);
                 else if (Math.Abs(ws) < p.WhitePeaceWarscore && (years * 12 >= p.WhitePeaceMonths || s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion))
                     terms = new List<PeaceTerm> { new() { Kind = "white" } };
@@ -529,6 +530,20 @@ public sealed class MilitaryAiSystem : ISimSystem
             foreach (var x in w.Attackers.Skip(1).Concat(w.Defenders.Skip(1)).ToList())
                 if (!s.IsHuman(x) && s.Nation(x).Military.WarExhaustion >= p.AiSeparatePeaceExhaustion) MilitaryActions.SeparatePeace(sim, w, x);
         }
+    }
+
+    /// <summary>
+    /// A winner keeps fighting for its war goal while it has time and strength: an attacker until it holds its goal provinces (or the
+    /// enemy capital), a defender until its own land is clear. Settling at the first sign of advantage left wars ending in
+    /// reparations before any province changed hands.
+    /// </summary>
+    public static bool Pressing(Simulation sim, WarState w, int leader, double ws, double years)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        if (years * 12 >= p.AiPeacePressMonths || ws >= p.AiPeacePressWarscore || s.Nation(leader).Military.WarExhaustion >= p.AiPeacePressExhaustion) return false;
+        if (leader == w.AttackerLeader) return !MilitaryModel.GoalHeld(s, w);
+        return s.Provinces.Any(x => x.Owner == leader && x.Controller != leader && w.Attackers.Contains(x.Controller));
     }
 
     /// <summary>What a winning AI asks for within its budget: the war goal first, then held provinces that border its own land.</summary>

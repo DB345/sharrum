@@ -81,4 +81,42 @@ public class WarBattleTests
         Assert.True(op[LogisticsCatalog.Ammunition] < burn[LogisticsCatalog.Ammunition]);
         Assert.True(op[LogisticsCatalog.Ammunition] >= cat.Rules.WarReserveUse * burn[LogisticsCatalog.Ammunition] - 1e-9);
     }
+
+    [Fact]
+    public void DevelopedProvincesTakeLongerButNotMostOfAYearToControl()
+    {
+        var sim = IndustryTests.Game();
+        var s = sim.State;
+        int cap = s.Nation(Iraq).Capital;
+        var pr = s.Province(cap);
+        pr.Infrastructure = 1;
+        double plain = MilitaryModel.ControlDays(sim, cap);
+        pr.Infrastructure = 30;
+        double developed = MilitaryModel.ControlDays(sim, cap);
+        Assert.True(developed > plain);
+        Assert.True(developed < 2.5 * plain, $"{developed:0} days against {plain:0}");
+    }
+
+    [Fact]
+    public void AWinnerPressesForItsGoalBeforeSettling()
+    {
+        var sim = IndustryTests.Game();
+        var s = sim.State;
+        MilitaryActions.DeclareWar(sim, Usa, Iraq, "none");
+        var w = s.Military.Wars.Single(x => x.Involves(Iraq) && x.Involves(Usa));
+        var p = MilitaryParams.For(sim.Content);
+        double ws = p.AiPeaceMinWarscore + 5;
+        // Winning on battles alone, the capital not yet taken: keep fighting.
+        Assert.False(MilitaryModel.GoalHeld(s, w));
+        Assert.True(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+        // But not forever, not when the score is overwhelming and not when tired.
+        Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, ws, p.AiPeacePressMonths / 12.0));
+        Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, p.AiPeacePressWarscore, 0.25));
+        s.Nation(Usa).Military.WarExhaustion = p.AiPeacePressExhaustion;
+        Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+        s.Nation(Usa).Military.WarExhaustion = 0;
+        // Holding the enemy capital is the goal of a war without claims.
+        s.Province(s.Nation(Iraq).Capital).Controller = Usa;
+        Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+    }
 }
