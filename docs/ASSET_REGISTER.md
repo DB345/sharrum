@@ -2,6 +2,7 @@
 
 | Asset | Source and rights | Scope |
 | --- | --- | --- |
+| 6.7.3 materials and animation | Original shader code, Godot FastNoiseLite height tile, articulated poses and light effects in client/scripts | Generated at runtime. No external textures, footage, equipment models, motion captures or audio added. |
 | 6.7.2 city and field studies, revised military geometry | Original procedural geometry and surfaces in CityDiorama.gd, FieldStage.gd, Inspection.gd, MapView.Places.cs and land.gdshader | No external media or equipment designs imported. Inspector stills and the showcase are game renders. The optional Artwork view retains existing illustrations. |
 | 6.7.1 preview palette, borders, military profiles, deck and material details | Original client code in MapView, land.gdshader and Inspection.gd | Extends the existing models. No new external art. Colors are artistic associations. |
 | Existing geography and relief | Natural Earth, public domain per [repository attribution](../README.md) | Inherited projected map, waterways and relief |

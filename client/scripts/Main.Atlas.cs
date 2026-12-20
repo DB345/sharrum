@@ -415,7 +415,7 @@ public partial class Main
         if (!row.AtSea)
         {
             _unitStage.Call("activity", (row.Destination > 0 || row.Retreating) && !row.InBattle && !snap.Paused,
-                _map.AnimateUnits && (!row.InBattle || !snap.Paused));
+                _map.AnimateUnits && (!row.InBattle || !snap.Paused), _map.ShowWarEffects);
             _unitStage.Call("inspect", marker?.Lead ?? "", row.Location, (int)(row.Strength * 3),
                 _map.PoliticalInk(snap.PlayerNation), row.InBattle);
         }

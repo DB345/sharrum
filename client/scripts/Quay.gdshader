@@ -21,8 +21,8 @@ void fragment() {
     ROUGHNESS=.32+.24*crosswind;
     SPECULAR=.16;
     NORMAL=normalize(NORMAL+vec3(dFdx(slope)*1.7,dFdy(slope)*3.,0.));
-    float lamps=abs(fract((sea.x+9.+(slope-.5)*(.45+reach*.32))/2.064+.5)-.5);
+    float lamps=abs(fract((sea.x+9.+(slope-.5)*(.72+reach*.52)+.29*(crests-.5))/2.064+.5)-.5);
     float trail=(1.-smoothstep(.006,.067+max(.0,reach)*.021,lamps))*exp(-max(.0,reach)*.76);
-    EMISSION=night ? vec3(.94,.504,.164)*lights*trail*(.083+spec*1.16)+vec3(.025,.06,.104)*slope
+    EMISSION=night ? vec3(.94,.504,.164)*lights*trail*(.21+spec*1.48)*(.16+1.5*crests)+vec3(.011,.034,.061)*slope
                    : vec3(.64,.793,.81)*(.104*slope+.44*spec)*shore;
 }

@@ -83,7 +83,7 @@ jobs:
           if [[ "$VIEW" == film ]]; then
             cp scripts/art_study.gd client/art_study.gd
             timeout 780 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" film 2>&1 | tee "$out/render.log"
-            test "$(find "$out" -name '*.jpg' | wc -l)" = 384
+            test "$(find "$out" -name '*.jpg' | wc -l)" = 576
           elif [[ "$VIEW" == study ]]; then
             cp scripts/check_motion.gd client/check_motion.gd
             timeout 90 "$GODOT" --headless --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
@@ -91,13 +91,15 @@ jobs:
             if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:' "$out/pose.log"; then exit 1; fi
             cp scripts/art_study.gd client/art_study.gd
             timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" 2>&1 | tee "$out/render.log"
-            test "$(find "$out" -name '*.png' | wc -l)" = 15
+            test "$(find "$out" -name '*.png' | wc -l)" = 18
           elif [[ "$VIEW" == cities ]]; then
             capture Tokyo --nation 87 --capture-capital --zoom 19
             capture Cairo --nation 52 --capture-capital --zoom 18
             capture Rome --nation 84 --capture-capital --zoom 14
             capture Washington --nation 183 --capture-capital --zoom 16
             capture TokyoNight --nation 87 --capture-capital --zoom 19 --night
+            timeout 180 xvfb-run -a "$GODOT" --path client --resolution 1028x749 --audio-driver Dummy -- --screenshot "$out/Narrow.png" --quit-after-frames 16 --nation 87 --capture-capital --zoom 19 2>&1 | tee -a "$out/render.log"
+            test -s "$out/Narrow.png"
           elif [[ "$VIEW" == models ]]; then
             capture Gallery --observer --unit-gallery --gallery-page pieces
             capture Italy --nation 84 --capture-formation --zoom 10
@@ -170,7 +172,7 @@ jobs:
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.2-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.3-Preview-Windows-x64
           path: build/windows/
   native-windows:
     needs: package
@@ -182,7 +184,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.2-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.3-Preview-Windows-x64
           path: game
       - name: Start the portable client and the bundled simulation on Windows
         shell: pwsh

@@ -1,4 +1,10 @@
-# Meridian 0.1.0-alpha.6.7.2
+# Meridian 0.1.0-alpha.6.7.3
+
+## Materials and movement preview
+
+Try **High** in F10, select a visible marching army and choose **Expand**. Look at cloth and optics, follow an individual tread or change the angle on an armored vehicle. An enlarged view animates the activity captured when you opened it. Close and reopen to update the selection. The motion is illustrative. The frequency of effects does not count shots or casualties.
+
+Select a coastal capital and cycle F6 to compare the waterfront by day and night. F10's still model setting stops automatic movement in the studies. Turning off war effects suppresses muzzle light and smoke. On small screens the interface can scale down to fit. Try 1366 × 768 or larger for reading long lists.
 
 ## Models and cities preview
 

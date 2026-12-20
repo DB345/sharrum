@@ -94,7 +94,7 @@ func expand_view():
     view.clock=clock
     view.travel=travel
     view.stride_weight=stride_weight
-    view.activity(walking,animated)
+    view.activity(walking,animated,show_effects)
     dialog.add_child(view)
     view.district=district.duplicate()
     view.facing=facing
@@ -167,7 +167,10 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     city_scene=null
     joints.clear()
     legs.clear()
-    upper=null
+    torso_shell=null
+    helmet_shell=null
+    plume=null
+    source=Vector3.ZERO
     foot_model=false
     turn_origin=Vector3.ZERO
     joint=""
@@ -194,8 +197,9 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         $Switch.button_pressed = true
     var mounted := kind in ["armor","artillery","air_defense","mechanized"]
     camera.size = (4.52 if kind=="artillery" else 3.84) if mounted else 2.13
-    focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" and not walking or fighting else .916,0)
+    focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if (kind=="special_forces" and not walking) or fighting else .916,0)
     if kind=="air_defense": focus=Vector3(0,1.341,0)
+    if fighting and mounted: camera.size*=1.12
     if not map_piece:
         var field:=FieldStage.new()
         field.cached=field_cache
@@ -206,6 +210,9 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
             if light is DirectionalLight3D and light.shadow_enabled:
                 light.rotation_degrees=Vector3(-46,34,0)
                 light.light_energy=1.03
+                light.directional_shadow_max_distance=24.
+                light.shadow_normal_bias=.46
+                light.shadow_bias=.042
     frame()
     var paint := (Color("717861") if mounted else Color("79785f")).darkened(clampf((3-level)*0.07,0,0.24))
     if kind == "special_forces": paint = Color("47565c")
@@ -220,6 +227,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         trooper(Vector3(0,0.012,0),paint,accent,0,knee_down)
     joint=""
     if fighting and not map_piece:
+        if source!=Vector3.ZERO: discharge()
         for j in range(14):
             part(1,Vector3(j*0.78-5,0.16,-1.82),Vector3(0.94,0.37,0.65),Color("988265"))
     assemble()
@@ -233,17 +241,39 @@ var joints := []
 # Shared class stages and live inspectors run the same pose solver. Angles
 # and offsets are always evaluated from rest. No transform is integrated.
 var legs:=[]
-var upper:MeshInstance3D
+var torso_shell:MeshInstance3D
+var helmet_shell:MeshInstance3D
+var neck:=Vector3.ZERO
 var barrel_axis:=Vector3.RIGHT
 var walking:=false
 var animated:=true
+var show_effects:=true
+var plume:MeshInstance3D
+var source:=Vector3.ZERO
+var plume_size:=1.
+const DISCHARGE=preload("res://scripts/Discharge.gdshader")
+
+func discharge():
+    var quad:=QuadMesh.new()
+    var mat:=Finish.make(DISCHARGE)
+    mat.set_shader_parameter("scale_fx",plume_size)
+    quad.material=mat
+    plume=MeshInstance3D.new()
+    plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    plume.extra_cull_margin=2.
+    plume.mesh=quad
+    plume.visible=false
+    root.add_child(plume)
+
 var travel:=0.
 var stride_weight:=0.
 var foot_model:=false
 var knee_down:=false
 var sway_origin:=Vector3.ZERO
 
-func activity(marching:bool,enabled:bool):
+func activity(marching:bool,enabled:bool,effects:=true):
+    show_effects=effects
+    if plume and not effects: plume.visible=false
     walking=marching
     animated=enabled
     if not enabled and (clock>0. or travel>0.):
@@ -324,6 +354,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
     var phase:=path*.927
     var stride:=phase*TAU
     var body:=Transform3D.IDENTITY
+    var glance:=Transform3D.IDENTITY
     var chains:=[]
     if foot_model:
         var walk:=0. if knee_down or firing else weight
@@ -331,13 +362,22 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
         var lean:=Vector3(.034*sin(stride)*walk-.031*impulse,breath+(.014*cos(stride*2.)-.031)*walk,.011*sin(stride*2.)*walk)
         var turn:=Basis.from_euler(Vector3(.062*walk+breath,.071*sin(stride+.35)*walk+.019*sin(t*1.137),.025*impulse-.024*cos(stride)*walk))
         body=around(sway_origin,turn,lean)
-        if upper: upper.transform=body
+        var look:=.093*sin(t*.834)+.037*sin(t*1.895)
+        glance=body*around(neck,Basis.from_euler(Vector3(.021*sin(t*1.81),look*(.18 if firing else 1.),.011*sin(t*1.6))))
+        if torso_shell: torso_shell.transform=body
+        if helmet_shell: helmet_shell.transform=glance
         for leg in legs: chains.append(step_leg(leg,phase,body,walk))
     var pitch:=.009*weight*sin(8.31*path)+.016*impulse
     var yaw:=sin(t*.93)*(.164 if firing else .063)+.024*sin(t*1.63)
     var slew:=around(turn_origin,Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,pitch))
     var barrel:=slew*Transform3D(Basis.IDENTITY,-barrel_axis*impulse*.226)
     if turning_shell: turning_shell.transform=slew
+    if plume:
+        plume.visible=firing and show_effects and age<1.02
+        if plume.visible:
+            var socket:=body if foot_model else barrel
+            plume.position=socket*source+plume_size*(Vector3.UP*.36*age+barrel_axis*(.19*sqrt(age)+.048))
+            plume.mesh.material.set_shader_parameter("age",age)
     var speed:=.98
     var wheel:=Basis(Vector3.BACK,-path*speed/(.4 if last[0]=="mechanized" else (.409 if last[0]=="air_defense" else .26)))
     for j in joints:
@@ -347,6 +387,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
         var pose:=rest
         match j[3]:
             "body": pose=body*rest
+            "helmet": pose=glance*rest
             "thigh","shin","boot":
                 var segment:=0 if j[3]=="thigh" else (1 if j[3]=="shin" else 2)
                 pose=chains[0 if anchor.x<0 else 1][segment]*rest
@@ -655,6 +696,8 @@ func vehicle(kind: String, paint: Color, accent: Color):
     joint="barrel"
     barrel_axis=axis
     var length3 := 4.07 if gun else (2.58 if wheels else 3.74)
+    source=center+axis*(length3+.13)
+    plume_size=.848 if wheels else 1.44
     if wheels:
         part(2,center+axis*1.471,Vector3(.082,2.38,.082),STEEL,angle-PI/2)
         part(2,center+axis*.712,Vector3(.196,.576,.196),shade,angle-PI/2)
@@ -786,6 +829,9 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
         part(0,chest+Vector3(.11*side,.006,-.293),Vector3(.032,.397,.021),web)
     part(0,chest+Vector3(-.187,.149,-.185),Vector3(.089,.178,.126),STEEL)
     spar(chest+Vector3(-.187,.21,-.193),chest+Vector3(-.258,.545,-.209),.011,STEEL)
+    finish_shell()
+    joint="helmet"
+    neck=head-Vector3.UP*.119
     # Rim, jaw, side rails, visor and helmet mount, with a recessed eye line.
     # A close-fitting cowl beneath the helmet. Continuous brow, side rails,
     # covered mouth and folded chin guard keep the profile readable at 48 px.
@@ -811,6 +857,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
             part(2,head+Vector3(side*.048,.083,.242),Vector3(.042,.011,.041),GLASS,0,PI/2)
     spar(head+Vector3(.134,-.056,.019),head+Vector3(.093,-.069,.162),.009,STEEL)
     part(1,head+Vector3(.086,-.069,.162),Vector3(.044,.028,.027),RUBBER)
+    finish_shell()
+    joint="body"
     # Buttstock into shoulder, dominant hand at the grip and support hand forward.
     var slope := .026 if low else -.381
     var grip := chest+Vector3(.059,.203 if low else .072,.312)
@@ -843,6 +891,9 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     for i in range(5):
         part(0,grip+axis*(.118+.033*i)+Vector3(0,0,.036),Vector3(.016,.045,.011),RUBBER,slope)
     spar(grip+axis*.281,grip+axis*.468,.028,STEEL)
+    source=grip+axis*(.596 if low else .506)
+    barrel_axis=axis
+    plume_size=.324
     spar(grip+axis*.443,grip+axis*(.596 if low else .506),.043,RUBBER)
     part(0,grip-axis*.038+up*.05,Vector3(.134,.039,.062),STEEL,slope)
     part(2,grip-axis*.038+up*.085,Vector3(.055,.165,.051),RUBBER,slope-PI/2)
@@ -932,7 +983,9 @@ func finish_shell(turning := false):
     item.mesh=sheet.commit()
     sheet=null
     root.add_child(item)
-    if foot_model: upper=item
+    if foot_model:
+        if joint=="helmet": helmet_shell=item
+        else: torso_shell=item
     if turning:
         turning_shell=item
         turn_origin=pivot

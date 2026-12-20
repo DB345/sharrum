@@ -1,11 +1,11 @@
 extends RefCounted
 # An illustrative province portrait. Blocks have stable addresses so new
 # development fills gaps without shuffling the streets of an existing town.
-enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE, WATER, TRAFFIC, HEADLIGHT, BOATS }
+enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE, WATER, TRAFFIC, HEADLIGHT, BOATS, POOL, BEAM }
 const Finish=preload("res://scripts/Finish.gd")
 var water:ShaderMaterial
 var moving:=[]
-var fleet_origin:=0.0
+const POOL_SHADER=preload("res://scripts/Pool.gdshader")
 var batches := {}
 var rng := RandomNumberGenerator.new()
 var style: String
@@ -102,7 +102,7 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
         # Keep vehicles in separate lanes with stable spacing and opposite headings.
         var heading:=1 if i%2==0 else -1
         car(-8.+floori(i*.5)*1.15+fposmod(xx,.42),1.+.092*heading,heading)
-        if i%3==0: lamp(xx,1.28)
+        if i%3==0: lamp(-8.+i*.64,1.28)
     flush(actor.root)
     actor.city_scene=self
 
@@ -146,8 +146,13 @@ func flush(parent:Node3D):
                 ball.rings=5 if kind==DOME else 3
                 shape=ball
             GABLE: shape=PrismMesh.new()
+            POOL,BEAM: shape=PlaneMesh.new()
             _: shape=BoxMesh.new()
-        if kind==WATER:
+        if kind in [POOL,BEAM]:
+            var pool:=ShaderMaterial.new()
+            pool.shader=POOL_SHADER
+            shape.material=pool
+        elif kind==WATER:
             water=Finish.make(Finish.TIDE)
             water.set_shader_parameter("night",night)
             water.set_shader_parameter("lights",lights/3.)
@@ -175,11 +180,11 @@ func flush(parent:Node3D):
             if kind==TREE: finish=5
             if kind==GABLE: finish=2
             mm.set_instance_custom_data(i,Color(0,0,0,finish))
-            if kind in [TRAFFIC,HEADLIGHT,BOATS]:
+            if kind in [TRAFFIC,HEADLIGHT,BOATS,BEAM]:
                 moving.append([mm,i,batches[kind][i][0],kind])
         var node:=MultiMeshInstance3D.new()
         node.multimesh=mm
-        if kind in [LAMP,WATER,HEADLIGHT]: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if kind in [LAMP,WATER,HEADLIGHT,POOL,BEAM]: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         parent.add_child(node)
     batches.clear()
 
@@ -200,7 +205,10 @@ func road(x:float,z:float,vertical:bool,major:bool):
 func car(x:float,z:float,heading:int):
     box(x,.051,z,.184,.081,.084,[clay,slate,stone,shade,Color("c3a449")][rng.randi()%5],TRAFFIC)
     box(x-.011*heading,.104,z,.104,.043,.077,shade,TRAFFIC,3)
-    if night and lights>0: box(x+.093*heading,.062,z,.012,.03,.059,glow,HEADLIGHT)
+    if night and lights>0:
+        box(x+.093*heading,.062,z,.012,.03,.059,Color("ffe7b4"),HEADLIGHT)
+        box(x-.093*heading,.061,z,.012,.026,.057,Color("ef5138"),HEADLIGHT)
+        box(x+.189*heading,.021,z,.21,.1,.083,Color("a89b7c"),BEAM)
 
 func tree(x:float,z:float):
     var h:=rng.randf_range(.21,.48)
@@ -225,6 +233,8 @@ func garden(x:float,z:float):
 func lamp(x:float,z:float):
     box(x,.169,z,.018,.343,.018,shade)
     box(x,.358,z,.056,.064,.056,glow,LAMP if night and lights else BLOCK)
+    if night and lights:
+        box(x,.059 if z>1.5 else .027,z,.57,.1,.316,Color("df9c57"),POOL)
 
 func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
     var facade:Color=[stone,Color("c3b7a8"),Color("d8cfb8"),Color("bb8e71")][rng.randi()%4]
@@ -248,14 +258,19 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
         var y:=(j+.56)*step
         var window_roll:=rng.randf()
         var lit:=night and not ruined and window_roll<.173*lights
-        var pane:=glow if lit else (Color("7397a3") if tall else shade)
+        var warmth:=glow.lerp(Color("eff9ff"),.566 if window_roll<.149 else .08)
+        var pane:=warmth if lit else (Color("7397a3") if tall else shade)
         var kind:=LAMP if lit else BLOCK
         if tall:
             box(x,y,z,w+.017,step*.32,depth+.017,facade.lightened(.26),BLOCK,3)
-            if lit: box(x-w*.16,y+.038,z+depth*.506,w*.43,.037,.019,pane,kind,3)
+            if lit:
+                var offset:=fposmod(x*2.9+j*.617,.62)-.31
+                box(x+w*offset,y+.038,z+depth*.506,w*.336,.043,.019,pane,kind,3)
+                box(x+w*.504,y+.038,z+offset*depth,.021,.043,.145,pane,kind,3)
         else:
             for k in [-1,0,1]:
-                box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane,kind,3)
+                var on:=lit and fposmod(window_roll*51.+k*.327,1.)>.281
+                box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane if on else shade,LAMP if on else BLOCK,3)
             for k in [-1,1]:
                 box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind,3)
     if not tall:
@@ -298,6 +313,7 @@ func civic():
         var x:float=(i-3)*.189
         box(x,.484,.294,.117,.436,.047,glow if night and lights else shade,LAMP if night and lights else BLOCK)
         box(x+.091,.484,.322,.046,.576,.056,stone.lightened(.24))
+    if night and lights: box(0,.277,.468,.856,.1,.24,Color("ffba77"),POOL)
     box(0,.825,-.096,1.54,.091,.945,stone.lightened(.21))
     match style:
         "Pagoda":
@@ -305,6 +321,8 @@ func civic():
                 var w:=1.53-.283*j
                 var y:=.89+j*.384
                 box(0,y,-.08,w*.729,.382,w*.478,Color("a44831"))
+                for k in range(-2,3):
+                    box(k*w*.114,y+.093,w*.24-.08,w*.061,.119,.021,glow if night and lights else shade,LAMP if night and lights else BLOCK)
                 box(0,y+.202,-.08,w,.076,w*.71,bronze)
                 box(0,y+.301,-.08,w*.952,.179,w*.67,slate,GABLE)
                 for s in [-1,1]:

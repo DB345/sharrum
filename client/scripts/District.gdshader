@@ -4,11 +4,9 @@ uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
 uniform bool night;
 varying vec3 coord;
 varying vec3 world;
-varying vec3 dims;
 varying float finish;
 
 void vertex() {
-    dims=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
     coord=VERTEX;
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     finish=INSTANCE_CUSTOM.w;
@@ -75,6 +73,7 @@ void fragment() {
     // Aerial perspective and close-set street occlusion.
     float haze=smoothstep(1.,9.,-world.z-.27*world.x);
     tone*=1.-.243*foot;
+    if (night) tone*=.77;
     ALBEDO=tone*(1.-.46*haze);
     EMISSION+=haze*(night?vec3(.037,.069,.124):vec3(.253,.329,.352));
     NORMAL=normalize(NORMAL-vec3(dFdx(relief),dFdy(relief),0.)*.39);

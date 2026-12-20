@@ -64,10 +64,14 @@ public static class UnitModels
     }
 
     /// <summary>Snow settling on the model and falling past it, or rain streaking down.</summary>
-    public static void PieceEffects(CanvasItem c, Pose pose, float t, Color side, Sky sky)
+    public static void PieceEffects(CanvasItem c, Pose pose, float t, Color side, Sky sky, bool effects)
     {
         if (pose == Pose.Moving) DustTrail(c, new(-13, -1), t);
-        if (pose == Pose.Firing && Blink(t, 1.6f)) c.DrawCircle(new(16,-10), 2.4f, Flash);
+        if (effects && pose == Pose.Firing)
+        {
+            float pulse = Mathf.Clamp(1 - Mathf.PosMod(t, 1.6f) / 0.16f, 0, 1);
+            if (pulse > 0) c.DrawCircle(new(16, -10), 1.2f + 1.5f*pulse, new Color(Flash, pulse));
+        }
         if (sky != Sky.Clear) Weather(c, "infantry", sky, t);
         Pennant(c, new(-13, -14), t, side);
     }
@@ -101,13 +105,15 @@ public static class UnitModels
     }
 
     /// <summary>How far a ship rolls bow-to-stern now (radians): a slow sway, much larger in rough seas.</summary>
-    public static float ShipPitch(float t, float seed, bool rough) => Mathf.Sin(t * (rough ? 1.9f : 0.9f) + seed * 5.1f) * (rough ? 0.16f : 0.03f);
+    public static float ShipPitch(float t, float seed, bool rough) => (Mathf.Sin(t * (rough ? 1.69f : 0.84f) + seed * 5.1f)
+        + 0.31f * Mathf.Sin(t * 2.12f + seed * 8.6f)) * (rough ? 0.097f : 0.022f);
 
     /// <summary>Draws a ship model; moving ships push a bow wave and trail a wake, idle ones bob.</summary>
     public static void Ship(CanvasItem c, string type, Pose pose, float t, float seed, Color side, bool rough = false, Texture2D? model = null)
     {
         float tt = t + seed * 2.9f;
-        float bob = Mathf.Sin(tt * 1.7f) * (pose == Pose.Moving ? 0.4f : 0.8f) * (rough ? 2.2f : 1f);
+        float bob = (Mathf.Sin(tt * 1.41f) + 0.24f*Mathf.Cos(tt * 2.77f))
+            * (pose == Pose.Moving ? 0.44f : 0.72f) * (rough ? 1.8f : 1f);
         if (rough)
         {
             // whitecaps around the hull and spray thrown off the bow as it digs in
@@ -126,16 +132,16 @@ public static class UnitModels
         if (pose == Pose.Moving)
         {
             // a V-shaped wake opening behind the stern, with foam sliding back along it, and a bow wave
-            var stern = new Vector2(-16, 0.5f);
+            var stern = new Vector2(-16, 0.5f + bob*0.45f);
             foreach (float side2 in new[] { -1f, 1f })
             {
-                var end = stern + new Vector2(-24, side2 * 5.5f);
+                var end = stern + new Vector2(-24, side2 * (5.5f + Mathf.Sin(tt*1.33f + side2)*0.53f));
                 c.DrawLine(stern, end, new Color(1, 1, 1, 0.22f), 1.4f);
                 for (int i = 0; i < 3; i++)
                 {
                     float k = Mathf.PosMod(tt * 0.8f + i / 3f, 1f);
                     var a = stern.Lerp(end, k);
-                    c.DrawLine(a, stern.Lerp(end, Mathf.Min(1, k + 0.12f)), new Color(1, 1, 1, 0.6f * (1 - k)), 1.3f);
+                    c.DrawLine(a, stern.Lerp(end, Mathf.Min(1, k + 0.12f)), new Color(0.82f, 0.94f, 1, 0.49f * Mathf.Sin(k*Mathf.Pi)), 1.3f);
                 }
             }
             c.DrawLine(stern, stern + new Vector2(-12, 0), new Color(1, 1, 1, 0.35f), 2.2f);
@@ -148,7 +154,7 @@ public static class UnitModels
             float k = Mathf.PosMod(tt * 0.35f, 1f);
             var pts = new Vector2[25];
             for (int i = 0; i < 25; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 24) * (17 + k * 5), 1 + Mathf.Sin(i * Mathf.Tau / 24) * (3 + k * 2));
-            c.DrawPolyline(pts, new Color(1, 1, 1, 0.3f * (1 - k)), 0.8f);
+            c.DrawPolyline(pts, new Color(0.87f, 0.97f, 1, 0.22f * Mathf.Sin(k*Mathf.Pi)), 0.8f);
         }
         var o = new Vector2(0, bob);
         if (model != null)

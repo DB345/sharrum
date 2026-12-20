@@ -1,7 +1,8 @@
 extends SceneTree
 # Exercise actual 3D inspector scenes. These are fixed art test cases, never campaign data.
 var film:=false
-const SHOTS:=["OldTown","infantry","armor","Harbor","special_forces","mechanized","air_defense","Night"]
+const SHOTS:=["Harbor","infantry","armor","special_forces","mechanized","artillery","air_defense","Night"]
+const FRAMES:=72
 
 func _initialize():
     call_deferred("review")
@@ -30,8 +31,16 @@ func review():
         if film and not SHOTS.has(kind): continue
         var actor = scene.instantiate()
         root.add_child(actor)
-        actor.inspect(kind,1,3,Color("4770aa"),false)
+        actor.activity(film and kind in ["infantry","armor","mechanized","air_defense"],true)
+        actor.inspect(kind,1,3,Color("4770aa"),film and kind=="artillery")
         await capture(actor,output,kind)
+    if not film:
+        for kind in ["armor","infantry","artillery"]:
+            var actor=scene.instantiate()
+            root.add_child(actor)
+            actor.inspect(kind,1,3,Color("4770aa"),true)
+            actor.tick_pose(.047)
+            await capture(actor,output,kind+"Discharge")
     quit()
 
 func capture(actor,output,title):
@@ -48,11 +57,11 @@ func capture(actor,output,title):
     var photo=stage.get_texture().get_image()
     print(title," ",photo.get_size()," batches ",actor.root.get_child_count())
     if film:
-        var offset:=SHOTS.find(title)*48
-        for i in range(48):
-            var t:float=float(i)/47.
+        var offset:=SHOTS.find(title)*FRAMES
+        for i in range(FRAMES):
+            var t:float=float(i)/(FRAMES-1.)
             actor.yaw_offset=(smoothstep(0.,1.,t)-.5)*(.423 if actor.last[0]=="city" else .94)
-            actor.frame()
+            actor.tick_pose(1./30.)
             await RenderingServer.frame_post_draw
             var frame:=stage.get_texture().get_image()
             if frame.save_jpg(output+"/%04d.jpg"%(offset+i),.94)!=OK: push_error("film write")
@@ -110,7 +119,7 @@ func check_view(actor,output,title):
     dialog.push_input(zoom,true)
     await process_frame
     await RenderingServer.frame_post_draw
-    if view.yaw_offset==0. or view.preview_zoom<=1.:
+    if view.yaw_offset==0. or view.preview_zoom<=1. or view.camera.size>=view.base_size:
         push_error("Drag or zoom did not reach "+title)
     print("Expanded ",title," rotation ",view.yaw_offset," zoom ",view.preview_zoom)
     dialog.get_texture().get_image().save_png(output+"/Expanded"+title+".png")

@@ -1218,7 +1218,7 @@ void fragment() {
             if (sky == UnitModels.Sky.Rain) tint *= new Color("c3ccdc");
             // The shared rig already applies body weight and barrel recoil. Keep
             // effects in phase with its clock, without shifting the whole sprite.
-            UnitModels.PieceEffects(this, pose, pose==UnitModels.Pose.Firing ? now : t, side, sky);
+            UnitModels.PieceEffects(this, pose, pose==UnitModels.Pose.Firing ? now : t, side, sky, map.ShowWarEffects);
             float rise = pose == UnitModels.Pose.Idle && map.AnimateUnits &&
                 (kind is "infantry" or "special_forces") ? 0.26f*Mathf.Sin(t*2.43f) : 0;
             var rect = new Rect2(-width/2, 6 - width*0.75f - rise, width, width*0.75f+rise);
