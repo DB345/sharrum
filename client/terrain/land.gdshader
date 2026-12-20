@@ -2,6 +2,7 @@ shader_type canvas_item;
 uniform sampler2D relief : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D landform : filter_linear_mipmap, repeat_disable;
 uniform sampler2D water : filter_linear_mipmap, repeat_disable;
+uniform sampler2D biomes : filter_linear_mipmap, repeat_enable;
 uniform sampler2D forecast : filter_nearest, repeat_disable;
 uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shore : filter_linear_mipmap, repeat_disable;
@@ -189,12 +190,19 @@ void fragment() {
     vec3 micro = texture(paper,atlas_uv(position,12.3) + detail_map.rb*0.031).rgb;
     float detail = 1.0 - smoothstep(0.4,2.1,fwidth(position.x));
     float lum = dot(ground,vec3(0.30,0.55,0.15));
-    float jungle = 1.0-step(0.035,abs(local.a-0.49));
-    float forest = max(jungle,1.0-step(0.04,abs(local.a-0.392)));
-    float sand = step(0.94,local.a);
-    float alpine = 1.0-step(0.04,abs(local.a-0.608));
-    float hills = 1.0-step(0.04,abs(local.a-0.706));
-    float tundra = 1.0-step(0.04,abs(local.a-0.824));
+    // Blended cover is normalized against the land mask at the coasts. Distort with
+    // periodic microrelief so clearings do not follow administrative boundaries.
+    vec4 ecotone = texture(biomes,uv + (grain_map.rg-0.5)*13.0/extent);
+    float code = round(local.a*255.0);
+    float kind = mod(code,128.0);
+    float blend = code>=128.0 ? 0.0 : 0.94;
+    float jungle = mix(float(kind==2.0),ecotone.g,blend);
+    float forest = mix(float(kind==1.0 || kind==2.0),min(1.0,ecotone.r+ecotone.g),blend);
+    float sand = mix(float(kind==6.0),ecotone.b,blend);
+    float alpine = float(kind==3.0);
+    float hills = float(kind==4.0);
+    float tundra = mix(float(kind==5.0),ecotone.a,blend);
+    float marsh = float(kind==7.0);
     float coast = texture(shore,uv).r;
     float relief_strength = smoothstep(0.13,0.78,forms.g)*(1.0-smoothstep(0.23,0.88,coast));
     float ridges = clamp(relief_strength + 0.14*hills + 0.27*alpine,0.0,1.0);
@@ -205,7 +213,7 @@ void fragment() {
     vec3 canopy = mix(vec3(0.055,0.17,0.13),vec3(0.23,0.36,0.18),grain_map.g);
     vec3 biome = mix(meadow,canopy,clamp(forest*0.73+(1.0-dry)*(1.0-meadow_mix)*0.63,0.0,1.0));
     biome = mix(biome,vec3(0.43,0.43,0.34),tundra*0.8);
-    float dunes = sin(position.y*3.5 + 7.0*grain_map.r + 1.3*sin(position.x*0.54));
+    float dunes = sin(position.y*3.5 + 7.0*grain_map.r + 1.3*sin(atlas_uv(position,11.64).x*6.2831853));
     vec3 ochre = mix(vec3(0.58,0.33,0.16),vec3(0.92,0.76,0.49),grain_map.r)+dunes*0.045*detail;
     biome = mix(biome,ochre,max(sand*0.96,dry*0.7));
     // Plant communities follow the Miller latitude, land cover and local moisture.
@@ -227,7 +235,9 @@ void fragment() {
     }
     vec3 rock = mix(vec3(0.19,0.23,0.26),vec3(0.55,0.49,0.39),summit);
     vec3 base = mix(biome,rock,ridges*(0.35+0.58*summit));
-    base = mix(base,cover.rgb,0.09);
+    base = mix(base,cover.rgb,0.03);
+    float reeds = smoothstep(0.36,0.68,micro.g*0.63 + grain_map.b*0.37);
+    base = mix(base,mix(vec3(0.123,0.257,0.24),vec3(0.307,0.38,0.179),reeds),0.72*marsh);
     float opacity = political ? political_opacity : 0.0;
     float pigment = dot(COLOR.rgb,vec3(0.3,0.55,0.15));
     vec3 tint = max(vec3(0.038),mix(vec3(pigment),COLOR.rgb,1.17))*0.79;
@@ -272,42 +282,44 @@ void fragment() {
     base = base / (1.0 + max(base-vec3(0.76),vec3(0.0))*0.78);
     base += vec3(0.23,0.16,0.065)*max(light,0.0) + vec3(0.018,0.038,0.072)*max(-light,0.0);
     base = mix(base,vec3(0.94,0.79,0.48),0.35*smoothstep(0.74,1.0,coast));
-    // Use the surveyed height texture to give ridgelines a consistent NW key and cool lee shadows.
-    vec2 step_uv = vec2(0.84,0.63)/extent;
-    float near_h = texture(landform,uv-step_uv).b;
-    float far_h = texture(landform,uv-4.5*step_uv).b;
-    float lee = smoothstep(0.02,0.34,max(near_h-forms.b,(far_h-forms.b)*0.8));
-    float crest = smoothstep(0.015,0.23,forms.b-near_h);
-    float clarity = (0.43+0.57*detail)*(1.0-opacity*0.48);
-    base *= 1.0-lee*clarity*ridges*vec3(0.48,0.33,0.22);
-    base += crest*clarity*ridges*vec3(0.18,0.14,0.09);
-    // Local curvature separates peaks from valleys even on faces parallel to the sun.
-    // Attenuate on political maps to preserve the country pigments.
-    float opposite_h = texture(landform,uv+step_uv).b;
-    vec2 cross_uv = vec2(-step_uv.y,step_uv.x);
-    float east_h = texture(landform,uv+cross_uv).b;
-    float west_h = texture(landform,uv-cross_uv).b;
-    float across_h = east_h + west_h;
-    // Central differences give directional normals without displacing selection polygons.
-    vec2 gradient = vec2(opposite_h-near_h,east_h-west_h);
-    float slope = length(gradient);
-    vec3 normal_h = normalize(vec3(-gradient*3.2,1.0));
-    float key_light = dot(normal_h,normalize(vec3(-0.87,0.19,0.64)));
-    float face_weight = ridges*clarity*(0.67+0.33*smoothstep(0.025,0.25,slope));
-    base *= 1.0+(key_light-0.55)*0.32*face_weight;
-    float snow_pack = snow*(1.0-smoothstep(0.13,0.47,slope));
-    base = mix(base,vec3(0.76,0.835,0.89)+key_light*0.14,0.58*snow_pack*clarity);
-    if (quality==3) {
-        vec2 diagonal = vec2(step_uv.x,-step_uv.y)*2.6;
-        float shelter = (texture(landform,uv+diagonal).b+texture(landform,uv-diagonal).b)*0.5-forms.b;
-        base *= 1.0-0.19*smoothstep(0.01,0.23,shelter)*face_weight;
+    // Use the relief-derived height texture to give ridgelines a consistent NW key and cool lee shadows.
+    if (quality>=2) {
+        vec2 step_uv = vec2(0.84,0.63)/extent;
+        float near_h = texture(landform,uv-step_uv).b;
+        float far_h = texture(landform,uv-4.5*step_uv).b;
+        float lee = smoothstep(0.02,0.34,max(near_h-forms.b,(far_h-forms.b)*0.8));
+        float crest = smoothstep(0.015,0.23,forms.b-near_h);
+        float clarity = (0.43+0.57*detail)*(1.0-opacity*0.48);
+        base *= 1.0-lee*clarity*ridges*vec3(0.48,0.33,0.22);
+        base += crest*clarity*ridges*vec3(0.18,0.14,0.09);
+        // Local curvature separates peaks from valleys even on faces parallel to the sun.
+        // Attenuate on political maps to preserve the country pigments.
+        float opposite_h = texture(landform,uv+step_uv).b;
+        vec2 cross_uv = vec2(-step_uv.y,step_uv.x);
+        float east_h = texture(landform,uv+cross_uv).b;
+        float west_h = texture(landform,uv-cross_uv).b;
+        float across_h = east_h + west_h;
+        // Central differences give directional normals without displacing selection polygons.
+        vec2 gradient = vec2(opposite_h-near_h,east_h-west_h);
+        float slope = length(gradient);
+        vec3 normal_h = normalize(vec3(-gradient*3.2,1.0));
+        float key_light = dot(normal_h,normalize(vec3(-0.87,0.19,0.64)));
+        float face_weight = ridges*clarity*(0.67+0.33*smoothstep(0.025,0.25,slope));
+        base *= 1.0+(key_light-0.55)*0.32*face_weight;
+        float snow_pack = snow*(1.0-smoothstep(0.13,0.47,slope));
+        base = mix(base,vec3(0.76,0.835,0.89)+key_light*0.14,0.58*snow_pack*clarity);
+        if (quality==3) {
+            vec2 diagonal = vec2(step_uv.x,-step_uv.y)*2.6;
+            float shelter = (texture(landform,uv+diagonal).b+texture(landform,uv-diagonal).b)*0.5-forms.b;
+            base *= 1.0-0.19*smoothstep(0.01,0.23,shelter)*face_weight;
+        }
+        float bend = forms.b - 0.25*(near_h+opposite_h+across_h);
+        float basin = smoothstep(0.012,0.14,-bend)*ridges*clarity;
+        float spine = smoothstep(0.02,0.18,bend)*ridges*clarity;
+        base = mix(base,base*vec3(0.54,0.69,0.85)+vec3(0.035,0.065,0.092),basin);
+        base += vec3(0.12,0.094,0.065)*spine*(1.0-lee);
+        base = mix(base,vec3(0.67,0.79,0.87),0.19*snow*lee*clarity);
     }
-    float bend = forms.b - 0.25*(near_h+opposite_h+across_h);
-    float basin = smoothstep(0.012,0.14,-bend)*ridges*clarity;
-    float spine = smoothstep(0.02,0.18,bend)*ridges*clarity;
-    base = mix(base,base*vec3(0.54,0.69,0.85)+vec3(0.035,0.065,0.092),basin);
-    base += vec3(0.12,0.094,0.065)*spine*(1.0-lee);
-    base = mix(base,vec3(0.67,0.79,0.87),0.19*snow*lee*clarity);
     // Roll off bright snow highlights instead of clipping the relief to white.
     vec3 excess = max(base-vec3(0.78),vec3(0.0));
     base = base-excess+excess/(vec3(1.0)+4.5*excess);

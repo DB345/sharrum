@@ -9,7 +9,7 @@ public partial class MapView
 {
     private const int ForecastWidth = 128;
     private ShaderMaterial? _surface, _ocean;
-    private ImageTexture? _forecast, _relief, _water, _landform, _grain, _shelf, _depth;
+    private ImageTexture? _forecast, _relief, _water, _landform, _grain, _shelf, _depth, _biomes;
     private Image? _pixels;
     private Color[] _palette = [];
     private byte[] _readings = [];
@@ -41,17 +41,18 @@ public partial class MapView
         return ImageTexture.CreateFromImage(image);
     }
 
-    // Miller grid of sqrt(depth / 10,000 m) from Natural Earth's bathymetric polygons.
-    private static ImageTexture DepthGrid()
+    // Both fields are spatial data sampled in Miller coordinates. Neither changes picking geometry.
+    private static ImageTexture ReadGrid(string name, int w, int h, Image.Format format)
     {
-        using var data = new System.IO.MemoryStream(Asset("depth.grid.gz"));
+        using var data = new System.IO.MemoryStream(Asset(name));
         using var zipped = new System.IO.Compression.GZipStream(data, System.IO.Compression.CompressionMode.Decompress);
         using var input = new System.IO.BinaryReader(zipped);
         int width = input.ReadInt32(), height = input.ReadInt32();
-        if (width != 4096 || height != 2120) throw new System.IO.InvalidDataException("Invalid depth grid size");
-        var plane = input.ReadBytes(width * height);
-        if (plane.Length != width * height) throw new System.IO.InvalidDataException("Incomplete depth grid");
-        using var image = Image.CreateFromData(width, height, false, Image.Format.R8, plane);
+        if (width != w || height != h) throw new System.IO.InvalidDataException($"Invalid grid size in {name}");
+        int count = w * h * (format == Image.Format.R8 ? 1 : 4);
+        var plane = input.ReadBytes(count);
+        if (plane.Length != count) throw new System.IO.InvalidDataException($"Incomplete grid in {name}");
+        using var image = Image.CreateFromData(width, height, false, format, plane);
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
@@ -65,7 +66,8 @@ public partial class MapView
         _landform = Atlas("landform.jpg");
         _grain = Atlas("grain.png");
         _shelf = Atlas("shelf.png");
-        _depth = DepthGrid();
+        _depth = ReadGrid("depth.grid.gz",4096,2120,Image.Format.R8);
+        _biomes = ReadGrid("biomes.grid.gz",2048,1060,Image.Format.Rgba8);
         int rows = (_mapData.Provinces.Count + ForecastWidth - 1) / ForecastWidth;
         // Upper half stores daily weather. Lower half stores current terrain RGB
         // and a monthly hazard code at the same column, half a texture below.
@@ -86,6 +88,7 @@ public partial class MapView
         _surface.SetShaderParameter("paper", _grain);
         _surface.SetShaderParameter("shore", _shelf);
         _surface.SetShaderParameter("forecast", _forecast);
+        _surface.SetShaderParameter("biomes", _biomes);
         _surface.SetShaderParameter("weather", ShowWeather);
         using var ocean = new Shader { Code = System.Text.Encoding.UTF8.GetString(Asset("ocean.gdshader")) };
         _ocean = new ShaderMaterial { Shader = ocean };
@@ -130,16 +133,14 @@ public partial class MapView
                 WeatherEvent.Hurricane or WeatherEvent.Storm => (byte)128,
                 _ => risk.DroughtLoss > 0 ? (byte)64 : (byte)0
             };
-            _readings[i + 3] = terrain switch
+            // The high bit switches off historical cover after a simulated terrain change.
+            int kind = terrain switch
             {
-                Terrain.Forest => 100,
-                Terrain.Jungle => 125,
-                Terrain.Mountains => 155,
-                Terrain.Hills => 180,
-                Terrain.Tundra => 210,
-                Terrain.Desert => 255,
-                _ => 0
+                Terrain.Forest => 1, Terrain.Jungle => 2, Terrain.Mountains => 3,
+                Terrain.Hills => 4, Terrain.Tundra => 5, Terrain.Desert => 6,
+                Terrain.Marsh => 7, _ => 0
             };
+            _readings[i + 3] = (byte)(kind + (terrain != p.Terrain ? 128 : 0));
         }
         _pixels!.SetData(ForecastWidth, _pixels.GetHeight(), false, Image.Format.Rgba8, _readings);
         _forecast!.Update(_pixels);
@@ -185,5 +186,6 @@ public partial class MapView
         _grain?.Dispose();
         _shelf?.Dispose();
         _depth?.Dispose();
+        _biomes?.Dispose();
     }
 }
