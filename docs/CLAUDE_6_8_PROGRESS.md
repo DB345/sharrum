@@ -7,7 +7,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 1 | War/battle gap (declarations without fighting) | **Fixed** — see below |
 | 2 | AI war duration and aggression balance | **Done** — see below |
 | 3 | War goals, peace and occupation (Phase 6) | **Done** — see below |
-| 4 | Economic recession investigation | Not started |
+| 4 | Economic recession investigation | **Done** — see below |
 | 5 | Domestic politics (Phase 4) | Not started |
 | 6 | Diplomacy (Phase 5) | Not started |
 | 7 | Simulation performance | Not started |
@@ -96,6 +96,29 @@ Run time to 2050 is unchanged (110–157 s per seed on both).
 | **Total** | 386 → 378 | 12 → 1669 | | 293 → 36 | 1 → 323 | |
 
 **Sanity: FAIL on one check, `politics.changesPerDecade`** (range 10–40): seed 4 has 44 government changes in the 2020s. Changes per seed rose from 104–119 to 120–161 (coups 48–73 against 49–59; more revolutions and collapses), consistent with real war exhaustion, defeats and the doubled number of "humiliate" settlements feeding legitimacy and approval. Carried to item 5 (domestic politics); not yet fixed.
+
+## 4. Economic recession investigation
+
+**Symptom.** Observer depth checks flagged 98–104 nations "in recession" on single dates; the 6.6 handoff noted 59 nations entering recession together in January 2010.
+
+**Monthly trace (seed 1, 1999 → 2030).** Most months 0–5 nations are in recession, but single months spike to 30–155 (155 in January 2022, 122 in March 2011, 20–60 most Marches) and fall back the next month. 24 months had more than 30 nations in recession.
+
+**Chain of causes.**
+1. Decomposing GDP changes: the spikes are manufacturing and tech output falling at once in 100–150 nations and recovering the next month (January 2022: manufacturing −791, tech −1,090; February: +608, +866).
+2. Each follows a world goods shortage one month earlier: the tech-input shortage penalty jumps from 0.0005 to 0.11 (February 2011) or 0.004 to 0.13 (December 2021), and industry output drops from 0.98 to about 0.92.
+3. The good is semiconductors: unmet demand jumps to 19–24 % while the price sits at 0.45–0.50 of base (prices follow world capacity, not allocation). In February 2011 the United States drops out of chip supply (world supply 3,177 → 1,800) because its chip line's availability falls from 0.99 to 0.40 in one month.
+4. The US line lost its inputs: rare earths were 14–26 % unmet even with world supply above demand, an allocation shortfall from trade restrictions on a concentrated supplier. Industry availability responds to input shortages in the same month (half the weighted average plus half the worst input), with no stock buffer, so the shortfall cascades through chips into electronics, machinery, vehicles, aerospace and consumer goods worldwide.
+5. The business-cycle classifier had no persistence: one month below trend (−2 %) and falling was a recession, with its stability cost.
+
+**Fix.** `FinanceSystem.CyclePhase`: a recession needs `recessionMonths` (2) consecutive months below trend and falling; `NationFinance.Slump` counts them (new field; older saves load it as 0). Seed 1 to 2030: worst month 155 → 39 nations, mean 7.4 → 0.9, months above 30 nations 24 → 2. The remaining peaks are genuine two-month downturns (the late-2015 lithium embargo, 2028).
+
+**Effect on play.** The phase is only reported: the finance view's label and, for human players, the cabinet's "Recession" alert. Despite the 6.6 handoff ("Recession costs stability"), no system reads it, so the five-seed 2050 run is identical to item 3 in wars and politics (state hashes differ only through the new field). The fix removes false recession alerts and false depth-check failures; the output gap, which does drive inflation and rates, is unchanged. Full suite 425/426 (only the wall-clock speed test). The five-seed run still fails `politics.changesPerDecade` (item 5).
+
+**Tried and dropped.** A plant input buffer (input factor falls 40 % of the way toward a shortage per month, recovers at once) cut the worst month only from 155 to 136 on its own, while changing industry behaviour everywhere. Not kept.
+
+**Not changed (for the owner).** The chip and rare-earth cascade is real model behaviour: a single allocation gap can still halve a major producer's chip output for a month. Prices do not rise in allocation shortages. Annual growth is smooth: only 0–8 nations a year have negative growth, apart from shocks such as 2022 (58). Whether the world economy should be more volatile is a design call.
+
+**Tests.** `RecessionTests.AOneMonthDipIsNotARecessionButASustainedSlideIs`.
 
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.

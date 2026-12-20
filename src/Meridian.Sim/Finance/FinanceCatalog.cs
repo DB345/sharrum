@@ -64,6 +64,7 @@ public sealed class FinanceRules
     public double MaintenanceShare { get; init; }
     public double MaintenanceDecay { get; init; }
     public double RecessionGap { get; init; }
+    public int RecessionMonths { get; init; } = 1;
     public double OverheatGap { get; init; }
     public double OverheatInflation { get; init; }
     public int LadderYears { get; init; }
