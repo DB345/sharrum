@@ -335,6 +335,84 @@ public partial class Main
             Check(false,"Load failed to replace scene");
             yield break;
         }
+        if(scenario=="presets")
+        {
+            _camera.Position=_map.ProvinceCentre(_snap!.Nation(_seat).Capital);
+            SetZoom(9);
+            foreach(var f in Wait())yield return f;
+            for(int level=0;level<4;level++)
+            {
+                Press(Key.F10);
+                foreach(var f in Wait())yield return f;
+                _resolution.Select(2);
+                _quality.Select(level);
+                _quality.EmitSignal(OptionButton.SignalName.ItemSelected,(long)level);
+                if(level==3)_models.Select(3);
+                var apply=Controls(_menu).OfType<Button>().First(b=>b.Text=="Apply settings");
+                foreach(var f in DialogClick(_menu,apply))yield return f;
+                foreach(var f in Wait())yield return f;
+                Check(_map.ShowUnitModels==(level>0) && _map.AnimateUnits==(level>=2)
+                    && _map.ShowCities==(level>0) && _map.ShowWeather==(level>=2),"Apply preset "+level);
+                foreach(var f in DialogClick(_menu,_menu.GetOkButton()))yield return f;
+                foreach(var f in Wait(8))yield return f;
+                Check(!_menu.Visible,"Return from graphics");
+                Save("Preset-"+level);
+            }
+            yield break;
+        }
+        if(scenario=="sortie")
+        {
+            Press(Key.F);
+            foreach(var f in Wait())yield return f;
+            var tax=Controls(_budget).OfType<HSlider>().First();
+            var oldRate=tax.Value;
+            var ratePoint=ScreenRect(tax).GetCenter()+Vector2.Right*ScreenRect(tax).Size.X*0.16f;
+            Move(ratePoint);yield return true;Click(ratePoint);
+            foreach(var f in Wait(10))yield return f;
+            Check(Math.Abs(_snap!.PlayerEconomy!.Sliders.First(x=>x.Key=="tax").Value-oldRate)>0.0001,"Tax slider changed national rate");
+            Save("Tax-policy");
+            Press(Key.F);yield return true;
+            Press(Key.G);
+            foreach(var f in Wait(7))yield return f;
+            var tabs=Controls(_military).OfType<TabContainer>().First().GetTabBar();
+            IEnumerable<bool> SelectPage(int index)
+            {
+                var pos=tabs.GetGlobalTransformWithCanvas()*tabs.GetTabRect(index).GetCenter();
+                Move(pos);yield return true;Click(pos);
+                foreach(var f in Wait()) yield return f;
+                Check(tabs.CurrentTab==index,"Selected service tab "+index);
+            }
+            IEnumerable<bool> Order(string label)
+            {
+                var option=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text==label && !b.Disabled);
+                for(Node? parent=option.GetParent();parent!=null;parent=parent.GetParent())
+                    if(parent is ScrollContainer sc)sc.EnsureControlVisible(option);
+                foreach(var f in Wait(2)) yield return f;
+                var pos=ScreenRect(option).GetCenter();
+                Move(pos);yield return true;Click(pos);
+                foreach(var f in Wait(8))yield return f;
+            }
+            foreach(var f in SelectPage(1))yield return f;
+            int initial=_snap.PlayerMilitary!.Training.Length;
+            foreach(var f in Order("+1"))yield return f;
+            Check(_snap.PlayerMilitary!.Training.Length==initial+1,"Recruit a ground unit");
+            Save("Recruit");
+            foreach(var f in SelectPage(7))yield return f;
+            foreach(var f in Order("Select"))yield return f;
+            Check(_wing>0,"Select a wing");
+            Press(Key.G);
+            _camera.Position=_map.ProvinceCentre(_snap.Nation(_seat).Capital);
+            SetZoom(6);
+            foreach(var f in Wait())yield return f;
+            var aim=Screen(_camera.Position);
+            Move(aim);yield return true;Click(aim,MouseButton.Right);
+            foreach(var f in Wait())yield return f;
+            Save("Air-target");
+            foreach(var f in Order("Fly"))yield return f;
+            Check(_snap.PlayerMilitary!.Air!.Wings.Any(w=>w.Id==_wing && w.Mission!="none" && w.Region>0),"Wing assigned to air region");
+            Save("Air-mission");
+            yield break;
+        }
         if(scenario=="lift")
         {
             int us=_snap!.PlayerNation;

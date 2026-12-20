@@ -97,13 +97,13 @@ jobs:
           path: build/review/
 
   play:
-    if: contains(github.event.head_commit.message, '[play]') || contains(github.event.head_commit.message, '[focus]')
+    if: contains(github.event.head_commit.message, '[exercise]') || contains(github.event.head_commit.message, '[play]') || contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-latest
     timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
-        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
+        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[exercise]') && '["presets","sortie"]' || contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -233,3 +233,25 @@ jobs:
         with:
           name: Ocean-depth
           path: client/terrain/depth.grid.gz
+
+  benchmark:
+    if: contains(github.event.head_commit.message, '[timing]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Check client commands and map modes
+        run: |
+          python3 scripts/command_inventory.py --check
+          python3 scripts/check_map_tips.py
+          python3 scripts/codemap.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Index
+          path: docs/CODEMAP.md
+      - name: Measure ten simulated years
+        run: dotnet run --project src/Meridian.Headless -c Release -- --bench --years 10 --enforce
