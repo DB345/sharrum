@@ -60,4 +60,25 @@ public class WarBattleTests
         // No war ends in a white peace within its first month.
         Assert.DoesNotContain(s.Military.History, h => h.Outcome == "white" && h.EndDay - h.StartDay < 30);
     }
+
+    [Fact]
+    public void TheCampaignOpensAtNormalTension()
+    {
+        // Alpha 6.6 counted the decade before 1999 as calm, so tension opened at its cap and every hotspot fought in early 1999.
+        var sim = IndustryTests.Game();
+        var p = MilitaryParams.For(sim.Content);
+        Assert.InRange(MilitaryAiSystem.Tension(sim.State, p), 0.9, 1.1);
+    }
+
+    [Fact]
+    public void ReserveForcesUseLessThanForcesInTheField()
+    {
+        var sim = IndustryTests.Game();
+        var cat = LogisticsCatalog.For(sim.Content);
+        var (_, burn, _) = LogisticsSystem.Tally(sim, cat, Usa);
+        var op = LogisticsSystem.OperationalBurn(sim, cat, Usa);
+        // At the start nearly everything is at home and idle.
+        Assert.True(op[LogisticsCatalog.Ammunition] < burn[LogisticsCatalog.Ammunition]);
+        Assert.True(op[LogisticsCatalog.Ammunition] >= cat.Rules.WarReserveUse * burn[LogisticsCatalog.Ammunition] - 1e-9);
+    }
 }

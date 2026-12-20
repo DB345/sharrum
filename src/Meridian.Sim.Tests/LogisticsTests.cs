@@ -153,9 +153,12 @@ public class LogisticsTests
         var l = LogisticsSystem.Get(sim, Iraq)!;
         // Supply alone decides only after the opening grace period (Alpha 6.8).
         int months = LogisticsCatalog.For(sim.Content).Rules.AiPeaceGraceMonths + 3;
+        // ...and once the shortage is felt as war exhaustion (Alpha 6.8).
+        var rules = LogisticsCatalog.For(sim.Content).Rules;
         for (int i = 0; i < months; i++)
         {
             Array.Clear(l.Inventory);
+            s.Nation(Iraq).Military.WarExhaustion = Math.Max(s.Nation(Iraq).Military.WarExhaustion, rules.AiSupplyPeaceExhaustion);
             sim.RunUntil(s.Clock.Date.AddDays(31));
             if (!s.Military.Wars.Contains(war)) break;
         }

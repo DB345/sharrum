@@ -5,7 +5,7 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | # | Item | Status |
 |---|---|---|
 | 1 | War/battle gap (declarations without fighting) | **Fixed** — see below |
-| 2 | AI war duration and aggression balance | Not started |
+| 2 | AI war duration and aggression balance | **Done** — see below |
 | 3 | War goals, peace and occupation (Phase 6) | Not started |
 | 4 | Economic recession investigation | Not started |
 | 5 | Domestic politics (Phase 4) | Not started |
@@ -57,10 +57,22 @@ No save-format change: the new values are content rules.
 
 Run time to 2050 is unchanged (110–157 s per seed on both).
 
+## 2. War duration and aggression
+
+**After item 1**, about 70 % of wars ended at 0.3 years: exactly when the 4-month grace period expired. Instrumented again: both sides' ammunition depots were empty by month four, and the logistics AI then quit wars it was winning or drawing.
+
+**Causes and fixes.**
+- *Every unit burned full wartime supply the moment its nation was at war*, idle garrisons included (China's wartime missile use was about 9× what it could buy). New `LogisticsSystem.OperationalBurn`: armies on the move, in battle, retreating, at sea or outside home territory, air wings on missions and fleets away from their home zone use the full rate; forces in reserve use `warReserveUse` (0.3). Battle days still add their own use. Depot targets are unchanged.
+- *Mobilized nations bought no more supplies.* `procurementSurge` [1, 1.6, 2.5] by mobilization level raises the share of the military budget spent on consumables (the budget itself is unchanged).
+- *Supply decided wars directly.* Short supply already weakens combat; the logistics AI now sues for peace on supply grounds only once war exhaustion reaches `aiSupplyPeaceExhaustion` (6 of 20).
+- *Tension opened at its cap.* `MilitaryAiSystem.Tension` counted the decade before 1999 as calm (0 wars against 6 expected → (7/1)² = 49, capped at 8), so the AI began eight times as aggressive as normal and every hotspot fought in early 1999. Pre-campaign years now count at the target rate; tension opens at 1.
+- *Rivalries went to war almost at once.* `ai_military.war_chance` 0.4 → 0.12 per quarterly check. Tension still steers the decade total toward `war_target_decade` (12), so wars spread over time and pairs instead of firing the hottest rivalries together.
+
+**Seeds 1–3, 1999 → 2030** (after item 1 → after item 2): median war length 0.3 → 0.5 years; wars of a year or more 4 → 28 of about 107; white peaces 47 → 13; wars per decade 10–17 → 9–15. Five-seed 2050 figures below.
+
 ## Known issues / for later items
 - Seed 4 has a war that reaches the 10-year cap (`war_max_years`) while most wars still last under a year. Item 2.
 - `scripts/observe.sh`: the headless runner writes reports under `src/Meridian.Headless/reports/`, so the script's `cp` and sanity step fail silently (pre-existing). Sanity above was run by hand.
-- Wars are still short (under a year). Item 2.
-- Early unhistorical wars (China–Taiwan in 1999 on seed 7). Item 2.
+- China–Taiwan still breaks out in 1999–2000 on most seeds (overwhelming Chinese power edge over Taiwan plus the US guarantee weight). Candidate for a deterrence/great-power restraint rule.
 - Small nations cannot afford even training-level supply. Item 2 or 4.
 - The observer's single-date "nations in recession" depth check flips between runs; item 4.

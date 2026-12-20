@@ -1439,7 +1439,7 @@
     "general_min_units": 4,
     "war_power_ratio": 1.4,
     "war_opinion": -25,
-    "war_chance": 0.4,
+    "war_chance": 0.12,
     "war_target_decade": 12,
     "war_justified": 1.0,
     "war_justified_min_tension": 0.23,

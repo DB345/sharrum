@@ -154,7 +154,8 @@ public sealed class LogisticsSystem : ISimSystem
         var r = cat.Rules;
         var m = sim.State.Affairs.Get(n.Id);
         var mil = n.Military;
-        double pool = Math.Max(0, n.Economy.SpendMilitary) * r.ProcurementShare;
+        // Mobilized nations move more of the military budget into consumables.
+        double pool = Math.Max(0, n.Economy.SpendMilitary) * r.ProcurementShare * r.ProcurementSurge[Math.Clamp(l.Level, 0, 2)];
         var want = new double[LogisticsCatalog.Kinds];
         double total = 0;
         for (int k = 0; k < LogisticsCatalog.Kinds; k++)
@@ -198,11 +199,12 @@ public sealed class LogisticsSystem : ISimSystem
         var r = cat.Rules;
         bool war = MilitaryModel.AtWar(sim.State, n.Id);
         int posture = sim.State.Affairs.Get(n.Id).Posture;
+        var active = war ? OperationalBurn(sim, cat, n.Id) : l.Burn;
         double rate = war ? 1 + posture * r.PostureUse : r.TrainingUse;
         for (int k = 0; k < LogisticsCatalog.Kinds; k++)
         {
             if (cat.Supplies[k].Durable) continue;
-            double use = Math.Min(l.Inventory[k], l.Burn[k] * rate);
+            double use = Math.Min(l.Inventory[k], active[k] * rate);
             l.Inventory[k] -= use;
             l.Used[k] += use;
         }
@@ -246,10 +248,11 @@ public sealed class LogisticsSystem : ISimSystem
         var limits = new List<(string, double)>();
         int posture = sim.State.Affairs.Get(n.Id).Posture;
         var capacity = Capacity(sim, cat, n, l);
+        var active = MilitaryModel.AtWar(sim.State, n.Id) ? OperationalBurn(sim, cat, n.Id) : l.Burn;
         for (int k = 0; k < LogisticsCatalog.Kinds; k++)
         {
             if (cat.Supplies[k].Durable || l.Burn[k] <= 1e-9) continue;
-            double perMonth = l.Burn[k] * (1 + posture * r.PostureUse);
+            double perMonth = active[k] * (1 + posture * r.PostureUse);
             // What the nation can buy each month at its current budget and industry, not last month's top-up: a full depot buys nothing.
             double production = Math.Max(l.Produced[k], capacity[k]);
             double net = perMonth - production;
@@ -267,6 +270,40 @@ public sealed class LogisticsSystem : ISimSystem
     }
 
     /// <summary>
+    /// Wartime monthly use of consumables by what the forces are doing: armies on the move, in battle or outside home territory,
+    /// air wings flying missions and fleets at sea or away from home use the full rate; forces held in reserve use
+    /// <c>warReserveUse</c> of it. Battle days add their own use on top.
+    /// </summary>
+    public static double[] OperationalBurn(Simulation sim, LogisticsCatalog cat, int nation)
+    {
+        var s = sim.State;
+        double reserve = cat.Rules.WarReserveUse;
+        var burn = new double[LogisticsCatalog.Kinds];
+        void Add(double[] use, double mult)
+        {
+            for (int k = 0; k < LogisticsCatalog.Kinds; k++)
+                if (!cat.Supplies[k].Durable) burn[k] += use[k] * mult;
+        }
+        foreach (var a in s.Military.Armies)
+        {
+            if (a.Owner != nation || a.Units.Count == 0) continue;
+            bool active = a.Path.Count > 0 || a.AtSea || a.Retreating || s.Province(a.Location).Owner != nation || MilitaryActions.InBattle(s, a.Id);
+            foreach (var u in a.Units) Add(cat.Land[u.Type], active ? 1 : reserve);
+        }
+        foreach (var w in s.Military.AirWings)
+            if (w.Owner == nation) Add(cat.Air[w.Type], (w.Mission != "none" ? 1 : reserve) * w.Size);
+        int home = 0;
+        foreach (var f in s.Military.Fleets)
+        {
+            if (f.Owner != nation) continue;
+            if (home == 0) home = Naval.HomeZone(sim, s.Nation(nation));
+            bool active = f.Path.Count > 0 || f.Retreating || f.Location != home;
+            foreach (var sh in f.Ships) Add(cat.Naval[sh.Type], active ? 1 : reserve);
+        }
+        return burn;
+    }
+
+    /// <summary>
     /// Monthly purchasing capacity for each consumable: the procurement pool shared by the value of wartime use, bought at home up to
     /// the industry limit and abroad at a premium beyond it. Uses the same funding weights as procurement, without the depot cap.
     /// </summary>
@@ -276,7 +313,8 @@ public sealed class LogisticsSystem : ISimSystem
         var icat = IndustryCatalog.For(sim.Content);
         var mil = n.Military;
         var cap = new double[LogisticsCatalog.Kinds];
-        double pool = Math.Max(0, n.Economy.SpendMilitary) * r.ProcurementShare;
+        // Mobilized nations move more of the military budget into consumables.
+        double pool = Math.Max(0, n.Economy.SpendMilitary) * r.ProcurementShare * r.ProcurementSurge[Math.Clamp(l.Level, 0, 2)];
         var want = new double[LogisticsCatalog.Kinds];
         double total = 0;
         for (int k = 0; k < LogisticsCatalog.Kinds; k++)
@@ -471,6 +509,8 @@ public sealed class LogisticsSystem : ISimSystem
         foreach (var w in s.Military.Wars.Where(w => w.Involves(n.Id)).OrderBy(w => w.Id).ToList())
         {
             if (today - w.StartDay < r.AiPeaceGraceMonths * 30) continue;
+            // Short supply weakens armies and so raises losses and exhaustion; it ends a war only once that exhaustion is felt.
+            if (n.Military.WarExhaustion < r.AiSupplyPeaceExhaustion) continue;
             int leader = w.Side(n.Id) > 0 ? w.AttackerLeader : w.DefenderLeader;
             int enemy = w.Side(n.Id) > 0 ? w.DefenderLeader : w.AttackerLeader;
             if (leader != n.Id)

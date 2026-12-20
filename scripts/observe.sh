@@ -19,7 +19,7 @@ status=0
 jobs=${JOBS:-4}
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2
 for s in $SEEDS; do
-  dotnet run --project src/Meridian.Headless -c Release --no-build -- "${SCENARIO[@]}" --seed "$s" --until "$UNTIL" "${CONTENT_ARGS[@]}" --report "reports/observe_seed$s.json" > "reports/observe_seed$s.log" 2>&1 &
+  dotnet run --project src/Meridian.Headless -c Release --no-build -- "${SCENARIO[@]}" --seed "$s" --until "$UNTIL" "${CONTENT_ARGS[@]}" --report "$PWD/reports/observe_seed$s.json" > "reports/observe_seed$s.log" 2>&1 &
   pids+=($!)
   if (( ${#pids[@]} >= jobs )); then
     wait "${pids[0]}" || status=$?
@@ -43,10 +43,10 @@ done
 first="${SEEDS%% *}"
 cp "reports/observe_seed$first.json" reports/latest.json
 reports=""
-for s in $SEEDS; do reports="$reports reports/observe_seed$s.json"; done
+for s in $SEEDS; do reports="$reports $PWD/reports/observe_seed$s.json"; done
 sanity_status=0
 rm -f reports/sanity.json
-dotnet run --project src/Meridian.Headless -c Release --no-build -- --sanity $reports "${CONTENT_ARGS[@]}" --report reports/sanity.json > reports/sanity.log 2>&1 || sanity_status=$?
+dotnet run --project src/Meridian.Headless -c Release --no-build -- --sanity $reports "${CONTENT_ARGS[@]}" --report "$PWD/reports/sanity.json" > reports/sanity.log 2>&1 || sanity_status=$?
 if [ "$VERBOSE" = "1" ]; then cat reports/sanity.log; fi
 if [ -s reports/sanity.json ]; then
   python3 scripts/sanity_summary.py reports/sanity.json || true

@@ -353,10 +353,11 @@ public sealed class MilitaryAiSystem : ISimSystem
     public static double Tension(GameState s, MilitaryParams p)
     {
         int year = s.Clock.Date.Year;
-        // at least half a decade's worth from the start, so the first years are not counted as calm
-        double span = Math.Clamp(year - s.Military.StartYear + 1, 5, 10);
-        double expected = p.AiWarTargetDecade * span / 10;
-        int actual = s.Military.WarYears.Count(y => y > year - 10);
+        // Years of the window before the campaign began count as having run at the target rate. Counting them as calm made the
+        // opening years eight times as warlike as normal (tension at its cap), so every hotspot went to war in early 1999.
+        double before = Math.Clamp(10 - (year - s.Military.StartYear + 1), 0, 10);
+        double expected = p.AiWarTargetDecade;
+        double actual = s.Military.WarYears.Count(y => y > year - 10) + p.AiWarTargetDecade * before / 10;
         return Math.Clamp(Math.Pow((expected + 1) / (actual + 1), p.AiWarTensionPower), p.AiWarTensionMin, p.AiWarTensionMax);
     }
 

@@ -320,3 +320,4 @@ Repeat the world canvas horizontally. Wrap the camera and pointer into the exist
 ## Alpha 6.8 simulation track (Claude)
 - Logistics sustainability counts monthly purchasing capacity, not last month's depot top-up; the logistics AI waits `aiPeaceGraceMonths` (4) before suing for peace on supply grounds; full mobilization needs warscore below −`aiMobilizeWarscore` (10). Fixes wars ending on the day of declaration (see docs/CLAUDE_6_8_PROGRESS.md).
 - A blockade cuts trade volume on each route; only closed routes drop out of the gravity weights (previously a nation's own blockade cancelled out in the weighting).
+- Wartime supply use follows activity (`warReserveUse` 0.3 for forces in reserve); mobilization raises the consumables share of the military budget (`procurementSurge`); supply ends a war only past `aiSupplyPeaceExhaustion` (6). World tension counts pre-1999 years at the target war rate; `war_chance` 0.4 → 0.12.
