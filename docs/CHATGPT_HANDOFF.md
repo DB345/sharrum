@@ -1,3 +1,11 @@
+# 6.7 visual branch
+
+Read [current progress](ALPHA_6_7_PROGRESS.md), [plan](ALPHA_6_7_MASTER_PLAN.md) and [audit](UX_AUDIT_6_7.md). Continue from the latest chatgpt/alpha-6.7-visual-overhaul head. Keep Claude's simulation branch separate. The 76 declarations and one recorded land battle are a simulation investigation for Claude. No AI behavior changes belong here.
+
+## Historical notes from the 6.6 simulation handoff
+
+The following was written before integration. The stable base for this visual cycle already contains these systems.
+
 # Alpha 6.6 simulation: handoff for the client and presentation work
 
 Branch `claude/alpha-6.6-simulation`, started from `chatgpt/meridian-alpha` at `6fc28d1`. This branch is not merged and no release has been published. **Scope delivered: phases 1–3 of 10** (industry, logistics, finance). Phases 4–10 were not started (see Remaining work). No Godot, asset, shader, map, audio or menu files were changed.
