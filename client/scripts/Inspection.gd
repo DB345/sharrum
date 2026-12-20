@@ -205,6 +205,10 @@ var joints := []
 
 # Animation changes only instance transforms. Each shared pose has its own stage.
 func motion(t: float, firing: bool):
+    var slew := Basis(Vector3.UP,sin(t*1.4)*(0.24 if firing else 0.09))
+    var recoil := Vector3.LEFT*0.11*maxf(0.0,1.0-fmod(t,1.6)/0.21) if firing else Vector3.ZERO
+    if turning_shell:
+        turning_shell.transform=Transform3D(slew,turn_origin+slew*(recoil-turn_origin))
     for j in joints:
         var mesh: MultiMesh = j[0]
         var rest: Transform3D = j[2]
@@ -216,8 +220,8 @@ func motion(t: float, firing: bool):
             basis = Basis(Vector3.RIGHT,-0.28*step+signf(anchor.x)*0.16)
             rest.origin.y += 0.08*maxf(0.0,cos(t*7.0)*signf(anchor.x))
         elif j[3]=="turret":
-            basis = Basis(Vector3.UP,sin(t*1.4)*(0.24 if firing else 0.09))
-            if firing: rest.origin.x -= 0.11*maxf(0.0,1.0-fmod(t,1.6)/0.21)
+            basis = slew
+            rest.origin += recoil
         elif firing: continue
         elif j[3]=="wheel": basis = Basis(Vector3.BACK,-t*4.0)
         elif j[3]=="track": rest.origin.x -= fmod(t*0.88,0.15)
@@ -231,6 +235,8 @@ const GLASS := Color("254459")
 
 # Shared unit meshes, one draw per shape. Per-instance colour carries paint and insignia.
 func part(shape: int, p: Vector3, size3: Vector3, tint: Color, roll := 0.0, pitch := 0.0):
+    # Keep rubbed metal, tyres and optics free of the cloth camouflage layer.
+    if tint in [STEEL,RUBBER,GLASS]: shape+=4
     if not groups.has(shape): groups[shape] = []
     var basis := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)*Basis.from_scale(size3)
     groups[shape].append([Transform3D(basis,p),tint,joint,pivot])
@@ -255,7 +261,8 @@ func pattern() -> Texture2D:
 
 func assemble():
     finish_shell()
-    for shape in groups:
+    for batch_key in groups:
+        var shape := int(batch_key)%4
         var mesh: PrimitiveMesh
         if shape == 0: mesh = BoxMesh.new()
         elif shape == 1:
@@ -275,9 +282,9 @@ func assemble():
         var mat := StandardMaterial3D.new()
         mat.vertex_color_use_as_albedo = true
         mat.vertex_color_is_srgb = true
-        mat.roughness = 0.73
+        mat.roughness = 0.38 if batch_key>=4 else 0.78
         mat.metallic = 0.19 if shape >= 2 else 0.03
-        if not (str(last[0]).begins_with("air/") or str(last[0]).begins_with("sea/")):
+        if batch_key<4 and not (str(last[0]).begins_with("air/") or str(last[0]).begins_with("sea/")):
             mat.albedo_texture = pattern()
             mat.uv1_triplanar = true
             mat.uv1_world_triplanar = true
@@ -287,11 +294,11 @@ func assemble():
         mm.transform_format = MultiMesh.TRANSFORM_3D
         mm.use_colors = true
         mm.mesh = mesh
-        mm.instance_count = groups[shape].size()
+        mm.instance_count = groups[batch_key].size()
         for j in range(mm.instance_count):
-            mm.set_instance_transform(j,groups[shape][j][0])
-            mm.set_instance_color(j,groups[shape][j][1])
-            var entry: Array = groups[shape][j]
+            mm.set_instance_transform(j,groups[batch_key][j][0])
+            mm.set_instance_color(j,groups[batch_key][j][1])
+            var entry: Array = groups[batch_key][j]
             if map_piece and entry.size()>2 and entry[2]!="":
                 joints.append([mm,j,entry[0],entry[2],entry[3]])
         var batch := MultiMeshInstance3D.new()
@@ -303,10 +310,23 @@ func assemble():
 func vehicle(kind: String, paint: Color, accent: Color):
     var wheels := kind in ["mechanized","air_defense"]
     var shade := paint.darkened(0.32)
-    part(0,Vector3(0,0.69,0),Vector3(3.9,0.6,1.69),shade)
+    # Undercut hull and angled nose leave the tracks visible at both ends.
+    var chassis := PackedVector2Array([Vector2(-1.96,-.774),Vector2(-1.72,-.899),
+        Vector2(1.6,-.899),Vector2(2.115,-.631),Vector2(2.115,.631),
+        Vector2(1.6,.899),Vector2(-1.72,.899),Vector2(-1.96,.774)])
+    skin(chassis,.812,.52,.854,shade)
+    plate(chassis,1.145,.34,paint,.917,Vector2(-.143,0))
+    for i in range(7):
+        part(0,Vector3(1.85,.959,-.612+i*.204),Vector3(.282,.035,.046),shade,-.628)
     for side in [-1,1]:
         if not wheels:
-            part(0,Vector3(0,0.39,side*0.88),Vector3(3.47,0.67,0.41),RUBBER)
+            part(0,Vector3(0,0.39,side*0.88),Vector3(3.27,0.574,0.39),RUBBER)
+            for end in [-1,1]:
+                var drive:=Vector3(1.764*end,.501,.936*side)
+                part(2,drive,Vector3(.433,.41,.433),RUBBER,0,PI/2)
+                part(2,drive,Vector3(.307,.443,.307),STEEL,0,PI/2)
+                part(2,drive,Vector3(.185,.456,.185),shade,0,PI/2)
+                part(0,Vector3(1.792*end,.189,.938*side),Vector3(.415,.102,.448),STEEL,.751*end)
             for j in range(24):
                 joint = "track"
                 part(0,Vector3(-1.72+j*0.15,0.086,side*0.9),Vector3(0.121,0.1,0.46),STEEL)
@@ -316,12 +336,12 @@ func vehicle(kind: String, paint: Color, accent: Color):
         for j in range(count):
             var hub := Vector3(-1.56+j*3.12/(count-1),0.04+d/2,side*0.97)
             part(2,hub,Vector3(d,0.38,d),RUBBER,0,PI/2)
-            part(2,hub,Vector3(d*0.67,0.401,d*0.67),shade,0,PI/2)
+            part(2,hub,Vector3(d*0.75,0.401,d*0.75),shade,0,PI/2)
             for spoke in range(5):
                 var ang := TAU*spoke/5
                 joint = "wheel"
                 pivot = hub
-                part(0,hub+Vector3(cos(ang)*d*0.238,sin(ang)*d*0.238,side*0.207),Vector3(0.05,0.05,0.019),Color("b5b293"))
+                part(0,hub+Vector3(cos(ang)*d*0.238,sin(ang)*d*0.238,side*0.207),Vector3(0.035,0.035,0.019),STEEL)
                 joint = ""
             part(2,hub,Vector3(d*0.31,0.43,d*0.31),paint,0,PI/2)
         for j in range(8):
@@ -333,19 +353,31 @@ func vehicle(kind: String, paint: Color, accent: Color):
             var cut := Vector3(-1.69+j*0.47,1.04,side*1.132)
             part(0,cut,Vector3(0.18,0.048,0.032),STEEL)
         part(2,Vector3(1.99,0.67,side*0.54),Vector3(0.157,0.136,0.157),shade,PI/2)
-        part(0,Vector3(1.64,1.019,side*0.56),Vector3(0.58,0.081,0.51),shade,-0.31)
-    part(0,Vector3(-0.35,1,0),Vector3(3.32,0.29,2.05),paint)
-    part(0,Vector3(1.55,0.97,0),Vector3(0.95,0.22,2.02),paint,-0.31)
+        part(0,Vector3(1.636,1.045,side*.544),Vector3(.459,.084,.39),shade,-.349)
+    # Engine louvres, fender boxes, tow loops and lamps.
+    part(0,Vector3(-1.498,1.156,0),Vector3(.866,.074,1.743),shade)
+    for side in [-1,1]:
+        for i in range(4):
+            part(0,Vector3(-1.512+i*.846,1.103,side*.951),Vector3(.79,.099,.257),paint)
+        part(2,Vector3(1.88,.887,.812*side),Vector3(.157,.102,.157),STEEL,-PI/2)
+        part(2,Vector3(1.936,.887,.812*side),Vector3(.11,.028,.11),Color("ede8cc"),-PI/2)
+        part(0,Vector3(-1.883,.751,.805*side),Vector3(.105,.116,.211),Color("a13c2b"))
     for side in [-1,1]:
         part(2,Vector3(-1.87,1.15,side*0.89),Vector3(0.21,0.53,0.21),STEEL,PI/2)
         part(0,Vector3(1.94,0.87,side*0.77),Vector3(0.08,0.04,0.23),RUBBER)
     for j in range(8):
-        part(0,Vector3(-1.92+j*0.082,1.15,0),Vector3(0.045,0.04,1.4),STEEL)
+        part(0,Vector3(-1.869+j*0.082,1.202,0),Vector3(0.045,0.04,1.4),STEEL)
     part(0,Vector3(-1,0.93,1.14),Vector3(0.31,0.18,0.02),accent)
     if wheels:
-        part(0,Vector3(1.24,1.33,0),Vector3(1.13,0.75,1.84),paint)
-        part(0,Vector3(1.8,1.47,0),Vector3(0.06,0.28,1.72),GLASS)
-        part(0,Vector3(1.3,1.48,0),Vector3(0.68,0.26,1.87),GLASS)
+        house(1.181,1.106,.706,.575,.919,.791,paint)
+        part(0,Vector3(1.233,1.664,0),Vector3(.906,.09,1.438),shade)
+        for side in [-1,1]:
+            spar(Vector3(1.86,1.31,side*.612),Vector3(1.486,1.688,side*.611),.072,paint)
+            spar(Vector3(1.58,1.358,side*.827),Vector3(1.46,1.725,side*1.141),.043,STEEL)
+            part(0,Vector3(1.467,1.713,side*1.144),Vector3(.089,.236,.139),STEEL)
+        part(0,Vector3(1.771,1.478,0),Vector3(.072,.292,1.373),GLASS,.277)
+        part(0,Vector3(1.203,1.48,0),Vector3(.648,.239,1.622),GLASS)
+    finish_shell()
     if kind == "air_defense":
         # Roof-mounted search sensor, optical window and a tapered protective housing.
         var sensor := Vector3(1.19,1.86,0)
@@ -363,7 +395,30 @@ func vehicle(kind: String, paint: Color, accent: Color):
     joint = "turret"
     pivot = center
     part(2,center-Vector3.UP*0.24,Vector3(1.48,0.21,1.48),STEEL)
-    part(3,center,Vector3(1.53 if wheels else 2.62,0.79 if gun else 0.54,1.72),paint)
+    if gun:
+        # Broad, rear-set howitzer housing with recessed panel lines.
+        house(-.691,1.172,1.088,.758,.836,.877,paint)
+        for side in [-1,1]:
+            part(0,Vector3(-1.214,1.541,.814*side),Vector3(.568,.504,.074),shade)
+            for j in range(4):
+                part(0,Vector3(-1.31+j*.081,1.654,.866*side),Vector3(.029,.171,.035),STEEL)
+            spar(Vector3(-.12,1.292,.289*side),Vector3(.938,2.062,.16*side),.122,shade)
+    elif wheels:
+        house(-.679,1.203,.754,.464,.676,.746,paint)
+    else:
+        # Creased, swept turret cheeks and bustle. Separate facets catch the sun.
+        var footprint := PackedVector2Array([Vector2(-1.437,-.594),Vector2(-.367,-.867),
+            Vector2(.35,-.835),Vector2(1.136,-.341),Vector2(1.136,.341),Vector2(.35,.835),
+            Vector2(-.367,.867),Vector2(-1.437,.594)])
+        skin(footprint,1.398,.251,.869,shade)
+        plate(footprint,1.676,.278,paint,.768,Vector2(-.113,0),paint.darkened(.095))
+        for side in [-1,1]:
+            spar(Vector3(-1.535,1.519,side*.767),Vector3(-.316,1.519,side*.806),.038,STEEL)
+            spar(Vector3(-1.524,1.247,side*.688),Vector3(-1.535,1.563,side*.767),.045,STEEL)
+            spar(Vector3(-1.509,1.535,side*.763),Vector3(-1.509,1.535,0),.04,STEEL)
+            for j in range(3):
+                part(0,Vector3(-.461+.171*j,1.71,side*.416),Vector3(.13,.089,.174),GLASS)
+    finish_shell(true)
     var roof := center+Vector3.UP*(0.42 if gun else 0.29)
     part(2,roof,Vector3(0.73,0.12,0.73),shade)
     part(0,roof+Vector3(0.12,0.12,0.19),Vector3(0.21,0.13,0.21),GLASS)
@@ -375,8 +430,6 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,center+Vector3(-0.48,0.03,side*0.856),Vector3(0.098,0.18,0.02),Color("e6d5a8"))
         for k in range(3):
             part(2,center+Vector3(0.27+k*0.12,0.14,side*0.72),Vector3(0.086,0.24,0.086),STEEL,-0.63,side*0.66)
-        if not wheels:
-            part(0,center+Vector3(0.78,0.01,side*0.418),Vector3(0.63,0.354,0.45),paint.lightened(0.08),-0.14,side*0.36)
     part(2,roof+Vector3(-0.26,0.09,0.33),Vector3(0.31,0.09,0.31),paint)
     part(2,roof+Vector3(0,0.16,-0.24),Vector3(0.1,0.32,0.1),shade)
     part(0,roof+Vector3(0.09,0.3,-0.24),Vector3(0.42,0.14,0.19),STEEL)
@@ -385,93 +438,124 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,center+Vector3(-1.02,0,0),Vector3(0.41,0.38,1.22),shade)
         for z in [-0.38,0,0.38]:
             part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
-    var angle := 0.47 if gun else (0.27 if wheels else 0.065)
+    var angle := 0.528 if gun else (0.29 if wheels else 0.046)
     var axis := Vector3(cos(angle),sin(angle),0)
     var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
     part(2,center+axis*(length3-0.29),Vector3(0.147,0.084,0.147),Color("d2ceb3"),angle-PI/2)
     part(2,center+axis*(length3+0.116),Vector3(0.114,0.01,0.114),RUBBER,angle-PI/2)
+    if gun:
+        part(0,center+axis*length3,Vector3(.419,.184,.292),STEEL,angle)
+        for j in range(3):
+            part(0,center+axis*(length3-.116+j*.111),Vector3(.055,.119,.307),RUBBER,angle)
     # Thermal sleeve bands and a recessed bore.
     for ratio in [0.46,0.62,0.88]:
         part(2,center+axis*length3*ratio,Vector3(0.166,0.07,0.166),shade,angle-PI/2)
     for segment in [[length3/2,length3,0.13,paint],[0.88,1.01,0.33,shade],[length3*0.73,0.33,0.19,shade],[length3,0.23,0.19,STEEL]]:
         part(2,center+axis*float(segment[0]),Vector3(segment[2],segment[1],segment[2]),segment[3],angle-PI/2)
 
-# Lay out the limb between actual joints so a kneeling figure keeps its boot on the ground.
-func limb(a: Vector3, b: Vector3, width: float, tint: Color):
-    var along := b-a
-    if not groups.has(1): groups[1]=[]
-    var frame3 := Basis(Quaternion(Vector3.UP,along.normalized())) * Basis.from_scale(Vector3(width,along.length()+width*0.58,width*1.09))
-    groups[1].append([Transform3D(frame3,(a+b)*0.5),tint,joint,pivot])
+# A tapered sleeve or trouser leg, with creases at the cuff. The four
+# pieces inherit the same stride transform, including when the unit moves.
+func garment(a: Vector3,b: Vector3,width: float,cloth: Color):
+    var along := a-b
+    var orientation := Basis(Quaternion(Vector3.UP,along.normalized()))
+    for strip in [[.47,1.08,1.0,cloth],[.73,.11,.909,cloth.darkened(.123)],[.823,.075,.882,cloth],[.934,.109,.804,cloth.darkened(.172)]]:
+        var scale3 := Vector3(width*strip[2],along.length()*strip[1],width*strip[2]*1.048)
+        var shape := 3 if strip[0]<.5 else 2
+        if not groups.has(shape): groups[shape]=[]
+        groups[shape].append([Transform3D(orientation*Basis.from_scale(scale3),a.lerp(b,strip[0])),strip[3],joint,pivot])
 
 func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
-    var vest := cloth.darkened(0.32)
-    var web := cloth.lightened(0.19)
-    var kneel := low and index == 0
-    var h := 0.59 if kneel else (0.87 if index==2 else 0.93)
-    var chest := p+Vector3(0,h+0.23,0.072 if low else 0.016)
-    var head := chest+Vector3(0,0.393,0.092 if low else 0.053)
+    var vest := cloth.darkened(.284)
+    var web := cloth.lightened(.138)
+    var kneel := low and index==0
+    var h := .578 if kneel else .881
+    var chest := p+Vector3(0,h+.267,.121 if low else .041)
+    var head := chest+Vector3(.033,.42,.091 if low else .059)
     for side in [-1,1]:
-        var boot := p+Vector3(side*0.175,0.106,side*0.163)
-        var knee := p+Vector3(side*0.157,0.48,0.085+side*0.124)
+        var boot := p+Vector3(side*.167,.081,side*.168)
+        var knee := p+Vector3(side*.164,.455,.087+side*.118)
+        var hip := p+Vector3(side*.09,h,0)
         if kneel:
-            boot.z += 0.187 if side==1 else -0.287
-            knee = p+Vector3(side*0.16,0.483 if side==1 else 0.117,0.382 if side==1 else -0.083)
+            boot.z += .197 if side==1 else -.297
+            knee = p+Vector3(side*.154,.467 if side==1 else .094,.407 if side==1 else -.076)
         joint = "stride"
-        pivot = p+Vector3(side*0.108,h,0)
-        part(0,boot+Vector3(0,-0.064,0.047),Vector3(0.173,0.062,0.322),RUBBER)
-        part(1,boot+Vector3(0,0,0.046),Vector3(0.189,0.161,0.35),STEEL)
-        part(2,boot+Vector3.UP*0.065,Vector3(0.184,0.187,0.201),RUBBER)
-        limb(boot+Vector3.UP*0.09,knee,0.18,cloth.darkened(0.18))
-        var hip := p+Vector3(side*0.108,h,0)
-        limb(knee,hip,0.232,cloth)
-        part(0,hip.lerp(knee,0.36)+Vector3(side*0.097,0,0),Vector3(0.083,0.16,0.18),vest)
-        part(1,knee+Vector3(0,0,0.065),Vector3(0.18,0.186,0.15),STEEL)
+        pivot = hip
+        part(0,boot+Vector3(0,-.06,.047),Vector3(.133,.041,.282),RUBBER)
+        part(1,boot+Vector3(0,-.008,.057),Vector3(.146,.123,.277),Color("433e34"))
+        part(2,boot+Vector3.UP*.076,Vector3(.138,.155,.159),Color("49463a"))
+        for j in range(3):
+            part(0,boot+Vector3(0,.062+j*.033,.079),Vector3(.087,.013,.027),RUBBER)
+        garment(hip,knee,.204,cloth)
+        garment(knee,boot+Vector3.UP*.121,.166,cloth.darkened(.084))
+        part(0,hip.lerp(knee,.531)+Vector3(side*.081,.004,0),Vector3(.068,.175,.157),vest)
+        part(0,hip.lerp(knee,.447)+Vector3(side*.09,.014,0),Vector3(.068,.047,.161),web)
+        part(1,knee,Vector3(.16,.178,.169),vest)
+        part(1,knee+Vector3(0,0,.077),Vector3(.138,.154,.087),Color("474e45"))
+        for y in [-.039,.039]:
+            part(0,knee+Vector3(0,y,.111),Vector3(.085,.014,.015),STEEL)
         joint = ""
-        part(0,chest+Vector3(side*0.131,0.12,0.178),Vector3(0.083,0.315,0.074),web,side*0.15)
-        part(1,head+Vector3(side*0.147,0.002,0),Vector3(0.071,0.133,0.121),RUBBER)
-    part(1,chest,Vector3(0.51,0.7,0.36),cloth)
-    part(0,chest+Vector3(0,0,-0.226),Vector3(0.431,0.51,0.244),vest)
-    part(2,chest+Vector3(0,0.253,-0.258),Vector3(0.142,0.477,0.142),web,PI/2)
-    # A radio, pack straps, sleeve pocket, chin strap and coated optics.
-    for side in [-1,1]:
-        part(0,chest+Vector3(side*0.157,0.039,-0.348),Vector3(0.037,0.38,0.027),web)
-        part(0,chest+Vector3(side*0.251,0.141,0.065),Vector3(0.108,0.144,0.121),cloth)
-        limb(head+Vector3(side*0.141,-0.02,0.08),head+Vector3(side*0.070,-0.136,0.126),0.019,STEEL)
-        part(1,head+Vector3(side*0.073,0.025,0.194),Vector3(0.058,0.012,0.009),Color("c5e9eb"))
-    if index==0:
-        part(0,chest+Vector3(-0.19,0.16,-0.268),Vector3(0.135,0.243,0.18),STEEL)
-        part(2,chest+Vector3(-0.187,0.474,-0.249),Vector3(0.016,0.751,0.016),STEEL,0.107)
-    part(0,chest,Vector3(0.428,0.445,0.38),vest)
-    part(0,chest+Vector3(0,-0.227,0),Vector3(0.473,0.08,0.41),RUBBER)
+    # Pelvis, jacket, plate carrier, side belt, pack and shoulder webbing.
+    part(1,p+Vector3(0,h,0),Vector3(.397,.308,.298),cloth)
+    part(1,chest,Vector3(.436,.586,.303),cloth)
+    part(2,chest+Vector3(0,.277,.04),Vector3(.184,.209,.174),vest)
+    part(0,chest+Vector3(0,-.012,-.195),Vector3(.378,.448,.191),vest)
+    part(2,chest+Vector3(0,.195,-.211),Vector3(.121,.39,.124),cloth,PI/2)
+    part(0,chest+Vector3(0,.018,.04),Vector3(.373,.414,.294),vest)
+    part(0,chest+Vector3(0,-.19,0),Vector3(.414,.061,.334),RUBBER)
+    part(0,chest+Vector3(0,-.191,.176),Vector3(.081,.052,.019),web)
     for i in range(4):
-        var pouch := chest+Vector3(-0.15+i*0.1,-0.119,0.213)
-        part(0,pouch,Vector3(0.089,0.16,0.086),cloth)
-        part(0,pouch+Vector3.UP*0.05,Vector3(0.094,0.037,0.094),web)
-    part(1,head,Vector3(0.267,0.34,0.28),Color("ae8161") if index!=1 else Color("825942"))
-    part(1,head+Vector3.UP*0.095,Vector3(0.361,0.25,0.372),cloth)
-    part(2,head+Vector3(0,0.067,0.013),Vector3(0.359,0.037,0.39),vest)
-    part(0,head+Vector3(0,0.116,0.161),Vector3(0.072,0.071,0.049),STEEL)
-    part(1,head+Vector3(0,0.008,0.108),Vector3(0.297,0.106,0.15),RUBBER)
+        var pouch:=chest+Vector3(-.132+i*.088,-.067,.214)
+        part(0,pouch,Vector3(.081,.143,.069),cloth)
+        part(0,pouch+Vector3.UP*.05,Vector3(.084,.039,.081),web)
+        part(0,pouch+Vector3(0,-.002,.037),Vector3(.017,.116,.009),vest)
     for side in [-1,1]:
-        part(1,head+Vector3(side*0.064,0.009,0.164),Vector3(0.124,0.077,0.063),Color("5f8598"))
-    part(1,head+Vector3(0,-0.094,0.06),Vector3(0.26,0.142,0.24),vest)
-    var slope := 0.012 if low else -0.29
-    var grip := chest+Vector3(0,0.169 if low else 0.059,0.317)
+        part(0,chest+Vector3(.138*side,.143,.158),Vector3(.064,.238,.064),web,side*.156)
+        part(0,chest+Vector3(.134*side,.113,.192),Vector3(.077,.049,.029),STEEL)
+        part(0,chest+Vector3(.21*side,-.117,.019),Vector3(.064,.132,.154),cloth)
+        part(0,chest+Vector3(.11*side,.006,-.293),Vector3(.032,.397,.021),web)
+    part(0,chest+Vector3(-.187,.149,-.185),Vector3(.089,.178,.126),STEEL)
+    spar(chest+Vector3(-.187,.21,-.193),chest+Vector3(-.258,.545,-.209),.011,STEEL)
+    # Rim, jaw, side rails, visor and helmet mount, with a recessed eye line.
+    part(1,head,Vector3(.216,.274,.234),Color("b08567"))
+    part(1,head+Vector3(0,-.076,.043),Vector3(.21,.147,.176),vest)
+    part(1,head+Vector3(0,.083,-.012),Vector3(.298,.229,.321),cloth)
+    part(2,head+Vector3(0,.059,-.002),Vector3(.304,.028,.332),vest)
+    part(0,head+Vector3(0,.103,.136),Vector3(.066,.072,.032),STEEL)
+    part(1,head+Vector3(0,.006,.087),Vector3(.246,.082,.108),RUBBER)
+    for side in [-1,1]:
+        part(1,head+Vector3(side*.132,-.006,-.016),Vector3(.056,.118,.1),STEEL)
+        part(1,head+Vector3(side*.052,.008,.128),Vector3(.108,.061,.045),GLASS)
+        part(0,head+Vector3(side*.056,.024,.146),Vector3(.047,.009,.006),Color("a3c5c9"))
+        spar(head+Vector3(side*.124,-.021,.027),head+Vector3(side*.059,-.128,.093),.016,RUBBER)
+        if kneel:
+            part(2,head+Vector3(side*.048,.102,.184),Vector3(.063,.107,.065),STEEL,0,PI/2)
+            part(2,head+Vector3(side*.048,.102,.242),Vector3(.042,.011,.041),GLASS,0,PI/2)
+    # Buttstock into shoulder, dominant hand at the grip and support hand forward.
+    var slope := .018 if low else -.339
+    var grip := chest+Vector3(.061,.199 if low else .072,.294)
     var axis := Vector3(cos(slope),sin(slope),0)
+    var up := Vector3(-axis.y,axis.x,0)
     for side in [-1,1]:
-        var shoulder := chest+Vector3(side*0.232,0.193,0.028)
-        var elbow := chest+Vector3(side*0.31,0.022 if low else -0.1,0.189)
-        var hand: Vector3 = grip+axis*(side*0.16)+Vector3(0,-0.04,0.022)
-        limb(shoulder,elbow,0.181,cloth)
-        limb(elbow,hand,0.141,vest)
-        part(1,hand,Vector3(0.138,0.133,0.122),STEEL)
-    part(0,chest+Vector3(0.333,0.148,0.092),Vector3(0.027,0.084,0.12),accent)
-    part(0,grip,Vector3(0.709,0.098,0.083),RUBBER,slope)
-    part(0,grip+Vector3(0,-0.092,0),Vector3(0.089,0.178,0.073),STEEL,slope)
-    part(0,grip-axis*0.295,Vector3(0.191,0.126,0.079),STEEL,slope)
-    part(2,grip+axis*0.441,Vector3(0.038,0.31,0.038),STEEL,slope-PI/2)
-    part(2,grip+axis*0.572,Vector3(0.054,0.103,0.054),RUBBER,slope-PI/2)
-    part(2,grip-axis*0.052+Vector3.UP*0.072,Vector3(0.067,0.161,0.067),STEEL,slope-PI/2)
+        var shoulder := chest+Vector3(side*.203,.177,.017)
+        var elbow := chest+Vector3(side*.281,-.019 if low else -.089,.182)
+        var hand: Vector3 = grip+axis*(.186 if side>0 else -.11)-up*(.047 if side>0 else .074)+Vector3(0,0,.017)
+        part(1,shoulder,Vector3(.174,.194,.19),cloth)
+        garment(shoulder,elbow,.164,cloth)
+        part(1,elbow,Vector3(.134,.141,.128),vest)
+        garment(elbow,hand,.127,cloth.darkened(.108))
+        part(1,hand,Vector3(.114,.113,.114),STEEL)
+        part(0,shoulder+Vector3(.081*side,-.061,.027),Vector3(.036,.095,.108),vest)
+    part(0,chest+Vector3(.303,.123,.067),Vector3(.018,.046,.07),accent)
+    part(0,grip,Vector3(.582,.077,.062),RUBBER,slope)
+    part(0,grip-axis*.252,Vector3(.162,.099,.067),Color("494c43"),slope)
+    part(0,grip-up*.099,Vector3(.069,.165,.06),STEEL,slope+.11)
+    part(0,grip+axis*.196,Vector3(.188,.082,.073),Color("514e41"),slope)
+    for i in range(5):
+        part(0,grip+axis*(.118+.033*i)+Vector3(0,0,.036),Vector3(.016,.045,.011),RUBBER,slope)
+    spar(grip+axis*.281,grip+axis*.468,.028,STEEL)
+    spar(grip+axis*.443,grip+axis*(.596 if low else .506),.043,RUBBER)
+    part(0,grip-axis*.038+up*.05,Vector3(.134,.039,.062),STEEL,slope)
+    part(2,grip-axis*.038+up*.085,Vector3(.055,.165,.051),RUBBER,slope-PI/2)
 
 # The map shares one transparent 3D render per class across all visible formations.
 func prepare_piece(kind: String):
@@ -483,16 +567,16 @@ func prepare_piece(kind: String):
     stage.transparent_bg = true
     stage.size = Vector2i(256,192)
     stage.render_target_update_mode = SubViewport.UPDATE_ONCE
-    camera.environment.ambient_light_energy = 0.84
+    camera.environment.ambient_light_energy = 0.76
     for child in stage.get_children():
         if child is DirectionalLight3D and child.rotation_degrees.x < -30:
             child.shadow_enabled = false
-            child.light_energy = 1.04 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.56
+            child.light_energy = 1.04 if kind.begins_with("air/") or kind.begins_with("sea/") else 1.36
             child.rotation_degrees = Vector3(-42,32,0)
     var foot := kind in ["infantry","special_forces"]
-    camera.size = 2.17 if foot else 4.36
+    camera.size = 2.04 if foot else 4.22
     focus = Vector3(0,0.68 if kind=="special_forces" else 0.89,0) if foot else Vector3(0.49,1.07,0.17)
-    camera.position = focus+(Vector3(3.1,2.5,9) if foot else Vector3(4.13,3.75,9))
+    camera.position = focus+(Vector3(2.15,1.87,9) if foot else Vector3(4.13,3.75,9))
     if kind.begins_with("air/"):
         focus = Vector3.ZERO
         camera.size = 6.52 if kind in ["air/bomber","air/transport"] else 5.91
