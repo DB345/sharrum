@@ -559,6 +559,7 @@ public partial class MapView : Node2D
         // Keep the original geographic paths intact. Drawing disconnected
         // line segments left pinholes in the light rule around sharp bends.
         private readonly List<(Vector2[] Points, bool Similar)> _frontiers = new();
+        private static float Luma(Color c) => 0.2126f*c.R + 0.7152f*c.G + 0.0722f*c.B;
 
         public void Rebuild()
         {
@@ -576,7 +577,7 @@ public partial class MapView : Node2D
                 {
                     int a = map.OwnerOf(b.A), c = map.OwnerOf(b.B);
                     bool similar = a > 0 && c > 0 &&
-                        Mathf.Abs(map.PoliticalInk(a).GetLuminance() - map.PoliticalInk(c).GetLuminance()) < 0.12f;
+                        Mathf.Abs(Luma(map.PoliticalInk(a)) - Luma(map.PoliticalInk(c))) < 0.12f;
                     // Split a wrapped path without drawing a chord over the map.
                     int start = 0;
                     for (int end = 1; end <= b.Points.Length; end++)
