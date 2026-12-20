@@ -1,6 +1,7 @@
 extends Control
 # A small, isolated 3D stage. Rebuild only when the displayed state changes.
 var map_piece := false
+var city_scene:RefCounted
 var root: Node3D
 var camera: Camera3D
 var last := []
@@ -43,6 +44,7 @@ func _process(delta):
     if map_piece or expanded: return
     if not $Model.is_visible_in_tree() or not root: return
     clock += delta
+    if city_scene: city_scene.animate(clock)
     frame()
 
 var facing := 0
@@ -156,6 +158,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
     expansion_control()
     pending_city=false
+    city_scene=null
     joints.clear()
     turning_shell=null
     if root: root.free()
@@ -251,23 +254,7 @@ func part(shape: int, p: Vector3, size3: Vector3, tint: Color, roll := 0.0, pitc
     var basis := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)*Basis.from_scale(size3)
     groups[shape].append([Transform3D(basis,p),tint,joint,pivot])
 
-# Shared triplanar field pattern keeps camouflage continuous across equipment panels.
-static var fabric: Texture2D
-
-func pattern() -> Texture2D:
-    if fabric != null: return fabric
-    var noise := FastNoiseLite.new()
-    noise.seed = 531
-    noise.frequency = 0.056
-    var image := Image.create(96,96,false,Image.FORMAT_RGB8)
-    for y in range(96):
-        for x in range(96):
-            var value := noise.get_noise_2d(x,y)+noise.get_noise_2d(x*3.7,y*3.7)*.193
-            var ink := Color("676b60") if value < -0.24 else (Color("a29a85") if value < -0.09 else (Color("dadac8") if value < 0.19 else Color("f6e6c6")))
-            image.set_pixel(x,y,ink)
-    image.generate_mipmaps()
-    fabric = ImageTexture.create_from_image(image)
-    return fabric
+const Finish=preload("res://scripts/Finish.gd")
 
 func assemble():
     finish_shell()
@@ -289,27 +276,21 @@ func assemble():
             cylinder.bottom_radius = 0.5
             cylinder.top_radius = 0.36 if shape == 3 else 0.5
             mesh = cylinder
-        var mat := StandardMaterial3D.new()
-        mat.vertex_color_use_as_albedo = true
-        mat.vertex_color_is_srgb = true
-        mat.roughness = 0.38 if batch_key>=4 else 0.78
-        mat.metallic = 0.19 if shape >= 2 else 0.03
-        if batch_key<4 and not (str(last[0]).begins_with("air/") or str(last[0]).begins_with("sea/")):
-            mat.albedo_texture = pattern()
-            mat.uv1_triplanar = true
-            mat.uv1_world_triplanar = true
-            mat.uv1_scale = Vector3.ONE * (1.83 if last[0] in ["infantry","special_forces"] else .354)
-        mesh.material = mat
+        mesh.material = Finish.equipment(last[0],false,shape==0)
         var mm := MultiMesh.new()
         mm.transform_format = MultiMesh.TRANSFORM_3D
         mm.use_colors = true
+        mm.use_custom_data = true
         mm.mesh = mesh
         mm.instance_count = groups[batch_key].size()
         for j in range(mm.instance_count):
             mm.set_instance_transform(j,groups[batch_key][j][0])
             mm.set_instance_color(j,groups[batch_key][j][1])
             var entry: Array = groups[batch_key][j]
-            if map_piece and entry.size()>2 and entry[2]!="":
+            var o:Vector3=entry[0].origin
+            var id:=1 if entry[1]==STEEL else (2 if entry[1]==RUBBER else (3 if entry[1]==GLASS else 0))
+            mm.set_instance_custom_data(j,Color(o.x,o.y,o.z,id))
+            if entry.size()>2 and entry[2]!="":
                 joints.append([mm,j,entry[0],entry[2],entry[3]])
         var batch := MultiMeshInstance3D.new()
         batch.multimesh = mm
@@ -812,23 +793,7 @@ func shell(rings: Array,ink: Color,cap: Color):
 
 func finish_shell(turning := false):
     if sheet==null: return
-    var mat := StandardMaterial3D.new()
-    mat.vertex_color_use_as_albedo=true
-    mat.vertex_color_is_srgb=true
-    mat.roughness=0.64
-    if str(last[0]) in ["armor","artillery","mechanized","air_defense"]:
-        mat.albedo_texture=pattern()
-        mat.uv1_triplanar=true
-        mat.uv1_world_triplanar=true
-        mat.uv1_scale=Vector3.ONE*.354
-    if str(last[0]) in ["infantry","special_forces"]:
-        mat.albedo_texture=pattern()
-        mat.uv1_triplanar=true
-        mat.uv1_world_triplanar=true
-        mat.uv1_scale=Vector3.ONE*1.83
-        mat.roughness=.91
-    mat.metallic=.034 if mat.roughness>.9 else .16
-    sheet.set_material(mat)
+    sheet.set_material(Finish.equipment(last[0],true,false))
     sheet.index()
     var item := MeshInstance3D.new()
     item.mesh=sheet.commit()

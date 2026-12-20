@@ -1,4 +1,5 @@
 extends RefCounted
+const Finish=preload("res://scripts/Finish.gd")
 # One static vertex-painted mesh for the inspection ground. No per-frame noise.
 var mesh := SurfaceTool.new()
 var next_index:=0
@@ -89,12 +90,8 @@ func make_mesh(location:int,large:bool,battle:bool,terrain:String)->ArrayMesh:
         else:
             var w:=rng.randf_range(.007,.037)*scale
             tri(p,p+Vector3(.45,.47,-.41)*w,p+Vector3.RIGHT*w,earth.darkened(rng.randf_range(.1,.47)))
-    var mat:=StandardMaterial3D.new()
-    mat.vertex_color_use_as_albedo=true
-    mat.vertex_color_is_srgb=true
-    mat.roughness=1.
-    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+    var mat:=Finish.make(Finish.LAND)
+    mat.set_shader_parameter("span",scale)
     mesh.set_material(mat)
     return mesh.commit()
 

@@ -1,0 +1,116 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+// Instances carry a rest-space origin and finish ID. Sample in rest space so
+// rotating a turret or flexing a knee doesn't drag a pattern over the paint.
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform bool fabric;
+uniform bool camouflage;
+uniform bool loft;
+uniform bool box_part;
+varying vec3 rest;
+varying vec3 axes;
+varying vec3 rim_distance;
+varying float finish;
+varying float altitude;
+
+void vertex() {
+    vec3 scale3 = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+    rest = loft ? VERTEX : VERTEX*scale3 + INSTANCE_CUSTOM.xyz;
+    axes = abs(NORMAL);
+    // Interpolate position across a face, not distances at its corners.
+    rim_distance = VERTEX;
+    finish = loft ? 0.0 : INSTANCE_CUSTOM.w;
+    altitude = rest.y;
+}
+
+float field(vec3 p, vec3 w) {
+    return dot(w,vec3(texture(grain,p.yz).r, texture(grain,p.xz).r, texture(grain,p.xy).r));
+}
+
+void fragment() {
+    vec3 w = axes*axes;
+    w *= w;
+    w /= max(.00001, w.x+w.y+w.z);
+    vec3 p = rest * (fabric ? .78 : .159);
+    float broad = field(p,w);
+    float chips = field(p*3.91+vec3(.29,.37,.11),w);
+    float grit = field(p*17.0,w);
+    float n = broad*.83+chips*.29-.06;
+    float band = clamp(fwidth(n)*.58,.008,.095);
+    float edge = 0.0;
+    if (box_part) {
+        vec3 s = .5-abs(rim_distance);
+        vec3 line = 1.0-smoothstep(vec3(0.),max(fwidth(rim_distance)*1.1,vec3(.013)),s);
+        edge = clamp(dot(line,1.0-axes),0.,1.);
+    }
+    float dust = (1.0-smoothstep(.04, fabric ? .51 : .99, altitude+.23*(chips-.5)));
+    vec3 dye = COLOR.rgb;
+    float relief = grit*.66+chips*.34;
+    float rough = .58;
+    float metal = .09;
+    float fresnel = pow(clamp(1.-dot(NORMAL,VIEW),0.,1.),3.);
+    vec3 reflection = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.)).xyz;
+    float sky = smoothstep(-.17,.14,reflection.y);
+    vec3 horizon = mix(vec3(.135,.11,.071),vec3(.33,.54,.72),sky);
+    horizon += vec3(.42,.41,.36)*exp(-abs(reflection.y-.13)*12.);
+    if (finish>2.5) {
+        // Laminated optics, with a cool sky above a warm ground reflection.
+        rough=.14;
+        metal=.21;
+        dye = dye*.6+horizon*(.22+.39*fresnel);
+        EMISSION = horizon*(.09+.28*fresnel)+vec3(.085*edge);
+        relief=0.;
+    } else if (finish>1.5) {
+        rough=.89;
+        metal=.0;
+        dye *= .81+grit*.38;
+        dye += vec3(.048,.042,.033)*edge;
+    } else if (finish>.5) {
+        rough=.34+.28*chips;
+        metal=.59;
+        dye *= .77+grit*.59;
+        dye += horizon*(.09+.14*fresnel)+edge*vec3(.123);
+    } else {
+        if (camouflage) {
+            vec3 stain=mix(vec3(.46,.49,.435),vec3(.69,.636,.534),smoothstep(.369-band,.369+band,n));
+            stain=mix(stain,vec3(.91,.935,.867),smoothstep(.457-band,.457+band,n));
+            stain=mix(stain,vec3(1.17,1.098,.913),smoothstep(.563-band,.563+band,n));
+            dye*=stain;
+        }
+        if (fabric) {
+            // Band-limited diagonal twill. Fade the weave before it shimmers.
+            float course=dot(rest,vec3(181.,-259.,142.));
+            float weave=sin(course)*sin(course*.53+rest.y*191.)*(1.-smoothstep(.68,2.4,fwidth(course)));
+            dye*=.82+.33*grit+.054*weave;
+            relief+=.12*weave;
+            dye+=vec3(.043,.041,.036)*fresnel;
+            rough=.914;
+            metal=0.;
+        } else {
+            float rub = edge*(.12+.64*smoothstep(.37,.73,grit))+.18*smoothstep(.75,.87,chips);
+            dye=mix(dye,vec3(.66,.63,.55),rub*.55);
+            rough=.48+.21*chips-rub*.23;
+            metal=.106+.41*rub;
+            dye*=.881+grit*.225;
+            if (!camouflage) dye+=horizon*(.031+.123*fresnel);
+        }
+    }
+    if (finish<2.5 && camouflage) {
+        float soil=dust*(.048+.295*grit+.128*chips);
+        dye=mix(dye,vec3(.42,.344,.253),soil);
+        rough+=soil*.22;
+    }
+    // Screen-space surface gradient projected into the tangent plane.
+    vec3 dx=dFdx(VERTEX);
+    vec3 dy=dFdy(VERTEX);
+    vec3 a=cross(dy,NORMAL);
+    vec3 b=cross(NORMAL,dx);
+    float det=dot(dx,a);
+    vec3 slope=(a*dFdx(relief)+b*dFdy(relief))*sign(det)/max(abs(det),1e-8);
+    NORMAL=normalize(NORMAL-clamp(slope*(fabric?.0021:.0046),vec3(-.18),vec3(.18)));
+    ALBEDO=clamp(dye,vec3(0.),vec3(1.));
+    ROUGHNESS=clamp(rough,.12,.98);
+    METALLIC=metal;
+    SPECULAR=.38;
+}

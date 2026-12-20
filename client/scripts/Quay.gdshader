@@ -1,0 +1,28 @@
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
+uniform bool night;
+uniform float seconds;
+uniform float lights;
+varying vec2 sea;
+void vertex() { sea=(MODEL_MATRIX*vec4(VERTEX,1.)).xz; }
+void fragment() {
+    vec2 uv=sea*vec2(.44,1.73);
+    float swell=texture(grain,uv*.34+seconds*vec2(.017,-.027)).r;
+    float crosswind=texture(grain,uv*.81+seconds*vec2(-.026,.046)+swell*.084).r;
+    float crests=texture(grain,uv*1.61-seconds*vec2(.041,.067)+crosswind*.091).r;
+    float slope=swell*.42+crosswind*.41+crests*.17;
+    float depth=smoothstep(2.21,4.96,sea.y);
+    float reach=sea.y-2.21;
+    float shore=smoothstep(.0,.37,reach+crosswind*.067);
+    float spec=pow(clamp(slope*1.39-.032,0.,1.),9.);
+    vec3 water=mix(vec3(.113,.355,.372),vec3(.073,.209,.302),depth);
+    ALBEDO=water*(.45+.55*shore)*(.39+1.06*slope);
+    ROUGHNESS=.32+.24*crosswind;
+    SPECULAR=.16;
+    NORMAL=normalize(NORMAL+vec3(dFdx(slope)*1.7,dFdy(slope)*3.,0.));
+    float lamps=abs(fract((sea.x+9.+(slope-.5)*(.45+reach*.32))/2.064+.5)-.5);
+    float trail=(1.-smoothstep(.006,.067+max(.0,reach)*.021,lamps))*exp(-max(.0,reach)*.76);
+    EMISSION=night ? vec3(.94,.504,.164)*lights*trail*(.083+spec*1.16)+vec3(.025,.06,.104)*slope
+                   : vec3(.64,.793,.81)*(.104*slope+.44*spec)*shore;
+}

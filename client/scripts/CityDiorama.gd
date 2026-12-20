@@ -1,7 +1,11 @@
 extends RefCounted
 # An illustrative province portrait. Blocks have stable addresses so new
 # development fills gaps without shuffling the streets of an existing town.
-enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE }
+enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE, WATER, TRAFFIC, HEADLIGHT, BOATS }
+const Finish=preload("res://scripts/Finish.gd")
+var water:ShaderMaterial
+var moving:=[]
+var fleet_origin:=0.0
 var batches := {}
 var rng := RandomNumberGenerator.new()
 var style: String
@@ -77,7 +81,7 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
             if park:
                 garden(x,z)
                 continue
-            box(x,.003,z,1.84,.046,1.54,curb)
+            box(x,.003,z,1.84,.046,1.54,curb,BLOCK,4)
             var lots:=2 if row>0 or level<3 or rng.randf()<.37 else 3
             for slot in range(lots):
                 rng.seed=site*1307+(row+6)*193+(col+6)*17+slot
@@ -95,16 +99,35 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
     rng.seed=site*179
     for i in range(27 if level>=4 else 8):
         var xx:=rng.randf_range(-8,8)
-        car(xx,1.+(.092 if i%2==0 else -.092))
+        # Keep vehicles in separate lanes with stable spacing and opposite headings.
+        var heading:=1 if i%2==0 else -1
+        car(-8.+floori(i*.5)*1.15+fposmod(xx,.42),1.+.092*heading,heading)
         if i%3==0: lamp(xx,1.28)
     flush(actor.root)
+    actor.city_scene=self
 
-func add(kind:int,pos:Vector3,extent:Vector3,ink:Color,rot:=Vector3.ZERO):
+func animate(t:float):
+    if water: water.set_shader_parameter("seconds",t)
+    for record in moving:
+        var mm:MultiMesh=record[0]
+        var base:Transform3D=record[2]
+        if record[3]==BOATS:
+            var origin:=Vector3(1.41 if base.origin.x<2.85 else 4.269,-.08,3.131)
+            var phase:=t*1.74+origin.x
+            var sway:=Basis(Vector3.RIGHT,.046*sin(phase*.81))*Basis(Vector3.BACK,.016*sin(phase))
+            base=Transform3D(sway,origin-sway*origin+Vector3.UP*.014*sin(phase))*base
+        else:
+            var speed:=.414 if base.origin.z>1. else -.523
+            base.origin.x=fposmod(base.origin.x+8.+t*speed,16.)-8.
+        mm.set_instance_transform(record[1],base)
+
+
+func add(kind:int,pos:Vector3,extent:Vector3,ink:Color,rot:=Vector3.ZERO,finish:=0):
     if not batches.has(kind): batches[kind]=[]
-    batches[kind].append([Transform3D(Basis.from_euler(rot)*Basis.from_scale(extent),pos),ink])
+    batches[kind].append([Transform3D(Basis.from_euler(rot)*Basis.from_scale(extent),pos),ink,finish])
 
-func box(x:float,y:float,z:float,w:float,h:float,d:float,ink:Color,kind:=BLOCK):
-    add(kind,Vector3(x,y,z),Vector3(w,h,d),ink)
+func box(x:float,y:float,z:float,w:float,h:float,d:float,ink:Color,kind:=BLOCK,finish:=0):
+    add(kind,Vector3(x,y,z),Vector3(w,h,d),ink,Vector3.ZERO,finish)
 
 func flush(parent:Node3D):
     for kind in batches:
@@ -124,23 +147,39 @@ func flush(parent:Node3D):
                 shape=ball
             GABLE: shape=PrismMesh.new()
             _: shape=BoxMesh.new()
-        var mat:=StandardMaterial3D.new()
-        mat.vertex_color_use_as_albedo=true
-        mat.vertex_color_is_srgb=true
-        mat.roughness=.84
-        if kind==LAMP: mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-        shape.material=mat
+        if kind==WATER:
+            water=Finish.make(Finish.TIDE)
+            water.set_shader_parameter("night",night)
+            water.set_shader_parameter("lights",lights/3.)
+            shape.material=water
+        elif kind in [LAMP,HEADLIGHT]:
+            var lamp_mat:=StandardMaterial3D.new()
+            lamp_mat.vertex_color_use_as_albedo=true
+            lamp_mat.vertex_color_is_srgb=true
+            lamp_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+            shape.material=lamp_mat
+        else:
+            var mat:=Finish.make(Finish.DISTRICT)
+            mat.set_shader_parameter("night",night)
+            shape.material=mat
         var mm:=MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.use_colors=true
+        mm.use_custom_data=true
         mm.mesh=shape
         mm.instance_count=batches[kind].size()
         for i in range(mm.instance_count):
             mm.set_instance_transform(i,batches[kind][i][0])
             mm.set_instance_color(i,batches[kind][i][1])
+            var finish:int=batches[kind][i][2]
+            if kind==TREE: finish=5
+            if kind==GABLE: finish=2
+            mm.set_instance_custom_data(i,Color(0,0,0,finish))
+            if kind in [TRAFFIC,HEADLIGHT,BOATS]:
+                moving.append([mm,i,batches[kind][i][0],kind])
         var node:=MultiMeshInstance3D.new()
         node.multimesh=mm
-        if kind==LAMP: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if kind in [LAMP,WATER,HEADLIGHT]: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         parent.add_child(node)
     batches.clear()
 
@@ -148,9 +187,9 @@ func road(x:float,z:float,vertical:bool,major:bool):
     var width:=.44 if major else .276
     var asphalt:=Color("42484b")
     if vertical:
-        box(x,-.008,-4.4 if coast else z,width,.022,10.8 if coast else 21,asphalt)
+        box(x,-.008,-4.4 if coast else z,width,.022,10.8 if coast else 21,asphalt,BLOCK,4)
     else:
-        box(x,-.005,z,26,.022,width,asphalt)
+        box(x,-.005,z,26,.022,width,asphalt,BLOCK,4)
         if major:
             for i in range(72):
                 box(-10+i*.29,.013,z,.135,.008,.018,Color("ecd39e"))
@@ -158,10 +197,10 @@ func road(x:float,z:float,vertical:bool,major:bool):
                 for k in range(5):
                     box(j*2.17+.823,.014,z-.16+.08*k,.105,.009,.034,stone)
 
-func car(x:float,z:float):
-    box(x,.051,z,.184,.081,.084,[clay,slate,stone,shade,Color("c3a449")][rng.randi()%5])
-    box(x-.011,.104,z,.104,.043,.077,shade)
-    if night and lights>0: box(x+.093,.062,z,.012,.03,.059,glow,LAMP)
+func car(x:float,z:float,heading:int):
+    box(x,.051,z,.184,.081,.084,[clay,slate,stone,shade,Color("c3a449")][rng.randi()%5],TRAFFIC)
+    box(x-.011*heading,.104,z,.104,.043,.077,shade,TRAFFIC,3)
+    if night and lights>0: box(x+.093*heading,.062,z,.012,.03,.059,glow,HEADLIGHT)
 
 func tree(x:float,z:float):
     var h:=rng.randf_range(.21,.48)
@@ -201,7 +240,7 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
     elif style=="Columns": facade=facade.lerp(Color("d4945e"),.27)
     elif style=="Tower" and level<3: facade=facade.lerp(Color("ae6446"),.4)
     box(x+.044,.032,z-.061,w+.105,.012,depth+.142,Color("605e55"))
-    box(x,h*.5,z,w,h,depth,facade)
+    box(x,h*.5,z,w,h,depth,facade,BLOCK,3 if tall else 1)
     box(x,.072,z,w+.034,.135,depth+.032,facade.darkened(.32))
     var floors:=maxi(1,int(h/.181))
     var step:=h/floors
@@ -212,13 +251,13 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
         var pane:=glow if lit else (Color("7397a3") if tall else shade)
         var kind:=LAMP if lit else BLOCK
         if tall:
-            box(x,y,z,w+.017,step*.32,depth+.017,facade.lightened(.26))
-            if lit: box(x-w*.16,y+.038,z+depth*.506,w*.43,.037,.019,pane,kind)
+            box(x,y,z,w+.017,step*.32,depth+.017,facade.lightened(.26),BLOCK,3)
+            if lit: box(x-w*.16,y+.038,z+depth*.506,w*.43,.037,.019,pane,kind,3)
         else:
             for k in [-1,0,1]:
-                box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane,kind)
+                box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane,kind,3)
             for k in [-1,1]:
-                box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind)
+                box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind,3)
     if not tall:
         box(x,.107,z+depth*.515,.092,.165,.035,shade)
         if h>.81:
@@ -313,19 +352,14 @@ func works(x:float,z:float):
         for k in range(2): box(sx,1.702+k*.228,z-.388,.18,.106,.18,stone,ROUND)
 
 func waterfront():
-    # Bands run parallel to the quay to suggest deeper water and lee shade.
-    box(0,-.181,6.89,38,.067,9.89,Color("1a5264"))
-    for j in range(16):
-        box(0,-.15,2.318+j*.104,38,.017,.104,Color("133642").lerp(Color("1a5264"),j/15.))
-    box(0,-.061,1.844,30,.217,.873,Color("988979"))
+    box(0,-.181,6.89,38,.067,9.89,Color.WHITE,WATER)
+    box(0,-.061,1.844,30,.217,.873,Color("988979"),BLOCK,4)
     box(0,.037,2.253,30,.081,.062,stone)
     for i in range(27):
         var x:float=-9+i*.688
         box(x,.1,2.178,.051,.145,.056,shade)
         if i%2==0: tree(x,1.639)
         if i%3==0: lamp(x,1.937)
-    for j in range(198):
-        box(rng.randf_range(-9,9),-.14,rng.randf_range(2.31,6.89),rng.randf_range(.059,.66),.004,.021,Color("397584") if not night else Color("2b5369"))
     if level>=4:
         for j in range(2):
             var x:float=-3.45+j*1.287
@@ -337,10 +371,10 @@ func waterfront():
             for k in range(3):
                 box(x,.141,2.949+k*.278,.47,.193,.224,[clay,glass,curb][k])
     for x in [1.41,4.269]:
-        box(x,-.129,3.131,1.753,.066,.438,Color("11303e"))
-        box(x,-.031,3.131,1.658,.222,.367,shade)
-        box(x,.114,3.131,1.417,.079,.347,stone)
-        box(x-.376,.249,3.131,.504,.246,.313,stone)
-        box(x-.376,.291,3.131,.52,.071,.326,glass)
-        box(x-.382,.462,3.131,.034,.256,.034,slate)
-        box(x+.288,.206,3.131,.578,.178,.304,clay)
+        box(x,-.129,3.131,1.753,.066,.438,Color("11303e"),BOATS)
+        box(x,-.031,3.131,1.658,.222,.367,shade,BOATS)
+        box(x,.114,3.131,1.417,.079,.347,stone,BOATS)
+        box(x-.376,.249,3.131,.504,.246,.313,stone,BOATS)
+        box(x-.376,.291,3.131,.52,.071,.326,glass,BOATS)
+        box(x-.382,.462,3.131,.034,.256,.034,slate,BOATS)
+        box(x+.288,.206,3.131,.578,.178,.304,clay,BOATS)
