@@ -110,6 +110,16 @@ public partial class Main
             Save("World-"+section);
         }
         CloseDesk();
+        foreach(string label in new[]{"Corporations","Resources","Blocs"})
+        {
+            if(!_ledger.Visible)ToggleLedger();
+            var tab=Controls(_ledger).OfType<Button>().Single(x=>x.Text==label);
+            var point=ScreenRect(tab).GetCenter();
+            Move(point);yield return true;Click(point);
+            for(int j=0;j<4;j++)yield return true;
+            Save("Ledger-"+label);
+        }
+        ToggleLedger();
         OpenMenu();
         for(int j=0;j<6;j++)yield return true;
         Save("Menu");
@@ -188,6 +198,44 @@ public partial class Main
             foreach(var f in Wait(2)) yield return f;
             Click(pos);
             foreach(var f in Wait(5)) yield return f;
+        }
+        if(scenario=="film")
+        {
+            // A continuous viewport capture. Drive the map with the same input as a player.
+            int frame=0;
+            void Record()
+            {
+                using var image=GetViewport().GetTexture().GetImage();
+                image.SaveJpg($"{output}/clip-{frame++:D4}.jpg",0.93f);
+            }
+            var centre=GetViewportRect().Size/2;
+            Move(centre);
+            for(int i=0;i<16;i++){yield return true;Record();}
+            var origin=centre;
+            Input.ParseInputEvent(new InputEventMouseButton{ButtonIndex=MouseButton.Middle,Pressed=true,Position=origin,GlobalPosition=origin});
+            for(int i=0;i<42;i++)
+            {
+                var target=centre+new Vector2(200,141)*(0.5f-0.5f*Mathf.Cos((i+1)*Mathf.Pi/42));
+                Input.ParseInputEvent(new InputEventMouseMotion{Position=target,GlobalPosition=target,Relative=target-origin,ButtonMask=MouseButtonMask.Middle});
+                origin=target;
+                yield return true;
+                Record();
+            }
+            Input.ParseInputEvent(new InputEventMouseButton{ButtonIndex=MouseButton.Middle,Pressed=false,Position=origin,GlobalPosition=origin});
+            Press(Key.E);
+            for(int i=0;i<22;i++){yield return true;Record();}
+            Press(Key.Q);
+            for(int i=0;i<8;i++){yield return true;Record();}
+            foreach(var f in Hit("Factories")){yield return f;Record();}
+            Check(_tab=="Factories","Film opens industry");
+            for(int i=0;i<23;i++){yield return true;Record();}
+            foreach(var f in Hit("Readiness")){yield return f;Record();}
+            Check(_tab=="Readiness","Film opens readiness");
+            for(int i=0;i<25;i++){yield return true;Record();}
+            Press(Key.Escape);
+            for(int i=0;i<16;i++){yield return true;Record();}
+            GD.Print($"Recorded {frame} consecutive frames");
+            yield break;
         }
         if(scenario=="directory")
         {

@@ -77,7 +77,7 @@ jobs:
           if [[ "$SIZE" == 1600x900 ]]; then
             for part in "Formation --nation 84 --capture-formation --zoom 10" "Alps --observer --center 11 46 --zoom 5 --mapmode terrain" "Model --observer --unit-gallery --gallery-page pieces" "Fleet --nation 183 --capture-sea --zoom 7"; do
               read -ra args <<< "$part"
-              xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy -- --screenshot "$MERIDIAN_PLAY_DIR/${args[0]}.png" --quit-after-frames 16 "${args[@]:1}" 2>&1 | tee -a build/review/detail.log
+              xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --verbose --path client --resolution "$SIZE" --audio-driver Dummy -- --screenshot "$MERIDIAN_PLAY_DIR/${args[0]}.png" --quit-after-frames 16 "${args[@]:1}" 2>&1 | tee -a build/review/detail.log
             done
           fi
           /usr/bin/time -v xvfb-run -a -s "-screen 0 2560x1440x24" "$GODOT" --path client --resolution "$SIZE" --audio-driver Dummy --disable-vsync -- --nation 183 --zoom 5 --click-probe 2>&1 | tee build/review/client.log
@@ -148,3 +148,53 @@ jobs:
         with:
           name: Play-${{ strategy.job-index }}
           path: build/scenes/
+
+  live:
+    if: contains(github.event.head_commit.message, '[film]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Cache Godot and Windows templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-mono-windows
+      - name: Download Godot and Windows templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          curl -sSL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip
+          unzip -q g.zip -d ~/godot
+          curl -sSL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz
+          unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
+            -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
+          rm g.zip t.tpz
+      - name: Verify live host
+        run: |
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          timeout 220 python3 scripts/check_host_resume.py
+      - name: Record the map and department navigation
+        if: always()
+        run: |
+          export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
+          export MERIDIAN_SESSION=film LIBGL_ALWAYS_SOFTWARE=1 MERIDIAN_PLAY_DIR="$PWD/build/film"
+          mkdir -p build/film
+          dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
+          timeout 250 "$GODOT" --headless --path client --import >build/import.log 2>&1
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --nation 84 --center 12.5 43 --zoom 6 --click-probe
+          test -s build/film/clip-0140.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Film
+          path: build/film/
