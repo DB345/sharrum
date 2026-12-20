@@ -370,3 +370,46 @@ jobs:
         with:
           name: Paired
           path: build/paired/
+
+  native-windows:
+    # Read only a scanned package from this repository. Pin the tested run in the evidence.
+    if: contains(github.event.head_commit.message, '[native 6.7]')
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50634382989
+          name: Meridian-6.7-development-x64
+          path: game
+      - name: Start the portable client and the bundled simulation on Windows
+        shell: pwsh
+        working-directory: game
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path ../results | Out-Null
+          Get-FileHash Meridian.exe, Meridian.pck, data_*/Meridian.Client.dll, Host/Meridian.Headless.exe | Format-List | Out-File ../results/hashes.txt
+          & .\Host\Meridian.Headless.exe --seed 1 --until 1999-02-01 --report ../results/month.json | Tee-Object ../results/host.txt
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -Path ../results/host.txt -Pattern 'Done: 1999-02-01')) { throw 'Host campaign failed' }
+          $process = Start-Process -FilePath .\Meridian.exe -ArgumentList '--headless --audio-driver Dummy --log-file ../results/client.log -- --nation 183 --advance 31 --zoom 5 --quit-after-frames 60' -PassThru
+          if (!$process.WaitForExit(150000)) { $process.Kill(); throw 'Client timeout' }
+          Get-Content ../results/client.log
+          if ($process.ExitCode -ne 0 -or !(Select-String -Quiet -Path ../results/client.log -Pattern 'date: 1999-02-01') -or (Select-String -Quiet -Path ../results/client.log -Pattern 'ERROR:|Unhandled exception')) { throw 'Windows startup failed' }
+      - name: Try a native display capture on the virtual adapter
+        working-directory: game
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
+          $process = Start-Process -FilePath .\Meridian.exe -ArgumentList '--audio-driver Dummy --resolution 1366x768 --log-file ../results/render.log -- --nation 84 --capture-formation --zoom 10 --screenshot ../results/Native.png --quit-after-frames 25' -PassThru
+          if (!$process.WaitForExit(120000)) { $process.Kill() }
+          if (Test-Path ../results/render.log) { Get-Content ../results/render.log | Select-Object -Last 18 }
+          if (!(Test-Path ../results/Native.png)) { Write-Warning 'No native display capture. Review adapter support.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Native-report
+          path: results/
