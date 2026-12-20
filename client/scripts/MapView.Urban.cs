@@ -35,6 +35,7 @@ public partial class MapView
         _trunks = new TrunkLayer(this);
         _lights = new LightLayer(this) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_trunks);
+        AddChild(new FreightLayer(this));
         AddChild(_lights);
         _smoke = new SmokeLayer(this);
         AddChild(_smoke);

@@ -299,7 +299,7 @@ public partial class Main
         Add("Load campaign & settings", () => { Enter(); OpenMenu(); });
         Add("Multiplayer", () => { Enter(); NetworkMenu(); });
         Add("Guided tour", () => { Enter(); StartTutorial(game); });
-        Add("Exit", () => GetTree().Quit());
+        Add("Exit", () => CloseClient());
         var version = new Label { Text = "ALPHA   /   " + ProjectSettings.GetSetting("application/config/version").AsString() };
         version.AddThemeColorOverride("font_color", UiTheme.Gold);
         col.AddChild(version);

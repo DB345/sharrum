@@ -546,6 +546,13 @@ func ship(kind: String):
         part(1,Vector3(0.49,0.57,0),Vector3(1.03,1.11,0.42),RUBBER)
         part(0,Vector3(0.46,0.78,0),Vector3(0.39,0.08,1.61),hull)
         part(2,Vector3(0.56,1.26,0),Vector3(0.076,0.67,0.076),STEEL)
+        # Control surfaces, sail windows and hatch details.
+        for side in [-1,1]:
+            part(0,Vector3(-2.6,-0.24,side*0.22),Vector3(0.34,0.58,0.078),hull,-0.32,-0.59*side)
+            for k in range(4):
+                part(0,Vector3(0.37+0.092*k,0.914,0.135*side),Vector3(0.058,0.047,0.037),GLASS)
+        for k in range(4):
+            part(0,Vector3(-1.58+k*0.235,0.455,0.089),Vector3(0.085,0.022,0.131),deck)
         part(0,Vector3(-2.48,0,0),Vector3(0.53,0.13,1.78),STEEL)
         part(0,Vector3(-2.48,0.36,0),Vector3(0.51,0.86,0.16),STEEL,-0.23)
         return
@@ -554,6 +561,8 @@ func ship(kind: String):
     skin(outline,0.21,0.604,0.82,hull)
     skin(outline,-0.165,0.159,0.811,Color("9f4934"))
     for side in [-1,1]:
+        for x in [-2.75,-2.21,1.3]:
+            part(2,Vector3(x,0.319,side*b*0.81),Vector3(0.069,0.139,0.069),STEEL)
         for i in range(9):
             part(0,Vector3(-2.61+i*0.462,0.126,side*(b-0.014)),Vector3(0.189,0.091,0.052),STEEL)
         part(0,Vector3(-0.665,0.257,side*b),Vector3(4.48,0.056,0.064),white)
@@ -577,6 +586,11 @@ func ship(kind: String):
             part(0,jet,Vector3(0.19,0.067,0.65),deck)
             part(0,jet+Vector3(-0.22,0.074,0),Vector3(0.173,0.178,0.062),white,0.38)
             part(1,jet+Vector3(0.14,0.065,0),Vector3(0.205,0.09,0.112),GLASS)
+        # Catapult rails and edge lamps are deck markings, never extra wing contacts.
+        for j in range(16):
+            part(0,Vector3(-2.93+j*0.32,0.471,-0.993),Vector3(0.111,0.028,0.036),Color("e6cf88"))
+        for j in range(2):
+            part(0,Vector3(1.74,0.456,-0.25+j*0.49),Vector3(2.65,0.023,0.039),STEEL)
         bridge(Vector3(-0.62,0.42,-0.81),0.84)
     elif kind == "transport":
         bridge(Vector3(-2.19,0.26,0),0.81)
@@ -608,6 +622,9 @@ func ship(kind: String):
 
 func bridge(p: Vector3, scale3: float):
     var s := scale3
+    for side in [-1,1]:
+        part(0,p+Vector3(0.14,0.705,side*0.515)*s,Vector3(0.81,0.084,0.279)*s,Color("596e7e"))
+        part(1,p+Vector3(0.39,0.805,side*0.58)*s,Vector3(0.089,0.09,0.077)*s,Color("bf5648") if side>0 else Color("4cb8a3"))
     part(3,p+Vector3.UP*0.4*s,Vector3(1.48,0.91,1.03)*s,Color("a3b6bd"))
     part(0,p+Vector3.UP*0.83*s,Vector3(1.16,0.18,0.94)*s,GLASS)
     part(0,p+Vector3.UP*0.98*s,Vector3(1.25,0.13,1.06)*s,Color("d5dad7"))
@@ -650,6 +667,17 @@ func aircraft(kind: String):
         var wing := PackedVector2Array([Vector2(1.0,0),Vector2(tip,span*side),Vector2(tip-chord*0.36,span*side),Vector2(1.0-chord,0)])
         if side<0: wing.reverse()
         skin(wing,0.04,0.124,0.97,metal)
+        # Maintenance seams follow the swept leading edge.
+        for j in range(1,4):
+            var r := j*0.209
+            var panel := Vector3(1.0-r*sweep-chord*(1.0-0.64*r)*0.46,0.049,side*span*r)
+            part(0,panel,Vector3(chord*(1.0-0.64*r)*0.72,0.014,0.018),trim.lightened(0.12))
+        if heavy:
+            for j in range(6):
+                part(0,Vector3(1.31-j*0.431,0.185,side*0.331),Vector3(0.082,0.085,0.063),GLASS)
+        if fighter:
+            part(0,Vector3(-2.299,0.632,side*0.624),Vector3(0.517,0.073,0.058),trim,0.48,side*0.36)
+
         part(0,Vector3(tip-0.14,0.06,span*side),Vector3(0.47,0.078,0.091),Color("ba4431") if side>0 else Color("319a8b"))
         var fin := PackedVector2Array([Vector2(-1.537,0),Vector2(-2.399,1.227*side),Vector2(-2.927,1.227*side),Vector2(-2.603,0)])
         if side<0: fin.reverse()

@@ -136,7 +136,7 @@ public partial class Main
             Preference("political_opacity", 3, TintLevels.Length));
         _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
         _quality = Choice("Graphics preset", new[] { "Low", "Medium", "High", "Ultra" }, Preference("quality",2,4));
-        Tooltips.Attach(_quality,"Low removes surface motion and uses counters. Medium restores cities and still models. High adds field textures, weather and animation. Ultra adds terrain shadows and smoother motion. Adjust individual options below before applying.");
+        Tooltips.Attach(_quality,"Low removes surface motion and uses counters. Medium restores cities and still models. High adds field textures, weather and animation. Ultra adds terrain shadows and smoother motion. Medium and Low also disable illustrative freight movement. Adjust individual options below before applying.");
         _models = Choice("Formations", new[] { "Counters only", "Models + counters (still)", "Models + counters", "Models only" }, Preference("unit_models", 2, 4));
         Tooltips.Attach(_models, "At strategic zoom all views retain counters. Green shows strength, blue shows morale. Amber warns of low supply. A plus badge opens a stack.");
         _warFx = Choice("Fires and smoke", new[] { "Off", "On" }, Preference("war_effects", 1, 2));

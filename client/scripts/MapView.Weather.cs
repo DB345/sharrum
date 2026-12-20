@@ -156,6 +156,9 @@ public partial class MapView
 
     public override void _ExitTree()
     {
+        _urbanPixels?.Dispose();
+        _urbanTexture?.Dispose();
+        _smokeMaterial?.Dispose();
         _ocean?.Dispose();
         _surface?.Dispose();
         _forecast?.Dispose();

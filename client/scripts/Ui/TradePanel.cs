@@ -69,6 +69,7 @@ public partial class TradePanel : PanelContainer
         goodsBox.MoveChild(_goodsNote, 0);
         _partners = Tab("Agreements", 6, out var agreeBox);
         _slots = new Label();
+        Tooltips.Attach(_slots,"Map lines connect trading partners. Width and moving dots reflect total annual trade. Movement is illustrative and does not track individual vessels. Rival links are red.");
         agreeBox.AddChild(_slots);
         agreeBox.MoveChild(_slots, 0);
         agreeBox.AddChild(new HSeparator());

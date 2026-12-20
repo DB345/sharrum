@@ -353,10 +353,31 @@ public partial class Main : Node2D
         while (!condition(_runner.Snapshot) && DateTime.UtcNow < until) System.Threading.Thread.Sleep(2);
     }
 
+    private bool _closing;
+    private void CloseClient()
+    {
+        if (_closing) return;
+        _closing = true;
+        var tree = GetTree();
+        if (_sound == null) { tree.Quit(); return; }
+        _sound.Silence();
+        // Let the audio thread retire the Ogg playbacks before ObjectDB shutdown.
+        tree.CreateTimer(0.15, true, false, true).Timeout += () => tree.Quit();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest) CloseClient();
+    }
+
     public override void _ExitTree()
     {
         // The scene tree outlives a campaign on load, restart and return to the title.
-        if (_sound != null) GetTree().NodeAdded -= OnCampaignNodeAdded;
+        if (_sound != null)
+        {
+            GetTree().NodeAdded -= OnCampaignNodeAdded;
+            GetTree().AutoAcceptQuit = true;
+        }
         _link?.Dispose();
         _runner?.Dispose();
         _flags?.Dispose();
@@ -574,6 +595,7 @@ public partial class Main : Node2D
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
         layer.AddChild(_errorLabel);
         BuildCampaignMenu(layer);
+        GetTree().AutoAcceptQuit = false;
         BuildNetwork(layer);
         BuildInspector(layer);
         BuildDesk(layer);
@@ -1415,7 +1437,7 @@ public partial class Main : Node2D
         if (_quitAfterFrames > 0 && _frames >= _quitAfterFrames)
         {
             GD.Print($"FPS: {Engine.GetFramesPerSecond():F1}  date: {_snap?.Date}  ticks: {_runner.TicksRun}");
-            GetTree().Quit();
+            CloseClient();
         }
     }
 }

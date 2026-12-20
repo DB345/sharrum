@@ -603,6 +603,14 @@ public partial class MapView : Node2D
     private partial class RouteLayer(MapView map) : Node2D
     {
         public PlayerTrade? Trade;
+        private ulong _pulse;
+        public override void _Process(double delta)
+        {
+            if (Trade == null || map.DetailLevel < 2) return;
+            ulong frame = Time.GetTicksMsec()/66ul;
+            if (frame != _pulse) QueueRedraw();
+            _pulse = frame;
+        }
 
         public override void _Draw()
         {
@@ -623,6 +631,27 @@ public partial class MapView : Node2D
                     prev = next;
                 }
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, width);
+                // Keep the pulse speed continuous through ports and across the date line.
+                if (map.DetailLevel < 2 || p.Exports + p.Imports <= 0 || !double.IsFinite(p.RouteKm)) continue;
+                float length = 0;
+                for (int j=0;j<segs.Count;j+=2) length += segs[j].DistanceTo(segs[j+1]);
+                if (length * map.Zoom < 35) continue;
+                int pulses=1+(int)(2*(p.Exports+p.Imports)/System.Math.Max(top,1e-9));
+                float step=length/pulses;
+                float offset=Mathf.PosMod(Time.GetTicksMsec()*0.015f+p.Nation*13f,step);
+                for (int j=0;j<segs.Count;j+=2)
+                {
+                    var leg=segs[j+1]-segs[j];
+                    float distance=leg.Length();
+                    while (offset < distance)
+                    {
+                        var at=segs[j]+leg*(offset/distance);
+                        DrawCircle(at,3.5f/map.Zoom,new Color("112334c4"));
+                        DrawCircle(at,2.1f/map.Zoom,c.Lightened(0.32f));
+                        offset+=step;
+                    }
+                    offset-=distance;
+                }
             }
         }
     }

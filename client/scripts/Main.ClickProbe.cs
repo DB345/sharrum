@@ -134,7 +134,7 @@ public partial class Main
         _probe ??= scenario is "survey" or "sample" ? Survey(dir) : scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
         try
         {
-            if (!_probe.MoveNext()) { _clickProbe = false; GetTree().Quit(); }
+            if (!_probe.MoveNext()) { _clickProbe = false; CloseClient(); }
         }
         catch(Exception e) { _clickProbe=false; GD.PrintErr("PLAY failed " + e); GetTree().Quit(1); }
     }

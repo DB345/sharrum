@@ -38,6 +38,27 @@ public partial class SoundBoard : Node
         }
     }
 
+    private bool _silent;
+    public void Silence()
+    {
+        if (_silent) return;
+        _silent = true;
+        SetProcess(false);
+        foreach (var channel in _score) Release(channel);
+        foreach (var channel in _pool) Release(channel);
+        _fx.Clear();
+
+        static void Release(AudioStreamPlayer player)
+        {
+            if (!IsInstanceValid(player)) return;
+            player.StreamPaused = false;
+            player.Stop();
+            player.Stream = null;
+        }
+    }
+
+    public override void _ExitTree() => Silence();
+
     public void SetVolumes(float music, float effects)
     {
         _music = Mathf.Clamp(music, 0, 1);
@@ -78,7 +99,7 @@ public partial class SoundBoard : Node
 
     public void Play(Sfx kind)
     {
-        if (_effects <= 0 || !_fx.TryGetValue(kind, out var clip)) return;
+        if (_silent || _effects <= 0 || !_fx.TryGetValue(kind, out var clip)) return;
         ulong now = Time.GetTicksMsec();
         if (_last.TryGetValue(kind, out ulong t) && now - t < (kind == Sfx.Click ? 90ul : kind is Sfx.Battle or Sfx.Convoy ? 950ul : 200ul)) return;
         _last[kind] = now;
