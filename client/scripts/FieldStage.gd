@@ -1,6 +1,9 @@
 extends RefCounted
 # One static vertex-painted mesh for the inspection ground. No per-frame noise.
 var mesh := SurfaceTool.new()
+var next_index:=0
+# Bounded and shared with the expanded view, released with the inspector.
+var cached:Dictionary={}
 var rng := RandomNumberGenerator.new()
 var earth: Color
 var turf: Color
@@ -18,12 +21,27 @@ func tri(a:Vector3,b:Vector3,c:Vector3,color:Color):
     mesh.add_vertex(a)
     mesh.add_vertex(b)
     mesh.add_vertex(c)
+    mesh.add_index(next_index)
+    mesh.add_index(next_index+1)
+    mesh.add_index(next_index+2)
+    next_index+=3
 
 func vertex(x:float,z:float)->Vector3:
     var relief:=smoothstep(1.18,3.5,Vector2(x,z).length())
     return Vector3(x,-.008+relief*(.284+noise.get_noise_2d(x,z)*.247),z)*scale
 
 func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
+    var variant:=posmod(location,2)
+    var key:=variant+2*int(large)+4*int(battle)+8*int(terrain=="Desert")
+    if not cached.has(key):
+        if cached.size()>=4: cached.erase(cached.keys()[0])
+        cached[key]=make_mesh(variant,large,battle,terrain)
+    var item:=MeshInstance3D.new()
+    item.mesh=cached[key]
+    item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    parent.add_child(item)
+
+func make_mesh(location:int,large:bool,battle:bool,terrain:String)->ArrayMesh:
     mounted=large
     scale=2.06 if large else 1.
     rng.seed=location+328
@@ -36,22 +54,23 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
         earth=Color("c3a072")
     mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
     # Low sloping berms, a muted worn lane and contact shading.
-    for row in range(94):
-        var z:float=row*.137-6.65
-        for col in range(86):
-            var x:float=col*.137-5.96
-            var a:=vertex(x,z)
-            var b:=vertex(x+.137,z)
-            var c:=vertex(x+.137,z+.137)
-            var d:=vertex(x,z+.137)
-            var ca:=ground(a)
-            var cb:=ground(b)
-            var cc:=ground(c)
-            var cd:=ground(d)
-            mesh.set_normal(Vector3.UP)
-            for v in [[a,ca],[c,cc],[b,cb],[a,ca],[d,cd],[c,cc]]:
-                mesh.set_color(v[1])
-                mesh.add_vertex(v[0])
+    # Evaluate every vertex once, share it among neighboring triangles.
+    mesh.set_normal(Vector3.UP)
+    const WIDTH:=87
+    for row in range(95):
+        for col in range(WIDTH):
+            var v:=vertex(col*.137-5.96,row*.137-6.65)
+            mesh.set_color(ground(v))
+            mesh.add_vertex(v)
+            if row>0 and col>0:
+                var a:=next_index-WIDTH-1
+                mesh.add_index(a)
+                mesh.add_index(next_index)
+                mesh.add_index(a+1)
+                mesh.add_index(a)
+                mesh.add_index(next_index-1)
+                mesh.add_index(next_index)
+            next_index+=1
     for i in range(690):
         var x:=rng.randf_range(-4.8,4.8)
         var z:=rng.randf_range(-4.8,2.96)
@@ -77,11 +96,7 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
     mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
     mat.cull_mode=BaseMaterial3D.CULL_DISABLED
     mesh.set_material(mat)
-    mesh.index()
-    var item:=MeshInstance3D.new()
-    item.mesh=mesh.commit()
-    item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    parent.add_child(item)
+    return mesh.commit()
 
 func ground(p:Vector3)->Color:
     var x:=p.x/scale
@@ -93,6 +108,9 @@ func ground(p:Vector3)->Color:
     ink=ink.darkened(.48*(1.-smoothstep(.066,.66,shadow)))
     ink=ink.darkened(.033+noise.get_noise_2d(13*x,13*z)*.063+patch*.14)
     if mounted and absf(dist-.45)<.085: ink=ink.darkened(.13)
+    if not mounted:
+        var feet:=minf(Vector2(x-.214,z-.211).length(),Vector2(x+.214,z+.194).length())
+        ink=ink.darkened(.33*(1.-smoothstep(.04,.25,feet)))
     var depth:=-(z*.88+x*.39)
     var distant:=Color("91a69f").lerp(Color("c6cec2"),smoothstep(2.9,4.35,depth))
     return ink.lerp(distant,smoothstep(.74,4.3,depth)*.87)

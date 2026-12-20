@@ -83,11 +83,26 @@ func check_view(actor,output,title):
     for child in dialog.get_children():
         if child.has_method("orbit"): view=child
     var where:=Vector2(dialog.size)*.5
+    # A held-button motion needs a real press to acquire GUI focus.
+    var start:=InputEventMouseButton.new()
+    start.button_index=MOUSE_BUTTON_LEFT
+    start.button_mask=MOUSE_BUTTON_MASK_LEFT
+    start.position=where
+    start.pressed=true
+    dialog.push_input(start,true)
+    await process_frame
     var drag:=InputEventMouseMotion.new()
     drag.button_mask=MOUSE_BUTTON_MASK_LEFT
     drag.relative=Vector2(57,0)
-    drag.position=where
+    drag.position=where+drag.relative
     dialog.push_input(drag,true)
+    await process_frame
+    var release:=InputEventMouseButton.new()
+    release.button_index=MOUSE_BUTTON_LEFT
+    release.position=drag.position
+    release.pressed=false
+    dialog.push_input(release,true)
+    await process_frame
     var zoom:=InputEventMouseButton.new()
     zoom.button_index=MOUSE_BUTTON_WHEEL_UP
     zoom.pressed=true

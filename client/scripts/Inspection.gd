@@ -13,6 +13,7 @@ var preview_zoom := 1.
 var base_size := 0.
 var expand_button: Button
 var pending_city := false
+var field_cache:Dictionary={}
 
 func _ready():
     $Switch.toggled.connect(show_model)
@@ -89,6 +90,7 @@ func expand_view():
     dialog.add_child(view)
     view.district=district.duplicate()
     view.facing=facing
+    view.field_cache=field_cache
     view.inspect.callv(last.slice(0,7))
     view.get_node("Switch").hide()
     view.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -102,7 +104,7 @@ func expand_view():
     return view
 
 func orbit(event: InputEvent):
-    if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+    if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
         var limit:=.38 if last[0]=="city" else 1.15
         yaw_offset=clampf(yaw_offset-event.relative.x*.004,-limit,limit)
     if event is InputEventMouseButton and event.pressed:
@@ -181,7 +183,9 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     focus = Vector3(.32,1.31 if kind=="artillery" else 1.,.16) if mounted else Vector3(0,.732 if kind=="special_forces" else .916,0)
     if kind=="air_defense": focus=Vector3(0,1.341,0)
     if not map_piece:
-        FieldStage.new().build(root,location,mounted,fighting,terrain)
+        var field:=FieldStage.new()
+        field.cached=field_cache
+        field.build(root,location,mounted,fighting,terrain)
         camera.environment.background_color=Color("b9c6b8")
         camera.environment.ambient_light_energy=.93
         for light in camera.get_parent().get_children():
