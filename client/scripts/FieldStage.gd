@@ -36,7 +36,7 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
         earth=Color("c3a072")
     mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
     # Low sloping berms, a muted worn lane and contact shading.
-    for row in range(68):
+    for row in range(94):
         var z:float=row*.137-6.65
         for col in range(86):
             var x:float=col*.137-5.96
@@ -44,15 +44,14 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
             var b:=vertex(x+.137,z)
             var c:=vertex(x+.137,z+.137)
             var d:=vertex(x,z+.137)
-            var patch:=noise.get_noise_2d(x*.94,z*.89)
-            var dist:=absf(z+patch*.26)
-            var ink:=earth.lerp(turf,smoothstep(.43,1.03,dist))
-            var shadow:=Vector2(x*(.65 if mounted else 1.6),z).length()
-            ink=ink.darkened(.48*(1.-smoothstep(.066,.66,shadow)))
-            ink=ink.darkened(rng.randf_range(.018,.067)+patch*.14)
-            if mounted and absf(dist-.45)<.085: ink=ink.darkened(.13)
-            tri(a,c,b,ink)
-            tri(a,d,c,ink.darkened(.018))
+            var ca:=ground(a)
+            var cb:=ground(b)
+            var cc:=ground(c)
+            var cd:=ground(d)
+            mesh.set_normal(Vector3.UP)
+            for v in [[a,ca],[c,cc],[b,cb],[a,ca],[d,cd],[c,cc]]:
+                mesh.set_color(v[1])
+                mesh.add_vertex(v[0])
     for i in range(690):
         var x:=rng.randf_range(-4.8,4.8)
         var z:=rng.randf_range(-4.8,2.96)
@@ -83,3 +82,17 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
     item.mesh=mesh.commit()
     item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(item)
+
+func ground(p:Vector3)->Color:
+    var x:=p.x/scale
+    var z:=p.z/scale
+    var patch:=noise.get_noise_2d(x*.94,z*.89)
+    var dist:=absf(z+patch*.26)
+    var ink:=earth.lerp(turf,smoothstep(.43,1.03,dist))
+    var shadow:=Vector2(x*(.65 if mounted else 1.6),z).length()
+    ink=ink.darkened(.48*(1.-smoothstep(.066,.66,shadow)))
+    ink=ink.darkened(.033+noise.get_noise_2d(13*x,13*z)*.063+patch*.14)
+    if mounted and absf(dist-.45)<.085: ink=ink.darkened(.13)
+    var depth:=-(z*.88+x*.39)
+    var distant:=Color("91a69f").lerp(Color("c6cec2"),smoothstep(2.9,4.35,depth))
+    return ink.lerp(distant,smoothstep(.74,4.3,depth)*.87)

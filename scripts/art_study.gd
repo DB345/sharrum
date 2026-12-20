@@ -1,9 +1,13 @@
 extends SceneTree
 # Exercise actual 3D inspector scenes. These are fixed art test cases, never campaign data.
+var film:=false
+const SHOTS:=["OldTown","infantry","armor","Harbor","special_forces","mechanized","air_defense","Night"]
+
 func _initialize():
     call_deferred("review")
 
 func review():
+    film=OS.get_cmdline_user_args().has("film")
     var output := OS.get_cmdline_user_args()[0]
     var scene := load("res://scenes/Inspection.tscn") as PackedScene
     var cases := [
@@ -15,6 +19,7 @@ func review():
         ["Night",2078,7,"Urban",true,"Pagoda",true,false,1,2,true],
         ["Works",1602,4,"Urban",false,"Spire",false,false,2,1,false]]
     for item in cases:
+        if film and not SHOTS.has(item[0]): continue
         var actor = scene.instantiate()
         root.add_child(actor)
         if actor.has_method("city_context"):
@@ -22,6 +27,7 @@ func review():
         actor.inspect("city",item[1],item[2],Color("4770aa"),false,item[3],item[4])
         await capture(actor,output,item[0])
     for kind in ["infantry","special_forces","armor","mechanized","artillery","air_defense"]:
+        if film and not SHOTS.has(kind): continue
         var actor = scene.instantiate()
         root.add_child(actor)
         actor.inspect(kind,1,3,Color("4770aa"),false)
@@ -41,6 +47,57 @@ func capture(actor,output,title):
     await RenderingServer.frame_post_draw
     var photo=stage.get_texture().get_image()
     print(title," ",photo.get_size()," batches ",actor.root.get_child_count())
-    if photo.save_png(output+"/"+title+".png")!=OK:
-        push_error("Failed to save "+title)
+    if film:
+        var offset:=SHOTS.find(title)*48
+        for i in range(48):
+            var t:float=float(i)/47.
+            actor.yaw_offset=(smoothstep(0.,1.,t)-.5)*(.423 if actor.last[0]=="city" else .94)
+            actor.frame()
+            await RenderingServer.frame_post_draw
+            var frame:=stage.get_texture().get_image()
+            if frame.save_jpg(output+"/%04d.jpg"%(offset+i),.94)!=OK: push_error("film write")
+    else:
+        if photo.save_png(output+"/"+title+".png")!=OK: push_error("Failed to save "+title)
+        if title in ["Harbor","armor"] and actor.has_method("expand_view"):
+            await check_view(actor,output,title)
     actor.free()
+
+func check_view(actor,output,title):
+    var button:Button=actor.expand_button
+    var pt:=button.get_global_rect().get_center()
+    for down in [true,false]:
+        var press:=InputEventMouseButton.new()
+        press.button_index=MOUSE_BUTTON_LEFT
+        press.position=pt
+        press.pressed=down
+        root.push_input(press,true)
+        await process_frame
+    var dialog:AcceptDialog
+    for child in actor.get_children():
+        if child is AcceptDialog: dialog=child
+    if not dialog or not dialog.visible:
+        push_error("Expand button did not open "+title)
+        return
+    await process_frame
+    var view=dialog.get_child(0)
+    for child in dialog.get_children():
+        if child.has_method("orbit"): view=child
+    var where:=Vector2(dialog.size)*.5
+    var drag:=InputEventMouseMotion.new()
+    drag.button_mask=MOUSE_BUTTON_MASK_LEFT
+    drag.relative=Vector2(57,0)
+    drag.position=where
+    dialog.push_input(drag,true)
+    var zoom:=InputEventMouseButton.new()
+    zoom.button_index=MOUSE_BUTTON_WHEEL_UP
+    zoom.pressed=true
+    zoom.position=where
+    dialog.push_input(zoom,true)
+    await process_frame
+    await RenderingServer.frame_post_draw
+    if view.yaw_offset==0. or view.preview_zoom<=1.:
+        push_error("Drag or zoom did not reach "+title)
+    print("Expanded ",title," rotation ",view.yaw_offset," zoom ",view.preview_zoom)
+    dialog.get_texture().get_image().save_png(output+"/Expanded"+title+".png")
+    dialog.hide()
+    await process_frame

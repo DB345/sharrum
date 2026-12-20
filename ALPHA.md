@@ -1,6 +1,12 @@
-# Meridian 0.1.0-alpha.6.7.1
+# Meridian 0.1.0-alpha.6.7.2
 
-## Visual preview
+## Models and cities preview
+
+Select a visible province or one of your armies and choose **Expand** for a larger 3D study. Drag horizontally and scroll to zoom. Close the study to return to the campaign. It shows the selection when you opened it and leaves the campaign clock alone. Pause first if you want time to stand still.
+
+With cities enabled, provinces start in 3D. **Artwork** returns to the older illustrations. Try Rome, Tokyo, Cairo and Washington. Press F6 to cycle daylight, local night and global night. The portraits are illustrative neighborhoods informed by province data. Buildings, roads, moored ships and other street details do not identify individual assets or orders. The marker counter remains the source for formation strength.
+
+## Political map
 
 Open Political over western Europe to compare royal blue France, green Italy and Atlantic blue Portugal. Check the dark and light boundary strokes at several zoom levels. Select High in F10 and zoom in on a formation for the new models. The military counter still carries the actual strength. These are representative designs for the simulated classes.
 

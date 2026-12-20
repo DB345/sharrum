@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: ${{ fromJSON(contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -65,10 +65,14 @@ jobs:
             timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --screenshot "$out/$name.png" --quit-after-frames 16 "$@" 2>&1 | tee -a "$out/render.log"
             test -s "$out/$name.png"
           }
-          if [[ "$VIEW" == study ]]; then
+          if [[ "$VIEW" == film ]]; then
+            cp scripts/art_study.gd client/art_study.gd
+            timeout 780 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" film 2>&1 | tee "$out/render.log"
+            test "$(find "$out" -name '*.jpg' | wc -l)" = 384
+          elif [[ "$VIEW" == study ]]; then
             cp scripts/art_study.gd client/art_study.gd
             timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" 2>&1 | tee "$out/render.log"
-            test "$(find "$out" -name '*.png' | wc -l)" = 13
+            test "$(find "$out" -name '*.png' | wc -l)" = 15
           elif [[ "$VIEW" == cities ]]; then
             capture Tokyo --nation 87 --capture-capital --zoom 19
             capture Cairo --nation 52 --capture-capital --zoom 18
@@ -147,7 +151,7 @@ jobs:
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.1-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.2-Preview-Windows-x64
           path: build/windows/
   native-windows:
     needs: package
@@ -159,7 +163,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.1-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.2-Preview-Windows-x64
           path: game
       - name: Start the portable client and the bundled simulation on Windows
         shell: pwsh
@@ -179,7 +183,7 @@ jobs:
         shell: pwsh
         run: |
           Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
-          $process = Start-Process -FilePath .\Meridian.exe -ArgumentList '--audio-driver Dummy --resolution 1366x768 --log-file ../results/render.log -- --nation 84 --capture-formation --zoom 10 --screenshot ../results/Native.png --quit-after-frames 25' -PassThru
+          $process = Start-Process -FilePath .\Meridian.exe -ArgumentList '--audio-driver Dummy --resolution 1366x768 --log-file ../results/render.log -- --nation 87 --capture-capital --zoom 19 --screenshot ../results/Native.png --quit-after-frames 25' -PassThru
           if (!$process.WaitForExit(120000)) { $process.Kill() }
           if (Test-Path ../results/render.log) { Get-Content ../results/render.log | Select-Object -Last 18 }
           if (!(Test-Path ../results/Native.png)) { Write-Warning 'No native display capture. Review adapter support.' }

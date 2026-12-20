@@ -67,7 +67,9 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
             if row==0 and col==0 and capital:
                 civic()
                 continue
-            if row==0 and col==-1 and industry==2:
+            var west:=site%2==0
+            var industrial_lot:bool=col==((-2 if west else 2) if capital else -1)
+            if row==0 and industrial_lot and industry==2:
                 works(x,z)
                 continue
             var park:=rng.randf()>.49+level*.069
@@ -205,7 +207,8 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
     var step:=h/floors
     for j in range(floors):
         var y:=(j+.56)*step
-        var lit:=night and not ruined and rng.randf()<.173*lights
+        var window_roll:=rng.randf()
+        var lit:=night and not ruined and window_roll<.173*lights
         var pane:=glow if lit else (Color("7397a3") if tall else shade)
         var kind:=LAMP if lit else BLOCK
         if tall:
@@ -246,6 +249,12 @@ func civic():
     box(0,.036,0,1.874,.118,1.53,stone)
     for j in range(3): box(0,.11+j*.061,.391,1.38-j*.11,.065,.391-j*.049,curb)
     box(0,.454,-.134,1.39,.737,.823,stone)
+    if style=="Capitol":
+        for side in [-1,1]:
+            box(side*.74,.336,-.148,.43,.526,.647,stone)
+            box(side*.74,.632,-.148,.441,.077,.684,slate)
+            for k in range(3):
+                box(side*(.701+k*.096),.378,.183,.059,.209,.036,shade)
     for i in range(7):
         var x:float=(i-3)*.189
         box(x,.484,.294,.117,.436,.047,glow if night and lights else shade,LAMP if night and lights else BLOCK)
@@ -275,7 +284,10 @@ func civic():
         _:
             box(0,1.021,-.13,.76,.42,.76,stone,ROUND)
             box(0,1.211,-.13,.871,.079,.871,curb,ROUND)
-            box(0,1.261,-.13,.823,.797,.823,stone.lightened(.14) if style=="Capitol" else bronze,DOME)
+            box(0,1.261,-.13,.823,.797,.823,Color("8698a4") if style=="Capitol" else bronze,DOME)
+            for step in range(12):
+                var angle:=TAU*step/12
+                box(.368*sin(angle),1.059,-.13+.368*cos(angle),.068,.192,.061,shade)
             box(0,1.721,-.13,.112,.241,.112,stone,ROUND)
             box(0,1.89,-.13,.073,.164,.073,glow,SPIRE)
             if style=="Minarets":
