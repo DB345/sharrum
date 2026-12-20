@@ -12,6 +12,7 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public partial class TopBar : PanelContainer
 {
+    public event Action<string>? StatisticRequested;
     public event Action? DeskRequested;
     public event Action? NationClicked;
     public event Action? PauseToggled;
@@ -66,7 +67,7 @@ public partial class TopBar : PanelContainer
         AddChild(stack);
         stack.AddThemeConstantOverride("separation", 2);
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
+        row.AddThemeConstantOverride("separation", 3);
         stack.AddChild(row);
 
         // who we are
@@ -75,6 +76,8 @@ public partial class TopBar : PanelContainer
         _nation = new Label { CustomMinimumSize = new Vector2(96, 0), VerticalAlignment = VerticalAlignment.Center };
         _nation.AddThemeFontOverride("font", UiTheme.Bold);
         _nation.AddThemeFontSizeOverride("font_size", 18);
+        _nation.ClipText=true;
+        _nation.CustomMinimumSize=new(132,0);
         row.AddChild(_nation);
         _nation.MouseFilter = MouseFilterEnum.Stop;
         _nation.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -91,6 +94,7 @@ public partial class TopBar : PanelContainer
         Button Nav(string text, string tip, Action open)
         {
             var b = new Button { Text = text, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "NavButton" };
+            DepartmentIcons.Set(b,text);
             Tooltips.Attach(b, tip);
             b.Pressed += open;
             row.AddChild(b);
@@ -145,9 +149,18 @@ public partial class TopBar : PanelContainer
         // the figures that matter, each with its breakdown
         var strip = new ScrollContainer { VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
             HorizontalScrollMode = ScrollContainer.ScrollMode.ShowNever, CustomMinimumSize = new Vector2(0, 24) };
-        stack.AddChild(strip);
+        var metrics=new HBoxContainer();
+        stack.AddChild(metrics);
+        strip.SizeFlagsHorizontal=SizeFlags.ExpandFill;
+        metrics.AddChild(strip);
+        foreach(int direction in new[]{-1,1})
+        {
+            var arrow=SmallButton(direction<0?"‹":"›","Scroll national indicators");
+            arrow.Pressed+=()=>strip.ScrollHorizontal+=direction*300;
+            metrics.AddChild(arrow);
+        }
         _items = new HBoxContainer();
-        _items.AddThemeConstantOverride("separation", 16);
+        _items.AddThemeConstantOverride("separation", 14);
         strip.AddChild(_items);
     }
 
@@ -181,7 +194,7 @@ public partial class TopBar : PanelContainer
             _nation.Text = n.Name;
         }
 
-        _date.Text = snap.Date.ToString();
+        _date.Text = new DateTime(snap.Date.Year,snap.Date.Month,snap.Date.Day).ToString("dd MMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
         _pause.Text = snap.Finished ? "End" : snap.Paused ? "Play" : "Pause";
         _speedPips.Text = new string('●', snap.Speed) + new string('○', 5 - snap.Speed);
         _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
@@ -203,6 +216,10 @@ public partial class TopBar : PanelContainer
                 box.AddChild(caption);
                 box.AddChild(value);
                 var key = item.Key;
+                box.MouseDefaultCursorShape=CursorShape.PointingHand;
+                box.GuiInput+=e=>{
+                    if(e is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Left})StatisticRequested?.Invoke(key);
+                };
                 Tooltips.Attach(box, () =>
                 {
                     var it = _snap?.TopBar.FirstOrDefault(t => t.Key == key);
@@ -212,6 +229,7 @@ public partial class TopBar : PanelContainer
                 _itemLabels[item.Key] = cell = (box, caption, value);
             }
             cell.Box.Show();
+            cell.Value.AddThemeColorOverride("font_color",item.Key=="treasury"?UiTheme.Gold:UiTheme.Text);
             if (cell.Box.GetIndex() != index) _items.MoveChild(cell.Box, index);
             index++;
             cell.Caption.Text = item.Label;

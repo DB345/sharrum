@@ -94,7 +94,7 @@ public partial class Main
             "World news","Crisis pause","Contact pause","Economy","Military","Politics","Industry","Diplomacy","Technology"})
             if (_prefs.GetValue("desk",k,k=="Monthly pause"?0:1).AsInt32()==0) _off.Add(k);
         ConfigureDeskClock();
-        _veil=new ColorRect {Color=new Color("030b145f"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
+        _veil=new ColorRect {Color=new Color("030b1438"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
         layer.AddChild(_veil);
         _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _desk=new PanelContainer();
@@ -103,7 +103,7 @@ public partial class Main
         void Fit()
         {
             var vp=GetViewportRect().Size;
-            var size=new Vector2(Math.Min(960,vp.X-32),Math.Min(740,vp.Y-80));
+            var size=new Vector2(Math.Min(Math.Clamp(vp.X*0.60f,960,1110),vp.X-32),Math.Min(850,vp.Y-80));
             _desk.OffsetLeft=-size.X/2;_desk.OffsetRight=size.X/2;
             _desk.OffsetTop=-size.Y/2;_desk.OffsetBottom=size.Y/2;
         }
@@ -116,6 +116,7 @@ public partial class Main
         var headings=Stack(banner,2);
         Copy(headings,"M E R I D I A N     /     NATIONAL  OFFICE",12,Parchment,true);
         _folio=Copy(headings,"",21,null,true);
+        Tap(banner,"Find",()=>_directory.PopupCentered(),"Search departments and map modes (Ctrl+K)");
         Tap(banner,"Close   ×",CloseDesk,"Return to the map (Esc)");
         var nav=Row(col,6);
         foreach(var t in new[]{"Briefing","World","Decisions","Investments","Battles","History","Settings"})
@@ -178,6 +179,7 @@ public partial class Main
     private void UpdateDesk(WorldSnapshot s)
     {
         var d=s.Cabinet;
+        foreach(var link in _nationalLinks)link.Visible=d!=null;
         if(_worldButton!=null)
         {
             bool emergency=s.Strategy?.Crises.Any(x=>!x.Easing)==true;
@@ -360,7 +362,9 @@ public partial class Main
     }
     private void DeskSettings(Briefing d)
     {
-        Copy(_page,"Interruptions",21,Parchment,true);
+        var heading=Row(_page);
+        Copy(heading,"Interruptions",21,Parchment,true);
+        Tap(heading,"Graphics and sound   F10",()=>{CloseDesk();OpenMenu();},"Campaign preferences, saves and accessibility.");
         Copy(_page,"Pending decisions stay available here even if popups are disabled. A paused clock stays paused until you press Play.",15,InkLight);
         void Check(Node parent,string name,string text)
         {

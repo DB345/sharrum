@@ -33,12 +33,13 @@ public partial class Outliner : PanelContainer
         var sig = string.Join(";", snap.Outliner.Select(s => s.Key + (_collapsed.Contains(s.Key) ? "-" : "+") + string.Join(",", s.Entries.Select(e => e.Label + e.Detail + e.TargetProvince))));
         if (sig == _signature) return;
         _signature = sig;
-        foreach (var c in _col.GetChildren()) c.QueueFree();
+        foreach (var c in _col.GetChildren()){_col.RemoveChild(c);c.QueueFree();}
 
-        var title = UiTheme.Title(new Label { Text = "Outliner" });
+        var title = UiTheme.Title(new Label { Text = "National watch" });
         _col.AddChild(title);
         foreach (var section in snap.Outliner)
         {
+            if(section.Entries.Length==0)continue;
             bool open = !_collapsed.Contains(section.Key);
             var header = new Button { Text = $"{(open ? "▾" : "▸")}  {section.Title}   {section.Entries.Length}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
             header.AddThemeFontOverride("font", UiTheme.Bold);

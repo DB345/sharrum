@@ -61,7 +61,9 @@ public partial class SoundBoard : Node
             var channel = _score[i];
             if (channel.Stream == null) continue;
             _gain[i] = Mathf.MoveToward(_gain[i], i == target ? 1 : 0, (float)delta / (Title || _gain[0] > 0 ? 2.5f : 5f));
-            float level = _music * 0.67f * Mathf.Sqrt(_gain[i]);
+            // Ease both ends of the equal-power crossfade.
+            float g = _gain[i];
+            float level = _music * 0.67f * Mathf.Sqrt(g*g*(3f-2f*g));
             if (level < 0.0001f)
             {
                 if (channel.Playing) channel.StreamPaused = true;
@@ -78,7 +80,7 @@ public partial class SoundBoard : Node
     {
         if (_effects <= 0 || !_fx.TryGetValue(kind, out var clip)) return;
         ulong now = Time.GetTicksMsec();
-        if (_last.TryGetValue(kind, out ulong t) && now - t < (kind == Sfx.Click ? 50ul : 160ul)) return;
+        if (_last.TryGetValue(kind, out ulong t) && now - t < (kind == Sfx.Click ? 90ul : kind is Sfx.Battle or Sfx.Convoy ? 950ul : 200ul)) return;
         _last[kind] = now;
         foreach (var channel in _pool)
         {

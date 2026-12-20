@@ -68,7 +68,7 @@ public partial class MapView
         public override void _Process(double delta)
         {
             // redraw when the zoom or the data behind the places changes
-            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.ShowNight);
+            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.ShowNight, map.Mode, map.ShowWarEffects);
             if (Equals(key, _drawnFor)) return;
             _drawnFor = key;
             QueueRedraw();
@@ -84,6 +84,20 @@ public partial class MapView
                 double min = map.DefFloat("urban.port_min_population");
                 for (int i = 0; i < u.UrbanPopulation.Length; i++)
                 {
+                    double population=u.UrbanPopulation[i];
+                    if (population >= min*0.25 && u.FootprintKm2[i]>0)
+                    {
+                        var point=map.ProvinceCentre(i+1);
+                        if(map.InWorldView(view,point))
+                        {
+                            var province=map._mapData.Province(i+1);
+                            float darkness=map.Darkness(province.Lon,province.Lat);
+                            float light=(float)u.Lights[i]*darkness;
+                            float damage=map._war.Length>i?(float)map._war[i]:0;
+                            DrawSetTransform(point,0,Vector2.One/z);
+                            District(i,population/min,u.IndustrialKm2[i]/u.FootprintKm2[i],light,damage);
+                        }
+                    }
                     if (u.UrbanPopulation[i] < min || !map._mapData.Provinces[i].Coastal) continue;
                     if (map.CoastPoint(i + 1) is not { } cp || !map.InWorldView(view,cp.At)) continue;
                     DrawSetTransform(cp.At, cp.Out.Angle(), Vector2.One / z);
@@ -115,6 +129,32 @@ public partial class MapView
         }
 
         /// <summary>Piers reaching out to sea (along +x) with a crane and two docked hulls.</summary>
+        // Small illustrative clusters. Province urban footprint and industrial share
+        // are local. National factories and unplaced projects never produce markers.
+        private void District(int seed,double scale,double industry,float light,float damage)
+        {
+            int count=scale>=12?9:scale>=4?6:scale>=1?4:2;
+            var roof=new Color("b4b8b2").Darkened(damage*0.63f);
+            var shade=new Color("263242c7");
+            var windows=new Color("ffda8b",Mathf.Clamp(light*1.4f,0,1));
+            for(int i=0;i<count;i++)
+            {
+                int hash=(seed*113+i*47)%31;
+                float x=-9-(i%3)*5+(hash%4), y=-6+i/3*4;
+                float height=(3+hash%5+(count>5?hash%9:0))*(1-0.65f*damage);
+                bool works=i==0 && industry>0.15;
+                float width=works?8:4;
+                if(works)height=4;
+                DrawLine(new(x,y),new(x+height*0.6f,y+height*0.37f),new Color("11162862"),width);
+                DrawRect(new Rect2(x,y-height,width,height),shade);
+                DrawRect(new Rect2(x,y-height,width*0.57f,height),roof.Darkened(0.32f));
+                DrawRect(new Rect2(x,y-height,width,1.7f),roof);
+                if(works)DrawRect(new Rect2(x+2,y-9,1.5f,6),new Color("975845"));
+                if(light>0.02f)
+                    for(float dy=3;dy<height;dy+=3) DrawRect(new Rect2(x+1,y-dy,2,1),windows);
+            }
+        }
+
         private void Port(int seed)
         {
             var quay = new Color("8c8f91");

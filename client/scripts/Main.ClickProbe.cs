@@ -189,6 +189,30 @@ public partial class Main
             Click(pos);
             foreach(var f in Wait(5)) yield return f;
         }
+        if(scenario=="directory")
+        {
+            foreach(var f in Hit("Find"))yield return f;
+            Check(_directory.Visible,"Search is visible");
+            _query.Text="mobilization";
+            _query.EmitSignal(LineEdit.SignalName.TextChanged,_query.Text);
+            foreach(var f in Wait())yield return f;
+            Save("Find");
+            var result=Controls(_directory).OfType<Button>().Single(b=>b.Text.Contains("Readiness"));
+            foreach(var f in DialogClick(_directory,result))yield return f;
+            Check(_tab=="Readiness","Search opens the correct department");
+            Press(Key.Escape);
+            foreach(var f in Wait())yield return f;
+            foreach(var f in Hit("Intelligence"))yield return f;
+            Check(_diplomacy.Visible && Controls(_diplomacy).OfType<TabContainer>().First().CurrentTab==6,"Direct intelligence route");
+            Save("Intelligence");
+            Press(Key.H);
+            foreach(var f in Wait())yield return f;
+            foreach(var f in Hit("Treasury"))yield return f;
+            foreach(var f in Hit("Fiscal policy"))yield return f;
+            Check(_tab=="World" && _section=="Treasury","Reserve and policy link");
+            Save("Policy");
+            yield break;
+        }
         if(scenario=="pacific")
         {
             float width=_map.Geometry.Width;
@@ -301,7 +325,7 @@ public partial class Main
             Save("Deployed");
             yield break;
         }
-        if(scenario is "treaty" or "armistice")
+        if(scenario is "treaty" or "armistice" or "china")
         {
             Press(Key.G);
             foreach(var f in Wait(8)) yield return f;
@@ -313,9 +337,17 @@ public partial class Main
                 foreach(var f in Wait()) yield return f;
                 Check(tabs.CurrentTab==index,"Military page "+index);
             }
-            if(scenario=="treaty")
+            if(scenario is "treaty" or "china")
             {
                 foreach(var f in Page(4)) yield return f;
+                if(scenario=="china")
+                {
+                    var search=Controls(_military).OfType<LineEdit>().First(b=>b.IsVisibleInTree() && b.PlaceholderText.StartsWith("Search countries"));
+                    search.Text="China";
+                    search.EmitSignal(LineEdit.SignalName.TextChanged,search.Text);
+                    foreach(var f in Wait())yield return f;
+                    Save("China-search");
+                }
                 var declare=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text.StartsWith("Declare: ") && !b.Disabled);
                 foreach(var f in Hit(declare.Text)) yield return f;
                 var confirm=GetChildren().OfType<ConfirmationDialog>().First(d=>d.Visible);
@@ -323,6 +355,21 @@ public partial class Main
                 foreach(var f in DialogClick(confirm,confirm.GetOkButton())) yield return f;
                 foreach(var f in Wait(10)) yield return f;
                 Check(_snap!.PlayerMilitary!.Wars.Length>0,"Declared war");
+            }
+            if(scenario=="china")
+            {
+                int china=Enumerable.Range(1,_mapData.Countries.Count).Single(i=>_mapData.Country(i).RealRef=="CHN");
+                Check(_snap!.PlayerMilitary!.Wars.Any(w=>w.Enemies.Contains(china)),"China confirmed as belligerent");
+                Press(Key.G);
+                foreach(var f in Wait())yield return f;
+                _camera.Position=_map.Geometry.Project(179,36);
+                SetZoom(2.25f*GetViewportRect().Size.X/_map.Geometry.Width);
+                foreach(var f in Wait(6))yield return f;
+                Save("Pacific-conflict");
+                Press(Key.X);
+                foreach(var f in Wait(6))yield return f;
+                Save("Pacific-trade");
+                yield break;
             }
             foreach(var f in Page(3)) yield return f;
             var white=Controls(_military).OfType<Button>().First(b=>b.IsVisibleInTree() && b.Text=="White peace");
@@ -340,6 +387,7 @@ public partial class Main
         }
         if(scenario=="production")
         {
+            GD.Print($"COUNTRY {_seat} {_snap!.Nation(_seat).Name}");
             foreach(var f in Wait(8)) yield return f;
             Press(Key.F4);
             foreach(var f in Wait(7)) yield return f;
@@ -359,10 +407,14 @@ public partial class Main
             else Check(_seat!=183,"US equipment plant available");
             Save($"Industry-{_seat}");
             foreach(var f in Hit("Readiness")) yield return f;
-            var option=_snap.Logistics!.Options.First(o=>o.Problem==null);
+            var option=_snap.Logistics!.Options.FirstOrDefault(o=>o.Problem==null);
+            if(option!=null)
+            {
             foreach(var f in Hit(option.Name)) yield return f;
             for(int i=0;i<100 && _snap.Logistics!.Level!=option.Level;i++) yield return true;
             Check(_snap.Logistics!.Level==option.Level,"Change mobilization");
+            }
+            else Check(_seat!=183 && _seat!=80 && _seat!=56,"No legal mobilization option in this country");
             Save($"Supply-{_seat}");
             foreach(var f in Hit("Treasury")) yield return f;
             foreach(var f in Hit("Set manual %")) yield return f;
@@ -413,7 +465,7 @@ public partial class Main
             Save("32-Council");
             foreach(var f in Hit("Build"))yield return f;
             Save("33-Development");
-            foreach(var f in Hit("Treasury"))yield return f;
+            foreach(var f in Hit("Fiscal policy"))yield return f;
             Save("34-Accounts");
             foreach(var f in Hit("Goals"))yield return f;
             foreach(var f in Hit("Pledge"))yield return f;

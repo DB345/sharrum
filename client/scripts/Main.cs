@@ -239,6 +239,10 @@ public partial class Main : Node2D
         }
 #endif
         _mapData = sim.Map;
+#if MERIDIAN_UI_TESTS
+        if(_clickProbe && OS.GetEnvironment("MERIDIAN_ISO") is { Length: >0 } iso)
+            nation=Enumerable.Range(1,_mapData.Countries.Count).Single(i=>_mapData.Country(i).RealRef==iso);
+#endif
         _flags = new NationalFlags(_mapData);
         _runner = new SimRunner(sim, speed);
         if (nation > 0) _runner.Enqueue(new SetPlayerNationCommand { Nation = nation });
@@ -508,7 +512,7 @@ public partial class Main : Node2D
         strip.OffsetRight = -12;
         strip.OffsetTop = -43;
         strip.OffsetBottom = -1;
-        var modes = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+        var modes = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         modes.AddThemeConstantOverride("separation", 2);
         strip.AddChild(modes);
@@ -545,6 +549,8 @@ public partial class Main : Node2D
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
             }));
+            if(mm is MapMode.Economy or MapMode.Government or MapMode.Supply)
+                modes.AddChild(new VSeparator{MouseFilter=Control.MouseFilterEnum.Ignore});
             modes.AddChild(b);
             _modeButtons[mm] = b;
         }
@@ -556,7 +562,7 @@ public partial class Main : Node2D
 
 
         _footer = new HBoxContainer { Position = new Vector2(12, vp.Y - 77) };
-        _footer.AddThemeConstantOverride("separation", 12);
+        _footer.AddThemeConstantOverride("separation", 6);
         layer.AddChild(_footer);
         _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
         layer.AddChild(_errorLabel);
@@ -564,6 +570,20 @@ public partial class Main : Node2D
         BuildNetwork(layer);
         BuildInspector(layer);
         BuildDesk(layer);
+        BuildDirectory(layer);
+        _footer.Size=new(vp.X-24,32);
+        _topBar.StatisticRequested+=key=>{
+            if(_snap?.Cabinet==null){ToggleLedger();return;}
+            switch(key)
+            {
+                case "treasury":case "debt":case "balance": OpenDesk("Treasury");break;
+                case "manpower":OpenDesk("Readiness");break;
+                case "legitimacy":case "stability":OpenSection("Politics");break;
+                case "influence":OpenSection("Diplomacy");break;
+                case "shortages":OpenSection("Industry");break;
+                default:ToggleLedger();break;
+            }
+        };
         _corporations.InvestmentRequested+=()=>{_filter="";_selectedSite=0;OpenDesk("Investments");};
 #if MERIDIAN_UI_TESTS
         if(_clickProbe)
@@ -1159,6 +1179,12 @@ public partial class Main : Node2D
     public override void _UnhandledInput(InputEvent e)
     {
         if (_runner is null || _busy || _titleOpen) return;
+        if(e is InputEventKey {Pressed:true,Echo:false,CtrlPressed:true,Keycode:Key.K})
+        {
+            _directory.PopupCentered();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_veil.Visible)
         {
             if (e is InputEventKey {Pressed:true,Echo:false} deskKey)

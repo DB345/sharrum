@@ -10,14 +10,14 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public static class UiTheme
 {
-    public static readonly Color Base = new("081522");
-    public static readonly Color Surface = new("0e1d2c");
-    public static readonly Color Raised = new("182e42");
+    public static readonly Color Base = new("071320");
+    public static readonly Color Surface = new("102235");
+    public static readonly Color Raised = new("193249");
     public static readonly Color RaisedHover = new("294358");
     public static readonly Color Line = new("304961");
     public static readonly Color Text = new("edf1f3");
     public static readonly Color Muted = new("a3b5c2");
-    public static readonly Color Faint = new("5d6878");
+    public static readonly Color Faint = new("8797a9");
     public static readonly Color Gold = new("f2c778");
     public static readonly Color Blue = new("5ea8e0");
     public static readonly Color Green = new("6cc58a");
@@ -187,14 +187,19 @@ public static class UiTheme
         t.SetStylebox("pressed", "ModeButton", Box(new Color("23415e"), Blue, 4, 1, 7, 3));
         t.SetStylebox("hover_pressed", "ModeButton", Box(new Color("23415e"), Blue, 4, 1, 7, 3));
         t.SetColor("font_color", "ModeButton", Muted);
-        t.SetFontSize("font_size", "ModeButton", SmallFontSize);
+        t.SetFontSize("font_size", "ModeButton", 13);
+        t.SetColor("font_pressed_color","ModeButton",Gold);
+        t.SetColor("font_hover_pressed_color","ModeButton",Gold);
+        t.SetFont("font","ModeButton",Bold);
 
         // top bar navigation
         t.SetTypeVariation("NavButton", "Button");
-        t.SetStylebox("normal", "NavButton", Box(new Color(0, 0, 0, 0), null, 5, 0, 8, 4));
-        t.SetStylebox("hover", "NavButton", Box(RaisedHover, null, 5, 0, 8, 4));
+        t.SetStylebox("normal", "NavButton", Box(new Color(Raised,0.38f), null, 4, 0, 5, 4));
+        t.SetFontSize("font_size","NavButton",13);
+        t.SetFont("font","NavButton",Bold);
+        t.SetStylebox("hover", "NavButton", Box(RaisedHover, null, 4, 0, 5, 4));
         t.SetStylebox("pressed", "NavButton", Box(new Color("23415e"), null, 5, 0, 8, 4));
-        t.SetColor("font_color", "NavButton", new Color("c3ccd8"));
+        t.SetColor("font_color", "NavButton", new Color("e1eaf1"));
 
         // check boxes keep the engine's ticks; only their text and background change
         foreach (var type in new[] { "CheckBox", "CheckButton" })
@@ -282,8 +287,8 @@ public static class UiTheme
             track.SetCornerRadiusAll(4);
             if (h) track.ContentMarginTop = track.ContentMarginBottom = 4; else track.ContentMarginLeft = track.ContentMarginRight = 4;
             t.SetStylebox("scroll", type, track);
-            t.SetStylebox("grabber", type, Box(new Color("3a4a5e"), null, 4, 0, 0, 0));
-            t.SetStylebox("grabber_highlight", type, Box(new Color("4d6380"), null, 4, 0, 0, 0));
+            t.SetStylebox("grabber", type, Box(new Color("577189"), null, 4, 0, 0, 0));
+            t.SetStylebox("grabber_highlight", type, Box(new Color("91adc4"), null, 4, 0, 0, 0));
             t.SetStylebox("grabber_pressed", type, Box(Blue.Darkened(0.2f), null, 4, 0, 0, 0));
         }
         return t;

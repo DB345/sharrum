@@ -33,7 +33,7 @@ print("Verified release client excludes mouse test harness")
 CHECK
 cp docs/MULTIPLAYER.md ALPHA.md "$OUT/"
 cat > "$OUT/README.txt" <<'TXT'
-Project Meridian 0.1.0-alpha.6.6 (Windows x86_64)
+Project Meridian 0.1.0-alpha.6.7 (Windows x86_64)
 
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.
 F2 opens World. Read ALPHA.md for an opening playtest and the controls.

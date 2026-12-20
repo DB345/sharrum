@@ -77,7 +77,7 @@ public partial class Main
         if(snap.Strategy is not {} d)return;
         var tabs=Row(_page,5);
         foreach(var name in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals"})
-            Tap(tabs,name,()=>WorldPage(name),"Open "+name,name==_section).SizeFlagsHorizontal=FillDesk;
+            Tap(tabs,name=="Treasury"?"Fiscal policy":name,()=>WorldPage(name),"Open "+name,name==_section).SizeFlagsHorizontal=FillDesk;
         switch(_section)
         {
             case "Supply":ShowSupply(d);break;
@@ -215,7 +215,9 @@ public partial class Main
         Figure(row,"Currency",f.Exchange.ToString("N3"),InkLight,"Relative index. Price pressure and debt weaken it and raise borrowing costs.");
         Copy(tile,$"Programme costs ${f.Costs:N3}    /    Additional taxes ${f.Levy:N3}    /    Bonds ${f.Bonds:N3}"+(f.Bonds>0?" due "+PrintDate(f.Due):""),14);
         Copy(tile,"Tax    "+(f.Tax==0?"Uniform":f.Tax>0?"Corporate":"Progressive")+"     /     Rates    "+(f.Rate==0?"Neutral":f.Rate>0?"Tight":"Loose")+"     /     New settings apply at the next monthly review.",14,InkLight);
-        Tap(tile,"Detailed budget",()=>OpenSection("Economy"));
+        var editors=Row(tile);
+        Tap(editors,"Budget",()=>OpenSection("Economy"),"Edit the total tax rate and monthly spending.");
+        Tap(editors,"Treasury",()=>OpenDesk("Treasury"),"Review debt, rates, tax mix and credit.");
         Copy(tile,$"Oil reserve {f.OilMonths:N2} months    /    Next supply invoice ${f.StockInvoice:N3}bn",14,Teal);
         MeasureRows(d,"refill","bonds","loosen","neutral","tighten","corporate","progressive","flat");
     }
@@ -347,6 +349,7 @@ public partial class Main
         var line=Row(box);
         Copy(line,"Operational readiness",22,Parchment,true);
         Tap(line,"Battle reports",()=>OpenDesk("Battles"));
+        Tap(line,"Readiness",()=>OpenDesk("Readiness"),"Mobilize and review replacement needs.");
         if(_link!=null)Tap(line,post.Hold?"Short turns on":"Short turns off",()=>Order("hold"),$"All players stop on first land contact, a world crisis or every {d.Rules.Weeks} days at war.",post.Hold);
         var stats=Row(box);
         Figure(stats,"Land",post.Army.ToString("P1"),Teal);

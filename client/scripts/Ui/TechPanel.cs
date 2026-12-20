@@ -62,14 +62,14 @@ public partial class TechPanel : PanelContainer
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.Points));
         body.AddChild(_summary);
 
-        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 500) };
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, GetViewportRect().Size.Y < 810 ? 430 : 500) };
         body.AddChild(_tabs);
 
         // Research tab: branch columns over a details box.
         var research = new VBoxContainer { Name = "Research" };
         research.AddThemeConstantOverride("separation", 6);
         _tabs.AddChild(research);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Auto };
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, GetViewportRect().Size.Y < 810 ? 310 : 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Auto };
         research.AddChild(scroll);
         _columns = new HBoxContainer();
         _columns.AddThemeConstantOverride("separation", 8);

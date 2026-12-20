@@ -223,7 +223,7 @@ public partial class MapView
                 if (l.Grade == 2)
                 {
                     trunks.Add(map.ProvinceCentre(l.A));
-                    trunks.Add(map.ProvinceCentre(l.B));
+                    trunks.Add(map.Near(map.ProvinceCentre(l.A),map.ProvinceCentre(l.B)));
                 }
             if (trunks.Count == 0) return;
             var defs = map._defs;
@@ -247,7 +247,7 @@ public partial class MapView
                 if (l.Grade == 2 && u.Lights[l.A - 1] > 0 && u.Lights[l.B - 1] > 0)
                 {
                     trunks.Add(map.ProvinceCentre(l.A));
-                    trunks.Add(map.ProvinceCentre(l.B));
+                    trunks.Add(map.Near(map.ProvinceCentre(l.A),map.ProvinceCentre(l.B)));
                 }
             if (trunks.Count > 0) DrawMultiline(trunks.ToArray(), warm with { A = 0.09f }, -1);
             for (int i = 0; i < u.Lights.Length; i++)

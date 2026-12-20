@@ -96,7 +96,7 @@ public partial class MilitaryPanel : PanelContainer
                                   "Without it, provinces still rebuild slowly once they are back in our hands and quiet.");
         home.AddChild(_rebuild);
 
-        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, 470) };
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width - 24, GetViewportRect().Size.Y < 810 ? 400 : 470) };
         body.AddChild(_tabs);
 
         var ar = Box("Armies");

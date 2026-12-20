@@ -214,6 +214,7 @@ public partial class Main
         foreach (var panel in new Control[] { _budget, _trade, _energy, _corporations, _politics, _diplomacy, _military })
             panel.Position = new(Math.Max(12,v.X - panel.GetCombinedMinimumSize().X - 240),82);
         _footer.Position = new(12,v.Y - 77);
+        _footer.Size=new(v.X-24,32);
         UpdateLegend();
         _provincePanel.GetChild<Control>(0).CustomMinimumSize = new(350, Math.Max(180,v.Y - 204));
         _provincePanel.ResetSize();

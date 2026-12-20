@@ -13,7 +13,7 @@ public partial class Main
     private LineEdit _host = null!, _code = null!;
     private Button _network = null!;
     private Label _connection = null!;
-    private const string Shortcuts = "Drag  Pan    Wheel  Zoom    Space  Pause / Ready    F4  Cabinet    L  Ledger    F  Budget    H  Diplomacy";
+    private const string Shortcuts = "Ctrl+K   Find     Space   Pause / Ready";
     private string _hash = "";
     private PlayerView? _lastStatus;
 
@@ -86,6 +86,7 @@ public partial class Main
         if (_link == null) { ApplySnapshot(_runner.Snapshot); return; }
         _link.Pump(delta);
         _connection.Text = _link.Message ?? (_link.World == null ? "Joining…" : Shortcuts);
+        _connection.TooltipText=_connection.Text;
         if (_link.World == null) return;
         ApplySnapshot(_link.World);
         if (_lastStatus?.Revision == _link.Status!.Revision) return;

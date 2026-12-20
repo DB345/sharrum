@@ -66,6 +66,16 @@ jobs:
       - name: Scan the Windows package with ClamAV
         if: "!contains(github.event.head_commit.message, '[client only]')"
         run: bash scripts/scan_windows.sh
+      - name: Verify scanned development archive
+        if: github.ref_name == 'chatgpt/alpha-6.7-visual-overhaul' && !contains(github.event.head_commit.message, '[client only]')
+        run: |
+          unzip -tq build/Meridian-windows.zip
+          sha256sum build/Meridian-windows.zip
+      - uses: actions/upload-artifact@v4
+        if: success() && github.ref_name == 'chatgpt/alpha-6.7-visual-overhaul' && !contains(github.event.head_commit.message, '[client only]')
+        with:
+          name: Meridian-6.7-development-x64
+          path: build/windows/
       - name: Play the US campaign and capture in-game views
         env:
           MERIDIAN_SMOKE: ${{ contains(github.event.head_commit.message, '[client only]') && 1 || 0 }}
@@ -86,5 +96,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: "success() && !contains(github.event.head_commit.message, '[client only]')"
         with:
-          name: Meridian-0.1.0-alpha.6.6-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7-Windows-x64
           path: build/windows/

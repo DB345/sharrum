@@ -11,7 +11,7 @@ namespace Meridian.Client;
 public partial class Main
 {
     private string _plant="";
-    private readonly List<(int Month,double Cash,double Debt,double Inflation)> _accounts=new();
+    private readonly List<(int Month,double Cash,double Debt,double Inflation,double Currency)> _accounts=new();
     private (long?,long?,long?) _deskVersions;
     private void TrackAccounts()
     {
@@ -19,7 +19,7 @@ public partial class Main
         if(s.Finance is not {} f) return;
         int month=s.Date.Year*12+s.Date.Month-1;
         if(_accounts.Count>0 && _accounts[^1].Month>month) _accounts.Clear();
-        var entry=(month,f.Closing,f.Debt,f.Inflation);
+        var entry=(month,f.Closing,f.Debt,f.Inflation,f.Currency);
         if(_accounts.Count>0 && _accounts[^1].Month==month) _accounts[^1]=entry;
         else _accounts.Add(entry);
         if(_accounts.Count>36) _accounts.RemoveAt(0);
@@ -87,7 +87,11 @@ public partial class Main
         Measure(meters,"Labour",a.Labor.ToString("P0"),"Available workers relative to requirements.",a.Labor);
         Measure(meters,"Power",a.Energy.ToString("P0"),"Check generation and fuel in Energy.",a.Energy);
         Measure(meters,"Infrastructure",a.Infrastructure.ToString("P0"),$"Infrastructure factor • Damage {a.Damage:P1}",a.Infrastructure);
-        Copy(box,$"Imports {a.ImportShare:P1}   •   Main supplier {(a.Supplier>0?_snap!.Nation(a.Supplier).Name:"—")}   •   Utilization {a.Utilization:P1}");
+        var flows=Row(box);
+        Measure(flows,"Imports",a.ImportShare.ToString("P1"),"Main supplier • "+(a.Supplier>0?_snap!.Nation(a.Supplier).Name:"No supplier recorded"),a.ImportShare);
+        Measure(flows,"Utilization",a.Utilization.ToString("P1"),"Share of industrial capacity used. Check the limiting input before expanding.",a.Utilization);
+        Measure(flows,"Output gap",$"${a.Required-a.Output:N2}bn","Annual requirement minus domestic output. Imports may cover the difference.");
+        if(a.Supplier>0)Copy(box,"Main supplier   /   "+_snap!.Nation(a.Supplier).Name,14,InkLight);
         if(a.Good!="") Tap(box,"Trade   /   "+a.Good.Replace('_',' '),()=>OpenSection("Industry"),"Inspect imports and exports.");
         if(a.Equipment!="") Tap(box,"Output   →   "+a.Equipment,()=>OpenDesk("Readiness"),"Inspect national stocks and wartime consumption.");
         foreach(var input in a.Sources)
@@ -125,6 +129,11 @@ public partial class Main
             Gate(line,o.Name,()=>Issue(new MobilizeCommand{Nation=_seat,Level=o.Level}),$"Manpower ×{o.ManpowerFactor:N2} • Civilian conversion {o.CivilianConversion:P1}",o.Problem);
             Copy(line,$"${o.MonthlyCost:N3}bn/mo   •   Military share {o.IndustryShare:P0}   •   Output drag {o.OutputDrag:P1}");
         }
+        var gap=Sheet(_page);
+        Copy(gap,"Replenishment   /   Shortfall to stock requirement",16,Parchment,true);
+        var stocks=Row(gap);
+        foreach(var x in d.Supplies)
+            Measure(stocks,x.Name,$"{Math.Max(0,x.Requirement-x.Inventory):N2}",$"{x.Unit} needed to meet requirement. Coverage is current inventory divided by requirement.",x.Ratio);
         foreach(var x in d.Supplies)
         {
             var card=Sheet(_page);
@@ -154,6 +163,9 @@ public partial class Main
         Measure(row,"Debt • "+f.RatingName,$"${f.Debt:N2}bn",$"Average rate {f.AverageRate:P2} • Due within 12 months ${f.Due12:N2}bn, within 24 months ${f.Due24:N2}bn.");
         Measure(row,"Inflation",f.Inflation.ToString("P2"),$"Target {f.Target:P2} • Expected {f.Expected:P2} • Price index {f.PriceLevel:N3}");
         Measure(row,"Currency",f.Currency.ToString("N3"),$"1999 = 1. Higher means stronger import purchasing power. Annual adjustment ${f.CurrencyAdjustment:N3}bn.");
+        var links=Row(top);
+        Tap(links,"Budget and taxes",()=>OpenSection("Economy"),"Change overall tax rate and spending.");
+        if(_snap?.Strategy!=null)Tap(links,"Fiscal policy",()=>WorldPage("Treasury"),"Reserve purchases, bond programs, rate bias and tax policy.");
         if(_accounts.Count<2) Copy(top,"Cash, debt and inflation trends appear after a second month of observations.",14,InkLight);
         else
         {
@@ -182,6 +194,7 @@ public partial class Main
             }
             Plot("Cash ($bn)",_accounts.Select(x=>x.Cash).ToArray(),Teal,"N2");
             Plot("Debt ($bn)",_accounts.Select(x=>x.Debt).ToArray(),Parchment,"N2");
+            Plot("Currency",_accounts.Select(x=>x.Currency).ToArray(),new Color("8ac5fe"),"N3");
             Plot("Inflation",_accounts.Select(x=>x.Inflation).ToArray(),Copper,"P2");
         }
         var bank=Sheet(_page);
@@ -239,16 +252,41 @@ public partial class Main
                 var col=Stack(pair);
                 col.SizeFlagsHorizontal=FillDesk;
                 Copy(col,$"{group.Title}    {group.Total:N3}",15,Teal,true);
-                foreach(var item in group.Lines.Where(x=>x.Value!=0).OrderByDescending(x=>x.Value))
-                    Copy(col,$"{item.Label}    {item.Value:N3}",14);
+                double total=group.Lines.Sum(x=>Math.Abs(x.Value));
+                foreach(var item in group.Lines.Where(x=>x.Value!=0).OrderByDescending(x=>Math.Abs(x.Value)))
+                {
+                    var shareOfFlows=Math.Abs(item.Value)/total;
+                    var entry=Copy(col,$"{item.Label}    {item.Value:N3}    ·    {shareOfFlows:P1}",14);
+                    entry.MouseFilter=Control.MouseFilterEnum.Stop;
+                    entry.TooltipText=$"Monthly amount in billions. Magnitude divided by all absolute flows in this column ({total:N3}).";
+                    Ribbon(col,shareOfFlows,group.Title==economy.Income.Title?Teal:Copper);
+                }
             }
             Copy(budget,$"12-month outlook   •   Operating balance ${f.AnnualBalance:N2}bn   •   Principal due ${f.Due12:N2}bn",16,Parchment);
             Copy(budget,"Assumes unchanged monthly revenue and spending. Principal is shown separately because it can be refinanced.",14,InkLight);
         }
         var credit=Sheet(_page);
         Copy(credit,$"Refinancing   /   New issues {f.IssueYears} years at {f.IssueRate:P2}",17,Parchment,true);
+        double peak=f.Maturities.Select(m=>m.Market+m.Official+m.Facility).DefaultIfEmpty(0).Max();
+        if(peak>0)Copy(credit,"Principal by year   /   Market · official · facility    /    Longest bar is the largest maturity",13,InkLight);
         foreach(var m in f.Maturities)
+        {
             Copy(credit,$"Year {m.Year}    Market ${m.Market:N2}bn    Official ${m.Official:N2}bn    Facility ${m.Facility:N2}bn    {m.AverageRate:P2}");
+            if(peak<=0)continue;
+            var bar=new Control{CustomMinimumSize=new Vector2(0,9),SizeFlagsHorizontal=FillDesk,
+                TooltipText=$"Total due ${m.Market+m.Official+m.Facility:N3}bn. A maturity may be refinanced. See credit conditions below."};
+            credit.AddChild(bar);
+            bar.Draw+=()=>{
+                bar.DrawRect(new Rect2(0,0,bar.Size.X,9),new Color("081421"));
+                float origin=0;
+                foreach(var (amount,ink) in new[]{(m.Market,Teal),(m.Official,Parchment),(m.Facility,Copper)})
+                {
+                    float w=(float)(amount/peak)*bar.Size.X;
+                    if(w>0)bar.DrawRect(new Rect2(origin,0,w,9),ink);
+                    origin+=w;
+                }
+            };
+        }
         var facility=f.Facility;
         Copy(credit,$"{facility.Name}   •   Available ${facility.Available:N2}bn   •   Quota ${facility.Quota:N2}bn",16,Teal);
         if(facility.InProgramme)
