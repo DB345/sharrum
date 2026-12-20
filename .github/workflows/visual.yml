@@ -97,13 +97,13 @@ jobs:
           path: build/review/
 
   play:
-    if: contains(github.event.head_commit.message, '[exercise]') || contains(github.event.head_commit.message, '[play]') || contains(github.event.head_commit.message, '[focus]')
+    if: contains(github.event.head_commit.message, '[coverage]') || contains(github.event.head_commit.message, '[exercise]') || contains(github.event.head_commit.message, '[play]') || contains(github.event.head_commit.message, '[focus]')
     runs-on: ubuntu-latest
     timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
-        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[exercise]') && '["presets","sortie"]' || contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
+        scenes: ${{ fromJSON(contains(github.event.head_commit.message, '[coverage]') && '["reach"]' || contains(github.event.head_commit.message, '[exercise]') && '["presets","sortie"]' || contains(github.event.head_commit.message, '[focus]') && '["china","persistence"]' || '["china","directory pacific","persistence lift","treaty armistice","USA CHN RUS DEU","BRA IRN ETH ISL","desk crisis iran war"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -139,6 +139,14 @@ jobs:
           mkdir -p "$MERIDIAN_PLAY_DIR"
           dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
           timeout 240 "$GODOT" --headless --path client --import >build/scenes/import.log 2>&1
+          if [[ "$SCENES" == reach ]]; then
+            unset MERIDIAN_PLAY_DIR
+            set -o pipefail
+            timeout 1460 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1366x768 --audio-driver Dummy -- --nation 183 --center -77 39 --zoom 6 --click-probe 2>&1 | tee build/scenes/reach.log
+            grep -q "PROBE RESULT" build/scenes/reach.log
+            if grep -E 'SCRIPT ERROR|SHADER ERROR|ERROR: System|Unhandled exception|PLAY failed' build/scenes/reach.log; then exit 1; fi
+            exit 0
+          fi
           failed=0
           for scene in $SCENES; do
             export MERIDIAN_SESSION="$scene" MERIDIAN_ISO="" XDG_DATA_HOME="$(mktemp -d)"
@@ -255,3 +263,30 @@ jobs:
           path: docs/CODEMAP.md
       - name: Measure ten simulated years
         run: dotnet run --project src/Meridian.Headless -c Release -- --bench --years 10 --enforce
+
+  full-campaign:
+    if: contains(github.event.head_commit.message, '[coverage]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run two independent campaigns through 2200 and compare final hashes
+        run: |
+          mkdir -p reports
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          for run in first second; do
+            dotnet run --project src/Meridian.Headless -c Release --no-build -- --seed 1 --until 2200-01-01 --report "$PWD/reports/$run.json" >"reports/$run.log" 2>&1 &
+            pids+=($!)
+          done
+          for job in "${pids[@]}"; do wait "$job"; done
+          grep -h '^Done: 2200-01-01' reports/*.log | tee reports/endings.txt
+          test "$(wc -l < reports/endings.txt)" = 2
+          test "$(awk '/hash /{print $NF}' reports/endings.txt | sort -u | wc -l)" = 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Full-campaign
+          path: reports/
