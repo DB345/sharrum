@@ -61,6 +61,29 @@ public partial class MapView
         };
     }
 
+    // Quantize presentation data so small daily changes do not rebuild the scene.
+    public void InspectCity(Control stage, int id)
+    {
+        int i = id - 1;
+        var p = _mapData.Province(id);
+        int owner = OwnerOf(id);
+        var u = _snap.Urban;
+        double population = u?.UrbanPopulation[i] ?? _snap.ProvinceEconomy.Population[i];
+        double infrastructure = _snap.ProvinceEconomy.Infrastructure[i];
+        int density = System.Math.Clamp((int)System.Math.Floor(
+            (System.Math.Log10(1 + population) - 3.8) * 1.9 + System.Math.Min(1.7, infrastructure / 30)), 0, 8);
+        bool capital = owner > 0 && _snap.Nation(owner).Capital == id;
+        if (capital) density = System.Math.Max(2, density);
+        double fraction = u != null && u.FootprintKm2[i] > 0 ? u.IndustrialKm2[i] / u.FootprintKm2[i] : 0;
+        int damage = ShowWarEffects && _war.Length > i ? Mathf.RoundToInt((float)_war[i] * 3) : 0;
+        int lights = Mathf.Clamp(Mathf.CeilToInt((float)(u?.Lights[i] ?? 0.0) * 3), 0, 3);
+        stage.Call("city_context", StyleOf(id).ToString(), capital,
+            p.Climate.ToString() == "Arid" || p.Terrain.ToString() == "Desert",
+            fraction > 0.15 ? 2 : fraction > 0.05 ? 1 : 0, damage,
+            Darkness(p.Lon, p.Lat) > 0.52f, lights, ShowCities);
+        stage.Call("inspect", "city", id, density, PoliticalInk(owner), damage > 0, p.Terrain.ToString(), p.Coastal);
+    }
+
     private partial class PlacesLayer(MapView map) : Node2D
     {
         private object? _drawnFor;

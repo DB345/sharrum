@@ -1,0 +1,317 @@
+extends RefCounted
+# An illustrative province portrait. Blocks have stable addresses so new
+# development fills gaps without shuffling the streets of an existing town.
+enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE }
+var batches := {}
+var rng := RandomNumberGenerator.new()
+var style: String
+var capital: bool
+var dry: bool
+var night: bool
+var industry: int
+var damage: int
+var lights: int
+var coast: bool
+var level: int
+var accent: Color
+var site: int
+var clay := Color("ad593c")
+var shade := Color("354657")
+var stone := Color("dfd2b9")
+var slate := Color("46576a")
+var glass := Color("42788a")
+var glow := Color("ffca79")
+var bronze := Color("46817e")
+var curb := Color("b6ad9b")
+
+func build(actor, context: Array, location: int, density: int, tint: Color, coastal: bool):
+    style=context[0]
+    capital=context[1]
+    dry=context[2]
+    industry=context[3]
+    damage=context[4]
+    night=context[5]
+    lights=context[6]
+    coast=coastal
+    level=density
+    site=location
+    accent=tint
+    rng.seed=site*7919
+    var env: Environment=actor.camera.environment
+    env.ambient_light_energy=.56 if night else .88
+    env.ambient_light_color=Color("738ac8") if night else Color("c1d1e0")
+    env.background_color=Color("23314a") if night else Color("94b8c2")
+    for light in actor.camera.get_parent().get_children():
+        if light is DirectionalLight3D:
+            var key: bool=light.shadow_enabled
+            light.light_color=Color("86a3dc") if night else (Color("ffdfb2") if key else Color("aad5ff"))
+            light.light_energy=(.38 if key else .21) if night else (1.34 if key else .48)
+            if key:
+                light.rotation_degrees=Vector3(-43,38,0)
+                light.directional_shadow_max_distance=36
+    actor.camera.size=6.3 if level>2 else 5.15
+    actor.focus=Vector3(0,.84 if level>2 else .49,0)
+    actor.frame()
+    if style=="Columns": stone=Color("f1cf9d")
+    if dry: stone=Color("e1bf8f")
+    var earth := Color("ae9163") if dry else (Color("718054") if level<3 else Color("878a75"))
+    box(0,-.22,-5.05 if coast else -1,38,.4,14.6 if coast else 27,earth)
+    if coast: waterfront()
+    for row in range(-5,3 if not coast else 1):
+        var z:=row*1.91
+        road(0,z+1.,false,row==0)
+        for col in range(-5,6):
+            var x:=col*2.17
+            if row==-5: road(x+1.085,-2.43,true,col==-1)
+            rng.seed=site*997+(row+6)*143+col*7
+            if row==0 and col==0 and capital:
+                civic()
+                continue
+            if row==0 and col==-1 and industry==2:
+                works(x,z)
+                continue
+            var park:=rng.randf()>.49+level*.069
+            if row>0 and abs(col)<3: park=true
+            if park:
+                garden(x,z)
+                continue
+            box(x,.003,z,1.84,.046,1.54,curb)
+            var lots:=2 if row>0 or level<3 else 3
+            for slot in range(lots):
+                rng.seed=site*1307+(row+6)*193+(col+6)*17+slot
+                var xx:=x+(slot-(lots-1)*.5)*(1.69/lots)
+                var tall: bool=level>=4 and row<0 and row>=-3 and abs(col)<3 and rng.randf()<.08*level
+                var h:=rng.randf_range(.32,.61)+level*rng.randf_range(.032,.137)
+                if tall: h+=rng.randf_range(.38,.33*level)
+                if row>0: h*=.45
+                if row==0 and abs(col)<2: h*=.78
+                var ruined:=rng.randf()<damage*.122
+                if ruined: h*=.37
+                address(xx,z+rng.randf_range(-.25,.15),1.52/lots,h,tall,ruined)
+            for k in range(3):
+                tree(x-.69+k*.68,z+.58)
+    for i in range(32):
+        var xx:=rng.randf_range(-8,8)
+        car(xx,1.+(.092 if i%2==0 else -.092))
+        if i%3==0: lamp(xx,1.28)
+    flush(actor.root)
+
+func add(kind:int,pos:Vector3,extent:Vector3,ink:Color,rot:=Vector3.ZERO):
+    if not batches.has(kind): batches[kind]=[]
+    batches[kind].append([Transform3D(Basis.from_euler(rot)*Basis.from_scale(extent),pos),ink])
+
+func box(x:float,y:float,z:float,w:float,h:float,d:float,ink:Color,kind:=BLOCK):
+    add(kind,Vector3(x,y,z),Vector3(w,h,d),ink)
+
+func flush(parent:Node3D):
+    for kind in batches:
+        var shape:PrimitiveMesh
+        match kind:
+            ROUND,SPIRE:
+                var tube:=CylinderMesh.new()
+                tube.height=1.
+                tube.bottom_radius=.5
+                tube.top_radius=0. if kind==SPIRE else .5
+                tube.radial_segments=12
+                shape=tube
+            DOME,TREE:
+                var ball:=SphereMesh.new()
+                ball.radial_segments=12 if kind==DOME else 7
+                ball.rings=5 if kind==DOME else 3
+                shape=ball
+            GABLE: shape=PrismMesh.new()
+            _: shape=BoxMesh.new()
+        var mat:=StandardMaterial3D.new()
+        mat.vertex_color_use_as_albedo=true
+        mat.vertex_color_is_srgb=true
+        mat.roughness=.84
+        if kind==LAMP: mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+        shape.material=mat
+        var mm:=MultiMesh.new()
+        mm.transform_format=MultiMesh.TRANSFORM_3D
+        mm.use_colors=true
+        mm.mesh=shape
+        mm.instance_count=batches[kind].size()
+        for i in range(mm.instance_count):
+            mm.set_instance_transform(i,batches[kind][i][0])
+            mm.set_instance_color(i,batches[kind][i][1])
+        var node:=MultiMeshInstance3D.new()
+        node.multimesh=mm
+        if kind==LAMP: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        parent.add_child(node)
+    batches.clear()
+
+func road(x:float,z:float,vertical:bool,major:bool):
+    var width:=.44 if major else .276
+    var asphalt:=Color("42484b")
+    if vertical:
+        box(x,-.008,z,width,.022,21,asphalt)
+    else:
+        box(x,-.005,z,26,.022,width,asphalt)
+        if major:
+            for i in range(72):
+                box(-10+i*.29,.013,z,.135,.008,.018,Color("ecd39e"))
+            for j in range(-4,5):
+                for k in range(5):
+                    box(j*2.17+.823,.014,z-.16+.08*k,.105,.009,.034,stone)
+
+func car(x:float,z:float):
+    box(x,.051,z,.184,.081,.084,[clay,slate,stone,shade,Color("c3a449")][rng.randi()%5])
+    box(x-.011,.104,z,.104,.043,.077,shade)
+    if night and lights>0: box(x+.093,.062,z,.012,.03,.059,glow,LAMP)
+
+func tree(x:float,z:float):
+    var h:=rng.randf_range(.21,.48)
+    box(x,h*.34,z,.036,h*.68,.037,Color("594335"))
+    var green:Color=[Color("496031"),Color("324d37"),Color("687940"),Color("5a754c")][rng.randi()%4]
+    if dry:
+        for i in range(4):
+            add(TREE,Vector3(x,h*.74,z),Vector3(.32,.059,.098),green,Vector3(0,.82*i,.22))
+    else:
+        var width:=h*(.4 if style=="Columns" else .73)
+        box(x,h*.76,z,width,h*.94,width,green,TREE)
+        box(x-.046,h*.94,z+.02,width*.69,h*.61,width*.7,green.lightened(.09),TREE)
+
+func garden(x:float,z:float):
+    box(x,0,z,1.79,.023,1.51,Color("c0a171") if dry else Color("70864c"))
+    box(x,.015,z,1.74,.011,.115,curb)
+    box(x,.015,z,.106,.011,1.47,curb)
+    for k in range(8 if dry else 14):
+        tree(x+rng.randf_range(-.8,.8),z+rng.randf_range(-.64,.64))
+
+func lamp(x:float,z:float):
+    box(x,.169,z,.018,.343,.018,shade)
+    box(x,.358,z,.056,.064,.056,glow,LAMP if night and lights else BLOCK)
+
+func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
+    var facade:Color=[stone,Color("c3b7a8"),Color("d8cfb8"),Color("bb8e71")][rng.randi()%4]
+    if dry: facade=stone.darkened(rng.randf_range(0,.22))
+    var roof:=clay if style in ["Columns","Pagoda"] else slate
+    if tall: facade=glass.lerp(slate,rng.randf_range(0,.66))
+    if ruined:
+        facade=Color("534c47")
+        tall=false
+    var depth:=rng.randf_range(.64,.93)
+    box(x,h*.5,z,w,h,depth,facade)
+    box(x,.072,z,w+.034,.135,depth+.032,facade.darkened(.32))
+    var floors:=maxi(1,int(h/.181))
+    var step:=h/floors
+    for j in range(floors):
+        var y:=(j+.56)*step
+        var lit:=night and not ruined and rng.randf()<.173*lights
+        var pane:=glow if lit else (Color("7397a3") if tall else shade)
+        var kind:=LAMP if lit else BLOCK
+        if tall:
+            box(x,y,z,w+.017,step*.32,depth+.017,facade.lightened(.26))
+            if lit: box(x-w*.16,y+.038,z+depth*.506,w*.43,.037,.019,pane,kind)
+        else:
+            for k in [-1,0,1]:
+                box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane,kind)
+            for k in [-1,1]:
+                box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind)
+    box(x,h,z,w+.039,.049,depth+.04,facade.lightened(.13))
+    if ruined:
+        box(x-.15,h+.085,z,.087,.204,depth*.81,shade)
+        return
+    if tall:
+        for side in [-1,1]:
+            box(x+w*.47*side,h*.5,z+depth*.5,.036,h,.027,curb)
+        box(x,h+.11,z,w*.76,.213,depth*.77,facade)
+        box(x,h+.261,z,w*.43,.134,depth*.38,shade)
+        if rng.randf()<.38:
+            box(x,h+.508,z,.024,.55,.024,shade)
+            box(x,h+.788,z,.048,.054,.048,Color("fc7441"),LAMP)
+    elif dry or style in ["Capitol","Tower"] or h>1.22:
+        box(x,h+.064,z,w*.947,.057,depth*.951,facade.darkened(.18))
+        box(x+.074,h+.132,z-.11,w*.38,.104,depth*.31,curb)
+        if dry: box(x-.088,h+.156,z+.129,.131,.152,.131,shade,ROUND)
+    else:
+        box(x,h+.126,z,w+.067,.243,depth+.057,roof.darkened(rng.randf_range(0,.23)),GABLE)
+        box(x-.108,h+.206,z-.132,.063,.244,.083,facade)
+
+func civic():
+    # A civic square and a regional architectural motif, not a real landmark.
+    box(0,.036,0,1.874,.118,1.53,stone)
+    for j in range(3): box(0,.11+j*.061,.391,1.38-j*.11,.065,.391-j*.049,curb)
+    box(0,.454,-.134,1.39,.737,.823,stone)
+    for i in range(7):
+        var x:float=(i-3)*.189
+        box(x,.484,.294,.117,.436,.047,glow if night and lights else shade,LAMP if night and lights else BLOCK)
+        box(x+.091,.484,.322,.046,.576,.056,stone.lightened(.24))
+    box(0,.825,-.096,1.54,.091,.945,stone.lightened(.21))
+    match style:
+        "Pagoda":
+            for j in range(4):
+                var w:=1.53-.283*j
+                var y:=.89+j*.384
+                box(0,y,-.08,w*.729,.382,w*.478,Color("a44831"))
+                box(0,y+.202,-.08,w,.076,w*.71,bronze)
+                box(0,y+.301,-.08,w*.952,.179,w*.67,slate,GABLE)
+                for s in [-1,1]:
+                    add(BLOCK,Vector3(s*w*.472,y+.222,-.08),Vector3(.124,.068,w*.72),bronze,Vector3(0,0,s*.41))
+            box(0,2.567,-.08,.088,.55,.088,glow,SPIRE)
+        "Spire":
+            box(0,1.001,-.107,1.543,.311,.877,slate,GABLE)
+            box(.351,1.321,-.006,.447,1.007,.466,stone)
+            add(ROUND,Vector3(.351,1.519,.238),Vector3(.275,.041,.275),shade,Vector3(PI/2,0,0))
+            add(ROUND,Vector3(.351,1.519,.268),Vector3(.211,.041,.211),glow,Vector3(PI/2,0,0))
+            box(.351,2.246,-.006,.683,.943,.683,bronze,SPIRE)
+        "Tower":
+            box(0,1.432,-.186,.224,1.63,.224,stone,ROUND)
+            box(0,1.994,-.186,.834,.278,.834,glass,ROUND)
+            box(0,2.494,-.186,.169,1.262,.169,shade,SPIRE)
+        _:
+            box(0,1.021,-.13,.76,.42,.76,stone,ROUND)
+            box(0,1.211,-.13,.871,.079,.871,curb,ROUND)
+            box(0,1.261,-.13,.823,.797,.823,stone.lightened(.14) if style=="Capitol" else bronze,DOME)
+            box(0,1.721,-.13,.112,.241,.112,stone,ROUND)
+            box(0,1.89,-.13,.073,.164,.073,glow,SPIRE)
+            if style=="Minarets":
+                for x in [-.653,.653]:
+                    box(x,.953,-.45,.151,1.93,.151,stone,ROUND)
+                    box(x,1.659,-.45,.261,.143,.261,stone,ROUND)
+                    box(x,2.061,-.45,.19,.34,.19,bronze,SPIRE)
+    for x in [-.763,.763]:
+        tree(x,.526)
+        lamp(x*.745,.625)
+    box(-.662,.964,.358,.023,1.567,.023,shade)
+    box(-.507,1.661,.358,.296,.149,.018,accent)
+
+func works(x:float,z:float):
+    box(x,.022,z,1.861,.08,1.47,curb)
+    box(x,.321,z,1.651,.624,1.12,Color("93523d"))
+    for j in range(4):
+        box(x-.618+j*.412,.716,z,.421,.223,1.158,slate,GABLE)
+        box(x-.618+j*.412,.461,z+.562,.321,.159,.037,glass)
+    for j in range(2):
+        var sx:=x-.523+.413*j
+        box(sx,1.017,z-.388,.177,2.033,.177,clay,ROUND)
+        for k in range(2): box(sx,1.702+k*.228,z-.388,.18,.106,.18,stone,ROUND)
+
+func waterfront():
+    box(0,-.181,6.89,38,.067,9.89,Color("21697b"))
+    box(0,-.061,1.844,30,.217,.873,Color("988979"))
+    box(0,.037,2.253,30,.081,.062,stone)
+    for i in range(27):
+        var x:float=-9+i*.688
+        box(x,.1,2.178,.051,.145,.056,shade)
+        if i%2==0: tree(x,1.639)
+        if i%3==0: lamp(x,1.937)
+    for j in range(198):
+        box(rng.randf_range(-9,9),-.143,rng.randf_range(2.31,6.89),rng.randf_range(.059,.66),.004,.021,Color("589299") if not night else Color("2b5369"))
+    if level>=4:
+        for j in range(2):
+            var x:float=-3.45+j*1.287
+            box(x,-.048,3.064,.643,.157,1.781,slate)
+            box(x,.542,2.68,.111,1.184,.111,Color("d68a35"))
+            add(BLOCK,Vector3(x,1.168,3.089),Vector3(.089,.095,1.451),glow,Vector3(-.183,0,0))
+            box(x,.934,3.718,.014,.657,.018,shade)
+            for k in range(3):
+                box(x,.141,2.949+k*.278,.47,.193,.224,[clay,glass,curb][k])
+    for x in [1.41,4.269]:
+        box(x,-.031,3.131,1.658,.222,.367,shade)
+        box(x,.114,3.131,1.417,.079,.347,stone)
+        box(x-.376,.249,3.131,.504,.246,.313,stone)
+        box(x-.376,.291,3.131,.52,.071,.326,glass)
+        box(x-.382,.462,3.131,.034,.256,.034,slate)
+        box(x+.288,.206,3.131,.578,.178,.304,clay)

@@ -299,6 +299,7 @@ public partial class Main : Node2D
         if (sunHours is double sh) _map.SetSunHours(sh);
         if (night) _map.SetNight(true);
         if (liveNight) _map.SetNightMode(NightMode.Live);
+        if ((night || liveNight) && select > 0) RefreshProvincePanel();
         if (perf) _perf.Visible = true;
         _followBattle = followBattle;
         foreach (var (nuclear, prov) in fxTests) _map.PlayEffect(nuclear, prov);
@@ -1011,14 +1012,7 @@ public partial class Main : Node2D
         int id = _selected;
         _conditions.Text = _map.Conditions(id) + (_map.InSight(id) ? "" : "   ·   Outside reconnaissance range");
         _cityStage.Visible = _map.InSight(id);
-        if (_cityStage.Visible)
-        {
-            int density = Mathf.Clamp((int)(snap.ProvinceEconomy.Infrastructure[id - 1] * 0.6 +
-                Math.Log10(1 + snap.ProvinceEconomy.Population[id - 1]) - 4), 0, 8);
-            _cityStage.Call("inspect", "city", id, density, _map.PoliticalInk(snap.ProvinceOwner[id - 1]),
-                _map.Contacts?.Battles.Any(b => b.Province == id) == true,
-                _mapData.Province(id).Terrain.ToString(), _mapData.Province(id).Coastal);
-        }
+        if (_cityStage.Visible) _map.InspectCity(_cityStage, id);
         var key = (id, snap.EconomyRevision, snap.MapVersion, snap.PlayerNation);
         if (key == _panelKey) return;
         _panelKey = key;
@@ -1235,7 +1229,7 @@ public partial class Main : Node2D
                     case Key.F2: WorldPage("Supply"); break;
                     case Key.F4: OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing"); break;
                     case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
-                    case Key.F6: _map.CycleNight(); break;
+                    case Key.F6: _map.CycleNight(); if (_selected > 0) RefreshProvincePanel(); break;
                     case Key.F3: _perf.Visible = !_perf.Visible; _perfChoice.Select(_perf.Visible ? 1 : 0); break;
                     case Key.F10: OpenMenu(); break;
                     case Key.F9: NetworkMenu(); break;

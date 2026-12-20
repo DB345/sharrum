@@ -44,6 +44,11 @@ func face_line(attacking: bool):
     facing = 1 if attacking else -1
 
 func frame():
+    if not last.is_empty() and last[0]=="city":
+        var az := .304+.062*sin(clock*.139)
+        camera.position=focus+16.*Vector3(sin(az),.626,cos(az))
+        camera.look_at(focus)
+        return
     var angle := 0.52 + 0.09 * sin(clock * 0.28)
     if facing != 0: angle = -facing * angle
     camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
@@ -62,32 +67,20 @@ func block(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0) -> MeshInstan
     root.add_child(item)
     return item
 
-# Collect the skyline into one GPU instance batch per material.
-var batches := {}
+const CityScene=preload("res://scripts/CityDiorama.gd")
+var district := ["Tower",false,false,0,0,false,2]
+var prefer_city := true
+var city_enabled := true
 
-func building(pos: Vector3, dims: Vector3, tint: Color, slope := 0.0):
-    if not batches.has(tint): batches[tint] = []
-    var basis := Basis(Vector3.BACK, slope) * Basis.from_scale(dims)
-    batches[tint].append(Transform3D(basis, pos))
-
-func skyline():
-    for tint in batches:
-        var group := MultiMeshInstance3D.new()
-        var batch := MultiMesh.new()
-        batch.transform_format = MultiMesh.TRANSFORM_3D
-        var cube := BoxMesh.new()
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = tint
-        cube.material = mat
-        batch.mesh = cube
-        batch.instance_count = batches[tint].size()
-        for i in range(batch.instance_count):
-            batch.set_instance_transform(i, batches[tint][i])
-        group.multimesh = batch
-        root.add_child(group)
-    batches.clear()
+func city_context(style:String,capital:bool,dry:bool,industry:int,damage:int,night:bool,lights:int,enabled:=true):
+    district=[style,capital,dry,industry,damage,night,lights]
+    if city_enabled!=enabled:
+        city_enabled=enabled
+        $Switch.set_pressed_no_signal(enabled and prefer_city)
+        show_model($Switch.button_pressed)
 
 func show_model(enable: bool):
+    if not last.is_empty() and last[0]=="city" and city_enabled: prefer_city=enable
     $Model.visible = enable
     $Painting.visible = not enable
     $Switch.text = "Artwork" if enable else "3D view"
@@ -111,7 +104,7 @@ func illustrate(kind: String, level: int, fighting: bool, terrain: String, coast
     $Painting.texture = tile
 
 func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool, terrain := "", coastal := false):
-    var key := [kind, location, level, accent, fighting, terrain, coastal]
+    var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled]
     if key == last: return
     last = key
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
@@ -126,39 +119,16 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         assemble()
         return
     var city := kind == "city"
-    camera.size = 9.0 if city else 4.8
-    focus = Vector3(0, 1 if city else 0.85, 0)
-    frame()
+    if city:
+        if not opened:
+            opened=true
+            $Switch.set_pressed_no_signal(city_enabled)
+            show_model(city_enabled)
+        CityScene.new().build(self,district,location,level,accent,coastal)
+        return
     if not map_piece: block(Vector3(0,-0.17,0), Vector3(60,0.3,60), Color("776a59" if fighting else "596353"))
     var rng := RandomNumberGenerator.new()
     rng.seed = location
-    if terrain == "Desert":
-        block(Vector3(0,-0.06,0),Vector3(60,0.1,60),Color("bf9965"))
-    if city:
-        for x in range(-7,8):
-            building(Vector3(x*1.55,0,2.12),Vector3(1.55,0.15,0.2),Color("bea888"))
-        for x in [-0.54,0.54]:
-            building(Vector3(x,0.24,1),Vector3(0.09,0.17,2.4),Color("bea888"))
-        block(Vector3(0,0,1), Vector3(42,0.03,2), Color("276378"))
-        block(Vector3(0,0.09,0), Vector3(1.25,0.16,40), Color("b0a38d"))
-        for x in range(-8,9):
-            if x == 0: continue
-            for z in range(-7,6):
-                if z in [0,1]: continue
-                if rng.randi_range(0,9) > level + 3: continue
-                var h := rng.randf_range(0.48, 1.15 + level * 0.33)
-                var p := Vector3(x*1.55,0,z*1.8+0.1)
-                var wall := Color("d9be98") if h < 2 else Color("547184")
-                building(p+Vector3.UP*h/2,Vector3(1.08,h,1.3),wall)
-                if h < 2:
-                    for side in [-1,1]:
-                        building(p+Vector3(side*0.29,h+0.13,0),Vector3(0.69,0.09,1.42),Color("a44e34"),-side*0.47)
-                else:
-                    building(p+Vector3.UP*h,Vector3(1.14,0.12,1.36),accent)
-                for floor_id in range(1,int(h/0.48)+1):
-                    building(p+Vector3(0,floor_id*0.45,0.655),Vector3(0.85,0.16,0.04),Color("223844"))
-        skyline()
-        return
     if not opened and not map_piece:
         opened = true
         $Switch.button_pressed = true
@@ -438,6 +408,11 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,center+Vector3(-1.02,0,0),Vector3(0.41,0.38,1.22),shade)
         for z in [-0.38,0,0.38]:
             part(2,center+Vector3(-1.08,0.19,z),Vector3(0.25,0.33,0.25),Color("a7996d"),0,PI/2)
+    if not last.is_empty() and last[0]=="city":
+        var az := .304+.062*sin(clock*.139)
+        camera.position=focus+16.*Vector3(sin(az),.626,cos(az))
+        camera.look_at(focus)
+        return
     var angle := 0.528 if gun else (0.29 if wheels else 0.046)
     var axis := Vector3(cos(angle),sin(angle),0)
     var length3 := 4.07 if gun else (2.24 if wheels else 3.74)
