@@ -138,6 +138,9 @@ jobs:
         with:
           name: Client-index
           path: docs/CODEMAP.md
+      - name: Identify invalid canvas geometry in the disposable preset test
+        if: matrix.scenes == 'presets'
+        run: python3 scripts/trace_polygons.py
       - name: Play isolated campaigns
         env:
           SCENES: ${{ matrix.scenes }}
