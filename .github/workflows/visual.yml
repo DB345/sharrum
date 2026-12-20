@@ -208,3 +208,22 @@ jobs:
         run: |
           dotnet build src/Meridian.Headless -c Release --nologo -v q
           timeout 220 python3 scripts/check_host_resume.py
+
+  bathymetry:
+    if: contains(github.event.head_commit.message, '[bake ocean]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Project Natural Earth bathymetry
+        run: |
+          curl --fail -LsS --retry 2 -o marine.zip https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_bathymetry_all.zip
+          python -m pip install -q pyshp==2.3.1 scipy==1.15.2 rasterio==1.4.3 numpy==2.2.4
+          python scripts/bake_bathymetry.py marine.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ocean-depth
+          path: client/terrain/depth.grid.gz
