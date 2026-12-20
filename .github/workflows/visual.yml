@@ -179,10 +179,6 @@ jobs:
           unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
             -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
           rm g.zip t.tpz
-      - name: Verify live host
-        run: |
-          dotnet build src/Meridian.Headless -c Release --nologo -v q
-          timeout 220 python3 scripts/check_host_resume.py
       - name: Record the map and department navigation
         if: always()
         run: |
@@ -198,3 +194,17 @@ jobs:
         with:
           name: Film
           path: build/film/
+
+  host:
+    if: contains(github.event.head_commit.message, '[host]') || contains(github.event.head_commit.message, '[film]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Verify live host
+        run: |
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          timeout 220 python3 scripts/check_host_resume.py

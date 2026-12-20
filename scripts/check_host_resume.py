@@ -24,7 +24,7 @@ def host(home):
                 break
         assert set(seats)=={80,183}, "Host did not start both seats"
         def submit(nation, action="view", **values):
-            payload = dict(action=action,revision=0,**values)
+            payload = {"action":action,"revision":0,**values}
             request = urllib.request.Request("http://127.0.0.1:5080/play", json.dumps(payload).encode(),
                 {"Content-Type":"application/json","X-Seat":seats[nation]})
             with urllib.request.urlopen(request, timeout=60) as response:

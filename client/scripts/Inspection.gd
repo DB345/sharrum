@@ -345,6 +345,11 @@ func vehicle(kind: String, paint: Color, accent: Color):
         part(0,Vector3(1.8,1.47,0),Vector3(0.06,0.28,1.72),GLASS)
         part(0,Vector3(1.3,1.48,0),Vector3(0.68,0.26,1.87),GLASS)
     if kind == "air_defense":
+        # Roof-mounted search sensor, optical window and a tapered protective housing.
+        var sensor := Vector3(1.19,1.86,0)
+        part(3,sensor,Vector3(0.54,0.35,0.54),shade)
+        part(1,sensor+Vector3.UP*0.21,Vector3(0.49,0.38,0.49),paint.lightened(0.13))
+        part(1,sensor+Vector3(0.19,0.21,0.105),Vector3(0.131,0.16,0.21),GLASS)
         for z in [-0.58,0,0.58]:
             for y in [1.62,2.06]:
                 var p := Vector3(-0.84,y,z)
