@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: ${{ fromJSON(contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[motion review]') && '["study","film"]' || contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -85,6 +85,9 @@ jobs:
             timeout 780 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" film 2>&1 | tee "$out/render.log"
             test "$(find "$out" -name '*.jpg' | wc -l)" = 576
           elif [[ "$VIEW" == study ]]; then
+            cp scripts/check_atlas.gd client/check_atlas.gd
+            timeout 90 "$GODOT" --headless --path client --script res://check_atlas.gd 2>&1 | tee "$out/atlas.log"
+            if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:' "$out/atlas.log"; then exit 1; fi
             cp scripts/check_motion.gd client/check_motion.gd
             timeout 90 "$GODOT" --headless --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
             grep -q 'Pose checks passed' "$out/pose.log"

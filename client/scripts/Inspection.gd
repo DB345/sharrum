@@ -160,6 +160,10 @@ func illustrate(kind: String, level: int, fighting: bool, terrain: String, coast
 func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool, terrain := "", coastal := false):
     var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled, kind=="special_forces" and walking]
     if key == last: return
+    if last.is_empty() or last[0]!=kind or fighting:
+        if not expanded:
+            stride_weight=0.
+            travel=0.
     last = key
     if not map_piece: illustrate(kind, level, fighting, terrain, coastal)
     expansion_control()
@@ -167,6 +171,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     city_scene=null
     joints.clear()
     legs.clear()
+    soil=null
     torso_shell=null
     helmet_shell=null
     plume=null
@@ -203,7 +208,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     if not map_piece:
         var field:=FieldStage.new()
         field.cached=field_cache
-        field.build(root,location,mounted,fighting,terrain)
+        soil=field.build(root,location,mounted,fighting,terrain)
         camera.environment.background_color=Color("b9c6b8")
         camera.environment.ambient_light_energy=.93
         for light in camera.get_parent().get_children():
@@ -228,8 +233,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     joint=""
     if fighting and not map_piece:
         if source!=Vector3.ZERO: discharge()
-        for j in range(14):
-            part(1,Vector3(j*0.78-5,0.16,-1.82),Vector3(0.94,0.37,0.65),Color("988265"))
+    if soil and foot_model: foot_shadows([Transform3D.IDENTITY,Transform3D.IDENTITY])
     assemble()
 
 var opened := false
@@ -248,6 +252,7 @@ var barrel_axis:=Vector3.RIGHT
 var walking:=false
 var animated:=true
 var show_effects:=true
+var soil:ShaderMaterial
 var plume:MeshInstance3D
 var source:=Vector3.ZERO
 var plume_size:=1.
@@ -347,6 +352,11 @@ func shoe_pose(distance:float,side:float)->Transform3D:
     var at:=Vector3(x-RADIUS*sin(angle),.374-RADIUS*cos(angle),side*.901)
     return Transform3D(Basis(Vector3.BACK,-angle),at)
 
+func foot_shadows(boots:Array):
+    for i in range(2):
+        var point:Vector3=boots[i]*(legs[i][2]+Vector3(0,-.205,.046))
+        soil.set_shader_parameter("left_boot" if i==0 else "right_boot",point)
+
 func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
     var path:=distance if distance>=0. else t
     var age:=fposmod(t,1.6)
@@ -367,6 +377,9 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
         if torso_shell: torso_shell.transform=body
         if helmet_shell: helmet_shell.transform=glance
         for leg in legs: chains.append(step_leg(leg,phase,body,walk))
+        if soil:
+            foot_shadows([chains[0][2],chains[1][2]])
+            soil.set_shader_parameter("offset",Vector2(0,.452/.58*phase))
     var pitch:=.009*weight*sin(8.31*path)+.016*impulse
     var yaw:=sin(t*.93)*(.164 if firing else .063)+.024*sin(t*1.63)
     var slew:=around(turn_origin,Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,pitch))
@@ -379,6 +392,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
             plume.position=socket*source+plume_size*(Vector3.UP*.36*age+barrel_axis*(.19*sqrt(age)+.048))
             plume.mesh.material.set_shader_parameter("age",age)
     var speed:=.98
+    if soil and not foot_model: soil.set_shader_parameter("offset",Vector2(speed*path,0))
     var wheel:=Basis(Vector3.BACK,-path*speed/(.4 if last[0]=="mechanized" else (.409 if last[0]=="air_defense" else .26)))
     for j in joints:
         var mm:MultiMesh=j[0]

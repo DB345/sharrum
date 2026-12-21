@@ -10,6 +10,7 @@ var earth: Color
 var turf: Color
 var scale: float
 var mounted: bool
+var contested:=false
 var noise := FastNoiseLite.new()
 
 func tri(a:Vector3,b:Vector3,c:Vector3,color:Color):
@@ -29,9 +30,15 @@ func tri(a:Vector3,b:Vector3,c:Vector3,color:Color):
 
 func vertex(x:float,z:float)->Vector3:
     var relief:=smoothstep(1.18,3.5,Vector2(x,z).length())
-    return Vector3(x,-.008+relief*(.284+noise.get_noise_2d(x,z)*.247),z)*scale
+    var y:=-.008+relief*(.284+noise.get_noise_2d(x,z)*.247)
+    if contested:
+        # Two low banks with a broken crest and a gap behind the subject.
+        var soil:=noise.get_noise_2d(2.7*x,z)
+        var cut:=absf(z+1.68+.196*sin(x*2.14)+.169*soil)
+        y+=(1.-smoothstep(.034,.528,cut))*(.157+.125*soil)*smoothstep(.11,.83,absf(x-.34))
+    return Vector3(x,y,z)*scale
 
-func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
+func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String)->ShaderMaterial:
     var variant:=posmod(location,2)
     var key:=variant+2*int(large)+4*int(battle)+8*int(terrain=="Desert")
     if not cached.has(key):
@@ -40,10 +47,16 @@ func build(parent:Node3D,location:int,large:bool,battle:bool,terrain:String):
     var item:=MeshInstance3D.new()
     item.mesh=cached[key]
     item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    # Geometry stays shared. A moving inspector and its snapshot must never
+    # write to the same contact uniforms.
+    var finish:=cached[key].surface_get_material(0).duplicate() as ShaderMaterial
+    item.material_override=finish
     parent.add_child(item)
+    return finish
 
 func make_mesh(location:int,large:bool,battle:bool,terrain:String)->ArrayMesh:
     mounted=large
+    contested=battle
     scale=2.06 if large else 1.
     rng.seed=location+328
     noise.seed=location+251
@@ -105,9 +118,9 @@ func ground(p:Vector3)->Color:
     ink=ink.darkened(.48*(1.-smoothstep(.066,.66,shadow)))
     ink=ink.darkened(.033+noise.get_noise_2d(13*x,13*z)*.063+patch*.14)
     if mounted and absf(dist-.45)<.085: ink=ink.darkened(.13)
-    if not mounted:
-        var feet:=minf(Vector2(x-.214,z-.211).length(),Vector2(x+.214,z+.194).length())
-        ink=ink.darkened(.33*(1.-smoothstep(.04,.25,feet)))
+    if contested:
+        var disturbed:=1.-smoothstep(.21,.68,absf(z+1.68+.196*sin(x*2.14)))
+        ink=ink.lerp(earth.darkened(.27-.18*patch),disturbed*.84)
     var depth:=-(z*.88+x*.39)
     var distant:=Color("91a69f").lerp(Color("c6cec2"),smoothstep(2.9,4.35,depth))
     return ink.lerp(distant,smoothstep(.74,4.3,depth)*.87)
