@@ -362,7 +362,7 @@ public static class Naval
         if (HomeZone(sim, n) == 0) return "We have no coast.";
         var t = cat.Ships[type];
         if (n.Military.Manpower < t.Manpower * count) return $"Not enough manpower ({n.Military.Manpower / 1000:0}k of {t.Manpower * count / 1000.0:0.#}k).";
-        double cost = BuildCost(p, t, MilitaryModel.CostIndex(p, s, n)) * count;
+        double cost = BuildCost(p, t, MilitaryModel.EquipmentCostIndex(p, s, n)) * count;
         if (n.Economy.Treasury < cost) return $"Not enough money ({cost:0.0} bn needed).";
         return null;
     }
@@ -374,7 +374,7 @@ public static class Naval
         var s = sim.State;
         var n = s.Nation(nation);
         var t = cat.Ships[type];
-        double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
+        double ci = costIndex ?? MilitaryModel.EquipmentCostIndex(p, s, n);
         Meridian.Sim.Finance.Ledger.Post(n.Economy, "Shipbuilding", -(BuildCost(p, t, ci) * count));
         n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
         for (int i = 0; i < count; i++)
@@ -611,7 +611,7 @@ public static class Naval
         {
             if (!n.Exists) continue;
             var m = n.Military;
-            double ci = MilitaryModel.CostIndex(p, s, n, wpc);
+            double ci = MilitaryModel.EquipmentCostIndex(p, s, n, wpc);
             m.NavyBudget = NavyBudget(p, n);
             m.NavyUpkeep = NavyUpkeep(cat, p, s, n, ci);
             m.NavyFunding = m.NavyUpkeep > 0 ? Math.Min(1, m.NavyBudget / m.NavyUpkeep) : 1;

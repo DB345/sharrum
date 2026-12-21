@@ -252,7 +252,9 @@ public class MilitaryTests
         Assert.NotNull(new OfferPeaceCommand { Nation = usa, War = 999, Terms = { new PeaceTerm { Kind = "white" } } }.Validate(sim));
         Assert.NotNull(new LeaveWarCommand { Nation = usa, War = MilitaryModel.WarsOf(s, eri)[0] }.Validate(sim));
         Assert.NotNull(new SplitArmyCommand { Nation = usa, Army = foreign.Id }.Validate(sim));
-        // Moving across the sea is refused until Phase 9 brings naval transport.
+        // Moving across the sea is refused without a fleet to carry the army.
+        s.Military.Fleets.RemoveAll(f => f.Owner == usa);
+        MilitaryModel.Touch(s);
         int overseas = s.Provinces.First(p => p.Owner == Nation(sim, "AUS")).Id;
         Assert.NotNull(new MoveArmyCommand { Nation = usa, Army = mine.Id, Province = overseas }.Validate(sim));
         int home = s.Provinces.First(p => p.Owner == usa && p.Id != mine.Location && MilitaryModel.Path(sim, usa, mine.Location, p.Id) is not null).Id;

@@ -4162,6 +4162,7 @@
         "council_repeat_months",
         "vote_threshold",
         "vote_veto_threshold",
+        "vote_aggression",
         "vote_opinion_weight",
         "vote_rival",
         "vote_ally",
@@ -4503,6 +4504,9 @@
         "vote_veto_threshold": {
           "type": "number"
         },
+        "vote_aggression": {
+          "type": "number"
+        },
         "vote_opinion_weight": {
           "type": "number"
         },
@@ -4660,6 +4664,7 @@
         "cancel_opinion",
         "influence_reserve",
         "propose_condemn_opinion",
+        "propose_aggression_days",
         "propose_sanction_condemnations",
         "propose_window_years",
         "propose_lift_years",
@@ -4811,6 +4816,9 @@
         "propose_condemn_opinion": {
           "type": "number"
         },
+        "propose_aggression_days": {
+          "type": "integer"
+        },
         "propose_sanction_condemnations": {
           "type": "number"
         },
@@ -4845,6 +4853,8 @@
         "land_share",
         "unit_upkeep",
         "cost_index_exponent",
+        "equipment_cost_index_exponent",
+        "start_spending_spread",
         "cost_index_min",
         "cost_index_max",
         "cost_world_income_exponent",
@@ -4994,6 +5004,12 @@
           "type": "number"
         },
         "cost_index_exponent": {
+          "type": "number"
+        },
+        "equipment_cost_index_exponent": {
+          "type": "number"
+        },
+        "start_spending_spread": {
           "type": "number"
         },
         "cost_index_min": {

@@ -507,7 +507,7 @@ namespace Meridian.Sim.Military
             }).ToImmutableArray();
             return new PlayerMilitary(player, m.Manpower, m.ManpowerMax, m.Budget, m.Upkeep, m.Funding, m.WarExhaustion,
                 m.DisarmedUntil > s.Clock.Date.DayNumber ? Date(m.DisarmedUntil) : null, p.GeneralCost, types, armies, generals, training, wars, offers, targets,
-                Navy(sim, n, ci), AirForce(sim, n, ci), PlayerConflicts(sim, player))
+                Navy(sim, n, MilitaryModel.EquipmentCostIndex(p, s, n)), AirForce(sim, n, MilitaryModel.EquipmentCostIndex(p, s, n)), PlayerConflicts(sim, player))
             {
                 FullFunding = Math.Max(m.Upkeep <= p.FundedFloorUnits * p.UnitUpkeep * ci ? 0 : m.Upkeep / p.LandShare,
                     Math.Max(m.NavyUpkeep / p.NavalBudgetShare, m.AirUpkeep / p.AirBudgetShare)),

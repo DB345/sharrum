@@ -87,6 +87,7 @@ public static class Council
                 if (DiplomacyModel.RivalKind(s, voter, r.Target) is { } rk) L("Our " + DiplomacyModel.RivalLabel(rk), sign * RivalVote(p, rk));
                 if (DiplomacyModel.Allied(s, voter, r.Target)) L("Our ally", sign * p.VoteAlly);
                 if (DiplomacyModel.SharedBlocs(s, voter, r.Target).Any()) L("Bloc solidarity", sign * p.VoteBloc);
+                if (Military.Brakes.Aggressors(s).Contains(r.Target)) L("Conquest and aggression", sign * p.VoteAggression);
                 if (!DiplomacyModel.Transitional(pc, tn))
                 {
                     bool vd = DiplomacyModel.Democracy(pc, vn), td = DiplomacyModel.Democracy(pc, tn);
@@ -139,7 +140,20 @@ public static class Council
         var s = sim.State;
         if (s.IsHuman(voter)) return true;
         if (voter == r.Target) return true;
-        return Vote(sim, voter, r).Lines.Sum(l => l.Value) < -DiplomacyParams.For(sim.Content).VoteVetoThreshold;
+        return Involved(s, voter, r.Target) && Vote(sim, voter, r).Lines.Sum(l => l.Value) < -DiplomacyParams.For(sim.Content).VoteVetoThreshold;
+    }
+
+    /// <summary>
+    /// Whether a permanent member has a stake in the target: an ally, a bloc partner, a guarantor or a co-belligerent.
+    /// Only then does the AI spend its veto; an uninvolved great power votes no or abstains, as on the real Security Council.
+    /// </summary>
+    public static bool Involved(GameState s, int voter, int target)
+    {
+        if (DiplomacyModel.Allied(s, voter, target) || DiplomacyModel.SharedBlocs(s, voter, target).Any()) return true;
+        if (DiplomacyModel.HasTreaty(s, "guarantee", voter, target) || DiplomacyModel.HasTreaty(s, "guarantee", target, voter)) return true;
+        foreach (var w in s.Military.Wars)
+            if ((w.Attackers.Contains(voter) && w.Attackers.Contains(target)) || (w.Defenders.Contains(voter) && w.Defenders.Contains(target))) return true;
+        return false;
     }
 
     /// <summary>Holds a session: decides up to council_max_proposals pending resolutions, oldest first.</summary>
@@ -192,12 +206,16 @@ public static class Council
         switch (r.Kind)
         {
             case "condemn":
-                t.Politics.Legitimacy = Math.Clamp(t.Politics.Legitimacy + p.CondemnLegitimacy, 0, 100);
-                foreach (var v in r.YesVoters)
-                {
-                    DiplomacyActions.AddModifier(s, v, r.Target, "condemned", p.CondemnOpinion, p.CondemnDecay);
-                    DiplomacyActions.AddModifier(s, r.Target, v, "condemned_us", p.CondemnOpinion, p.CondemnDecay);
-                }
+                // Condemning a coup or a suspended democracy undermines the regime at home; condemning a conqueror does not
+                // (aggressors tend to rally opinion at home), and its weight is the path to sanctions.
+                int today = Today(s);
+                bool regime = s.Politics.Events.Any(e => e.Nation == r.Target && e.Kind is "coup" or "backslide" && today - e.Day <= 365);
+                if (regime || !Military.Brakes.Aggressors(s).Contains(r.Target))
+                    t.Politics.Legitimacy = Math.Clamp(t.Politics.Legitimacy + p.CondemnLegitimacy, 0, 100);
+                // The target resents whoever tabled it; the yes votes themselves leave no lasting grudge either way
+                // (a vote at the council is not a bilateral quarrel), so a condemnation does not spread hostility.
+                if (r.Proposer != 0 && r.Proposer != r.Target && DiplomacyActions.Valid(s, r.Proposer))
+                    DiplomacyActions.AddModifier(s, r.Target, r.Proposer, "condemned_us", p.CondemnOpinion, p.CondemnDecay);
                 break;
             case "sanction":
                 t.Politics.Legitimacy = Math.Clamp(t.Politics.Legitimacy + p.SanctionLegitimacy, 0, 100);

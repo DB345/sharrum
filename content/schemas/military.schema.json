@@ -12,7 +12,8 @@
     "casusBelli",
     "peaceTerms",
     "generalTraits",
-    "startWars"
+    "startWars",
+    "startSpending"
   ],
   "properties": {
     "$comment": {
@@ -542,6 +543,27 @@
           },
           "cb": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "startSpending": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "country",
+          "share"
+        ],
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.25
           }
         }
       }

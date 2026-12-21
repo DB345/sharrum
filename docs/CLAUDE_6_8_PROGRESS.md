@@ -9,9 +9,10 @@ Branch `claude/alpha-6.8-simulation`, based on `chatgpt/meridian-alpha` @ a8aef7
 | 3 | War goals, peace and occupation (Phase 6) | **Done** — see below |
 | 4 | Economic recession investigation | **Done** — see below |
 | 5 | Domestic politics (Phase 4) | **Done** (churn and fiscal doom loop) — see below |
-| 6 | Diplomacy (Phase 5) | **Investigated**: no behaviour change kept (council and aggression is a design call) — see below |
+| 6 | Diplomacy (Phase 5) | **Done**: the council condemns aggression; condemnations no longer spread hostility; only involved great powers veto — see below |
 | 7 | Simulation performance | **Done**: about −27 % runtime to 2050, no behaviour change; speed test now measures steady state — see below |
 | 8 | Alliances as a deterrent (follow-up) | **Done** — see below |
+| 9 | Realistic starting forces (follow-up) | **Done** — see below |
 
 ## 1. War/battle gap
 
@@ -182,7 +183,25 @@ New wars directly explain only the defeats. Most of the rise is churn: a second 
 
 The permanent members veto most sanctions on themselves and their friends, so council sanctions barely move. Meanwhile each passed condemnation spreads opinion penalties in both directions between the target and every yes voter, which feeds the brakes AI (it sanctions aggressors it dislikes), rivalries and wars. The change did not achieve its aim and made the war drift worse, so it was not kept. Making the council matter against aggression needs a design decision first: for example condemnations without the mutual opinion penalty, or abstention instead of a veto for great powers that are not involved.
 
-**Tests.** No behaviour change; the existing diplomacy tests pass (16/16).
+**Decision (follow-up, kept).** Modelled on how the UN actually behaves:
+- *The council condemns aggression.* An AI tables a condemnation of a nation that annexed land or attacked without a cause within `ai_diplomacy.propose_aggression_days` (365), at most once per offence window, if it dislikes the aggressor and is not its ally. Voters weigh `vote_aggression` (0.6) against holders of unrecognized annexations and attackers without a cause, and the same weight against lifting their sanctions. Two condemnations within ten years already lead to a sanctions proposal.
+- *A vote is not a quarrel.* A passed condemnation no longer adds opinion penalties between the target and every yes voter; the target resents only the sponsor. This was the hostility spiral behind the reverted attempt.
+- *Aggressors are not destabilized by words.* Condemning a coup or a suspended democracy still costs the regime legitimacy (`condemn_legitimacy`); condemning a conqueror does not, because aggressors tend to rally opinion at home. (With the legitimacy hit, government changes reached 44 in a decade on one seed, against the sanity limit of 40.)
+- *Vetoes need a stake.* An AI permanent member vetoes only when it is involved: the target itself, an ally, a bloc partner, a guarantor or a co-belligerent. An uninvolved great power votes no or abstains. The player keeps an unconditional veto.
+
+**Five seeds 1999 → 2050** (all with the item 9 forces; "forces only" isolates the council change):
+
+| seed | resolutions passed | vetoes | council sanctions at end | brakes sanctions | wars | most government changes in a decade |
+|---|---|---|---|---|---|---|
+| 1 | 19 → 44 | 18 → 23 | 0 → 0 | 260 → 236 | 80 → 65 | 32 → 33 |
+| 2 | 11 → 50 | 18 → 16 | 0 → 2 | 174 → 250 | 51 → 58 | 39 → 29 |
+| 3 | 23 → 49 | 16 → 16 | 0 → 1 | 164 → 197 | 60 → 69 | 34 → 32 |
+| 4 | 20 → 33 | 19 → 17 | 0 → 0 | 180 → 153 | 60 → 56 | 29 → 32 |
+| 5 | 21 → 41 | 15 → 15 | 0 → 0 | 236 → 110 | 66 → 62 | 22 → 28 |
+
+Sanity PASS. The council is now visibly active against aggression without the knock-on effects of the first attempt: brakes sanctions and wars are within seed noise (wars 317 → 310 in total), and government churn stays under the limit. Council sanctions still rarely bite (0–2 active); they need two condemnations within ten years.
+
+**Tests.** `CouncilAggressionTests`: voters weigh conquest; a conqueror is taken to the council; a condemnation only makes the target resent its sponsor; only an involved great power vetoes. Existing diplomacy tests pass.
 
 ## 7. Simulation performance
 
@@ -237,13 +256,50 @@ Sanity PASS. Wars per decade in the 2030s–2040s fall from 13–17 to 7–16, w
 
 **Notes for the owner.**
 - Kinmen borders the mainland on the map, so China–Taiwan counts as a land-border war, and navies count at a quarter.
-- In the start content China out-ranks the US in army (95 vs 48), navy (64 vs 31) and air power (84 vs 55), and Russia's army is 11. Raw coalition strength therefore still favours China, and the umbrella carries most of the deterrence. The starting forces are a content call.
+- In the start content China out-ranks the US in army (95 vs 48), navy (64 vs 31) and air power (84 vs 55), and Russia's army is 11. Raw coalition strength therefore still favours China, and the umbrella carries most of the deterrence. Addressed in item 9.
 - Ally strength ignores distance and reach.
 
 **Tests.** `DeterrenceOfAlliesTests`: navies and air forces count, the navy most across the sea; a protector brings its own allies, while an attacker's allies count only when willing; an ally's arsenal shields Taiwan and Japan but does not deter the protector itself.
 
+## 9. Realistic starting forces (follow-up)
+
+**Problem.** Every nation started at the same 2 % military spending, and units cost in proportion to income per head (`cost_index_exponent` 0.8), so 1999 armed forces scaled with population: China out-ranked the US in army (95 vs 48), navy (64 vs 31) and air power (84 vs 55); India came second; Russia's army was 11, below Brazil, Indonesia and Japan; DR Congo and Nigeria were top-three navies by 2050.
+
+**Changes.**
+- `military.json` `startSpending`: 1999 military spending as a share of GDP for 72 nations (approximate SIPRI figures, capped at 12 %). China (2.5 %) includes off-budget spending. Russia (5 %) is raised above its SIPRI 3.4 % because its 1999 market-rate GDP followed the 1998 crash and understates inherited Soviet stocks. The AI keeps to the nation's share (its government's military bias divided out) with a seeded ±10 % (`start_spending_spread`), so countries stay in character. Unlisted nations keep the old defaults.
+- `equipment_cost_index_exponent` (0.3): warships and combat aircraft are capital goods bought near world prices, so local wages move their cost much less than an army's (land units keep 0.8).
+
+**1999 forces, seed 1 (land / naval / air):**
+
+| | before | after |
+|---|---|---|
+| United States | 48 / 31 / 55 | 73 / 117 / 211 |
+| China | 95 / 64 / 84 | 119 / 34 / 46 |
+| India | 66 / 44 / 60 | 93 / 17 / 22 |
+| Russia | 11 / 8 / 12 | 29 / 10 / 10 |
+| Japan | 22 / 12 / 23 | 10 / 18 / 32 |
+| France / UK | 10 / 6 / 13 | 12 / 17 / 32 and 11 / 17 / 32 |
+
+**Five seeds 1999 → 2050** (before = item 8 run; after = forces only):
+
+| seed | wars | China–Taiwan war starts | top navies in 2050 | top air forces in 2050 |
+|---|---|---|---|---|
+| 1 | 59 → 80 | 2003 → none | China, India, Iran → US, China, India | China, India, US → US, Japan, China |
+| 2 | 57 → 51 | 2021 → none | India, China, Philippines → US, Japan, China | India, China, Nigeria → US, Japan, China |
+| 3 | 52 → 60 | 2027 → 2049 | China, India, Nigeria → China, US, India | China, India, Russia → US, India, Sudan |
+| 4 | 54 → 60 | none → none | India, China, DR Congo → Japan, US, India | India, China, Indonesia → Japan, US, India |
+| 5 | 54 → 66 | 2008 → 2028 | India, China, Myanmar → US, China, India | China, India, US → US, China, India |
+
+Sanity PASS. With items 6 and 9 together (the final state), China–Taiwan war starts are 2001, 2041, 2032, 2047 and none; wars per seed 56–69.
+
+**Notes for the owner.**
+- Wars rise from 52–59 to 51–80 per seed (seed 1 is the outlier), because many nations now spend realistically more than 2 % (the Middle East above all). 2030s–2040s decades run 9–18 wars against `war_target_decade` 12. If that is too many, `war_chance` is the lever.
+- Russia's army is still well below China's (29 vs 119), since its 1999 GDP is a fifth of China's at market rates. It grows as its economy recovers. A Soviet-stock mechanic (units kept above budget, decaying) would be the next step if it should start stronger.
+- Seed 1 has an early China–Taiwan war (2001) in the final state, which the forces-only run did not; single-seed outcomes are chaotic.
+
+**Tests.** `StartingForcesTests`: listed nations start at their 1999 share; the US has more than twice anyone's navy and air force, China the largest army, Russia a larger army than any European power, and Japan out-builds India at sea.
+
 ## Known issues / for later items
 - Wars per decade climb to 17–22 in the 2030s–2040s against `war_target_decade` 12; two seeds have wars of 7–10 years (the 10-year cap). Tension or the war-cap needs another look.
 - Seed 4 has a war that reaches the 10-year cap (`war_max_years`) while most wars still last under a year. Item 2.
-- China–Taiwan still breaks out in 1999–2000 on most seeds (overwhelming Chinese power edge over Taiwan plus the US guarantee weight). Candidate for a deterrence/great-power restraint rule.
 - Small nations cannot afford even training-level supply. Item 2 or 4.

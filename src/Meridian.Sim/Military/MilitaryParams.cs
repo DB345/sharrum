@@ -16,6 +16,8 @@ public sealed class MilitaryParams
     public double LandShare { get; }
     public double UnitUpkeep { get; }
     public double CostIndexExponent { get; }
+    public double EquipmentCostIndexExponent { get; }
+    public double StartSpendingSpread { get; }
     public double CostIndexMin { get; }
     public double CostIndexMax { get; }
     public double CostWorldIncomeExponent { get; }
@@ -342,6 +344,8 @@ public sealed class MilitaryParams
         LandShare = d.GetDouble("military.land_share");
         UnitUpkeep = d.GetDouble("military.unit_upkeep");
         CostIndexExponent = d.GetDouble("military.cost_index_exponent");
+        EquipmentCostIndexExponent = d.GetDouble("military.equipment_cost_index_exponent");
+        StartSpendingSpread = d.GetDouble("military.start_spending_spread");
         CostIndexMin = d.GetDouble("military.cost_index_min");
         CostIndexMax = d.GetDouble("military.cost_index_max");
         CostWorldIncomeExponent = d.GetDouble("military.cost_world_income_exponent");

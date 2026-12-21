@@ -425,7 +425,7 @@ public static class Air
         if (!CanBase(s, nation, n.Capital)) return "We hold no capital to base aircraft at.";
         var t = cat.Air[type];
         if (n.Military.Manpower < t.Manpower * count) return $"Not enough manpower ({n.Military.Manpower / 1000:0}k of {t.Manpower * count / 1000.0:0.#}k).";
-        double cost = BuildCost(p, t, MilitaryModel.CostIndex(p, s, n)) * count;
+        double cost = BuildCost(p, t, MilitaryModel.EquipmentCostIndex(p, s, n)) * count;
         if (n.Economy.Treasury < cost) return $"Not enough money ({cost:0.0} bn needed).";
         return null;
     }
@@ -437,7 +437,7 @@ public static class Air
         var s = sim.State;
         var n = s.Nation(nation);
         var t = cat.Air[type];
-        double ci = costIndex ?? MilitaryModel.CostIndex(p, s, n);
+        double ci = costIndex ?? MilitaryModel.EquipmentCostIndex(p, s, n);
         Meridian.Sim.Finance.Ledger.Post(n.Economy, "Aircraft procurement", -(BuildCost(p, t, ci) * count));
         n.Military.Manpower = Math.Max(0, n.Military.Manpower - t.Manpower * count);
         for (int i = 0; i < count; i++)
@@ -680,7 +680,7 @@ public static class Air
         {
             if (!n.Exists) continue;
             var m = n.Military;
-            double ci = MilitaryModel.CostIndex(p, s, n);
+            double ci = MilitaryModel.EquipmentCostIndex(p, s, n);
             m.AirBudget = AirBudget(p, n);
             m.AirUpkeep = AirUpkeep(cat, p, s, n, ci);
             m.AirFunding = m.AirUpkeep <= 0 ? 1 : Math.Min(1, m.AirBudget / m.AirUpkeep);
