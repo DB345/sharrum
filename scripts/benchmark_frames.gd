@@ -20,6 +20,10 @@ func probe():
             if node is MultiMeshInstance3D:
                 var mm:MultiMesh=node.multimesh
                 vertices+=mm.instance_count*mm.mesh.get_faces().size()
+    if vertices<=0:
+        push_error("No map geometry reached the benchmark")
+        quit(1)
+        return
     print("Instanced triangles in five classes ",vertices/3)
     await measure("five classes",group,group[0].get_node("Stage"))
     for actor in group: actor.free()
