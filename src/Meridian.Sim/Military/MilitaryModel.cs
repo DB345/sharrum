@@ -200,11 +200,23 @@ public static class MilitaryModel
     /// so that armies grow with population rather than with GDP.
     /// </summary>
     public static double CostIndex(MilitaryParams p, GameState s, NationState n, double worldPerCapita)
+        => CostIndex(p, s, n, worldPerCapita, p.CostIndexExponent);
+
+    /// <summary>
+    /// What a ship or an aircraft costs this nation, relative to the base. Warships and combat aircraft are capital goods
+    /// bought near world prices, so local wages move their cost much less than an army's.
+    /// </summary>
+    public static double EquipmentCostIndex(MilitaryParams p, GameState s, NationState n) => EquipmentCostIndex(p, s, n, WorldPerCapita(s));
+
+    public static double EquipmentCostIndex(MilitaryParams p, GameState s, NationState n, double worldPerCapita)
+        => CostIndex(p, s, n, worldPerCapita, p.EquipmentCostIndexExponent);
+
+    private static double CostIndex(MilitaryParams p, GameState s, NationState n, double worldPerCapita, double exponent)
     {
         double pc = n.Economy.Population > 0 ? n.Economy.Gdp / n.Economy.Population : 0;
         if (worldPerCapita <= 0 || pc <= 0) return 1;
         double growth = s.Military.BaseWorldPerCapita > 0 ? Math.Pow(worldPerCapita / s.Military.BaseWorldPerCapita, p.CostWorldIncomeExponent) : 1;
-        return Math.Clamp(Math.Pow(pc / worldPerCapita, p.CostIndexExponent), p.CostIndexMin, p.CostIndexMax) * growth;
+        return Math.Clamp(Math.Pow(pc / worldPerCapita, exponent), p.CostIndexMin, p.CostIndexMax) * growth;
     }
 
     public static double RecruitCost(MilitaryParams p, UnitTypeDef t, double costIndex) => UnitUpkeep(p, t, costIndex) * t.RecruitCost;
@@ -474,6 +486,17 @@ public static class MilitaryModel
         if (w.Cb == "claim" && w.Goal.Count > 0) return w.Goal.Any(x => w.Attackers.Contains(s.Province(x).Controller));
         var d = s.Nation(w.DefenderLeader);
         return d.Capital > 0 && w.Attackers.Contains(s.Province(d.Capital).Controller);
+    }
+
+    /// <summary>
+    /// Days a reference force needs to take control of a province: longer in cities and, logarithmically, with infrastructure
+    /// (Alpha 6.8; linear scaling made developed capitals take most of a year as infrastructure grew past 10).
+    /// </summary>
+    public static double ControlDays(Simulation sim, int prov)
+    {
+        var p = MilitaryParams.For(sim.Content);
+        var pr = sim.State.Province(prov);
+        return p.ControlDays * (sim.Map.Province(prov).Terrain == Map.Terrain.Urban ? p.ControlUrban : 1) * (1 + p.ControlInfra * Math.Log(Math.Max(1, pr.Infrastructure)));
     }
 
     public static bool HoldsAny(GameState s, WarState w) => s.Provinces.Any(p => p.Owner == w.DefenderLeader && w.Attackers.Contains(p.Controller));

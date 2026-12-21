@@ -108,6 +108,11 @@ public sealed class DiplomacyAiSystem : ISimSystem
         if (DiplomacyModel.Democracy(pc, n))
             foreach (var e in s.Politics.Events.Where(e => (e.Kind is "coup" or "backslide") && today - e.Day <= 365).Select(e => e.Nation).Distinct().OrderBy(x => x))
                 if (DiplomacyActions.Valid(s, e) && DiplomacyModel.Opinion(sim, n.Id, e) <= p.AiProposeCondemnOpinion && Try("condemn", e)) return;
+        // Condemn fresh conquest and unprovoked attacks, once per offence window.
+        foreach (var x in Military.Brakes.FreshAggressors(s, p.AiProposeAggressionDays))
+            if (x != n.Id && DiplomacyActions.Valid(s, x) && !DiplomacyModel.Allied(s, n.Id, x)
+                && !c.History.Any(r => r.Kind == "condemn" && r.Target == x && today - r.DecidedDay < p.AiProposeAggressionDays)
+                && DiplomacyModel.Opinion(sim, n.Id, x) <= p.AiProposeCondemnOpinion && Try("condemn", x)) return;
         // Sanction repeat offenders.
         foreach (var x in c.History.Where(r => r.Kind == "condemn" && r.Status == "passed" && today - r.DecidedDay < p.AiProposeWindowYears * 365.25)
                      .GroupBy(r => r.Target).Where(g => g.Count() >= p.AiProposeSanctionCondemnations).Select(g => g.Key).OrderBy(x => x))

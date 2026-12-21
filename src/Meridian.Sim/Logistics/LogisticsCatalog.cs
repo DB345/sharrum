@@ -17,10 +17,12 @@ public sealed class LogisticsRules
     public double StartStock { get; init; }
     public double TrainingUse { get; init; }
     public double PostureUse { get; init; }
+    public double WarReserveUse { get; init; }
     public double BattleUse { get; init; }
     public double ProcurementShare { get; init; }
     public double PriorityShare { get; init; }
     public double[] MilitaryIndustryShare { get; init; } = [];
+    public double[] ProcurementSurge { get; init; } = [];
     public double[] CivilianConversion { get; init; } = [];
     public double[] ManpowerFactor { get; init; } = [];
     public double[] MobilizationDrag { get; init; } = [];
@@ -42,6 +44,9 @@ public sealed class LogisticsRules
     public double AiMobilizeExhaustion { get; init; }
     public int AiDemobilizeMonths { get; init; }
     public double AiPeaceSustainability { get; init; }
+    public int AiPeaceGraceMonths { get; init; }
+    public double AiMobilizeWarscore { get; init; }
+    public double AiSupplyPeaceExhaustion { get; init; }
 }
 
 /// <summary>Supply kinds, per-formation use and rules of a content set, resolved against the military catalogue once.</summary>
@@ -58,10 +63,10 @@ public sealed class LogisticsCatalog
     public LogisticsRules Rules { get; }
     public bool Present { get; }
 
-    private static readonly ConditionalWeakTable<ContentDatabase, LogisticsCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, LogisticsCatalog> Cache = new();
     public static LogisticsCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new LogisticsCatalog(c));
+        return Cache.Get(content, c => new LogisticsCatalog(c));
     }
 
     private sealed record KindJson(string Id, string Name, string Unit, double Price, bool Durable, string Budget);
@@ -104,7 +109,7 @@ public sealed class LogisticsCatalog
         Air = Table(f.Air, mil.Air.Select(u => u.Id).ToList(), "air");
         Naval = Table(f.Naval, mil.Ships.Select(u => u.Id).ToList(), "naval");
         var r = f.Rules;
-        foreach (var (name, a) in new[] { ("militaryIndustryShare", r.MilitaryIndustryShare), ("civilianConversion", r.CivilianConversion),
+        foreach (var (name, a) in new[] { ("militaryIndustryShare", r.MilitaryIndustryShare), ("procurementSurge", r.ProcurementSurge), ("civilianConversion", r.CivilianConversion),
             ("manpowerFactor", r.ManpowerFactor), ("mobilizationDrag", r.MobilizationDrag), ("mobilizationCost", r.MobilizationCost) })
             if (a.Length != 3) errors.Add(new("logistics.json", "rules." + name, "Needs one value per mobilization level (peace, partial, full)."));
         if (errors.Count > 0) throw new ContentValidationException(errors);

@@ -13,11 +13,11 @@ public readonly record struct Span(double Poor, double Rich)
 /// <summary>Every economy tunable, read once per content set from defines.json (population, development, gdp, tiers, budget, finance, stability, ai_economy).</summary>
 public sealed class EconomyParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, EconomyParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, EconomyParams> Cache = new();
 
     public static EconomyParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new EconomyParams(c.Defines));
+        return Cache.Get(content, c => new EconomyParams(c.Defines));
     }
 
     // population
@@ -57,7 +57,7 @@ public sealed class EconomyParams
         GrowthWeight, GrowthMin, GrowthMax, DefaultPenalty, TransitionalPenalty, ArrearsPenalty;
     public Span TaxNormal;
     // ai
-    public double AiDeficitTarget, AiTaxStep, AiDevStep, AiDevMin, AiDevMax, AiThriftSpread, AiSocialSpread, AiMilitaryMin;
+    public double AiDeficitTarget, AiTaxStep, AiDevStep, AiDevMin, AiDevMax, AiThriftSpread, AiSocialSpread, AiMilitaryMin, AiSocialCrisis, AiSocialAusterity;
     public Span AiDebtTarget, AiMilitary;
 
     private EconomyParams(Defines d)
@@ -181,5 +181,7 @@ public sealed class EconomyParams
         AiSocialSpread = d.GetDouble("ai_economy.social_spread");
         AiMilitary = S("ai_economy.military");
         AiMilitaryMin = d.GetDouble("ai_economy.military_min");
+        AiSocialCrisis = d.GetDouble("ai_economy.social_crisis");
+        AiSocialAusterity = d.GetDouble("ai_economy.social_austerity");
     }
 }

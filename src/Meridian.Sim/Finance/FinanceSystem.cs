@@ -239,6 +239,21 @@ public sealed class FinanceSystem : ISimSystem
         fund.Lent = lent;
     }
 
+    /// <summary>
+    /// Business cycle phase. A recession is output below trend and still falling for <c>recessionMonths</c> consecutive months,
+    /// not a one-month dip: single-month input shortages used to put a third of the world into recession for a month at a time.
+    /// Updates the slump counter.
+    /// </summary>
+    public static int CyclePhase(FinanceRules r, NationFinance f, double gdp, double priorOutput)
+    {
+        bool slumping = f.Gap < r.RecessionGap && gdp < priorOutput && f.Gap <= f.LastGap;
+        f.Slump = slumping ? f.Slump + 1 : 0;
+        return f.Gap > r.OverheatGap || f.Gap > 0 && f.Inflation > f.Target + r.OverheatInflation ? Cycle.Overheating
+            : slumping && (f.Slump >= r.RecessionMonths || f.Phase == Cycle.Recession) ? Cycle.Recession
+            : f.Gap < 0 && (f.Phase == Cycle.Recession || f.Phase == Cycle.Recovery) ? Cycle.Recovery
+            : Cycle.Expansion;
+    }
+
     // ---- Central bank, inflation, currency and the cycle ----
 
     private static void Monetary(Simulation sim, FinanceRules r, NationState n, NationFinance f, double worldReal)
@@ -297,11 +312,7 @@ public sealed class FinanceSystem : ISimSystem
         double weak = 1 / f.Currency - 1;
         e.CurrencyAdjustment = -n.Trade.ImportValue * r.ImportPassThrough * weak + n.Trade.ExportValue * r.ExportBoost * weak;
 
-        // Business cycle.
-        int phase = f.Gap > r.OverheatGap || f.Gap > 0 && f.Inflation > f.Target + r.OverheatInflation ? Cycle.Overheating
-            : f.Gap < r.RecessionGap && e.Gdp < priorOutput && f.Gap <= f.LastGap ? Cycle.Recession
-            : f.Gap < 0 && (f.Phase == Cycle.Recession || f.Phase == Cycle.Recovery) ? Cycle.Recovery
-            : Cycle.Expansion;
+        int phase = CyclePhase(r, f, e.Gdp, priorOutput);
         if (phase != f.Phase)
         {
             if (phase == Cycle.Recession && s.IsHuman(n.Id))

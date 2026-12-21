@@ -39,8 +39,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
         int month = s.Clock.Date.Year * 12 + s.Clock.Date.Month;
-        var powers = new double[s.Nations.Count + 1];
-        foreach (var a in s.Military.Armies) powers[a.Owner] += MilitaryModel.ArmyPower(sim, a);
+        var forces = Forces.Of(sim);
         foreach (var n in s.Nations)
         {
             if (!Ai(s, n)) continue;
@@ -51,14 +50,37 @@ public sealed class MilitaryAiSystem : ISimSystem
             AirAi.Build(sim, n);
         }
         Peace(sim);
-        ConflictAi(sim, powers);
+        ConflictAi(sim, forces);
         Brakes.Ai(sim);
         double tension = Tension(s, p);
         foreach (var n in s.Nations)
         {
             if (!Ai(s, n) || (n.Id + month) % p.AiIntervalMonths != 0) continue;
-            ConsiderWar(sim, n, powers, tension);
+            ConsiderWar(sim, n, forces, tension);
         }
+    }
+
+    /// <summary>Land, naval and air strength per nation, for the AI's war decisions.</summary>
+    public sealed record Forces(double[] Land, double[] Naval, double[] Air)
+    {
+        public static Forces Of(Simulation sim)
+        {
+            var s = sim.State;
+            var land = new double[s.Nations.Count + 1];
+            foreach (var a in s.Military.Armies) land[a.Owner] += MilitaryModel.ArmyPower(sim, a);
+            var naval = new double[land.Length];
+            foreach (var f in s.Military.Fleets) naval[f.Owner] += Meridian.Sim.Military.Naval.FleetPower(sim, f);
+            var air = new double[land.Length];
+            foreach (var w in s.Military.AirWings) air[w.Owner] += Meridian.Sim.Military.Air.AirPower(sim, w) + Meridian.Sim.Military.Air.GroundPower(sim, w);
+            return new Forces(land, naval, air);
+        }
+
+        /// <summary>
+        /// What a nation brings to a war: its armies, its air force, and its navy, which counts in full against a target
+        /// across the sea and only partly in a war along a land border.
+        /// </summary>
+        public double Strength(MilitaryParams p, int nation, bool overseas)
+            => Land[nation] + (overseas ? p.AiWarNavalOverseasWeight : p.AiWarNavalWeight) * Naval[nation] + p.AiWarAirWeight * Air[nation];
     }
 
     // ---- Forces ----
@@ -353,14 +375,51 @@ public sealed class MilitaryAiSystem : ISimSystem
     public static double Tension(GameState s, MilitaryParams p)
     {
         int year = s.Clock.Date.Year;
-        // at least half a decade's worth from the start, so the first years are not counted as calm
-        double span = Math.Clamp(year - s.Military.StartYear + 1, 5, 10);
-        double expected = p.AiWarTargetDecade * span / 10;
-        int actual = s.Military.WarYears.Count(y => y > year - 10);
+        // Years of the window before the campaign began count as having run at the target rate. Counting them as calm made the
+        // opening years eight times as warlike as normal (tension at its cap), so every hotspot went to war in early 1999.
+        double before = Math.Clamp(10 - (year - s.Military.StartYear + 1), 0, 10);
+        double expected = p.AiWarTargetDecade;
+        double actual = s.Military.WarYears.Count(y => y > year - 10) + p.AiWarTargetDecade * before / 10;
         return Math.Clamp(Math.Pow((expected + 1) / (actual + 1), p.AiWarTensionPower), p.AiWarTensionMin, p.AiWarTensionMax);
     }
 
-    private static void ConsiderWar(Simulation sim, NationState n, double[] powers, double tension)
+    /// <summary>
+    /// The strength a war leader can count on against <paramref name="enemy"/>: its own forces, its allies' (only willing ones on the
+    /// offensive) and, on the defensive, its guarantors' and those protectors' own allies at a further discount.
+    /// </summary>
+    public static double SideStrength(Simulation sim, Forces forces, int leader, bool offensive, int enemy, bool overseas)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        double sum = forces.Strength(p, leader, overseas);
+        var counted = new HashSet<int> { leader, enemy };
+        var first = new List<int>();
+        foreach (var x in DiplomacyModel.Allies(s, leader))
+        {
+            if (!s.Nation(x).Exists || DiplomacyModel.Allied(s, x, enemy)) continue;
+            if (offensive && !(DiplomacyModel.Opinion(sim, x, leader) >= p.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= p.AiCallOffensiveTargetOpinion)) continue;
+            if (!counted.Add(x)) continue;
+            sum += p.AiWarAllyWeight * forces.Strength(p, x, overseas);
+            first.Add(x);
+        }
+        if (offensive) return sum;
+        foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader))
+        {
+            if (!s.Nation(t.A).Exists || !counted.Add(t.A)) continue;
+            sum += p.AiWarAllyWeight * forces.Strength(p, t.A, overseas);
+            first.Add(t.A);
+        }
+        // A defender's protectors bring their own allies, at a further discount.
+        foreach (var x in first)
+            foreach (var y in DiplomacyModel.Allies(s, x))
+            {
+                if (!s.Nation(y).Exists || DiplomacyModel.Allied(s, y, enemy) || !counted.Add(y)) continue;
+                sum += p.AiWarAllyWeight * p.AiWarSecondAllyWeight * forces.Strength(p, y, overseas);
+            }
+        return sum;
+    }
+
+    private static void ConsiderWar(Simulation sim, NationState n, Forces forces, double tension)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
@@ -371,18 +430,6 @@ public sealed class MilitaryAiSystem : ISimSystem
         var pc = PoliticsCatalog.For(sim.Content);
         bool hawk = PoliticsModel.Traits(pc, n.Politics).Any(t => t.Id == "hawk");
         bool dove = PoliticsModel.Traits(pc, n.Politics).Any(t => t.Id == "dove");
-        double Side(int leader, bool offensive, int enemy)
-        {
-            double sum = powers[leader];
-            foreach (var x in DiplomacyModel.Allies(s, leader))
-            {
-                if (!s.Nation(x).Exists || DiplomacyModel.Allied(s, x, enemy)) continue;
-                if (offensive && !(DiplomacyModel.Opinion(sim, x, leader) >= p.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= p.AiCallOffensiveTargetOpinion)) continue;
-                sum += p.AiWarAllyWeight * powers[x];
-            }
-            if (!offensive) foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader)) sum += p.AiWarAllyWeight * powers[t.A];
-            return sum;
-        }
         // Overseas wars need transports for a landing force and a target within reach.
         bool canLand = Naval.Capacity(sim, n.Id) >= p.AiWarMinUnits;
         foreach (var o in s.Nations)
@@ -402,7 +449,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 if (j > just && j >= p.AiWarJustified / Math.Max(1, tension)) { cb = c; just = j; }
             }
             if (cb is null || MilitaryModel.WarProblem(sim, n.Id, o.Id, cb) is not null) continue;
-            double ours = Side(n.Id, true, o.Id), theirs = Side(o.Id, false, n.Id);
+            double ours = SideStrength(sim, forces, n.Id, true, o.Id, overseas), theirs = SideStrength(sim, forces, o.Id, false, n.Id, overseas);
             // ...and a smaller edge in strength (never less than parity)
             double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
@@ -410,6 +457,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
             chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
             if (Deterrence.Strategy.Gap(s, o)) chance *= sim.Content.Defines.GetDouble("deterrence.ai_gap_factor");
+            if (Deterrence.Strategy.Umbrella(s, o.Id, n.Id)) chance *= sim.Content.Defines.GetDouble("deterrence.umbrella_factor");
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
@@ -421,7 +469,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             MilitaryActions.DeclareWar(sim, n.Id, o.Id, cb);
             return;
         }
-        ConsiderConflict(sim, n, powers, land, hawk, dove);
+        ConsiderConflict(sim, n, forces.Land, land, hawk, dove);
     }
 
     /// <summary>A grievance short of war: a border conflict with a disliked neighbour we can hold our own against.</summary>
@@ -437,6 +485,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (powers[n.Id] < p.AiConflictPowerRatio * Math.Max(powers[o.Id], 0.01)) continue;
             if (Conflicts.StartProblem(sim, n.Id, o.Id) is not null) continue;
             double chance = p.AiConflictChance;
+            if (Deterrence.Strategy.Umbrella(s, o.Id, n.Id)) chance *= sim.Content.Defines.GetDouble("deterrence.umbrella_factor");
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
             var value = sim.Ai.Foreign(n, o, chance);
@@ -451,7 +500,7 @@ public sealed class MilitaryAiSystem : ISimSystem
     /// Conflict AI, monthly: a side escalates to formal war when its cause is justified, it is winning and it is strong enough;
     /// a side that is losing offers a ceasefire, which the other accepts unless it is clearly winning a young conflict.
     /// </summary>
-    private static void ConflictAi(Simulation sim, double[] powers)
+    private static void ConflictAi(Simulation sim, Forces forces)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
@@ -466,8 +515,10 @@ public sealed class MilitaryAiSystem : ISimSystem
                 string cb = Conflicts.BestCb(sim, n, other);
                 bool justified = MilitaryModel.Justification(p, cb, DiplomacyModel.Opinion(sim, n, other)) >= p.AiWarJustified;
                 var escalation = new Utility(mine, p.AiConflictEscalateScore);
-                if (justified && !Deterrence.Strategy.Protected(s, other, n) && escalation.Score >= 0 && powers[n] >= p.AiWarPowerRatio * Math.Max(powers[other], 0.01)
-                    && Conflicts.EscalateProblem(sim, n, c) is null && s.Rng.Chance(p.AiConflictEscalateChance))
+                if (justified && !Deterrence.Strategy.Protected(s, other, n) && escalation.Score >= 0
+                    && SideStrength(sim, forces, n, true, other, false) >= p.AiWarPowerRatio * Math.Max(SideStrength(sim, forces, other, false, n, false), 0.01)
+                    && Conflicts.EscalateProblem(sim, n, c) is null
+                    && s.Rng.Chance(p.AiConflictEscalateChance * (Deterrence.Strategy.Umbrella(s, other, n) ? sim.Content.Defines.GetDouble("deterrence.umbrella_factor") : 1)))
                 {
                     sim.Ai.Record(n, "Conflict", $"Escalate against {s.Nation(other).Name}", "Advantage above escalation threshold", escalation);
                     Conflicts.Escalate(sim, c, n);
@@ -504,6 +555,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 double ws = MilitaryModel.WarscoreFor(w, leader);
                 List<PeaceTerm>? terms = null;
                 var settlement = new Utility(ws, p.AiPeaceMinWarscore);
+                if (settlement.Score >= 0 && Pressing(sim, w, leader, ws, years)) continue;
                 if (settlement.Score >= 0) terms = Demands(sim, w, leader, ws + p.PeaceExhaustionWeight * s.Nation(other).Military.WarExhaustion);
                 else if (Math.Abs(ws) < p.WhitePeaceWarscore && (years * 12 >= p.WhitePeaceMonths || s.Nation(leader).Military.WarExhaustion >= p.WhitePeaceExhaustion))
                     terms = new List<PeaceTerm> { new() { Kind = "white" } };
@@ -528,6 +580,20 @@ public sealed class MilitaryAiSystem : ISimSystem
             foreach (var x in w.Attackers.Skip(1).Concat(w.Defenders.Skip(1)).ToList())
                 if (!s.IsHuman(x) && s.Nation(x).Military.WarExhaustion >= p.AiSeparatePeaceExhaustion) MilitaryActions.SeparatePeace(sim, w, x);
         }
+    }
+
+    /// <summary>
+    /// A winner keeps fighting for its war goal while it has time and strength: an attacker until it holds its goal provinces (or the
+    /// enemy capital), a defender until its own land is clear. Settling at the first sign of advantage left wars ending in
+    /// reparations before any province changed hands.
+    /// </summary>
+    public static bool Pressing(Simulation sim, WarState w, int leader, double ws, double years)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        if (years * 12 >= p.AiPeacePressMonths || ws >= p.AiPeacePressWarscore || s.Nation(leader).Military.WarExhaustion >= p.AiPeacePressExhaustion) return false;
+        if (leader == w.AttackerLeader) return !MilitaryModel.GoalHeld(s, w);
+        return s.Provinces.Any(x => x.Owner == leader && x.Controller != leader && w.Attackers.Contains(x.Controller));
     }
 
     /// <summary>What a winning AI asks for within its budget: the war goal first, then held provinces that border its own land.</summary>

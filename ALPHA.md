@@ -1,4 +1,10 @@
-# Meridian 0.1.0-alpha.6.7.5
+# Meridian 0.1.0-alpha.6.8
+
+## Alpha 6.8 integration preview
+
+Start a **new campaign** to see the revised 1999 armed forces. The United States starts with the largest navy and air force, and China with the largest army. Compare military budgets and mobilization, then watch how supply, blockades, allies and war goals influence peace offers. The council can condemn new aggression. A single month of falling output no longer triggers a recession.
+
+**Keep a backup of your 6.7.5 saves outside the game before testing.** Single-player campaigns upgrade on the next save. Choose a separate slot and check autosave first. Version 6.7.5 cannot read the new format 13. Existing forces stay in place on load. Begin a fresh multiplayer campaign with the included host and matching 6.8 clients.
 
 ## Camera preview
 
@@ -91,7 +97,7 @@ As the US in January 1999, select Passos in Brazil or filter **Cabinet → Inves
 
 ## Units and saves
 
-Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Alpha 6.7 retains save format 12. Archive your format 10 and 11 saves before migration. Older campaigns begin without active world supply restrictions or new ministerial orders.
+Zoom in to see the remodeled field units, wings and fleets. Click a parked aircraft to inspect its wing. Keep a copy of your previous save and use another slot when saving. Earlier Alpha 6.7 builds wrote save format 12. Archive your format 10 and 11 saves before migration. Older campaigns begin without active world supply restrictions or new ministerial orders.
 
 Click an expanded formation to inspect it. With a local army or fleet selected, a crosshair permits an order and a barred cursor blocks it. Hover a land battle for morale, rolls, forces and losses. Allied control reveals land inside allied territory. Shared blocs alone no longer combine wars.
 

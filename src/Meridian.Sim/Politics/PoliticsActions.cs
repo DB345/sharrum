@@ -188,6 +188,8 @@ public static class PoliticsActions
         NewLeader(sim, n, leaderFaction, rng);
         np.Ruling = leaderFaction >= 0 ? np.Factions.FindIndex(f => f.Faction == leaderFaction) : -1;
         if (g.Elections) foreach (var f in np.Factions) f.VoteShare = 0;
+        // A regime installed by collapse, defeat, revolution or a victor gets time to consolidate before the army can move again.
+        if (kind is "collapse" or "defeat" or "revolution" or "regime_change") np.CoupCooldown = p.CoupCooldownMonths;
         s.Politics.ChangeYears.Add(s.Clock.Date.Year);
         Log(sim, n.Id, kind, text);
     }

@@ -29,6 +29,22 @@ public static class Strategy
         return n.Strategic.Tier > s.Nation(against).Strategic.Defense && !Gap(s, n);
     }
 
+    /// <summary>
+    /// Extended deterrence: an ally or guarantor of <paramref name="target"/>, not allied with <paramref name="against"/>, whose arsenal
+    /// <paramref name="against"/> cannot stop. The AI counts it as a strong reason not to attack, not as an absolute bar.
+    /// </summary>
+    public static bool Umbrella(GameState s, int target, int against)
+    {
+        foreach (var x in Diplomacy.DiplomacyModel.Allies(s, target))
+            if (Covers(s, x, against)) return true;
+        foreach (var t in s.Diplomacy.Treaties)
+            if (t.Kind == "guarantee" && t.B == target && Covers(s, t.A, against)) return true;
+        return false;
+    }
+
+    private static bool Covers(GameState s, int holder, int against)
+        => holder != against && s.Nation(holder).Exists && !Diplomacy.DiplomacyModel.Allied(s, holder, against) && Protected(s, holder, against);
+
     public static int Duration(Simulation sim, Project project) =>
         sim.Content.Defines.GetInt(project == Project.Defense ? "deterrence.defense_months" : "deterrence.program_months");
 

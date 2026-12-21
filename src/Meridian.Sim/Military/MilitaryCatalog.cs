@@ -29,11 +29,11 @@ public sealed record StartWarDef(string Attacker, string Defender, string Cb);
 /// <summary>Unit types, ship types, terrain, climate, casus belli, peace terms, general traits and 1999 wars (content/military.json).</summary>
 public sealed class MilitaryCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, MilitaryCatalog> Cache = new();
 
     public static MilitaryCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new MilitaryCatalog(c));
+        return Cache.Get(content, c => new MilitaryCatalog(c));
     }
 
     public IReadOnlyList<UnitTypeDef> Units { get; }
@@ -47,6 +47,8 @@ public sealed class MilitaryCatalog
     public IReadOnlyList<PeaceTermDef> PeaceTerms { get; }
     public IReadOnlyList<GeneralTraitDef> Traits { get; }
     public IReadOnlyList<StartWarDef> StartWars { get; }
+    /// <summary>1999 military spending as a share of GDP, by 1999 reference; nations not listed use the economy default.</summary>
+    public IReadOnlyDictionary<string, double> StartSpending { get; }
 
     public int Unit(string id)
     {
@@ -81,8 +83,9 @@ public sealed class MilitaryCatalog
     private sealed record TermJson(string Id, string Name, string Description);
     private sealed record TraitJson(string Id, string Name, double Attack, double Defense, double Morale, double Attrition, double Speed, double Control);
     private sealed record WarJson(string Attacker, string Defender, string Cb);
+    private sealed record SpendingJson(string Country, double Share);
     private sealed record MilitaryFile(UnitJson[] UnitTypes, ShipJson[] ShipTypes, AirJson[] AirTypes, TerrainJson[] Terrain, ClimateJson[] Climate, CbJson[] CasusBelli, TermJson[] PeaceTerms,
-        TraitJson[] GeneralTraits, WarJson[] StartWars);
+        TraitJson[] GeneralTraits, WarJson[] StartWars, SpendingJson[]? StartSpending);
 
     private MilitaryCatalog(ContentDatabase content)
     {
@@ -185,6 +188,10 @@ public sealed class MilitaryCatalog
         StartWars = f.StartWars.Select(w => new StartWarDef(w.Attacker, w.Defender, w.Cb)).ToList();
         foreach (var w in StartWars)
             if (Cb(w.Cb) is null) errors.Add(new(F, "startWars", $"Unknown casus belli '{w.Cb}'."));
+        var spending = new Dictionary<string, double>();
+        foreach (var x in f.StartSpending ?? Array.Empty<SpendingJson>())
+            if (!spending.TryAdd(x.Country, x.Share)) errors.Add(new(F, "startSpending", $"'{x.Country}' is listed twice."));
+        StartSpending = spending;
         if (errors.Count > 0) throw new ContentValidationException(errors);
     }
 }

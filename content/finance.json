@@ -64,6 +64,7 @@
     "maintenanceShare": 0.008,
     "maintenanceDecay": 0.03,
     "recessionGap": -0.02,
+    "recessionMonths": 2,
     "overheatGap": 0.03,
     "overheatInflation": 0.03,
     "ladderYears": 10,

@@ -164,6 +164,16 @@ public static class Brakes
         return set;
     }
 
+    /// <summary>Nations that annexed land, or attacked without a cause, within the last <paramref name="days"/> days.</summary>
+    public static SortedSet<int> FreshAggressors(GameState s, int days)
+    {
+        int since = Today(s) - days;
+        var set = new SortedSet<int>();
+        foreach (var a in s.Military.Annexations) if (a.Day >= since) set.Add(a.To);
+        foreach (var w in s.Military.Wars) if (w.Cb == "none" && w.StartDay >= since) set.Add(w.AttackerLeader);
+        return set;
+    }
+
     // ---- Monthly ----
 
     public static void Monthly(Simulation sim)

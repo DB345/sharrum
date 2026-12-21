@@ -6,11 +6,11 @@ namespace Meridian.Sim.Politics;
 /// <summary>Every politics tunable (defines.json: politics, ai_politics, separatism, migration), read once per content set. Generated names: Ai*, Sep*, Mig* prefixes.</summary>
 public sealed class PoliticsParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, PoliticsParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, PoliticsParams> Cache = new();
 
     public static PoliticsParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new PoliticsParams(c.Defines));
+        return Cache.Get(content, c => new PoliticsParams(c.Defines));
     }
 
     public double ApprovalBase { get; }

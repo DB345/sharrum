@@ -20,7 +20,7 @@ public static class NavalAi
         var cat = MilitaryCatalog.For(sim.Content);
         var m = n.Military;
         if (cat.Ships.Count == 0 || Naval.HomeZone(sim, n) == 0) return;
-        double ci = MilitaryModel.CostIndex(p, s, n);
+        double ci = MilitaryModel.EquipmentCostIndex(p, s, n);
         double budget = Naval.NavyBudget(p, n);
         double upkeep = Naval.NavyUpkeep(cat, p, s, n, ci);
         var counts = new double[cat.Ships.Count];

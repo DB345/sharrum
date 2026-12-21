@@ -6,11 +6,11 @@ namespace Meridian.Sim.Diplomacy;
 /// <summary>Every diplomacy tunable (defines.json: diplomacy, ai_diplomacy), read once per content set. AI keys carry the Ai prefix. Generated from defines.</summary>
 public sealed class DiplomacyParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, DiplomacyParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, DiplomacyParams> Cache = new();
 
     public static DiplomacyParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new DiplomacyParams(c.Defines));
+        return Cache.Get(content, c => new DiplomacyParams(c.Defines));
     }
 
     public double OpinionMin { get; }
@@ -112,6 +112,7 @@ public sealed class DiplomacyParams
     public int CouncilRepeatMonths { get; }
     public double VoteThreshold { get; }
     public double VoteVetoThreshold { get; }
+    public double VoteAggression { get; }
     public double VoteOpinionWeight { get; }
     public double VoteRival { get; }
     public double VoteAlly { get; }
@@ -185,6 +186,7 @@ public sealed class DiplomacyParams
     public double AiCancelOpinion { get; }
     public double AiInfluenceReserve { get; }
     public double AiProposeCondemnOpinion { get; }
+    public int AiProposeAggressionDays { get; }
     public double AiProposeSanctionCondemnations { get; }
     public int AiProposeWindowYears { get; }
     public int AiProposeLiftYears { get; }
@@ -294,6 +296,7 @@ public sealed class DiplomacyParams
         CouncilRepeatMonths = d.GetInt("diplomacy.council_repeat_months");
         VoteThreshold = d.GetDouble("diplomacy.vote_threshold");
         VoteVetoThreshold = d.GetDouble("diplomacy.vote_veto_threshold");
+        VoteAggression = d.GetDouble("diplomacy.vote_aggression");
         VoteOpinionWeight = d.GetDouble("diplomacy.vote_opinion_weight");
         VoteRival = d.GetDouble("diplomacy.vote_rival");
         VoteAlly = d.GetDouble("diplomacy.vote_ally");
@@ -367,6 +370,7 @@ public sealed class DiplomacyParams
         AiCancelOpinion = d.GetDouble("ai_diplomacy.cancel_opinion");
         AiInfluenceReserve = d.GetDouble("ai_diplomacy.influence_reserve");
         AiProposeCondemnOpinion = d.GetDouble("ai_diplomacy.propose_condemn_opinion");
+        AiProposeAggressionDays = d.GetInt("ai_diplomacy.propose_aggression_days");
         AiProposeSanctionCondemnations = d.GetDouble("ai_diplomacy.propose_sanction_condemnations");
         AiProposeWindowYears = d.GetInt("ai_diplomacy.propose_window_years");
         AiProposeLiftYears = d.GetInt("ai_diplomacy.propose_lift_years");

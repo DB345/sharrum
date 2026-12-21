@@ -1,24 +1,101 @@
-name: Political and model proof
+name: Meridian integration and Windows preview
 on:
   push:
-    branches: [chatgpt/alpha-6.7.5-camera]
+    branches: [chatgpt/alpha-6.8-integration]
 permissions:
   contents: read
 jobs:
-  regression:
-    if: contains(github.event.head_commit.message, '[regression]')
+  campaigns:
+    if: contains(github.event.head_commit.message, '[campaigns]')
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: bash scripts/test.sh -c Release
+      - name: Run five observer campaigns to 2050
+        run: JOBS=3 bash scripts/observe.sh 2050-01-01
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Regression
+          name: Campaigns
+          path: reports/
+  compatibility:
+    if: contains(github.event.head_commit.message, '[campaigns]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ca0d7aed08ab399eb24ed1fe0f63911fb37c57c3
+          path: previous
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Resume a 6.7.5 campaign and compare continued play after resaving
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          out="$PWD/reports"
+          (cd previous && dotnet run --project src/Meridian.Headless -c Release -- --seed 1 --until 1999-02-01 --snapshot-every 1m --snapshot-dir "$out/old" --report "$out/old.json" > "$out/old.log")
+          dotnet build src/Meridian.Headless -c Release --nologo -v q
+          engine=src/Meridian.Headless/bin/Release/net8.0/Meridian.Headless.dll
+          dotnet "$engine" --load "$out"/old/*.sav --until 1999-04-01 --snapshot-every 1m --snapshot-dir "$out/new" --report "$out/continued.json" > "$out/continued.log"
+          dotnet "$engine" --load "$out"/new/*1999-03-01.sav --until 1999-04-01 --report "$out/resumed.json" > "$out/resumed.log"
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip,json
+          root=Path('reports')
+          for folder,version in [('old',12),('new',13)]:
+              with gzip.open(next((root/folder).glob('*.sav'))) as save:
+                  assert json.load(save)['version']==version
+          a,b=[json.loads((root/(n+'.json')).read_text()) for n in ('continued','resumed')]
+          assert a['end']==b['end']=='1999-04-01' and a['stateHash']==b['stateHash']
+          print('Format 12 to 13 and continued play verified',a['stateHash'])
+          PY
+      - name: Verify a multiplayer order and host restart
+        run: timeout 220 python3 scripts/check_host_resume.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Compatibility
+          path: |
+            reports/*.log
+            reports/*.json
+  regression:
+    if: contains(github.event.head_commit.message, '[regression]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [campaign, economy, military, remaining]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run every test in one of four complementary groups
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          campaign='DeterminismTests SaveLoadTests RunnerTests'
+          economy='TradeTests FinanceTests IndustryTests EconomyTests EnergyTests TechTests WorkforceTests CorporationTests ClimateTests ClimateResponseTests'
+          military='MilitaryTests NavalTests AirTests WarDamageTests WarMergeTests WarBattleTests ConflictTests ContractorTests LogisticsTests SupplyVeterancyTests FormationTests'
+          if [[ "$GROUP" == remaining ]]; then
+            filter=$(printf 'FullyQualifiedName!~.%s.&' $campaign $economy $military)
+          else
+            filter=$(printf 'FullyQualifiedName~.%s.|' ${!GROUP})
+          fi
+          bash scripts/test.sh -c Release --filter "${filter%?}"
+          grep -q 'Passed!' reports/test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Regression-${{ matrix.group }}
           path: reports/test.log
   frames:
     if: contains(github.event.head_commit.message, '[proof]')
@@ -100,6 +177,11 @@ jobs:
             export MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=camera
             timeout 380 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --fixed-fps 60 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 4 --click-probe 2>&1 | tee "$out/render.log"
             grep -q 'CAMERA done' "$out/render.log"
+            unset MERIDIAN_PLAY_DIR MERIDIAN_SESSION
+            capture Launch --capture-picker --capture-launch
+            grep -q 'Picker campaign started as Italy' "$out/render.log"
+            capture Pacific --nation 183 --center 179 37 --zoom 1.6 --advance 90
+            capture Supply --nation 80 --mapmode supply --start-conflict 183 --zoom 4 --advance 60
           elif [[ "$VIEW" == clock ]]; then
             export MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=motion
             timeout 260 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 10 --click-probe 2>&1 | tee "$out/render.log"
@@ -212,7 +294,7 @@ jobs:
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.5-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
           path: build/windows/
   native-windows:
     needs: package
@@ -224,7 +306,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.5-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
           path: game
       - name: Start the portable client and the bundled simulation on Windows
         shell: pwsh

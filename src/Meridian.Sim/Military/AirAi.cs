@@ -17,7 +17,7 @@ public static class AirAi
         var cat = MilitaryCatalog.For(sim.Content);
         var m = n.Military;
         if (cat.Air.Count == 0 || !Air.CanBase(s, n.Id, n.Capital)) return;
-        double ci = MilitaryModel.CostIndex(p, s, n);
+        double ci = MilitaryModel.EquipmentCostIndex(p, s, n);
         double budget = Air.AirBudget(p, n);
         double upkeep = Air.AirUpkeep(cat, p, s, n, ci);
         var counts = new double[cat.Air.Count];

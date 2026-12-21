@@ -6,11 +6,11 @@ namespace Meridian.Sim.Corporations;
 /// <summary>Corporation tunables (defines.json: corporation, ai_corporation; AI keys carry the Ai prefix). Generated from defines.</summary>
 public sealed class CorporationParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, CorporationParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, CorporationParams> Cache = new();
 
     public static CorporationParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new CorporationParams(c.Defines));
+        return Cache.Get(content, c => new CorporationParams(c.Defines));
     }
 
     public double ForeignCap { get; }
