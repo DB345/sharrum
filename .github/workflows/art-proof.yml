@@ -88,6 +88,9 @@ jobs:
             cp scripts/check_atlas.gd client/check_atlas.gd
             timeout 90 "$GODOT" --headless --path client --script res://check_atlas.gd 2>&1 | tee "$out/atlas.log"
             if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:' "$out/atlas.log"; then exit 1; fi
+            cp scripts/benchmark_pose.gd client/benchmark_pose.gd
+            timeout 120 "$GODOT" --headless --path client --script res://benchmark_pose.gd 2>&1 | tee "$out/benchmark.log"
+            grep -q 'artillery .* us / class' "$out/benchmark.log"
             cp scripts/check_motion.gd client/check_motion.gd
             timeout 90 "$GODOT" --headless --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
             grep -q 'Pose checks passed' "$out/pose.log"
