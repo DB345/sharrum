@@ -882,6 +882,10 @@ void fragment() {
     /// Army markers: a box per army (several in one province fan out), coloured by side, with the unit count; battles flash red.
     /// Fleet markers: a diamond per fleet in its sea zone with the ship count (a dot marks carriers). Blockaded ports get a ring.
     /// </summary>
+#if MERIDIAN_UI_TESTS
+    internal double MilitaryClock => _armies.ProbeTime;
+#endif
+
     private partial class ArmyLayer(MapView map) : Node2D
     {
         public int Selected;
@@ -1137,6 +1141,9 @@ void fragment() {
         private readonly Dictionary<int, Vector2> _shown = new();
         private readonly Dictionary<int, int> _facing = new();
         private float _dt;
+#if MERIDIAN_UI_TESTS
+        public double ProbeTime => _motionTime;
+#endif
         private double _motionTime = .35, _sampleBudget, _lastMotion;
         private bool _running;
         private Vector2 _cameraOrigin;

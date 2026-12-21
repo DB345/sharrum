@@ -205,6 +205,37 @@ public partial class Main
             Click(pos);
             foreach(var f in Wait(5)) yield return f;
         }
+        if (scenario == "motion")
+        {
+            _off.UnionWith(new[]{"World news","Crisis pause","Contact pause","Decisions","Decision pause","Briefing","Battle results","Investment news"});
+            ConfigureDeskClock();
+            _map.SetGraphics(true,true,true,true,false,3);
+            foreach(var f in Wait()) yield return f;
+            Check(_snap!.Paused,"Campaign starts paused");
+            double before = _map.MilitaryClock;
+            Press(Key.Space);
+            foreach(var f in Wait(9)) yield return f;
+            Check(!_snap.Paused && _map.MilitaryClock > before,"Military clock advances");
+            Press(Key.Space);
+            foreach(var f in Wait()) yield return f;
+            Check(_snap.Paused,"Space pauses");
+            double frozen = _map.MilitaryClock;
+            bool weather = _map.ShowWeather;
+            Save("Frozen");
+            Press(Key.F7);
+            foreach(var f in Wait()) yield return f;
+            Check(_map.ShowWeather!=weather && _map.MilitaryClock==frozen,"F7 redraw preserves pose");
+            Save("Toggled");
+            Press(Key.F7);
+            foreach(var f in Wait()) yield return f;
+            Check(_map.ShowWeather==weather && _map.MilitaryClock==frozen,"Restored weather keeps military time fixed");
+            Press(Key.Space);
+            foreach(var f in Wait(8)) yield return f;
+            Check(!_snap.Paused && _map.MilitaryClock>frozen && _map.MilitaryClock-frozen<=.81,"Resume without catch-up");
+            Save("Resumed");
+            GD.Print("Military clock checks passed");
+            yield break;
+        }
         if (scenario == "join")
         {
             Check(_accounts.Count == 1 && _seat == 183, "Local January observation");
