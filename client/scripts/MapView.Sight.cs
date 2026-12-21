@@ -10,7 +10,7 @@ public partial class MapView
 {
     // Filter before clustering, picking, drawing and sound detection. Public borders stay known.
     internal MilitaryWorldSnapshot? Contacts { get; private set; }
-    private readonly MeshInstance2D _mist = new();
+    private readonly MapBatches _mist = new();
     private HashSet<int> _landSight = new(), _seaSight = new();
     public bool InSight(int id) => _snap.PlayerNation == 0 || _landSight.Contains(id);
 
@@ -68,10 +68,10 @@ public partial class MapView
                 Blockaded = world.Blockaded.IsDefault ? default : world.Blockaded.Where(land.Contains).ToImmutableArray()
             };
         }
-        if (_mist.Mesh != null && land.SetEquals(_landSight) && sea.SetEquals(_seaSight)) return;
+        if (_mist.Built && land.SetEquals(_landSight) && sea.SetEquals(_seaSight)) return;
         _landSight = land;
         _seaSight = sea;
-        SetMesh(_mist, _geo.Provinces.Where(p => !land.Contains(p.Id))
+        SetBatches(_mist, _geo.Provinces.Where(p => !land.Contains(p.Id))
             .Concat(_geo.SeaZones.Where(z => !sea.Contains(z.Id))), _ => new Color("101e364f"));
     }
 }

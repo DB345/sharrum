@@ -25,7 +25,8 @@ public partial class MapView : Node2D
     private Defines _defs = null!;
     // Sea zones are coarse hit regions. A continuous water surface fills their coastal gaps.
     private readonly ColorRect _waterSurface = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-    private MeshInstance2D _land = null!, _sea = null!, _waste = null!;
+    private readonly MapBatches _land = new();
+    private MeshInstance2D _sea = null!, _waste = null!;
     private BorderLayer _borders = null!;
     private HighlightLayer _highlight = null!;
     private LabelLayer _labels = null!;
@@ -50,7 +51,6 @@ public partial class MapView : Node2D
         SetMesh(_sea, geo.SeaZones, _ => SeaColor());
         _waste = new MeshInstance2D();
         SetMesh(_waste, new[] { geo.Wasteland }, _ => DefColor("client.map.wasteland_color"));
-        _land = new MeshInstance2D();
         _waterSurface.Size = new Vector2(geo.Width, geo.Height);
         AddChild(_waterSurface);
         AddChild(_sea);
@@ -244,7 +244,7 @@ public partial class MapView : Node2D
             _surface!.SetShaderParameter("political", Mode == MapMode.Political);
             UpdateSurface();
         }
-        SetMesh(_land, _geo.Provinces, ProvinceColor, decorated ? _pixels!.GetHeight() : 0);
+        SetBatches(_land, _geo.Provinces, ProvinceColor, decorated ? _pixels!.GetHeight() : 0);
         _drawnRevision = _snap.EconomyRevision;
         _drawnDiplomacy = _snap.DiplomacyWorld;
         _drawnSupply = Contacts?.Supply ?? default;
@@ -420,6 +420,58 @@ public partial class MapView : Node2D
 
     // The node retains its own native reference. Release the temporary C# wrapper
     // immediately so repeated map refreshes do not accumulate meshes until GC.
+    // Keep each polygon or continuous path whole. Grouping limits work at
+    // regional zoom. Actual bounds include islands and cross-cell features.
+    private static Vector2I Cell(Vector2 point) => new((int)point.X >> 8, (int)point.Y >> 8);
+
+    private partial class MapBatches : Node2D
+    {
+        private readonly List<(ArrayMesh Mesh, Rect2 Bounds)> _tiles = new();
+        private Rect2 _coverage;
+        private float _width;
+        public bool Built { get; private set; }
+
+        public void Replace(float width, IEnumerable<ArrayMesh?> meshes)
+        {
+            _width = width;
+            foreach (var tile in _tiles) tile.Mesh.Dispose();
+            _tiles.Clear();
+            foreach (var mesh in meshes)
+            {
+                if (mesh == null) continue;
+                var box = mesh.GetAabb();
+                _tiles.Add((mesh, new Rect2(box.Position.X,box.Position.Y,box.Size.X,box.Size.Y)));
+            }
+            Built = true;
+            QueueRedraw();
+        }
+
+        public override void _Process(double delta)
+        {
+            if (!Visible) return;
+            var window = GetCanvasTransform().AffineInverse() * GetViewportRect();
+            if (!_coverage.Encloses(window) || _coverage.Size.X > 1.6f * window.Size.X)
+                QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            var inverse = GetCanvasTransform().AffineInverse();
+            _coverage = (inverse * GetViewportRect()).Grow(96 * inverse.X.Length());
+            var visible = _coverage.Grow(12 * inverse.X.Length());
+            foreach (var (mesh,bounds) in _tiles)
+            {
+                float shift = Mathf.Round((visible.GetCenter().X - bounds.GetCenter().X) / _width) * _width;
+                var copy = new Rect2(bounds.Position + new Vector2(shift,0),bounds.Size);
+                if (visible.Intersects(copy,true)) DrawMesh(mesh,null);
+            }
+        }
+    }
+
+    private void SetBatches(MapBatches layer, IEnumerable<MeshPart> parts, System.Func<int,Color> color, int rows = 0)
+        => layer.Replace(_geo.Width, parts.Where(p => p.Indices.Length > 0)
+            .GroupBy(p => Cell(p.Bounds.GetCenter())).Select(batch => BuildMesh(batch,color,rows)));
+
     private static void SetMesh(MeshInstance2D node, IEnumerable<MeshPart> parts, System.Func<int, Color> color, int rows = 0)
     {
         using var mesh = BuildMesh(parts, color, rows);
@@ -641,7 +693,20 @@ public partial class MapView : Node2D
             }
         }
 
-        private readonly MeshInstance2D _provinces = new(), _coasts = new(), _countries = new();
+        private sealed class LineBatches
+        {
+            private readonly Dictionary<Vector2I, Strip> _tiles = new();
+            public void Add(Vector2[] path, float halfWorld, bool similar)
+            {
+                if (path.Length < 2) return;
+                var cell = Cell(path[path.Length/2]);
+                if (!_tiles.TryGetValue(cell, out var strip)) _tiles[cell] = strip = new Strip();
+                strip.Add(path,halfWorld,similar);
+            }
+            public IEnumerable<ArrayMesh?> Bake() => _tiles.Values.Select(tile => tile.Bake());
+        }
+
+        private readonly MapBatches _provinces = new(), _coasts = new(), _countries = new();
         private readonly ShaderMaterial _province = new(), _coast = new(), _country = new();
         private bool _built;
         private int _grouping = -1;
@@ -661,10 +726,10 @@ public partial class MapView : Node2D
                     instance.Material=paint;
                     AddChild(instance);
                 }
-                var shore=new Strip();
+                var shore=new LineBatches();
                 foreach (var b in map._geo.Borders)
                     if (b.B==0) shore.Add(b.Points,map._geo.Width/2f,false);
-                _coasts.Mesh=shore.Bake();
+                _coasts.Replace(map._geo.Width,shore.Bake());
                 _built=true;
             }
             // Economic, weather and political refreshes often leave every
@@ -678,8 +743,8 @@ public partial class MapView : Node2D
                     if(n.Id>0 && n.Id<palette.Length) palette[n.Id]=map.PoliticalInk(n.Id);
             if (_grouping!=grouping || !groups.SequenceEqual(_groups!) || !palette.SequenceEqual(_palette!))
             {
-                var domestic=new Strip();
-                var international=new Strip();
+                var domestic=new LineBatches();
+                var international=new LineBatches();
                 foreach (var b in map._geo.Borders)
                 {
                     if (b.B==0) continue;
@@ -688,8 +753,8 @@ public partial class MapView : Node2D
                         && Mathf.Abs(Luma(palette[a])-Luma(palette[c]))<.12f;
                     (a==c ? domestic : international).Add(b.Points,map._geo.Width/2f,similar);
                 }
-                _provinces.Mesh=domestic.Bake();
-                _countries.Mesh=international.Bake();
+                _provinces.Replace(map._geo.Width,domestic.Bake());
+                _countries.Replace(map._geo.Width,international.Bake());
                 _groups=groups;
                 _palette=palette;
                 _grouping=grouping;
@@ -809,8 +874,16 @@ public partial class MapView : Node2D
             }
         }
 
+        private readonly Dictionary<int, Vector2[]> _outlines = new();
+
         private void Outline(int id, Color c, float w, bool nation = false)
         {
+            // Province geography is immutable. A national outline can change.
+            if (!nation && _outlines.TryGetValue(id, out var cached))
+            {
+                if (cached.Length > 0) DrawMultiline(cached,c,w);
+                return;
+            }
             var segs = new List<Vector2>();
             foreach (var b in map._geo.Borders)
             {
@@ -827,7 +900,9 @@ public partial class MapView : Node2D
                     segs.Add(b.Points[i + 1]);
                 }
             }
-            if (segs.Count > 0) DrawMultiline(segs.ToArray(), c, w);
+            var lines = segs.ToArray();
+            if (!nation) _outlines[id] = lines;
+            if (lines.Length > 0) DrawMultiline(lines,c,w);
         }
     }
 

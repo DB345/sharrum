@@ -200,6 +200,26 @@ public partial class Main
                 throw new InvalidOperationException("Pacific drag mismatch " + _camera.Position);
             Save(sign > 0 ? "west" : "east");
         }
+        _camera.Position = _map.Geometry.Project(10,45);
+        SetZoom(2);
+        var startX = _camera.Position.X;
+        Input.ParseInputEvent(new InputEventKey { Keycode=Key.Right, Pressed=true });
+        for (int i=0;i<10;i++) yield return true;
+        Input.ParseInputEvent(new InputEventKey { Keycode=Key.Right, Pressed=false });
+        for (int i=0;i<16;i++) yield return true;
+        float distance = (_camera.Position.X-startX)*_camera.Zoom.X;
+        GD.Print($"CAMERA keyboard travel={distance:F2} velocity={_panVelocity.Length():F2}");
+        if (Math.Abs(distance - _panSpeed*10/60) > 1 || _panVelocity != Vector2.Zero)
+            throw new InvalidOperationException("Keyboard pan did not settle");
+        foreach (var mode in new[]{MapMode.Regions,MapMode.Continents,MapMode.Terrain,MapMode.Political})
+        {
+            _map.SetMode(mode);
+            for (int i=0;i<3;i++) yield return true;
+            Save(mode.ToString());
+        }
+        SetZoom(_minZoom);
+        for (int i=0;i<4;i++) yield return true;
+        Save("world");
         GD.Print("CAMERA done");
     }
 
