@@ -1443,7 +1443,7 @@ void fragment() {
                 foreach(var incident in desk.Crises.Where(c=>c.Place>0))
                 {
                     var focusPoint=map.ProvinceCentre(incident.Place);
-                    float pulse=(float)(tick%2400)/2400;
+                    float pulse=(float)(_motionTime % 2.4 / 2.4);
                     Color alert=new(incident.Easing?"66d3b7":incident.Closed?"ff8257":"ffce80");
                     DrawArc(focusPoint,(22+17*pulse)/z,0,Mathf.Tau,48,new Color(alert,1-pulse),2/z,true);
                     DrawArc(focusPoint,22/z,0,Mathf.Tau,48,new Color("09131d"),4/z,true);
