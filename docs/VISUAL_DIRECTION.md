@@ -21,3 +21,9 @@ Compare the Italian peninsula at zoom 10, the Alps at 5, a US fleet at 7 and a P
 ## Province and military studies
 
 Read silhouettes at map scale first. At inspection scale, use restrained cloth patterns, bare optics and running gear, cool distant haze and warmer edges. Use a consistent civic square to connect the six regional architectural families. Palette and roof height should reflect local conditions. A waterfront requires a coastal province. See [6.7.2](ART_REVIEW_6_7_2.md).
+
+## Materials and motion, 6.7.3
+
+At map scale preserve the silhouette, the counter and the line of travel. At inspection scale keep cloth matte, wear concentrated at exposed edges, and the strongest reflections on optics. Earth tone should collect on boots and running gear. Let roof courses and glass facades recede into a cooler haze. Keep the brightest warm areas at street level after dark.
+
+Rig a motion around the contact point. Use the stance phase to move the ground texture, keep each shoe on the closed belt and return the barrel along its axis. Leave the larger view under player camera control. See [the rendered review](ART_REVIEW_6_7_3.md).

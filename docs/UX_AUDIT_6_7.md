@@ -1,5 +1,7 @@
 # Alpha 6.7 UX audit
 
+**6.7.3 update.** The expanded view now moves with the captured selection, respects still mode, eases wheel zoom and preserves the chosen angle. The main and expanded views have separate material parameters. On a first launch at 1028 × 749, the HUD now fits the speed buttons and both rows of map controls. Long outliner entries still truncate. See [materials and motion](ART_REVIEW_6_7_3.md) and the [order inventory](COMMANDS_6_7.md).
+
 **6.7.2 update.** The original city inspector defaulted to one of four static illustrations. The updated inspector exposes local development in 3D and preserves Artwork. Expand adds drag and wheel inspection for provinces and armies. It introduces no gameplay orders. See [art review](ART_REVIEW_6_7_2.md).
 
 Baseline a8aef705. See [command inventory](COMMANDS_6_7.md) for individual order factories. A page that offers a unique operation stays available. Remove duplicate entry steps only after providing a route to the same operation.

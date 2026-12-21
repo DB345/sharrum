@@ -188,3 +188,9 @@ The map chooses visible lead models from snapshots and shares rendered poses. In
 ### 6.7.2 inspection scenes
 
 MapView.Places quantizes city state before Main refreshes the inspector. Inspection.gd owns the selection key, optional artwork and expanded dialog. CityDiorama.gd uses a seeded generator with MultiMesh batches by shape and finish. FieldStage.gd indexes the terrain once per variant. Its cache is bounded to four meshes per inspector and shared with its enlarged view. The script under scripts/art_study.gd is copied into the test checkout only by the capture jobs.
+
+### 6.7.3 surface rendering and pose evaluation
+
+`Finish.gd` generates one linear mipmapped noise tile per process. `Equipment.gdshader` uses the rest origin and finish code stored in MultiMesh custom data. Indexed shells supply local coordinates. `District`, `Pool`, `Quay`, `Discharge` and `Lane` are spatial shaders. Each field study owns its contact material and reuses cached ground geometry. Neither shader time nor pose state enters simulation snapshots.
+
+The client sends marching, combat, pause and graphics flags to `Inspection.gd`. The inspector integrates a blended travel distance. The map reuses a viewport for each visible class and pose, refreshed at most once per draw frame. Both paths evaluate from rest. `scripts/check_motion.gd` exercises joint and belt continuity, effect toggles, reset, and material independence. The proof workflow copies it into a disposable project after import, outside the shipping build.

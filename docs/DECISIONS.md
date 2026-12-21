@@ -331,3 +331,7 @@ Anchor France in blue, Italy in green and Portugal in blue by owner request. Use
 ## 2026-12-20 · 6.7.2 city and military studies
 
 Keep regional street plans illustrative, with local density, light and damage supplied by the snapshot. Preserve the artwork toggle, compact counter and one model per formation. Open enlarged studies as a static selection with independent camera controls. [Evidence](ART_REVIEW_6_7_2.md).
+
+## 2026-12-20 · 6.7.3 presentation preview
+
+Use one shared mipmapped height tile and separate surface responses to keep the package portable. Drive deformation from the existing activity state. Use a new moving stance for special forces instead of marching on one knee. Keep the expanded scene a snapshot so it cannot follow an army into fog of war. Reuse each map pose across matching units. This limits CPU cost and means the joints of same-class pieces can move together. Review the costs in [materials and motion](ART_REVIEW_6_7_3.md) before increasing update frequency again.

@@ -1,5 +1,9 @@
 # Progress
 
+## Alpha 6.7.3 preview
+
+See [materials and motion](ART_REVIEW_6_7_3.md) for the latest isolated presentation build and acceptance evidence. Save data and simulation code remain unchanged.
+
 ## Alpha 6.7.2 art preview
 
 See [cities and formations](ART_REVIEW_6_7_2.md) for the updated inspector, evidence and remaining review. No changes to the simulation branch.
