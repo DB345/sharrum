@@ -1,5 +1,7 @@
 # Alpha 6.7 UX audit
 
+**6.7.4 update.** Drag vertically in the expanded inspector to adjust elevation. Double-click resets the camera. Wheel zoom preserves the viewing angle even on firing artillery. F7 now refreshes the selected province and formation. A study keeps a snapshot until reopened. Military map animation follows pause. See [seasonal surfaces and motion](ART_REVIEW_6_7_4.md) and the [order inventory](COMMANDS_6_7.md).
+
 **6.7.3 update.** The expanded view now moves with the captured selection, respects still mode, eases wheel zoom and preserves the chosen angle. The main and expanded views have separate material parameters. On a first launch at 1028 × 749, the HUD now fits the speed buttons and both rows of map controls. Long outliner entries still truncate. See [materials and motion](ART_REVIEW_6_7_3.md) and the [order inventory](COMMANDS_6_7.md).
 
 **6.7.2 update.** The original city inspector defaulted to one of four static illustrations. The updated inspector exposes local development in 3D and preserves Artwork. Expand adds drag and wheel inspection for provinces and armies. It introduces no gameplay orders. See [art review](ART_REVIEW_6_7_2.md).

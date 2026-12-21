@@ -27,3 +27,7 @@ Read silhouettes at map scale first. At inspection scale, use restrained cloth p
 At map scale preserve the silhouette, the counter and the line of travel. At inspection scale keep cloth matte, wear concentrated at exposed edges, and the strongest reflections on optics. Earth tone should collect on boots and running gear. Let roof courses and glass facades recede into a cooler haze. Keep the brightest warm areas at street level after dark.
 
 Rig a motion around the contact point. Use the stance phase to move the ground texture, keep each shoe on the closed belt and return the barrel along its axis. Leave the larger view under player camera control. See [the rendered review](ART_REVIEW_6_7_3.md).
+
+## 6.7.4 · Conditions and movement
+
+Let players read the surface through the light. Snow sits on upper edges, moisture darkens cloth, and wet coated metal carries a broader sky reflection. Keep contact shadows around boots, wheels and moored hulls. At map scale preserve silhouette and broad camouflage. In close views the shoulders stabilize the carried weapon and the moving track follows a closed path. Street animation is ambient. Use ground moisture and snow cover as environmental cues without indicating new hazards or combat modifiers.

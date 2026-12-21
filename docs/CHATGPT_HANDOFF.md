@@ -1,5 +1,11 @@
 # Meridian 6.7 handoff
 
+**Latest preview, 20 December 2026.** Start at [seasonal surfaces and motion](ART_REVIEW_6_7_4.md). The Windows payload is 5d1f30dd. The later clock probe is test-only. Use the latest tip of chatgpt/alpha-6.7.1-models-and-borders and check for more recent work before changing anything. Keep stable and Claude's simulation branch separate.
+
+**Continuation prompt**
+
+> Resume Meridian from the 6.7.4 review and handoff on the preview branch. Check the latest remote tips. Keep the current materials, clock fixes, campaign state and command coverage. Prioritize profiling on consumer GPUs with several moving classes, testing high zoom and campaign pauses at the date line, and checking multiplayer resumes. Compare quality and measured frame costs against the existing studies before tuning. Preserve new authorized changes and record evidence and omissions. Keep this preview isolated until the release checks are complete.
+
 **Latest preview, 20 December 2026.** Read [materials and motion](ART_REVIEW_6_7_3.md) first. Continue on `chatgpt/alpha-6.7.1-models-and-borders` from the latest verified tip. Compare with `chatgpt/meridian-alpha` and preserve newer work. Windows payload at `8705cb88`. The stable branch, Claude's branch and saves are separate. Check the two CI links and the follow-up list in the review before changing anything. Do not publish this preview as stable without the outstanding hardware and multiplayer checks.
 
 **Follow-up on 20 December 2026.** Start with [6.7.2 cities and formations](ART_REVIEW_6_7_2.md). The older [6.7.1 palette review](ART_REVIEW_6_7_1.md) covers the country colors. Continue from the current tip of `chatgpt/alpha-6.7.1-models-and-borders`. Preserve stable and simulation work separately. The older 6.7 release below is the comparison target.

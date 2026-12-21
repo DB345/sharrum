@@ -1,5 +1,9 @@
 # Progress
 
+## Alpha 6.7.4 preview
+
+See [seasonal surfaces and motion](ART_REVIEW_6_7_4.md) for the new equipment rig, city details, weather and map timer repairs. No simulation, content or save migration changes.
+
 ## Alpha 6.7.3 preview
 
 See [materials and motion](ART_REVIEW_6_7_3.md) for the latest isolated presentation build and acceptance evidence. Save data and simulation code remain unchanged.

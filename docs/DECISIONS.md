@@ -335,3 +335,7 @@ Keep regional street plans illustrative, with local density, light and damage su
 ## 2026-12-20 · 6.7.3 presentation preview
 
 Use one shared mipmapped height tile and separate surface responses to keep the package portable. Drive deformation from the existing activity state. Use a new moving stance for special forces instead of marching on one knee. Keep the expanded scene a snapshot so it cannot follow an army into fog of war. Reuse each map pose across matching units. This limits CPU cost and means the joints of same-class pieces can move together. Review the costs in [materials and motion](ART_REVIEW_6_7_3.md) before increasing update frequency again.
+
+## 2026-12-20 · Shared map poses and local surface conditions
+
+Retain one shared map image per visible class and activity. The map tint and the inspector use existing seasonal data. Show detailed snow and wet surfaces in the inspector to avoid duplicating every map pose for three weather conditions. Keep subpixel scratches and material relief in close views. Use a fixed camera for motion regressions so a drifting camera cannot hide a stationary model.

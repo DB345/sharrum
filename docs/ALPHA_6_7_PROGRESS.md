@@ -1,5 +1,7 @@
 # Alpha 6.7 verification log
 
+**6.7.4 · 20 December 2026** — [seasonal surfaces and motion](ART_REVIEW_6_7_4.md) includes the Windows verification record, camera controls, two rendering benchmarks and outstanding playtests.
+
 The 6.7.3 [materials and motion](ART_REVIEW_6_7_3.md) review records the comparison with 6.7.2, the regression run, visual checks, measured pose costs and open hardware tests.
 
 For the later 6.7.2 art pass, see [preview verification](ART_REVIEW_6_7_2.md).

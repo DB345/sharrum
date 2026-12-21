@@ -1,5 +1,7 @@
 # Meridian 0.1.0-alpha.6.7 · Presentation
 
+**6.7.4 preview.** Phases 3, 4, 6 and 8 have a new pass on [seasonal surfaces and motion](ART_REVIEW_6_7_4.md). Phase 9 now has comparable renderer and pose costs. Phase 10 still needs consumer hardware tests and longer campaign coverage. Phase 11 remains a private preview.
+
 **6.7.3 preview.** The follow-up to phases 3, 4, 8 and 9 covers [materials and motion](ART_REVIEW_6_7_3.md). The next performance gate is a representative consumer GPU with several moving classes visible simultaneously. The status table below belongs to the original release.
 
 Follow-up to phases 3, 4, 6 and 9. [Alpha 6.7.2](ART_REVIEW_6_7_2.md) adds model and city refinements on the separate preview branch. The table below describes the stable 6.7 release.
