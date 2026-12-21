@@ -87,11 +87,11 @@ public sealed class IndustryCatalog
     public int IndexOf(string id) => _index.TryGetValue(id, out var i) ? i : -1;
     public bool Present { get; }
 
-    private static readonly ConditionalWeakTable<ContentDatabase, IndustryCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, IndustryCatalog> Cache = new();
 
     public static IndustryCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new IndustryCatalog(c));
+        return Cache.Get(content, c => new IndustryCatalog(c));
     }
 
     private sealed record IndustryJson(string Id, string Name, string Good, Dictionary<string, double> Goods, Dictionary<string, double> Industries,

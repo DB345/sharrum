@@ -6,16 +6,18 @@ namespace Meridian.Sim.Military;
 /// <summary>Every land, naval and air war tunable (defines.json: military, ai_military, naval, ai_naval, air, ai_air), read once per content set. AI keys carry the Ai prefix, naval keys Naval, naval AI keys AiNaval, air keys Air, air AI keys AiAir. Generated from defines.</summary>
 public sealed class MilitaryParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, MilitaryParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, MilitaryParams> Cache = new();
 
     public static MilitaryParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new MilitaryParams(c.Defines));
+        return Cache.Get(content, c => new MilitaryParams(c.Defines));
     }
 
     public double LandShare { get; }
     public double UnitUpkeep { get; }
     public double CostIndexExponent { get; }
+    public double EquipmentCostIndexExponent { get; }
+    public double StartSpendingSpread { get; }
     public double CostIndexMin { get; }
     public double CostIndexMax { get; }
     public double CostWorldIncomeExponent { get; }
@@ -174,6 +176,10 @@ public sealed class MilitaryParams
     public int AiWarMinUnits { get; }
     public int AiWarExhaustionMax { get; }
     public double AiWarAllyWeight { get; }
+    public double AiWarSecondAllyWeight { get; }
+    public double AiWarNavalWeight { get; }
+    public double AiWarNavalOverseasWeight { get; }
+    public double AiWarAirWeight { get; }
     public int AiWarNoCauseOpinion { get; }
     public double AiWarNoCauseFactor { get; }
     public double AiWarClaimFactor { get; }
@@ -188,6 +194,9 @@ public sealed class MilitaryParams
     public double AiSupplyFallback { get; }
     public double AiDefendBorderShare { get; }
     public int AiPeaceMinWarscore { get; }
+    public int AiPeacePressMonths { get; }
+    public double AiPeacePressWarscore { get; }
+    public double AiPeacePressExhaustion { get; }
     public int AiSeparatePeaceExhaustion { get; }
     public double NavalBudgetShare { get; }
     public double NavalShipUpkeep { get; }
@@ -335,6 +344,8 @@ public sealed class MilitaryParams
         LandShare = d.GetDouble("military.land_share");
         UnitUpkeep = d.GetDouble("military.unit_upkeep");
         CostIndexExponent = d.GetDouble("military.cost_index_exponent");
+        EquipmentCostIndexExponent = d.GetDouble("military.equipment_cost_index_exponent");
+        StartSpendingSpread = d.GetDouble("military.start_spending_spread");
         CostIndexMin = d.GetDouble("military.cost_index_min");
         CostIndexMax = d.GetDouble("military.cost_index_max");
         CostWorldIncomeExponent = d.GetDouble("military.cost_world_income_exponent");
@@ -493,6 +504,10 @@ public sealed class MilitaryParams
         AiWarMinUnits = d.GetInt("ai_military.war_min_units");
         AiWarExhaustionMax = d.GetInt("ai_military.war_exhaustion_max");
         AiWarAllyWeight = d.GetDouble("ai_military.war_ally_weight");
+        AiWarSecondAllyWeight = d.GetDouble("ai_military.war_second_ally_weight");
+        AiWarNavalWeight = d.GetDouble("ai_military.war_naval_weight");
+        AiWarNavalOverseasWeight = d.GetDouble("ai_military.war_naval_overseas_weight");
+        AiWarAirWeight = d.GetDouble("ai_military.war_air_weight");
         AiWarNoCauseOpinion = d.GetInt("ai_military.war_no_cause_opinion");
         AiWarNoCauseFactor = d.GetDouble("ai_military.war_no_cause_factor");
         AiWarClaimFactor = d.GetDouble("ai_military.war_claim_factor");
@@ -507,6 +522,9 @@ public sealed class MilitaryParams
         AiSupplyFallback = d.GetDouble("ai_military.supply_fallback");
         AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");
         AiPeaceMinWarscore = d.GetInt("ai_military.peace_min_warscore");
+        AiPeacePressMonths = d.GetInt("ai_military.peace_press_months");
+        AiPeacePressWarscore = d.GetDouble("ai_military.peace_press_warscore");
+        AiPeacePressExhaustion = d.GetDouble("ai_military.peace_press_exhaustion");
         AiSeparatePeaceExhaustion = d.GetInt("ai_military.separate_peace_exhaustion");
         NavalBudgetShare = d.GetDouble("naval.budget_share");
         NavalShipUpkeep = d.GetDouble("naval.ship_upkeep");

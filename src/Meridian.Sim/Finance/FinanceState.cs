@@ -66,6 +66,8 @@ public sealed class NationFinance
     public double LastGap { get; set; }
     public int Phase { get; set; }
     public int PhaseMonths { get; set; }
+    /// <summary>Consecutive months with output below trend and falling (Alpha 6.8); a recession needs <c>recessionMonths</c> of them.</summary>
+    public int Slump { get; set; }
     /// <summary>Central bank financing of the deficit (share of GDP per year).</summary>
     public double Printing { get; set; }
     public double Printed { get; set; }

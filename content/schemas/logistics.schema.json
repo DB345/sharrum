@@ -158,10 +158,12 @@
         "startStock",
         "trainingUse",
         "postureUse",
+        "warReserveUse",
         "battleUse",
         "procurementShare",
         "priorityShare",
         "militaryIndustryShare",
+        "procurementSurge",
         "civilianConversion",
         "manpowerFactor",
         "mobilizationDrag",
@@ -182,6 +184,9 @@
         "aiMobilizeExhaustion",
         "aiDemobilizeMonths",
         "aiPeaceSustainability",
+        "aiPeaceGraceMonths",
+        "aiMobilizeWarscore",
+        "aiSupplyPeaceExhaustion",
         "emergencyBorrowing"
       ],
       "properties": {
@@ -201,6 +206,10 @@
           "type": "number",
           "minimum": 0
         },
+        "warReserveUse": {
+          "type": "number",
+          "minimum": 0
+        },
         "postureUse": {
           "type": "number",
           "minimum": 0
@@ -214,6 +223,19 @@
           "minimum": 0
         },
         "priorityShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "procurementSurge": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "aiSupplyPeaceExhaustion": {
           "type": "number",
           "minimum": 0
         },
@@ -323,6 +345,14 @@
           "minimum": 0
         },
         "aiPeaceSustainability": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aiPeaceGraceMonths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aiMobilizeWarscore": {
           "type": "number",
           "minimum": 0
         },

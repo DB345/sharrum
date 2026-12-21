@@ -28,11 +28,11 @@ public sealed record CorporationDef(string Id, string Name, int Sector, string H
 /// <summary>Sectors, the 1999 corporations and name parts for new ones (content/corporations.json).</summary>
 public sealed class CorporationCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, CorporationCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, CorporationCatalog> Cache = new();
 
     public static CorporationCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new CorporationCatalog(c));
+        return Cache.Get(content, c => new CorporationCatalog(c));
     }
 
     public IReadOnlyList<SectorDef> Sectors { get; }

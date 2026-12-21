@@ -7,11 +7,11 @@ namespace Meridian.Sim.Trade;
 /// <summary>Every trade tunable (defines.json: trade, ai_trade), read once per content set.</summary>
 public sealed class TradeParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, TradeParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, TradeParams> Cache = new();
 
     public static TradeParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new TradeParams(c.Defines));
+        return Cache.Get(content, c => new TradeParams(c.Defines));
     }
 
     public double PriceFloor, PriceCeiling, PriceAdjust;

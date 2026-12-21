@@ -51,7 +51,10 @@ public class IndustryTests
     {
         var sim = Game();
         sim.RunUntil(new GameDate(1999, 7, 1));
-        foreach (var id in new[] { Usa, India, Germany, Japan, SaudiArabia })
+        // Industry alone keeps output steady; a nation that mobilized for a war (output moves to the military) is not a calm baseline.
+        var calm = new[] { Usa, India, Germany, Japan, SaudiArabia }.Where(id => Logistics.LogisticsSystem.Get(sim, id)?.Level is null or 0).ToList();
+        Assert.True(calm.Count >= 3);
+        foreach (var id in calm)
             Assert.InRange(sim.State.Nation(id).Economy.IndustryOutput, 0.93, 1.07);
     }
 

@@ -1,3 +1,4 @@
+using Meridian.Sim.World;
 using Meridian.Sim.Diplomacy;
 
 namespace Meridian.Sim.Military;
@@ -11,9 +12,11 @@ public static class MilitarySetup
         var p = MilitaryParams.For(sim.Content);
         var cat = MilitaryCatalog.For(sim.Content);
         s.Military = new MilitaryWorld { BaseWorldPerCapita = MilitaryModel.WorldPerCapita(s), StartYear = s.Clock.Date.Year };
+        var pcat = Politics.PoliticsCatalog.For(sim.Content);
         foreach (var n in s.Nations)
         {
             if (!n.Exists) continue;
+            SetSpending(sim, cat, pcat, n);
             n.Military = new NationMilitary { ManpowerMax = Math.Max(0, n.Economy.Working) * p.ManpowerShare };
             n.Military.Manpower = n.Military.ManpowerMax;
             MilitaryAiSystem.Recruit(sim, n, instant: true);
@@ -27,12 +30,12 @@ public static class MilitarySetup
             }
             NavalAi.Build(sim, n, instant: true);
             AirAi.Build(sim, n, instant: true);
-            double ci = MilitaryModel.CostIndex(p, s, n);
+            double ci = MilitaryModel.CostIndex(p, s, n), ei = MilitaryModel.EquipmentCostIndex(p, s, n);
             n.Military.AirBudget = Air.AirBudget(p, n);
-            n.Military.AirUpkeep = Air.AirUpkeep(cat, p, s, n, ci);
+            n.Military.AirUpkeep = Air.AirUpkeep(cat, p, s, n, ei);
             n.Military.AirFunding = n.Military.AirUpkeep > 0 ? Math.Min(1, n.Military.AirBudget / n.Military.AirUpkeep) : 1;
             n.Military.NavyBudget = Naval.NavyBudget(p, n);
-            n.Military.NavyUpkeep = Naval.NavyUpkeep(cat, p, s, n, ci);
+            n.Military.NavyUpkeep = Naval.NavyUpkeep(cat, p, s, n, ei);
             n.Military.NavyFunding = n.Military.NavyUpkeep > 0 ? Math.Min(1, n.Military.NavyBudget / n.Military.NavyUpkeep) : 1;
             n.Military.Budget = MilitaryModel.LandBudget(p, n, ci);
             n.Military.Upkeep = MilitaryModel.Upkeep(cat, p, s, n, ci);
@@ -57,5 +60,20 @@ public static class MilitarySetup
         DiplomacyModel.Touch(s);
         // Air forces start on their first orders (fighters over home, or the front for wars under way).
         foreach (var n in s.Nations) if (n.Exists) AirAi.Orders(sim, n);
+    }
+
+    /// <summary>
+    /// A listed nation starts at its 1999 military spending, and its AI keeps to it: the government's own military bias is
+    /// divided out, with a seeded ±<c>spread</c> so seeds differ. Other nations keep the economy defaults.
+    /// </summary>
+    private static void SetSpending(Simulation sim, MilitaryCatalog cat, Politics.PoliticsCatalog pcat, NationState n)
+    {
+        if (n.StartCountry <= 0 || !cat.StartSpending.TryGetValue(sim.Map.Country(n.StartCountry).RealRef, out double share)) return;
+        var e = n.Economy;
+        double bias = Math.Max(0.5, Politics.PoliticsModel.TraitProduct(pcat, n.Politics, t => t.Military));
+        double spread = MilitaryParams.For(sim.Content).StartSpendingSpread;
+        var rng = sim.State.Rng.Derive(0x5EE0_0000UL + (ulong)n.Id);
+        e.Military = share;
+        e.AiMilitary = share / bias * (1 + spread * (2 * rng.NextDouble() - 1));
     }
 }

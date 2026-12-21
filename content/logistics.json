@@ -35,10 +35,12 @@
     "startStock": 0.8,
     "trainingUse": 0.08,
     "postureUse": 0.35,
+    "warReserveUse": 0.3,
     "battleUse": 0.06,
     "procurementShare": 0.22,
     "priorityShare": 0.5,
     "militaryIndustryShare": [0.12, 0.3, 0.55],
+    "procurementSurge": [1.0, 1.6, 2.5],
     "civilianConversion": [0.0, 0.12, 0.3],
     "manpowerFactor": [1.0, 1.5, 2.2],
     "mobilizationDrag": [0.0, 0.015, 0.05],
@@ -59,6 +61,9 @@
     "aiUnsustainableMonths": 4.0,
     "aiMobilizeExhaustion": 25.0,
     "aiDemobilizeMonths": 6,
-    "aiPeaceSustainability": 0.35
+    "aiPeaceSustainability": 0.35,
+    "aiPeaceGraceMonths": 4,
+    "aiMobilizeWarscore": 10,
+    "aiSupplyPeaceExhaustion": 6
   }
 }

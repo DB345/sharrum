@@ -61,11 +61,11 @@ public sealed class GoodsCatalog
     public int IndexOf(string id) => _index.TryGetValue(id, out var i) ? i : -1;
     public DepositDef? Deposit(int province, int good) => _deposit.GetValueOrDefault((province, good));
 
-    private static readonly ConditionalWeakTable<ContentDatabase, GoodsCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, GoodsCatalog> Cache = new();
 
     public static GoodsCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new GoodsCatalog(c, Simulation.MapFor(c)));
+        return Cache.Get(content, c => new GoodsCatalog(c, Simulation.MapFor(c)));
     }
 
     private sealed record GoodJson(string Id, string Name, string Source, double BasePrice, double Elasticity, double Bulk,

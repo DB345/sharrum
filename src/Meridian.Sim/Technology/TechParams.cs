@@ -6,11 +6,11 @@ namespace Meridian.Sim.Technology;
 /// <summary>Every technology tunable (defines.json: tech, ai_tech), read once per content set.</summary>
 public sealed class TechParams
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, TechParams> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, TechParams> Cache = new();
 
     public static TechParams For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new TechParams(c.Defines));
+        return Cache.Get(content, c => new TechParams(c.Defines));
     }
 
     public double RpScale, RpSizeExponent, HcReference, HcExponent, HcFactorMin, HcFactorMax;

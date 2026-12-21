@@ -771,6 +771,7 @@
         "ai_interval",
         "ai_min_gdp",
         "ai_gap_factor",
+        "umbrella_factor",
         "delay_months",
         "incident_factor",
         "NUKE_LAST_RESORT_ENABLED"
@@ -870,6 +871,10 @@
           "minimum": 1
         },
         "ai_gap_factor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "umbrella_factor": {
           "type": "number",
           "minimum": 0
         },
@@ -1752,7 +1757,9 @@
         "thrift_spread",
         "social_spread",
         "military",
-        "military_min"
+        "military_min",
+        "social_crisis",
+        "social_austerity"
       ],
       "properties": {
         "$comment": {
@@ -1797,6 +1804,16 @@
         },
         "military_min": {
           "type": "number"
+        },
+        "social_crisis": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "social_austerity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -4145,6 +4162,7 @@
         "council_repeat_months",
         "vote_threshold",
         "vote_veto_threshold",
+        "vote_aggression",
         "vote_opinion_weight",
         "vote_rival",
         "vote_ally",
@@ -4486,6 +4504,9 @@
         "vote_veto_threshold": {
           "type": "number"
         },
+        "vote_aggression": {
+          "type": "number"
+        },
         "vote_opinion_weight": {
           "type": "number"
         },
@@ -4643,6 +4664,7 @@
         "cancel_opinion",
         "influence_reserve",
         "propose_condemn_opinion",
+        "propose_aggression_days",
         "propose_sanction_condemnations",
         "propose_window_years",
         "propose_lift_years",
@@ -4794,6 +4816,9 @@
         "propose_condemn_opinion": {
           "type": "number"
         },
+        "propose_aggression_days": {
+          "type": "integer"
+        },
         "propose_sanction_condemnations": {
           "type": "number"
         },
@@ -4828,6 +4853,8 @@
         "land_share",
         "unit_upkeep",
         "cost_index_exponent",
+        "equipment_cost_index_exponent",
+        "start_spending_spread",
         "cost_index_min",
         "cost_index_max",
         "cost_world_income_exponent",
@@ -4977,6 +5004,12 @@
           "type": "number"
         },
         "cost_index_exponent": {
+          "type": "number"
+        },
+        "equipment_cost_index_exponent": {
+          "type": "number"
+        },
+        "start_spending_spread": {
           "type": "number"
         },
         "cost_index_min": {
@@ -5355,6 +5388,10 @@
         "war_min_units",
         "war_exhaustion_max",
         "war_ally_weight",
+        "war_second_ally_weight",
+        "war_naval_weight",
+        "war_naval_overseas_weight",
+        "war_air_weight",
         "war_no_cause_opinion",
         "war_no_cause_factor",
         "war_claim_factor",
@@ -5369,6 +5406,9 @@
         "supply_fallback",
         "defend_border_share",
         "peace_min_warscore",
+        "peace_press_months",
+        "peace_press_warscore",
+        "peace_press_exhaustion",
         "separate_peace_exhaustion"
       ],
       "properties": {
@@ -5438,6 +5478,22 @@
         "war_ally_weight": {
           "type": "number"
         },
+        "war_second_ally_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_naval_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_naval_overseas_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "war_air_weight": {
+          "type": "number",
+          "minimum": 0
+        },
         "war_no_cause_opinion": {
           "type": "integer"
         },
@@ -5477,6 +5533,18 @@
         },
         "peace_min_warscore": {
           "type": "integer"
+        },
+        "peace_press_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "peace_press_warscore": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peace_press_exhaustion": {
+          "type": "number",
+          "minimum": 0
         },
         "separate_peace_exhaustion": {
           "type": "integer"

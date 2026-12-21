@@ -128,6 +128,7 @@
         "maintenanceShare",
         "maintenanceDecay",
         "recessionGap",
+        "recessionMonths",
         "overheatGap",
         "overheatInflation",
         "ladderYears",
@@ -331,6 +332,10 @@
         },
         "recessionGap": {
           "type": "number"
+        },
+        "recessionMonths": {
+          "type": "integer",
+          "minimum": 1
         },
         "overheatGap": {
           "type": "number"

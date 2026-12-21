@@ -15,11 +15,11 @@ public sealed record ResolutionDef(int Index, string Id, string Name, string Des
 /// <summary>Blocs, start treaties, historic opinions, the International Council and resolution types (content/diplomacy.json).</summary>
 public sealed class DiplomacyCatalog
 {
-    private static readonly ConditionalWeakTable<ContentDatabase, DiplomacyCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, DiplomacyCatalog> Cache = new();
 
     public static DiplomacyCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new DiplomacyCatalog(c));
+        return Cache.Get(content, c => new DiplomacyCatalog(c));
     }
 
     public static readonly string[] TreatyKinds = { "alliance", "non_aggression", "guarantee", "access", "research" };

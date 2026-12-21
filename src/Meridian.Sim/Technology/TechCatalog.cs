@@ -91,11 +91,11 @@ public sealed class TechCatalog
         return e;
     }
 
-    private static readonly ConditionalWeakTable<ContentDatabase, TechCatalog> Cache = new();
+    private static readonly Meridian.Sim.Core.WeakCache<ContentDatabase, TechCatalog> Cache = new();
 
     public static TechCatalog For(ContentDatabase content)
     {
-        lock (Cache) return Cache.GetValue(content, c => new TechCatalog(c));
+        return Cache.Get(content, c => new TechCatalog(c));
     }
 
     private sealed record BranchJson(string Id, string Name, string Color);
