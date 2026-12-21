@@ -3,10 +3,11 @@ render_mode diffuse_burley, specular_schlick_ggx, skip_vertex_transform;
 
 // All instanced parts stay in their rest pose on the CPU. Each pose is three
 // basis columns with a translation packed into w. No scale on animated bones.
-uniform vec4 pose[30];
+uniform vec4 pose[33];
 uniform vec4 running; // belt distance, wheel angle, tangent length, turn radius
 uniform float mirror=1.;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform bool compact;
 uniform bool fabric;
 uniform bool camouflage;
 uniform bool loft;
@@ -40,8 +41,8 @@ void vertex() {
     if (!loft) {
         int joint=int(INSTANCE_CUSTOM.z+.5);
         vec2 anchor=INSTANCE_CUSTOM.xy;
-        if (joint>=1 && joint<=10) {
-            int i=(joint-1)*3;
+        if ((joint>=1 && joint<=10) || joint==13) {
+            int i=(joint==13 ? 10 : joint-1)*3;
             vec4 a=pose[i], b=pose[i+1], c=pose[i+2];
             mat3 rot=mat3(a.xyz,b.xyz,c.xyz);
             p=rot*p+vec3(a.w,b.w,c.w);
@@ -80,14 +81,16 @@ void fragment() {
     w /= max(.00001, w.x+w.y+w.z);
     vec3 p = rest * (fabric ? .78 : .159);
     float broad = field(p,w);
-    float chips = field(p*3.91+vec3(.29,.37,.11),w);
-    float grit = field(p*17.0,w);
+    // Map pieces are reduced to a few dozen screen pixels. Retain the same
+    // triplanar camouflage, average out the subpixel wear and scratches.
+    float chips = compact ? .47 : field(p*3.91+vec3(.29,.37,.11),w);
+    float grit = compact ? .50 : field(p*17.0,w);
     // Slightly stagger repeat frequencies. The broad dye pattern, scratches
     // and small broken edges travel with the rest surface at different scales.
     float n=broad*.76+chips*.29+.074*grit-.055;
     vec2 uv=abs(axes.y)>.72 ? p.xz : (abs(axes.z)>.69 ? p.xy : p.zy);
     vec2 scratches=vec2(uv.x+.137*uv.y,uv.y-.137*uv.x)*vec2(1.51,33.8);
-    float scuff=texture(grain,scratches+chips*.023).r;
+    float scuff=compact ? 0. : texture(grain,scratches+chips*.023).r;
     float nick=smoothstep(.639,.767,scuff)*smoothstep(.39,.622,grit);
     float top=clamp(normalize(facing_world).y,0.,1.);
     float band = clamp(fwidth(n)*.58,.008,.095);
@@ -139,7 +142,7 @@ void fragment() {
         if (fabric) {
             // Band-limited diagonal twill. Fade the weave before it shimmers.
             float course=dot(rest,vec3(181.,-259.,142.));
-            float weave=sin(course)*sin(course*.53+rest.y*191.)*(1.-smoothstep(.68,2.4,fwidth(course)));
+            float weave=compact ? 0. : sin(course)*sin(course*.53+rest.y*191.)*(1.-smoothstep(.68,2.4,fwidth(course)));
             dye*=.82+.33*grit+.054*weave;
             relief+=.12*weave;
             dye+=vec3(.043,.041,.036)*fresnel;
@@ -183,13 +186,15 @@ void fragment() {
         metal*=1.-settled;
     }
     // Screen-space surface gradient projected into the tangent plane.
-    vec3 dx=dFdx(VERTEX);
-    vec3 dy=dFdy(VERTEX);
-    vec3 a=cross(dy,NORMAL);
-    vec3 b=cross(NORMAL,dx);
-    float det=dot(dx,a);
-    vec3 slope=(a*dFdx(relief)+b*dFdy(relief))*sign(det)/max(abs(det),1e-8);
-    NORMAL=normalize(NORMAL-clamp(slope*(fabric?.0021:.0046),vec3(-.18),vec3(.18)));
+    if (!compact) {
+        vec3 dx=dFdx(VERTEX);
+        vec3 dy=dFdy(VERTEX);
+        vec3 a=cross(dy,NORMAL);
+        vec3 b=cross(NORMAL,dx);
+        float det=dot(dx,a);
+        vec3 slope=(a*dFdx(relief)+b*dFdy(relief))*sign(det)/max(abs(det),1e-8);
+        NORMAL=normalize(NORMAL-clamp(slope*(fabric?.0021:.0046),vec3(-.18),vec3(.18)));
+    }
     ALBEDO=clamp(dye,vec3(0.),vec3(1.));
     ROUGHNESS=clamp(rough,.12,.98);
     METALLIC=metal;

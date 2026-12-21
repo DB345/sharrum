@@ -1137,7 +1137,8 @@ void fragment() {
         private readonly Dictionary<int, Vector2> _shown = new();
         private readonly Dictionary<int, int> _facing = new();
         private float _dt;
-        private ulong _lastDraw;
+        private double _motionTime = .35, _sampleBudget, _lastMotion;
+        private bool _running;
         private Vector2 _cameraOrigin;
 
         public override void _Process(double delta)
@@ -1150,17 +1151,30 @@ void fragment() {
                 QueueRedraw();
             }
             var origin = GetCanvasTransform().Origin;
-            ulong frame = Time.GetTicksMsec() / (map.DetailLevel==3 ? 16ul : 33ul);
-            if ((map.AnimateUnits && frame!=_animationFrame) || origin != _cameraOrigin) QueueRedraw();
-            _animationFrame = frame;
+            bool running = map.AnimateUnits && !map._snap.Paused;
+            bool redraw = running != _running || origin != _cameraOrigin;
+            _running = running;
+            if (running)
+            {
+                // Keep fractional frames and cap catch-up after a window stall.
+                double step = System.Math.Min(delta, .1);
+                _motionTime += step;
+                _sampleBudget += step;
+                double interval = 1.0 / (map.DetailLevel == 3 ? 60 : 30);
+                if (_sampleBudget + 1e-7 >= interval)
+                {
+                    _sampleBudget = System.Math.Max(0, _sampleBudget - interval) % interval;
+                    redraw = true;
+                }
+            }
+            if (redraw) QueueRedraw();
             _cameraOrigin = origin;
         }
 
         // Build only visible class/pose pairs. The fallback is drawn during first allocation.
-        private ulong _animationFrame;
         private readonly Dictionary<string,string> _pending = new();
         private readonly Dictionary<string,(Control Actor,SubViewport Stage, Node3D Mesh, Texture2D Image)> _pieces = new();
-        private readonly Dictionary<string,int> _frames = new();
+        private readonly Dictionary<string,float> _frames = new();
         private PackedScene? _scene;
 
         private void MakePiece(string key,string kind)
@@ -1189,7 +1203,7 @@ void fragment() {
             bool moving=pose!=UnitModels.Pose.Idle;
             // The redraw clock already limits detail to 30/60 Hz. A second 14/24
             // Hz gate caused an uneven cadence. Render each shared pose once per draw.
-            int frame = moving ? unchecked((int)Engine.GetProcessFrames()) : -1;
+            float frame = moving ? now : -1f;
             if(!_frames.TryGetValue(key,out var previous) || frame!=previous)
             {
                 _frames[key]=frame;
@@ -1231,7 +1245,7 @@ void fragment() {
             if (!_shown.TryGetValue(id, out var p)) p = target;
             p = map.Near(target,p);
             if (p.DistanceTo(target) > 60f / map.Zoom * 10f) p = target;
-            p = map.AnimateUnits ? p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f)) : target;
+            p = map.AnimateUnits && !map._snap.Paused ? p.Lerp(target, 1 - Mathf.Exp(-_dt * 4f)) : target;
             _shown[id] = p;
             return p;
         }
@@ -1380,9 +1394,8 @@ void fragment() {
         {
             _airTargets.Clear();
             if (map.Contacts is not { } mw) return;
-            ulong tick = Time.GetTicksMsec();
-            _dt = _lastDraw == 0 ? 1 : System.Math.Min((tick - _lastDraw) / 1000f, 1f);
-            _lastDraw = tick;
+            _dt = (float)System.Math.Min(_motionTime - _lastMotion, 1);
+            _lastMotion = _motionTime;
             float z = map.Zoom;
             float px = map.DefFloat("client.army_marker_px") / z;
             int me = map._snap.PlayerNation;
@@ -1529,8 +1542,8 @@ void fragment() {
             }
             bool models = Models;
             var view = models ? VisibleRect() : default;
-            float now = map.AnimateUnits ? Time.GetTicksMsec() / 1000f : 0.35f;
-            bool paused = map._snap.Paused || !map.AnimateUnits;
+            // Freeze the current phase on pause, including aircraft, wakes and supply.
+            float now = map.AnimateUnits ? (float)_motionTime : 0.35f;
             foreach (var (f, pos) in FleetPositions(mw))
             {
                 if (!showAll && f.Owner != me) continue;
@@ -1542,7 +1555,7 @@ void fragment() {
                     if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
                     int face = Facing(-f.Id, f.Next > 0 ? map.Near(map.ZoneCentre(f.Zone),map.ZoneCentre(f.Next)).X - map.ZoneCentre(f.Zone).X : 0);
                     bool rough = map.RoughSea(f.Zone);
-                    DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
+                    DrawModel(shown, face, () => UnitModels.Ship(this, f.Lead, f.Next > 0 && map.AnimateUnits ? UnitModels.Pose.Moving : UnitModels.Pose.Idle,
                         now, Seed(f.Id), col, rough, Piece("sea/" + f.Lead, now)), UnitModels.ShipPitch(now, Seed(f.Id), rough));
                     Chip(shown, f.Ships, f.Strength, col, f.Id == SelectedFleet, false, f.Retreating,"sea/"+f.Lead,f.Owner,f.Next>0);
                     StackBadge(shown, _fleetStackSize.GetValueOrDefault(f.Id, 1), new Vector2(14, -6));
@@ -1594,7 +1607,7 @@ void fragment() {
                         if (Mathf.Abs(dx) > map._geo.Width / 2) dx = -dx;
                     }
                     int face = _battleFace.TryGetValue(a.Id, out int bf) ? bf : Facing(a.Id, dx);
-                    var pose = a.InBattle && !paused ? UnitModels.Pose.Firing : a.Next > 0 && !paused ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
+                    var pose = a.InBattle && map.AnimateUnits ? UnitModels.Pose.Firing : a.Next > 0 && map.AnimateUnits ? UnitModels.Pose.Moving : UnitModels.Pose.Idle;
                     if (a.Next > 0 && !a.InBattle) Trail(map.ProvinceCentre(a.Location), shown, map.ProvinceCentre(a.Next), a.Lead, col, !a.AtSea);
                     var sky = map.SkyAt(a.Location);
                     var dress = a.Contractor != 0 ? ContractorBody : body;

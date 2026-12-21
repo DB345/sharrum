@@ -11,6 +11,7 @@ var focus := Vector3.ZERO
 var radius := 10.0
 var expanded := false
 var yaw_offset := 0.
+var tilt_offset := 0.
 var preview_zoom := 1.
 var base_size := 0.
 var expand_button: Button
@@ -58,14 +59,17 @@ func face_line(attacking: bool):
 func frame():
     if not last.is_empty() and last[0]=="city":
         var az := .304+(.0 if expanded else .062*sin(clock*.139))+yaw_offset
-        camera.position=focus+16.*Vector3(sin(az),.626,cos(az))
+        camera.position=focus+16.*Vector3(sin(az),.626+tilt_offset,cos(az))
         camera.look_at(focus)
         return
     var angle := .52+(.0 if expanded else .09*sin(clock*.28))
     if not last.is_empty() and last[0]=="special_forces": angle=-.46+(.0 if expanded else .067*sin(clock*.28))
     if facing != 0: angle = -facing * absf(angle)
     angle+=yaw_offset
-    camera.position = focus + radius * Vector3(sin(angle), 0.49 if camera.size > 5 else 0.32, cos(angle))
+    # Optical zoom must not switch viewing angle mid-scroll.
+    var extent:=base_size if expanded and base_size>0. else camera.size
+    var elevation:=(.49 if extent>5. else .32)+tilt_offset
+    camera.position = focus + radius * Vector3(sin(angle),elevation,cos(angle))
     camera.look_at(focus)
 
 const FieldStage=preload("res://scripts/FieldStage.gd")
@@ -86,7 +90,7 @@ func city_context(style:String,capital:bool,dry:bool,industry:int,damage:int,nig
 func expand_view():
     if last.is_empty() or map_piece or expanded: return
     var dialog:=AcceptDialog.new()
-    dialog.title=("Province study" if last[0]=="city" else "Formation study")+"   ·   Drag to turn   /   Scroll to zoom"
+    dialog.title=("Province study" if last[0]=="city" else "Formation study")+"   ·   Drag to orbit   /   Scroll to zoom   /   Double-click to reset"
     dialog.ok_button_text="Close"
     dialog.exclusive=true
     add_child(dialog)
@@ -118,7 +122,12 @@ func orbit(event: InputEvent):
     if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
         var limit:=.38 if last[0]=="city" else 1.15
         yaw_offset=clampf(yaw_offset-event.relative.x*.004,-limit,limit)
+        tilt_offset=clampf(tilt_offset+event.relative.y*.003,-.136,.34)
     if event is InputEventMouseButton and event.pressed:
+        if event.button_index==MOUSE_BUTTON_LEFT and event.double_click:
+            yaw_offset=0.
+            tilt_offset=0.
+            preview_zoom=1.
         if event.button_index==MOUSE_BUTTON_WHEEL_UP: preview_zoom=minf(2.,preview_zoom*1.12)
         if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: preview_zoom=maxf(1.,preview_zoom/1.12)
     frame()
@@ -248,7 +257,7 @@ var pivot := Vector3.ZERO
 # 1 body, 2 head, 3..8 leg chains, 9 turret, 10 barrel. The shader
 # evaluates wheel and belt motion from a single distance, without per-shoe calls.
 const BIND:={"body":1,"helmet":2,"thigh":3,"shin":4,"boot":5,
-    "turret":9,"barrel":10,"wheel":11,"track":12}
+    "turret":9,"barrel":10,"wheel":11,"track":12,"arms":13}
 var pose_rows:=PackedVector4Array()
 var rig_material:ShaderMaterial
 
@@ -295,6 +304,7 @@ var travel:=0.
 var stride_weight:=0.
 var foot_model:=false
 var knee_down:=false
+var arm_origin:=Vector3.ZERO
 var sway_origin:=Vector3.ZERO
 
 func activity(marching:bool,enabled:bool,effects:=true):
@@ -385,6 +395,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
     var phase:=path*.927
     var stride:=phase*TAU
     var body:=Transform3D.IDENTITY
+    var arms:=Transform3D.IDENTITY
     var glance:=Transform3D.IDENTITY
     var chains:=[]
     if foot_model:
@@ -393,6 +404,11 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
         var lean:=Vector3(.034*sin(stride)*walk-.031*impulse,breath+(.014*cos(stride*2.)-.031)*walk,.011*sin(stride*2.)*walk)
         var turn:=Basis.from_euler(Vector3(.062*walk+breath,.071*sin(stride+.35)*walk+.019*sin(t*1.137),.025*impulse-.024*cos(stride)*walk))
         body=around(sway_origin,turn,lean)
+        # Counter-rotate the held weapon and both hands together about the
+        # shoulder line. The stock absorbs the first part of the recoil.
+        var brace:=Vector3(-.031*walk-.5*breath,-.041*sin(stride+.18)*walk,
+            -.018*sin(2.*stride)*walk+.050*impulse)
+        arms=body*around(arm_origin,Basis.from_euler(brace),Vector3.LEFT*.018*impulse)
         var look:=.093*sin(t*.834)+.037*sin(t*1.895)
         glance=body*around(neck,Basis.from_euler(Vector3(.021*sin(t*1.81),look*(.18 if firing else 1.),.011*sin(t*1.6))))
         if torso_shell: torso_shell.transform=body
@@ -409,7 +425,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
     if plume:
         plume.visible=firing and show_effects and age<1.02
         if plume.visible:
-            var socket:=body if foot_model else barrel
+            var socket:=arms if foot_model else barrel
             plume.position=socket*source+plume_size*(Vector3.UP*.36*age+barrel_axis*(.19*sqrt(age)+.048))
             plume.mesh.material.set_shader_parameter("age",age)
     var speed:=.98
@@ -417,6 +433,7 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
     if foot_model:
         bind_pose(1,body)
         bind_pose(2,glance)
+        bind_pose(11,arms)
         for leg in range(2):
             for segment in range(3): bind_pose(3+3*leg+segment,chains[leg][segment])
     else:
@@ -441,9 +458,9 @@ const Finish=preload("res://scripts/Finish.gd")
 
 func assemble():
     finish_shell()
-    rig_material=Finish.equipment(last[0],false,weather,root.scale.x)
-    pose_rows.resize(30)
-    for i in range(1,11): bind_pose(i,Transform3D.IDENTITY)
+    rig_material=Finish.equipment(last[0],false,weather,root.scale.x,map_piece)
+    pose_rows.resize(33)
+    for i in range(1,12): bind_pose(i,Transform3D.IDENTITY)
     rig_material.set_shader_parameter("pose",pose_rows)
     set_running(0.)
     for batch_key in groups:
@@ -454,13 +471,13 @@ func assemble():
             var sphere := SphereMesh.new()
             sphere.radius = 0.5
             sphere.height = 1
-            sphere.radial_segments = 12
-            sphere.rings = 6
+            sphere.radial_segments = 9 if map_piece else 12
+            sphere.rings = 4 if map_piece else 6
             mesh = sphere
         else:
             var cylinder := CylinderMesh.new()
             cylinder.height = 1
-            cylinder.radial_segments = 8 if shape == 3 else 18
+            cylinder.radial_segments = 8 if shape == 3 else (12 if map_piece else 18)
             cylinder.bottom_radius = 0.5
             cylinder.top_radius = 0.36 if shape == 3 else 0.5
             mesh = cylinder
@@ -889,7 +906,8 @@ func trooper(p: Vector3, cloth: Color, accent: Color, index: int, low: bool):
     spar(head+Vector3(.134,-.056,.019),head+Vector3(.093,-.069,.162),.009,STEEL)
     part(1,head+Vector3(.086,-.069,.162),Vector3(.044,.028,.027),RUBBER)
     finish_shell()
-    joint="body"
+    joint="arms"
+    arm_origin=chest+Vector3(0,.177,.017)
     # Buttstock into shoulder, dominant hand at the grip and support hand forward.
     var slope := .026 if low else -.381
     var grip := chest+Vector3(.059,.203 if low else .072,.312)
@@ -1008,7 +1026,7 @@ func shell(rings: Array,ink: Color,cap: Color):
 
 func finish_shell(turning := false):
     if sheet==null: return
-    sheet.set_material(Finish.equipment(last[0],true,weather,root.scale.x))
+    sheet.set_material(Finish.equipment(last[0],true,weather,root.scale.x,map_piece))
     sheet.index()
     var item := MeshInstance3D.new()
     item.mesh=sheet.commit()

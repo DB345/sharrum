@@ -36,7 +36,7 @@ mkdir -p "$OUT/Notices"
 cp docs/ASSET_REGISTER.md "$OUT/Notices/"
 find client/fonts -maxdepth 1 -type f -iname '*.txt' -exec cp '{}' "$OUT/Notices/" \;
 cat > "$OUT/README.txt" <<'TXT'
-Project Meridian 0.1.0-alpha.6.7.3 (Windows x86_64)
+Project Meridian 0.1.0-alpha.6.7.4 (Windows x86_64)
 
 Run Meridian.exe. Keep the content folder and the data_* folder beside it.
 Ctrl+K finds departments and map modes. F10 changes presentation settings.

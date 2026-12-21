@@ -33,20 +33,22 @@ func test():
                 for i in range(mm.instance_count):
                     var bone:=roundi(mm.get_instance_custom_data(i).b)
                     seen[bone]=true
-                    check(bone>=0 and bone<=12,"bone outside palette")
+                    check(bone>=0 and bone<=13,"bone outside palette")
         for i in range(121):
             actor.motion(i/60.,false)
             for r in actor.pose_rows:
                 check(r.is_finite() and absf(r.w)<6.,kind+" invalid pose")
         var running:Vector4=actor.rig_material.get_shader_parameter("running")
         if kind in ["infantry","special_forces"]:
+            check(not rendered or seen.has(13),"missing shoulder rig")
+            check(actor.pose_rows[30]!=actor.pose_rows[0],"rigid arms")
             for i in range(1,9): check(not rendered or seen.has(i),"missing limb "+str(i))
         else:
             check((not rendered or seen.has(11)) and running.y!=0.,kind+" wheel stopped")
             if kind in ["armor","artillery"]: check((not rendered or seen.has(12)) and running.x>0.,"belt stopped")
         actor.motion(0.,false,0.,0.)
         var rows:PackedVector4Array=actor.rig_material.get_shader_parameter("pose")
-        for i in range(10):
+        for i in range(11):
             var a:=rows[i*3]
             var b:=rows[i*3+1]
             var c:=rows[i*3+2]

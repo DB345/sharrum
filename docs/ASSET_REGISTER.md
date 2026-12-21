@@ -18,3 +18,7 @@
 ### Rebuild
 
 Download [ne_10m_bathymetry_all.zip](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_bathymetry_all.zip) and run `python3 scripts/bake_bathymetry.py marine.zip` with the ZIP saved as marine.zip. The source SHA-256 is `9c5ea31402e5eb322a49f56136bfdc2732ab4e60c85720a4f83606f08088e5c2`. The pinned GIS packages are in the visual workflow. For vegetation use `python3 scripts/bake_biomes.py` with NumPy and SciPy from the repository root. The embedded grids ship with the client and require no internet connection. If the map dimensions change, update both bake scripts and ReadGrid. No additional media came from the reference games.
+
+### Alpha 6.7.4
+
+Original Meridian shader and mesh work in the client scripts. The equipment, diorama and field finishes reuse the project grain texture. Surface moisture, snow, edge wear, windows, balconies, wakes, ruts and the movement rig are generated in the client. No new third-party art, motion capture, audio or runtime libraries. The study images and film frames are Godot output from these scenes.

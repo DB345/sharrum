@@ -1,4 +1,10 @@
-# Meridian 0.1.0-alpha.6.7.3
+# Meridian 0.1.0-alpha.6.7.4
+
+## Surfaces and motion in changing weather
+
+Open a formation or coastal city in 3D and choose **Expand**. Drag horizontally to turn and vertically to change elevation. Use the wheel to zoom and double-click to reset. F7 toggles seasonal surfaces in the underlying inspector. Reopen an expanded view to refresh its snapshot. Wet ground reflects local seasonal moisture. Snow collects on upward-facing equipment and roofs. City streets and traffic are illustrative.
+
+Campaign pause freezes the military map animation clock. The inspector can still demonstrate the selected activity. Turn off model animation in F10 for a still view.
 
 ## Materials and movement preview
 

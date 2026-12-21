@@ -133,7 +133,7 @@ func check_view(actor,output,title):
     await process_frame
     var drag:=InputEventMouseMotion.new()
     drag.button_mask=MOUSE_BUTTON_MASK_LEFT
-    drag.relative=Vector2(57,0)
+    drag.relative=Vector2(57,28)
     drag.position=where+drag.relative
     dialog.push_input(drag,true)
     await process_frame
@@ -150,9 +150,18 @@ func check_view(actor,output,title):
     dialog.push_input(zoom,true)
     await process_frame
     await RenderingServer.frame_post_draw
-    if view.yaw_offset==0. or view.preview_zoom<=1. or view.camera.size>=view.base_size:
+    if view.yaw_offset==0. or view.tilt_offset==0. or view.preview_zoom<=1. or view.camera.size>=view.base_size:
         push_error("Drag or zoom did not reach "+title)
     print("Expanded ",title," rotation ",view.yaw_offset," zoom ",view.preview_zoom)
     dialog.get_texture().get_image().save_png(output+"/Expanded"+title+".png")
+    var reset:=InputEventMouseButton.new()
+    reset.button_index=MOUSE_BUTTON_LEFT
+    reset.double_click=true
+    reset.pressed=true
+    reset.position=where
+    dialog.push_input(reset,true)
+    await process_frame
+    if view.preview_zoom!=1. or view.yaw_offset!=0. or view.tilt_offset!=0.:
+        push_error("Inspector reset failed for "+title)
     dialog.hide()
     await process_frame

@@ -22,10 +22,11 @@ static func make(shader:Shader)->ShaderMaterial:
     mat.set_shader_parameter("grain",tile)
     return mat
 
-static func equipment(kind:String,shell:bool,weather:int,mirror:float)->ShaderMaterial:
+static func equipment(kind:String,shell:bool,weather:int,mirror:float,compact:=false)->ShaderMaterial:
     var mat:=make(EQUIPMENT)
     var foot:=kind in ["infantry","special_forces",""]
     var plain:=kind.begins_with("air/") or kind.begins_with("sea/")
+    mat.set_shader_parameter("compact",compact)
     mat.set_shader_parameter("fabric",foot)
     mat.set_shader_parameter("camouflage",not plain)
     mat.set_shader_parameter("loft",shell)
