@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: ${{ fromJSON(contains(github.event.head_commit.message, '[camera]') && '["camera"]' || contains(github.event.head_commit.message, '[clock]') && '["clock"]' || contains(github.event.head_commit.message, '[profile]') && '["profile"]' || contains(github.event.head_commit.message, '[motion review]') && '["study","film"]' || contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[compare camera]') && '["compare"]' || contains(github.event.head_commit.message, '[camera]') && '["camera"]' || contains(github.event.head_commit.message, '[clock]') && '["clock"]' || contains(github.event.head_commit.message, '[profile]') && '["profile"]' || contains(github.event.head_commit.message, '[motion review]') && '["study","film"]' || contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -80,7 +80,23 @@ jobs:
             timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --screenshot "$out/$name.png" --quit-after-frames 16 "$@" 2>&1 | tee -a "$out/render.log"
             test -s "$out/$name.png"
           }
-          if [[ "$VIEW" == camera ]]; then
+          if [[ "$VIEW" == compare ]]; then
+            # The baseline is the 6.7.4 preview with just the camera probe.
+            # Keep the renderer, window and assigned runner fixed across clients.
+            base=16bc400a15a2c4f1573f04c9ea0180ad802b96c9
+            git fetch --depth=1 origin "$base"
+            for revision in "$base" HEAD; do
+              git restore --source="$revision" --worktree -- client/scripts client/project.godot
+              dotnet build client/Meridian.Client.csproj -p:MeridianUiTests=true --nologo -v q
+              folder="$out/$revision"
+              mkdir -p "$folder"
+              MERIDIAN_PLAY_DIR="$folder" MERIDIAN_SESSION=camera timeout 380 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --fixed-fps 60 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 4 --click-probe 2>&1 | tee "$folder/render.log"
+              cat "$folder/render.log" >> "$out/render.log"
+              grep -q 'CAMERA done' "$folder/render.log"
+            done
+            capture Launch --capture-picker --capture-launch
+            grep -q 'Picker campaign started as Italy' "$out/render.log"
+          elif [[ "$VIEW" == camera ]]; then
             export MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=camera
             timeout 380 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --fixed-fps 60 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 4 --click-probe 2>&1 | tee "$out/render.log"
             grep -q 'CAMERA done' "$out/render.log"
