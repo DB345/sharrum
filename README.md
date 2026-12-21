@@ -2,6 +2,10 @@
 
 Modern-day grand strategy, 1999–2200. EU4-style conquest meets HOI4-style resources and air war.
 
+## Alpha 6.8 integration preview
+
+Use the [playtest notes](ALPHA.md) and [verification record](docs/PROGRESS.md) for this branch. The [simulation change log](docs/CLAUDE_6_8_PROGRESS.md) covers war, logistics, diplomacy, domestic politics and starting forces. Back up existing saves before testing and start a fresh campaign for the new 1999 setup.
+
 ## Alpha 6.7
 
 See [release notes](docs/ALPHA_6_7_RELEASE.md), [controls](ALPHA.md), [Windows instructions](docs/WINDOWS.md) and the [test record](docs/ALPHA_6_7_PROGRESS.md). The game uses Godot 4.4.1 .NET and .NET 8. Open the existing checkout and follow CLAUDE.md and the [handoff](docs/CHATGPT_HANDOFF.md) before development.

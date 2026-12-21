@@ -1,8 +1,14 @@
 # Portable Windows build
 
+## Alpha 6.8 preview
+
+Use the [integration build](https://github.com/DB345/sharrum/actions/runs/50710381797) on this branch. Extract the full ZIP to a fresh folder. The application uses the same user data directory as 6.7.5. Before testing, copy the saves folder, including chart files, somewhere outside the application data directory. A new save uses format 13. Keep a separate slot for any campaign you want to reopen in 6.7.5.
+
+For multiplayer, use the included host, a fresh named slot and identical content on each machine. Preserve old host slots for the original build.
+
 ## Play
 
-1. Choose the Windows x64 artifact for the verified version in [Actions](https://github.com/DB345/sharrum/actions/workflows/windows.yml). The similarly named development upload is a candidate that precedes the campaign tests. GitHub may require sign-in and removes expired artifacts.
+1. For a stable release, choose the Windows x64 artifact for the verified version in [Actions](https://github.com/DB345/sharrum/actions/workflows/windows.yml). The similarly named development upload is a candidate that precedes the campaign tests. GitHub may require sign-in and removes expired artifacts.
 2. Extract the whole archive. Keep `Meridian.exe`, `Meridian.pck`, `data_Meridian.Client_windows_x86_64`, `content`, `Host` and `Notices` together. The .NET runtime is bundled.
 3. Start `Meridian.exe`. This is a portable, unsigned preview. Stop if a security tool blocks the build. Report the version, checksum and exact warning. The scan covers the unpacked build and export ZIP. The Actions artifact is a repack of that directory and may have a different ZIP checksum.
 4. Start a new campaign or copy an older format-12 slot before opening it. The data directory is `%APPDATA%\Godot\app_userdata\Project Meridian`. When moving a manual save include its matching `.charts.json` file to carry the local trend display. A missing or stale history file does not prevent loading the campaign.

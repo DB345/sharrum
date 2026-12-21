@@ -1,5 +1,26 @@
 # Progress
 
+## Alpha 6.8 integration preview
+
+[Windows build 69be27a3](https://github.com/DB345/sharrum/commit/69be27a38031e0a7904e845f2354262d73641c7e) merges [the 6.7.5 client](https://github.com/DB345/sharrum/commit/ca0d7aed08ab399eb24ed1fe0f63911fb37c57c3) and [Claude’s simulation](https://github.com/DB345/sharrum/commit/2fc1c3904c261cd09d0f53d4ce66679bb1bc19d2). The [simulation notes](CLAUDE_6_8_PROGRESS.md) describe changes to supply, conflicts, peace, starting forces, alliances, council votes, budgets, recession detection and simulation performance. Use a new campaign to evaluate starting forces.
+
+### Integration checks
+
+The [verification run](https://github.com/DB345/sharrum/actions/runs/50710381797) built the Godot 4.4.1 .NET preview and regenerated the code map. Both source branches remain separate from this preview.
+
+- A 6.7.5 observer saved on 1 February 1999. After migration, continuing to 1 April and resuming the 1 March checkpoint both produced state hash `55ac35eef867ae9bbbf743d44148258c`. The new recession counter starts at zero for older saves. The loader checks the original saved data before migration.
+- The two-seat host accepted a tax order and advanced to February after both votes. Restarting the host restored the campaign with readiness cleared. For multiplayer use a new slot and matching builds. Two-PC play remains untested.
+- A rendered campaign verified the picker, launch as Italy, wheel limits, drag across both sides of the date line, camera settling and keyboard travel. The zoom sequence moved on 31 of 32 frames with 0.00 px reported drift. Additional captures reached the US April briefing and the Iranian cabinet decision screen. The rendering worker uses software graphics, so consumer GPU performance remains open.
+- All 438 tests passed with zero skips across four complementary groups (30 campaign, 113 economy, 108 military, 187 remaining). The 34 overlapping package checks also passed. Five observers reached 1 January 2050 with 56–69 wars started and passed the combined sanity checks.
+- The portable game and host reached 1 February 1999 on Windows. The native capture rendered Tokyo on the Microsoft Basic Render Driver through ANGLE. Four file hashes matched the Windows test machine. The package includes all eight changed data and schema files from Claude. The client and host both report the same source revision. ClamAV reported zero detections across 586 files including the export archive.
+- The unsigned Windows x64 ZIP contains 585 unique entries and passed ZIP integrity checks. SHA-256 is `aa3599b8e53ff30e30aacaf9d33edec7a86db409b8f4d4a2dc267d313fab5fed`.
+
+### Playtest checklist
+
+1. Start fresh as the United States or China. Compare the army, fleet and wing composition with the military budget.
+2. Follow a war from mobilization to its first peace offer. Track inventory, active fighting and the war goal.
+3. Pan across the Pacific with F3 on, then save to a separate slot, reload and check the next monthly briefing.
+
 ## Alpha 6.7.5 camera preview
 
 The [Windows preview](https://github.com/DB345/sharrum/commit/e03977fc41170d250f97c03109807e621839c5da) is isolated on `chatgpt/alpha-6.7.5-camera` from the 6.7.4 preview. The camera eases wheel changes around the pointer, ramps keyboard travel and keeps direct mouse drag. It reuses border geometry and skips distant land, haze, labels, cities and formation markers. A single pass draws each boundary, so fine joins and coastlines can look a little sharper.

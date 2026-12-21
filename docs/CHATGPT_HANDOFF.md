@@ -1,4 +1,8 @@
-# Meridian 6.7 handoff
+# Meridian 6.8 integration handoff
+
+Use `chatgpt/alpha-6.8-integration` for this preview. [Build 69be27a3](https://github.com/DB345/sharrum/commit/69be27a38031e0a7904e845f2354262d73641c7e) combines the 6.7.5 camera through ca0d7aed with the 6.8 simulation through 2fc1c390 and the migration from save format 12. Review [integration checks](PROGRESS.md) and [Claude’s change log](CLAUDE_6_8_PROGRESS.md) before continuing. Check for newer branch tips first.
+
+## Previous 6.7 handoffs
 
 **Latest preview, 20 December 2026.** Start at [seasonal surfaces and motion](ART_REVIEW_6_7_4.md). The Windows payload is 5d1f30dd. The later clock probe is test-only. Use the latest tip of chatgpt/alpha-6.7.1-models-and-borders and check for more recent work before changing anything. Keep stable and Claude's simulation branch separate.
 
