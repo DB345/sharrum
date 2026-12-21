@@ -14,6 +14,13 @@ func probe():
         var stage:SubViewport=actor.prepare_piece(kind,true,false)
         stage.render_target_update_mode=SubViewport.UPDATE_ALWAYS
         group.append(actor)
+    var vertices:=0
+    for actor in group:
+        for node in actor.root.get_children():
+            if node is MultiMeshInstance3D:
+                var mm:MultiMesh=node.multimesh
+                vertices+=mm.instance_count*mm.mesh.get_faces().size()
+    print("Instanced triangles in five classes ",vertices/3)
     await measure("five classes",group,group[0].get_node("Stage"))
     for actor in group: actor.free()
     for kind in ["armor","city"]:
