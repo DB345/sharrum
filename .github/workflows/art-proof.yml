@@ -257,29 +257,31 @@ jobs:
         with:
           name: Meridian-codemap
           path: docs/CODEMAP.md
-      - name: Cache Godot and Windows templates
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/godot
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-mono-windows
-      - name: Download Godot and Windows templates
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: Verify fresh Godot editor and export templates
         run: |
+          set -euo pipefail
           base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
-          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
-          curl -sSL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip
-          unzip -q g.zip -d ~/godot
-          curl -sSL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz
-          unzip -qjo t.tpz templates/version.txt 'templates/windows_*x86_64*' \
-            -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono
-          rm g.zip t.tpz
+          editor=Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip
+          templates=Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz
+          for asset in SHA512-SUMS.txt "$editor" "$templates"; do
+            curl -fsSL --retry 3 "$base/$asset" -o "$asset"
+          done
+          for asset in "$editor" "$templates"; do
+            awk -v file="$asset" '$2==file || $2=="*"file {print $1"  "file}' SHA512-SUMS.txt | sha512sum --check -
+          done
+          target="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p ~/godot "$target"
+          unzip -q "$editor" -d ~/godot
+          unzip -qjo "$templates" templates/version.txt 'templates/windows_*x86_64*' -d "$target"
       - name: Export
         run: |
           export GODOT=$(ls ~/godot/*/Godot_v*_mono_linux.x86_64)
           bash scripts/export_windows.sh build/Meridian-windows.zip
+      - name: Check runtime packages against NuGet advisories
+        run: |
+          for project in client/Meridian.Client.csproj src/Meridian.Headless src/Meridian.Sim; do
+            dotnet list "$project" package --vulnerable --include-transitive
+          done
       - name: Scan the Windows package with ClamAV
         run: bash scripts/scan_windows.sh
       - name: Verify preview contents and archive
@@ -295,7 +297,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
-          path: build/windows/
+          path: build/Meridian-windows.zip
+          compression-level: 0
   native-windows:
     needs: package
     runs-on: windows-latest
@@ -307,7 +310,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
-          path: game
+          path: package
+      - name: Verify the scanned ZIP and check Defender availability
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-FileHash package/Meridian-windows.zip | Format-List
+          Expand-Archive package/Meridian-windows.zip game
+          $status = if (Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue) { Get-MpComputerStatus -ErrorAction SilentlyContinue }
+          if ($status.AntivirusEnabled) {
+            $status | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+            foreach ($folder in 'package','game') {
+              Start-MpScan -ScanType CustomScan -ScanPath (Resolve-Path $folder).Path
+            }
+            if (Get-MpThreatDetection) { throw 'Review Defender findings before use' }
+            Write-Host 'Defender completed without reported threats'
+          } else { Write-Warning 'Defender unavailable on hosted runner' }
       - name: Start the portable client and the bundled simulation on Windows
         shell: pwsh
         working-directory: game
