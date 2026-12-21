@@ -1,7 +1,7 @@
 name: Political and model proof
 on:
   push:
-    branches: [chatgpt/alpha-6.7.1-models-and-borders]
+    branches: [chatgpt/alpha-6.7.5-camera]
 permissions:
   contents: read
 jobs:
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: ${{ fromJSON(contains(github.event.head_commit.message, '[clock]') && '["clock"]' || contains(github.event.head_commit.message, '[profile]') && '["profile"]' || contains(github.event.head_commit.message, '[motion review]') && '["study","film"]' || contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
+        view: ${{ fromJSON(contains(github.event.head_commit.message, '[camera]') && '["camera"]' || contains(github.event.head_commit.message, '[clock]') && '["clock"]' || contains(github.event.head_commit.message, '[profile]') && '["profile"]' || contains(github.event.head_commit.message, '[motion review]') && '["study","film"]' || contains(github.event.head_commit.message, '[art final]') && '["study","cities","models","film"]' || contains(github.event.head_commit.message, '[study only]') && '["study"]' || contains(github.event.head_commit.message, '[city review]') && '["study","cities"]' || contains(github.event.head_commit.message, '[art review]') && '["study","cities","models"]' || contains(github.event.head_commit.message, '[baseline]') && '["old","atlas"]' || contains(github.event.head_commit.message, '[atlas only]') && '["atlas"]' || contains(github.event.head_commit.message, '[models only]') && '["models"]' || '["atlas","models"]') }}
     env:
       GODOT_VERSION: 4.4.1
     steps:
@@ -80,7 +80,11 @@ jobs:
             timeout 180 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1600x900 --audio-driver Dummy -- --screenshot "$out/$name.png" --quit-after-frames 16 "$@" 2>&1 | tee -a "$out/render.log"
             test -s "$out/$name.png"
           }
-          if [[ "$VIEW" == clock ]]; then
+          if [[ "$VIEW" == camera ]]; then
+            export MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=camera
+            timeout 380 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --fixed-fps 60 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 4 --click-probe 2>&1 | tee "$out/render.log"
+            grep -q 'CAMERA done' "$out/render.log"
+          elif [[ "$VIEW" == clock ]]; then
             export MERIDIAN_PLAY_DIR="$out" MERIDIAN_SESSION=motion
             timeout 260 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path client --resolution 1366x768 --audio-driver Dummy -- --nation 84 --capture-formation --zoom 10 --click-probe 2>&1 | tee "$out/render.log"
             grep -q 'Military clock checks passed' "$out/render.log"

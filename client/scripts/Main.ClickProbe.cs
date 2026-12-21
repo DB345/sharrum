@@ -132,12 +132,54 @@ public partial class Main
         GD.Print("SURVEY complete");
     }
 
+    // --fixed-fps 60 fixes the input sequence, not the measured wall clock.
+    private IEnumerator<bool> CameraProbe(string output)
+    {
+        Vector2 point = GetViewportRect().Size * new Vector2(.57f,.41f);
+        Move(point);
+        for (int i=0;i<5;i++) yield return true;
+        void Save(string name)
+        {
+            using var pic=GetViewport().GetTexture().GetImage();
+            pic.SavePng(output+"/"+name+".png");
+        }
+        void Wheel(MouseButton button) => Click(point,button);
+        foreach (var stage in new[]{"pan","zoom","settle"})
+        {
+            var times=new List<double>();
+            float start=_camera.Zoom.X, previous=start, peak=0, drift=0;
+            int steps=0;
+            var anchor=_camera.Position+(point-GetViewportRect().Size/2)/start;
+            ulong t=Time.GetTicksUsec();
+            long alloc=GC.GetAllocatedBytesForCurrentThread();
+            for(int i=0;i<32;i++)
+            {
+                if(stage=="pan") _camera.Position+=new Vector2(i<16?9:-9,2)/start;
+                if(stage=="zoom" && i%2==0) Wheel(i<16?MouseButton.WheelUp:MouseButton.WheelDown);
+                yield return true;
+                var now=Time.GetTicksUsec();
+                times.Add((now-t)/1000.0);
+                t=now;
+                float z=_camera.Zoom.X;
+                if(z!=previous) steps++;
+                peak=Math.Max(peak,Math.Abs(MathF.Log(z/previous)));
+                previous=z;
+                if(stage!="pan") drift=Math.Max(drift,((anchor-_camera.Position)*z-(point-GetViewportRect().Size/2)).Length());
+            }
+            long kb=(GC.GetAllocatedBytesForCurrentThread()-alloc)/1024;
+            times.Sort();
+            GD.Print($"CAMERA {stage} median={(times[15]+times[16])*.5:F1} p95={times[30]:F1} allocKB={kb} steps={steps} maxLogStep={peak:F4} driftPx={drift:F2} start={start:F3} end={previous:F3}");
+            Save(stage);
+        }
+        GD.Print("CAMERA done");
+    }
+
     private void ProbeClicks()
     {
         if (!_clickProbe || _frames < 40) return;
         var dir=OS.GetEnvironment("MERIDIAN_PLAY_DIR");
         var scenario=OS.GetEnvironment("MERIDIAN_SESSION");
-        _probe ??= scenario is "survey" or "sample" ? Survey(dir) : scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
+        _probe ??= scenario == "camera" ? CameraProbe(dir) : scenario is "survey" or "sample" ? Survey(dir) : scenario!="" ? DeskPlay(dir,scenario=="war") : dir!="" ? PlaySession(dir) : Probe();
         try
         {
             if (!_probe.MoveNext()) { _clickProbe = false; CloseClient(); }
