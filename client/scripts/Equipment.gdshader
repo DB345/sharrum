@@ -1,29 +1,75 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_burley, specular_schlick_ggx, skip_vertex_transform;
 
-// Instances carry a rest-space origin and finish ID. Sample in rest space so
-// rotating a turret or flexing a knee doesn't drag a pattern over the paint.
+// All instanced parts stay in their rest pose on the CPU. Each pose is three
+// basis columns with a translation packed into w. No scale on animated bones.
+uniform vec4 pose[30];
+uniform vec4 running; // belt distance, wheel angle, tangent length, turn radius
+uniform float mirror=1.;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool fabric;
 uniform bool camouflage;
 uniform bool loft;
-uniform bool box_part;
+uniform int weather=0;
 varying vec3 rest;
 varying vec3 axes;
 varying vec3 rim_distance;
 varying float finish;
 varying float altitude;
+varying float box_mask;
+varying vec3 facing_world;
 
-void vertex() {
-    vec3 scale3 = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
-    rest = loft ? VERTEX : VERTEX*scale3 + INSTANCE_CUSTOM.xyz;
-    axes = abs(NORMAL);
-    // Interpolate position across a face, not distances at its corners.
-    rim_distance = VERTEX;
-    finish = loft ? 0.0 : INSTANCE_CUSTOM.w;
-    altitude = rest.y;
+mat2 turn(float angle) {
+    float c=cos(angle), s=sin(angle);
+    return mat2(vec2(c,s),vec2(-s,c));
 }
 
+void vertex() {
+    vec3 local=VERTEX;
+    vec3 p=(MODEL_MATRIX*vec4(local,1.)).xyz;
+    mat3 m=mat3(MODEL_MATRIX);
+    vec3 sizes=vec3(length(m[0]),length(m[1]),length(m[2]));
+    vec3 n=normalize(m*(NORMAL/max(sizes*sizes,vec3(0.000000001))));
+    p.x*=mirror;
+    n.x*=mirror;
+    rest=loft?local:p;
+    axes=abs(loft?NORMAL:n);
+    rim_distance=local;
+    box_mask=loft?0.:step(7.5,INSTANCE_CUSTOM.w);
+    finish=loft?0.:INSTANCE_CUSTOM.w-8.*box_mask;
+    if (!loft) {
+        int joint=int(INSTANCE_CUSTOM.z+.5);
+        vec2 anchor=INSTANCE_CUSTOM.xy;
+        if (joint>=1 && joint<=10) {
+            int i=(joint-1)*3;
+            vec4 a=pose[i], b=pose[i+1], c=pose[i+2];
+            mat3 rot=mat3(a.xyz,b.xyz,c.xyz);
+            p=rot*p+vec3(a.w,b.w,c.w);
+            n=rot*n;
+        } else if (joint==11) {
+            mat2 r=turn(running.y);
+            p.xy=anchor+r*(p.xy-anchor);
+            n.xy=r*n.xy;
+        } else if (joint==12) {
+            // Constant distance along both straights and circular idlers.
+            float side=anchor.y;
+            float run=running.z, radius=running.w;
+            float d=mod(anchor.x+running.x,2.*run+TAU*radius);
+            float a=clamp((d-run)/radius,0.,PI)+clamp((d-2.*run-PI*radius)/radius,0.,PI);
+            float x=.5*run-min(d,run)+clamp(d-run-PI*radius,0.,run);
+            mat2 r=turn(-a);
+            p.xy=vec2(x,.374)+r*(local.xy*sizes.xy-vec2(0.,radius));
+            p.z=side*.901+local.z*sizes.z;
+            n=vec3(r*NORMAL.xy,NORMAL.z);
+        }
+    }
+    altitude=p.y;
+    p.x*=mirror;
+    n.x*=mirror;
+    facing_world=n;
+    VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+    NORMAL=mat3(VIEW_MATRIX)*n;
+}
 float field(vec3 p, vec3 w) {
     return dot(w,vec3(texture(grain,p.yz).r, texture(grain,p.xz).r, texture(grain,p.xy).r));
 }
@@ -39,10 +85,10 @@ void fragment() {
     float n = broad*.83+chips*.29-.06;
     float band = clamp(fwidth(n)*.58,.008,.095);
     float edge = 0.0;
-    if (box_part) {
+    if (box_mask>.5) {
         vec3 s = .5-abs(rim_distance);
         vec3 line = 1.0-smoothstep(vec3(0.),max(fwidth(rim_distance)*1.1,vec3(.013)),s);
-        edge = clamp(dot(line,1.0-axes),0.,1.);
+        edge = clamp(max(max(min(line.x,line.y),min(line.x,line.z)),min(line.y,line.z)),0.,1.);
     }
     float dust = (1.0-smoothstep(.04, fabric ? .51 : .99, altitude+.23*(chips-.5)));
     vec3 dye = COLOR.rgb;

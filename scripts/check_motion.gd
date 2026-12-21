@@ -22,19 +22,36 @@ func test():
         if kind.contains("/"):
             actor.free()
             continue
-        var start:=[]
-        for j in actor.joints: start.append(j[0].get_instance_transform(j[1]))
+        # The headless dummy renderer returns zeroes for MultiMesh reads.
+        # The CI proof uses the compatibility renderer for binding checks.
+        var rendered:=DisplayServer.get_name()!="headless"
+        var seen:={}
+        for node in actor.root.get_children():
+            if node is MultiMeshInstance3D:
+                var mm:MultiMesh=node.multimesh
+                check(mm.mesh.material==actor.rig_material,"unbound pose material")
+                for i in range(mm.instance_count):
+                    var bone:=roundi(mm.get_instance_custom_data(i).b)
+                    seen[bone]=true
+                    check(bone>=0 and bone<=12,"bone outside palette")
         for i in range(121):
             actor.motion(i/60.,false)
-            for j in actor.joints:
-                var tr:Transform3D=j[0].get_instance_transform(j[1])
-                check(tr.is_finite() and tr.origin.length()<6.,kind+" invalid joint "+str(j[3]))
+            for r in actor.pose_rows:
+                check(r.is_finite() and absf(r.w)<6.,kind+" invalid pose")
+        var running:Vector4=actor.rig_material.get_shader_parameter("running")
+        if kind in ["infantry","special_forces"]:
+            for i in range(1,9): check(not rendered or seen.has(i),"missing limb "+str(i))
+        else:
+            check((not rendered or seen.has(11)) and running.y!=0.,kind+" wheel stopped")
+            if kind in ["armor","artillery"]: check((not rendered or seen.has(12)) and running.x>0.,"belt stopped")
         actor.motion(0.,false,0.,0.)
-        for i in range(start.size()):
-            var j=actor.joints[i]
-            var current:Transform3D=j[0].get_instance_transform(j[1])
-            if j[3]!="turret" and j[3]!="barrel":
-                check(current.origin.distance_to(start[i].origin)<.0001,kind+" failed to return to rest")
+        var rows:PackedVector4Array=actor.rig_material.get_shader_parameter("pose")
+        for i in range(10):
+            var a:=rows[i*3]
+            var b:=rows[i*3+1]
+            var c:=rows[i*3+2]
+            check(a.is_equal_approx(Vector4(1,0,0,0)) and b.is_equal_approx(Vector4(0,1,0,0))
+                and c.is_equal_approx(Vector4(0,0,1,0)),kind+" failed to return to rest")
         if kind=="infantry":
             for leg in actor.legs:
                 var prev:Vector3=leg[2]

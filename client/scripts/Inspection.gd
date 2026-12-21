@@ -1,6 +1,7 @@
 extends Control
 # A small, isolated 3D stage. Rebuild only when the displayed state changes.
 var map_piece := false
+var weather:=0
 var city_scene:RefCounted
 var root: Node3D
 var camera: Camera3D
@@ -97,6 +98,7 @@ func expand_view():
     view.activity(walking,animated,show_effects)
     dialog.add_child(view)
     view.district=district.duplicate()
+    view.weather=weather
     view.facing=facing
     view.field_cache=field_cache
     view.inspect.callv(last.slice(0,7))
@@ -158,7 +160,7 @@ func illustrate(kind: String, level: int, fighting: bool, terrain: String, coast
     $Painting.texture = tile
 
 func inspect(kind: String, location: int, level: int, accent: Color, fighting: bool, terrain := "", coastal := false):
-    var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled, kind=="special_forces" and walking]
+    var key := [kind, location, level, accent, fighting, terrain, coastal, district, city_enabled, kind=="special_forces" and walking,weather]
     if key == last: return
     if last.is_empty() or last[0]!=kind or fighting:
         if not expanded:
@@ -169,7 +171,7 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
     expansion_control()
     pending_city=false
     city_scene=null
-    joints.clear()
+    rig_material=null
     legs.clear()
     soil=null
     torso_shell=null
@@ -240,7 +242,23 @@ var opened := false
 var groups := {}
 var joint := ""
 var pivot := Vector3.ZERO
-var joints := []
+# 1 body, 2 head, 3..8 leg chains, 9 turret, 10 barrel. The shader
+# evaluates wheel and belt motion from a single distance, without per-shoe calls.
+const BIND:={"body":1,"helmet":2,"thigh":3,"shin":4,"boot":5,
+    "turret":9,"barrel":10,"wheel":11,"track":12}
+var pose_rows:=PackedVector4Array()
+var rig_material:ShaderMaterial
+
+func bind_pose(index:int,x:Transform3D):
+    var i:=(index-1)*3
+    pose_rows[i]=Vector4(x.basis.x.x,x.basis.x.y,x.basis.x.z,x.origin.x)
+    pose_rows[i+1]=Vector4(x.basis.y.x,x.basis.y.y,x.basis.y.z,x.origin.y)
+    pose_rows[i+2]=Vector4(x.basis.z.x,x.basis.z.y,x.basis.z.z,x.origin.z)
+
+func set_running(meters:float):
+    var radius:=.4 if last[0]=="mechanized" else (.409 if last[0]=="air_defense" else .26)
+    rig_material.set_shader_parameter("running",Vector4(fposmod(meters,BELT),-fposmod(meters/radius,TAU),RUN,RADIUS))
+
 
 # Shared class stages and live inspectors run the same pose solver. Angles
 # and offsets are always evaluated from rest. No transform is integrated.
@@ -393,23 +411,16 @@ func motion(t:float,firing:bool,weight:=1.,distance:=-1.):
             plume.mesh.material.set_shader_parameter("age",age)
     var speed:=.98
     if soil and not foot_model: soil.set_shader_parameter("offset",Vector2(speed*path,0))
-    var wheel:=Basis(Vector3.BACK,-path*speed/(.4 if last[0]=="mechanized" else (.409 if last[0]=="air_defense" else .26)))
-    for j in joints:
-        var mm:MultiMesh=j[0]
-        var rest:Transform3D=j[2]
-        var anchor:Vector3=j[4]
-        var pose:=rest
-        match j[3]:
-            "body": pose=body*rest
-            "helmet": pose=glance*rest
-            "thigh","shin","boot":
-                var segment:=0 if j[3]=="thigh" else (1 if j[3]=="shin" else 2)
-                pose=chains[0 if anchor.x<0 else 1][segment]*rest
-            "turret": pose=slew*rest
-            "barrel": pose=barrel*rest
-            "wheel": pose=around(anchor,wheel)*rest
-            "track": pose=shoe_pose(anchor.x+path*speed,anchor.y)*rest
-        mm.set_instance_transform(j[1],pose)
+    if foot_model:
+        bind_pose(1,body)
+        bind_pose(2,glance)
+        for leg in range(2):
+            for segment in range(3): bind_pose(3+3*leg+segment,chains[leg][segment])
+    else:
+        bind_pose(9,slew)
+        bind_pose(10,barrel)
+        set_running(path*speed)
+    rig_material.set_shader_parameter("pose",pose_rows)
 
 const STEEL := Color("272d30")
 const RUBBER := Color("181d20")
@@ -427,6 +438,11 @@ const Finish=preload("res://scripts/Finish.gd")
 
 func assemble():
     finish_shell()
+    rig_material=Finish.equipment(last[0],false,weather,root.scale.x)
+    pose_rows.resize(30)
+    for i in range(1,11): bind_pose(i,Transform3D.IDENTITY)
+    rig_material.set_shader_parameter("pose",pose_rows)
+    set_running(0.)
     for batch_key in groups:
         var shape := int(batch_key)%4
         var mesh: PrimitiveMesh
@@ -445,7 +461,7 @@ func assemble():
             cylinder.bottom_radius = 0.5
             cylinder.top_radius = 0.36 if shape == 3 else 0.5
             mesh = cylinder
-        mesh.material = Finish.equipment(last[0],false,shape==0)
+        mesh.material = rig_material
         var mm := MultiMesh.new()
         mm.transform_format = MultiMesh.TRANSFORM_3D
         mm.use_colors = true
@@ -456,16 +472,14 @@ func assemble():
             mm.set_instance_transform(j,groups[batch_key][j][0])
             mm.set_instance_color(j,groups[batch_key][j][1])
             var entry: Array = groups[batch_key][j]
-            var o:Vector3=entry[0].origin
+            var anchor:Vector3=entry[3]
+            var bone:int=BIND.get(entry[2],0)
+            if bone>=3 and bone<=5 and anchor.x>0: bone+=3
             var id:=1 if entry[1]==STEEL else (2 if entry[1]==RUBBER else (3 if entry[1]==GLASS else 0))
-            mm.set_instance_custom_data(j,Color(o.x,o.y,o.z,id))
-            if entry.size()>2 and entry[2]!="":
-                var rest:Transform3D=entry[0]
-                if entry[2]=="track":
-                    rest=shoe_pose(entry[3].x,entry[3].y).affine_inverse()*rest
-                joints.append([mm,j,rest,entry[2],entry[3]])
+            mm.set_instance_custom_data(j,Color(anchor.x,anchor.y,bone,id+(8 if shape==0 else 0)))
         var batch := MultiMeshInstance3D.new()
         batch.multimesh = mm
+        batch.extra_cull_margin=1.35
         root.add_child(batch)
     groups.clear()
     joint = ""
@@ -991,7 +1005,7 @@ func shell(rings: Array,ink: Color,cap: Color):
 
 func finish_shell(turning := false):
     if sheet==null: return
-    sheet.set_material(Finish.equipment(last[0],true,false))
+    sheet.set_material(Finish.equipment(last[0],true,weather,root.scale.x))
     sheet.index()
     var item := MeshInstance3D.new()
     item.mesh=sheet.commit()

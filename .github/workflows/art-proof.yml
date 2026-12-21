@@ -92,12 +92,12 @@ jobs:
             timeout 120 "$GODOT" --headless --path client --script res://benchmark_pose.gd 2>&1 | tee "$out/benchmark.log"
             grep -q 'artillery .* us / class' "$out/benchmark.log"
             cp scripts/check_motion.gd client/check_motion.gd
-            timeout 90 "$GODOT" --headless --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
+            timeout 90 xvfb-run -a "$GODOT" --audio-driver Dummy --path client --script res://check_motion.gd 2>&1 | tee "$out/pose.log"
             grep -q 'Pose checks passed' "$out/pose.log"
             if grep -Ei 'SCRIPT ERROR|SHADER ERROR|ERROR:' "$out/pose.log"; then exit 1; fi
             cp scripts/art_study.gd client/art_study.gd
             timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path client --resolution 1200x740 --audio-driver Dummy --script res://art_study.gd -- "$out" 2>&1 | tee "$out/render.log"
-            test "$(find "$out" -name '*.png' | wc -l)" = 18
+            test "$(find "$out" -name '*.png' | wc -l)" = 22
           elif [[ "$VIEW" == cities ]]; then
             capture Tokyo --nation 87 --capture-capital --zoom 19
             capture Cairo --nation 52 --capture-capital --zoom 18

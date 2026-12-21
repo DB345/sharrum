@@ -67,6 +67,24 @@ func capture(actor,output,title):
             if frame.save_jpg(output+"/%04d.jpg"%(offset+i),.94)!=OK: push_error("film write")
     else:
         if photo.save_png(output+"/"+title+".png")!=OK: push_error("Failed to save "+title)
+        if title in ["infantry","armor","mechanized","air_defense"]:
+            # Hold camera and ground still so only the pose can change.
+            actor.soil=null
+            actor.motion(.31,false)
+            await RenderingServer.frame_post_draw
+            var pose_a:=stage.get_texture().get_image()
+            actor.motion(.69,false)
+            await RenderingServer.frame_post_draw
+            var pose_b:=stage.get_texture().get_image()
+            var changed:=0
+            for y in range(0,pose_a.get_height(),3):
+                for x in range(0,pose_a.get_width(),3):
+                    var diff:=pose_a.get_pixel(x,y)-pose_b.get_pixel(x,y)
+                    if absf(diff.r)+absf(diff.g)+absf(diff.b)>.082: changed+=1
+            print(title," camera locked, changed samples ",changed)
+            if changed<35: push_error("Pose did not move on screen: "+title)
+            pose_a.save_png(output+"/"+title+"Stride.png")
+            actor.motion(0.,false,0.,0.)
         if title in ["Harbor","armor"] and actor.has_method("expand_view"):
             await check_view(actor,output,title)
     actor.free()
