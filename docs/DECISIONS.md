@@ -339,3 +339,7 @@ Use one shared mipmapped height tile and separate surface responses to keep the 
 ## 2026-12-20 · Shared map poses and local surface conditions
 
 Retain one shared map image per visible class and activity. The map tint and the inspector use existing seasonal data. Show detailed snow and wet surfaces in the inspector to avoid duplicating every map pose for three weather conditions. Keep subpixel scratches and material relief in close views. Use a fixed camera for motion regressions so a drifting camera cannot hide a stationary model.
+
+## 2026-12-20 · Camera movement
+
+Preserve each wheel notch's final scale and allow fractional wheel input. Apply easing to the campaign and country picker. Keep mouse dragging direct for precise selection. Store rates in the client project so changing presentation does not change the multiplayer content hash. Reuse geographic meshes and skip distant features while retaining geometry at full resolution.

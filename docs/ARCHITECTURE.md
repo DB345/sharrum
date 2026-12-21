@@ -181,7 +181,7 @@ The map chooses visible lead models from snapshots and shares rendered poses. In
 
 ### Political colors and model geometry in the 6.7.1 preview
 
-`MapView.Art.cs` maps starting country references to display colors. Recheck neighboring swatches with `python3 scripts/check_political_palette.py` when editing the palette or land graph. The political shader varies relief and tint with screen scale. The border layer caches whole paths split at longitude discontinuities and draws dark strokes first, light strokes second. Only international boundaries on Political and Terrain use this path.
+`MapView.Art.cs` maps starting country references to display colors. Recheck neighboring swatches with `python3 scripts/check_political_palette.py` when editing the palette or land graph. The political shader varies relief and tint with screen scale. The 6.7.5 renderer below supersedes the two-pass border strokes.
 
 `Inspection.gd` builds indexed shells from cross sections and convex footprints. It separates rotating shell geometry at the turret pivot. MultiMesh batches group the remaining pieces by primitive and finish. Each map stage is shared by class and pose. Keep simulated composition, selection and strength in their existing data paths.
 
@@ -198,3 +198,11 @@ The client sends marching, combat, pause and graphics flags to `Inspection.gd`. 
 ## Equipment and inspector rendering in 6.7.4
 
 Inspection.gd supplies the shared pose palette and running gear phase. Equipment.gdshader applies the palette to rest-space parts in a MultiMesh. IDs 1–10 address rigid body and limb transforms, 11 and 12 are the analytic wheels and track, and 13 reads the eleventh rigid transform for both arms and the held equipment. Keep shader offsets synchronized with check_motion.gd. Lofted parts use separate transforms. Shared distant pieces have a compact material. The inspector takes a seasonal category from SkyAt and owns its material uniforms. The ArmyLayer motion clock retains fractional samples, with a 100 ms cap per update. None of these clocks or transforms are serialized.
+
+## Campaign camera and visible geography in 6.7.5
+
+Main accumulates wheel input into a clamped goal and integrates a critically damped spring in logarithmic scale. Position changes by the pointer offset multiplied by the change in reciprocal zoom. WASD and arrow input integrate a velocity ramp. Dragging applies pointer displacement immediately. SetZoom is the direct navigation path and resets both velocities. Presentation rates live under meridian/camera in project.godot and have no effect on the campaign clock.
+
+MapView caches the current scale when OnZoomChanged runs. BorderLayer bakes paths into triangle strips with miter directions in UV and side and contrast flags in vertex colors. It rebuilds frontiers when political ownership, palette or grouping changes. The canvas shader controls stroke width in screen pixels.
+
+MapBatches groups land, fog and line geometry by location. Each mesh keeps complete features. The draw list tests actual bounds against the nearest repeated longitude, including a margin for the stroke. Labels retain global collision priority. Padded draw lists for text, places and military markers refresh before the viewport exits the cached area. The simulation and hit tests retain their original world coordinates.

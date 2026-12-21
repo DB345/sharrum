@@ -1,5 +1,37 @@
 # Progress
 
+## Alpha 6.7.5 camera preview
+
+The [Windows preview](https://github.com/DB345/sharrum/commit/e03977fc41170d250f97c03109807e621839c5da) is isolated on `chatgpt/alpha-6.7.5-camera` from the 6.7.4 preview. The camera eases wheel changes around the pointer, ramps keyboard travel and keeps direct mouse drag. It reuses border geometry and skips distant land, haze, labels, cities and formation markers. A single pass draws each boundary, so fine joins and coastlines can look a little sharper.
+
+### Rendered checks
+
+The [campaign test](https://github.com/DB345/sharrum/actions/runs/50709274289) crossed the Pacific both ways, verified the zoom limits, moved 149.98 px against a 150 px expected keyboard displacement, stopped and captured Regions, Continents, Terrain and Political. The scripted zoom returned to 4×. The UI test harness is excluded from the portable release.
+
+The [matched comparison](https://github.com/DB345/sharrum/actions/runs/50709369281) ran both debug clients sequentially on one Mesa llvmpipe runner at 1366 × 768, paused in Italy, using Godot 4.4.1 .NET. The 60 Hz fixed time step controls input timing. Each row gives median and p95 **wall milliseconds** for 32 frames. The pan moves the camera directly. Wheel events use injected input. The runner could not set VSync.
+
+| Phase | 6.7.4 | 6.7.5 |
+| --- | ---: | ---: |
+| Pan | 699.2 / 713.3 | 224.4 / 251.0 |
+| Zoom | 712.7 / 783.5 | 175.7 / 221.1 |
+| Settle | 719.4 / 727.3 | 219.4 / 227.4 |
+
+Scale changed on 31 of 32 wheel frames, up from 16. Peak absolute log step fell from 0.1398 to 0.0708. Estimated anchor drift fell from 2.21 to 0.00 px at the reported precision. Easing continued for 17 frames after the scroll burst, so the zoom and settle phases traverse different scales from the baseline. Managed allocation on the probe thread dropped from 1,324 to 551 KB during pan and rose from 2,430 to 2,890 KB during zoom and 338 to 2,584 KB during settle. Sustained high-refresh play and GC stalls still need hardware testing. The picker test zoomed, dragged, searched, selected Italy on the map and started the campaign.
+
+### Portable build
+
+All 34 targeted tests passed. ClamAV found zero infected files in 586 scanned. The delivered unsigned archive passed a ZIP integrity check. Its executable, pack, client assembly and host executable match the Windows test machine. The host and client reached 1 February 1999 on Windows. The host's seed 1 report matched 6.7.4 except for timing. All 49 content files were byte-identical. The full simulation suite and an extended multiplayer game were outside this camera check.
+
+Windows rendered Tokyo through ANGLE on Microsoft Basic Render Driver after a fallback warning. The short capture reported 4 FPS on that virtual adapter. Consumer GPU performance remains unmeasured.
+
+Archive SHA-256 `571be6435a677ab1212902ae0b64722c4d45e9d4ebd2431faf0cd9a98fecebef`.
+
+### Playtest checklist
+
+1. Use F3 with the same resolution and quality settings in both previews. Pan while paused, then repeat while the clock is running.
+2. Scroll in and out over a small coastal province. Check that the pointer stays anchored, labels appear in time and borders remain continuous.
+3. Drag across the Pacific in both directions and select a unit on either side. Compare day and night with cities visible.
+
 ## Alpha 6.7.4 preview
 
 See [seasonal surfaces and motion](ART_REVIEW_6_7_4.md) for the new equipment rig, city details, weather and map timer repairs. No simulation, content or save migration changes.
