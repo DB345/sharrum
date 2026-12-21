@@ -211,12 +211,15 @@ func inspect(kind: String, location: int, level: int, accent: Color, fighting: b
         var field:=FieldStage.new()
         field.cached=field_cache
         soil=field.build(root,location,mounted,fighting,terrain)
-        camera.environment.background_color=Color("b9c6b8")
+        soil.set_shader_parameter("weather",weather)
+        camera.environment.background_color=[Color("b9c6b8"),Color("788b96"),Color("ccd7e2")][weather]
+        camera.environment.ambient_light_color=[Color("b5c5d6"),Color("98b1c3"),Color("b7cbdc")][weather]
         camera.environment.ambient_light_energy=.93
         for light in camera.get_parent().get_children():
             if light is DirectionalLight3D and light.shadow_enabled:
                 light.rotation_degrees=Vector3(-46,34,0)
-                light.light_energy=1.03
+                light.light_energy=[1.03,.78,.965][weather]
+                light.light_color=[Color("ffefd8"),Color("d2e0ed"),Color("fff2e3")][weather]
                 light.directional_shadow_max_distance=24.
                 light.shadow_normal_bias=.46
                 light.shadow_bias=.042

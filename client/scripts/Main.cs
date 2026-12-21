@@ -453,7 +453,7 @@ public partial class Main : Node2D
         _cityStage = Stage(col);
         _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
-        Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the political and terrain maps.");
+        Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the map and in 3D studies. Wet ground can remain after rainfall.");
         col.AddChild(_conditions);
         _provinceBody = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
             CustomMinimumSize = new Vector2(300, 0), MouseFilter = Control.MouseFilterEnum.Pass };
@@ -1228,7 +1228,11 @@ public partial class Main : Node2D
                 {
                     case Key.F2: WorldPage("Supply"); break;
                     case Key.F4: OpenDesk(_snap?.Cabinet?.Pending!=null?"Decisions":"Briefing"); break;
-                    case Key.F7: _map.SetWeather(!_map.ShowWeather); break;
+                    case Key.F7:
+                        _map.SetWeather(!_map.ShowWeather);
+                        if (_selected > 0) RefreshProvincePanel();
+                        if (_inspectArmy && _snap != null) InspectFormation(_snap);
+                        break;
                     case Key.F6: _map.CycleNight(); if (_selected > 0) RefreshProvincePanel(); break;
                     case Key.F3: _perf.Visible = !_perf.Visible; _perfChoice.Select(_perf.Visible ? 1 : 0); break;
                     case Key.F10: OpenMenu(); break;

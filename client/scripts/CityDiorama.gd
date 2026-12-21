@@ -4,6 +4,8 @@ extends RefCounted
 enum { BLOCK, ROUND, GABLE, DOME, SPIRE, LAMP, TREE, WATER, TRAFFIC, HEADLIGHT, BOATS, POOL, BEAM }
 const Finish=preload("res://scripts/Finish.gd")
 var water:ShaderMaterial
+var weather:=0
+var car_center:=0.
 var moving:=[]
 const POOL_SHADER=preload("res://scripts/Pool.gdshader")
 var batches := {}
@@ -29,6 +31,7 @@ var bronze := Color("46817e")
 var curb := Color("b6ad9b")
 
 func build(actor, context: Array, location: int, density: int, tint: Color, coastal: bool):
+    weather=actor.weather
     style=context[0]
     capital=context[1]
     dry=context[2]
@@ -50,6 +53,9 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
             var key: bool=light.shadow_enabled
             light.light_color=Color("86a3dc") if night else (Color("ffdfb2") if key else Color("aad5ff"))
             light.light_energy=(.38 if key else .21) if night else (.83 if key else .28)
+            if weather==1:
+                light.light_energy*=.83
+                if not night: light.light_color=Color("d4e3ec")
             if key:
                 light.rotation_degrees=Vector3(-43,38,0)
                 light.directional_shadow_max_distance=36
@@ -101,30 +107,38 @@ func build(actor, context: Array, location: int, density: int, tint: Color, coas
         var xx:=rng.randf_range(-8,8)
         # Keep vehicles in separate lanes with stable spacing and opposite headings.
         var heading:=1 if i%2==0 else -1
-        car(-8.+floori(i*.5)*1.15+fposmod(xx,.42),1.+.092*heading,heading)
+        car_center=-8.+floori(i*.5)*1.15+fposmod(xx,.42)
+        car(car_center,1.+.092*heading,heading)
         if i%3==0: lamp(-8.+i*.64,1.28)
     flush(actor.root)
     actor.city_scene=self
 
 func animate(t:float):
-    if water: water.set_shader_parameter("seconds",t)
+    if water: water.set_shader_parameter("seconds",fposmod(t,1000.))
+    # Rigid groups must wrap as a whole. This keeps the headlights and
+    # rear window attached even when a vehicle crosses the portrait seam.
+    var hulls:=[]
+    if water:
+        for x in [1.41,4.269]:
+            var origin:=Vector3(x,-.08,3.131)
+            var phase:float=t*1.74+x
+            var sway:=Basis(Vector3.RIGHT,.046*sin(phase*.81))*Basis(Vector3.BACK,.016*sin(phase))
+            hulls.append(Transform3D(sway,origin-sway*origin+Vector3.UP*.014*sin(phase)))
     for record in moving:
         var mm:MultiMesh=record[0]
         var base:Transform3D=record[2]
         if record[3]==BOATS:
-            var origin:=Vector3(1.41 if base.origin.x<2.85 else 4.269,-.08,3.131)
-            var phase:=t*1.74+origin.x
-            var sway:=Basis(Vector3.RIGHT,.046*sin(phase*.81))*Basis(Vector3.BACK,.016*sin(phase))
-            base=Transform3D(sway,origin-sway*origin+Vector3.UP*.014*sin(phase))*base
+            base=hulls[0 if base.origin.x<2.85 else 1]*base
         else:
             var speed:=.414 if base.origin.z>1. else -.523
-            base.origin.x=fposmod(base.origin.x+8.+t*speed,16.)-8.
+            var center:float=record[4]
+            base.origin.x+=fposmod(center+8.+t*speed,16.)-8.-center
         mm.set_instance_transform(record[1],base)
 
 
 func add(kind:int,pos:Vector3,extent:Vector3,ink:Color,rot:=Vector3.ZERO,finish:=0):
     if not batches.has(kind): batches[kind]=[]
-    batches[kind].append([Transform3D(Basis.from_euler(rot)*Basis.from_scale(extent),pos),ink,finish])
+    batches[kind].append([Transform3D(Basis.from_euler(rot)*Basis.from_scale(extent),pos),ink,finish,car_center])
 
 func box(x:float,y:float,z:float,w:float,h:float,d:float,ink:Color,kind:=BLOCK,finish:=0):
     add(kind,Vector3(x,y,z),Vector3(w,h,d),ink,Vector3.ZERO,finish)
@@ -155,6 +169,7 @@ func flush(parent:Node3D):
         elif kind==WATER:
             water=Finish.make(Finish.TIDE)
             water.set_shader_parameter("night",night)
+            water.set_shader_parameter("weather",weather)
             water.set_shader_parameter("lights",lights/3.)
             shape.material=water
         elif kind in [LAMP,HEADLIGHT]:
@@ -166,6 +181,8 @@ func flush(parent:Node3D):
         else:
             var mat:=Finish.make(Finish.DISTRICT)
             mat.set_shader_parameter("night",night)
+            mat.set_shader_parameter("weather",weather)
+            mat.set_shader_parameter("light_level",lights/3.)
             shape.material=mat
         var mm:=MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -181,7 +198,7 @@ func flush(parent:Node3D):
             if kind==GABLE: finish=2
             mm.set_instance_custom_data(i,Color(0,0,0,finish))
             if kind in [TRAFFIC,HEADLIGHT,BOATS,BEAM]:
-                moving.append([mm,i,batches[kind][i][0],kind])
+                moving.append([mm,i,batches[kind][i][0],kind,batches[kind][i][3]])
         var node:=MultiMeshInstance3D.new()
         node.multimesh=mm
         if kind in [LAMP,WATER,HEADLIGHT,POOL,BEAM]: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -273,9 +290,32 @@ func address(x:float,z:float,w:float,h:float,tall:bool,ruined:bool):
                 box(x+k*w*.296,y,z+depth*.5,w*.142,minf(step*.56,.101),.019,pane if on else shade,LAMP if on else BLOCK,3)
             for k in [-1,1]:
                 box(x+w*.501,y,z+k*.21,.019,minf(.107,step*.46),.121,pane,kind,3)
+    if absf(x)<6.2 and z>-4.2 and not ruined:
+        # Lintels, railings, shopfronts and shades are confined to the
+        # foreground. The architectural choice never consumes the lot RNG.
+        var variant:=posmod(floori((x+z)*19.7)+site,5)
+        var street:=z+depth*.5
+        if tall:
+            for side in [-1,0,1]:
+                box(x+side*w*.31,h*.5,street+.012,.013,h,.028,curb.darkened(.25))
+            box(x+.03,h+.36,z-.074,.12,.076,.193,slate)
+        elif h>.41:
+            if variant in [1,2,3]:
+                var awning:Color=[clay,bronze,slate][variant-1]
+                add(BLOCK,Vector3(x,.212,street+.068),Vector3(w*.87,.024,.129),awning,Vector3(.216,0,0))
+                box(x,.188,street+.128,w*.89,.022,.015,awning.lightened(.16))
+            if variant in [0,3,4] and h>.58:
+                for story in range(1,floors,2):
+                    var floor_y:=step*story
+                    box(x,floor_y,street+.05,w*.83,.018,.107,stone.darkened(.13))
+                    box(x,floor_y+.073,street+.101,w*.83,.012,.012,slate)
+                    for k in [-1,0,1]:
+                        box(x+k*w*.393,floor_y+.039,street+.099,.011,.074,.011,slate)
+            if variant==4:
+                box(x-w*.253,h+.074,z+.132,.104,.19,.127,stone.darkened(.21))
     if not tall:
         box(x,.107,z+depth*.515,.092,.165,.035,shade)
-        if h>.81:
+        if h>.81 and (absf(x)>=6.2 or z<=-4.2):
             for k in range(1,floors,2):
                 box(x,k*step,z+depth*.525,w*.93,.027,.088,facade.lightened(.1))
     box(x,h,z,w+.039,.049,depth+.04,facade.lightened(.13))

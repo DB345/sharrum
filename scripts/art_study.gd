@@ -25,16 +25,29 @@ func review():
         root.add_child(actor)
         if actor.has_method("city_context"):
             actor.city_context(item[5],item[6],item[7],item[8],item[9],item[10],3)
+        if film: actor.weather=1 if item[0]=="Night" else 0
         actor.inspect("city",item[1],item[2],Color("4770aa"),false,item[3],item[4])
         await capture(actor,output,item[0])
     for kind in ["infantry","special_forces","armor","mechanized","artillery","air_defense"]:
         if film and not SHOTS.has(kind): continue
         var actor = scene.instantiate()
         root.add_child(actor)
+        if film: actor.weather={"armor":2,"special_forces":2,"mechanized":1,"air_defense":1}.get(kind,0)
         actor.activity(film and kind in ["infantry","armor","mechanized","air_defense"],true)
         actor.inspect(kind,1,3,Color("4770aa"),film and kind=="artillery")
         await capture(actor,output,kind)
     if not film:
+        for choice in [["city",1,"RainHarbor"],["city",2,"SnowHarbor"],["city",1,"RainNight"],
+                ["armor",2,"SnowArmor"],["armor",1,"RainArmor"],["infantry",2,"SnowInfantry"],
+                ["mechanized",1,"RainMechanized"],["special_forces",2,"SnowPatrol"]]:
+            var scene_view=scene.instantiate()
+            root.add_child(scene_view)
+            scene_view.weather=choice[1]
+            if choice[0]=="city":
+                scene_view.city_context("Pagoda",true,false,1,2,choice[2]=="RainNight",3)
+                scene_view.inspect("city",2078,7,Color("4770aa"),false,"Urban",true)
+            else: scene_view.inspect(choice[0],1,3,Color("4770aa"),false)
+            await capture(scene_view,output,choice[2])
         for kind in ["armor","infantry","artillery"]:
             var actor=scene.instantiate()
             root.add_child(actor)

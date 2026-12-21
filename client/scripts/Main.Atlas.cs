@@ -414,6 +414,7 @@ public partial class Main
         _unitStage.Visible = !row.AtSea;
         if (!row.AtSea)
         {
+            _unitStage.Set("weather", row.Location > 0 ? (int)_map.SkyAt(row.Location) : 0);
             _unitStage.Call("activity", (row.Destination > 0 || row.Retreating) && !row.InBattle && !snap.Paused,
                 _map.AnimateUnits && (!row.InBattle || !snap.Paused), _map.ShowWarEffects);
             _unitStage.Call("inspect", marker?.Lead ?? "", row.Location, (int)(row.Strength * 3),

@@ -273,6 +273,8 @@ public partial class Main
         _prefs.SetValue("game","music_volume",_musicChoice.Selected);
         _prefs.SetValue("game","effects_volume",_sfxChoice.Selected);
         ApplyGraphics();
+        if (_selected>0 && _snap != null) RefreshProvincePanel();
+        if (_inspectArmy && _snap != null) InspectFormation(_snap);
         ApplyDisplay(_resolution.Selected,_scale.Selected);
         ConfigureSaving();
         var result = _prefs.Save(Preferences);

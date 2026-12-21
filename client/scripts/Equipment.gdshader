@@ -82,7 +82,14 @@ void fragment() {
     float broad = field(p,w);
     float chips = field(p*3.91+vec3(.29,.37,.11),w);
     float grit = field(p*17.0,w);
-    float n = broad*.83+chips*.29-.06;
+    // Slightly stagger repeat frequencies. The broad dye pattern, scratches
+    // and small broken edges travel with the rest surface at different scales.
+    float n=broad*.76+chips*.29+.074*grit-.055;
+    vec2 uv=abs(axes.y)>.72 ? p.xz : (abs(axes.z)>.69 ? p.xy : p.zy);
+    vec2 scratches=vec2(uv.x+.137*uv.y,uv.y-.137*uv.x)*vec2(1.51,33.8);
+    float scuff=texture(grain,scratches+chips*.023).r;
+    float nick=smoothstep(.639,.767,scuff)*smoothstep(.39,.622,grit);
+    float top=clamp(normalize(facing_world).y,0.,1.);
     float band = clamp(fwidth(n)*.58,.008,.095);
     float edge = 0.0;
     if (box_mask>.5) {
@@ -104,19 +111,24 @@ void fragment() {
         // Laminated optics, with a cool sky above a warm ground reflection.
         rough=.14;
         metal=.21;
-        dye = dye*.6+horizon*(.22+.39*fresnel);
-        EMISSION = horizon*(.09+.28*fresnel)+vec3(.085*edge);
+        float edge_blue=smoothstep(.54,.96,fresnel);
+        dye=dye*vec3(.34,.52,.59)+horizon*(.23+.39*fresnel);
+        dye+=vec3(.0,.092,.137)*edge_blue;
+        float glint=exp(-abs(reflection.y-.377)*28.);
+        EMISSION=vec3(.76,.91,1.)*glint*.41;
+        EMISSION += horizon*(.09+.28*fresnel)+vec3(.085*edge);
         relief=0.;
     } else if (finish>1.5) {
         rough=.89;
         metal=.0;
-        dye *= .81+grit*.38;
+        dye *= .732+grit*.357;
+        rough-=nick*.156;
         dye += vec3(.048,.042,.033)*edge;
     } else if (finish>.5) {
-        rough=.34+.28*chips;
+        rough=.267+.364*chips-.104*nick;
         metal=.59;
         dye *= .77+grit*.59;
-        dye += horizon*(.09+.14*fresnel)+edge*vec3(.123);
+        dye += horizon*(.123+.21*fresnel)+edge*vec3(.153)+vec3(.182,.167,.147)*nick;
     } else {
         if (camouflage) {
             vec3 stain=mix(vec3(.46,.49,.435),vec3(.69,.636,.534),smoothstep(.369-band,.369+band,n));
@@ -134,7 +146,12 @@ void fragment() {
             rough=.914;
             metal=0.;
         } else {
-            float rub = edge*(.12+.64*smoothstep(.37,.73,grit))+.18*smoothstep(.75,.87,chips);
+            float rub = edge*(.097+.66*smoothstep(.37,.73,grit))+.12*smoothstep(.75,.87,chips);
+            rub+=nick*(.209+.291*edge);
+            relief-=nick*.15;
+            // Faded upper faces, grime in the valleys of cast paint.
+            dye*=.926+top*.112+.072*chips;
+            dye=mix(dye,vec3(.251,.206,.159),.13*(1.-top)*smoothstep(.53,.74,broad));
             dye=mix(dye,vec3(.66,.63,.55),rub*.55);
             rough=.48+.21*chips-rub*.23;
             metal=.106+.41*rub;
@@ -149,6 +166,22 @@ void fragment() {
     }
     // Lower hems, tyres and the underside of the hull receive less bounced light.
     if (camouflage) dye*=.61+.39*smoothstep(0.,fabric?.315:.713,altitude);
+    if (weather==1) {
+        // Dark damp textile, a thin specular film on coated surfaces. No
+        // inferred falling rain: the reading measures ground wetness.
+        float film=smoothstep(.28,.59,grit*.49+chips*.51+.087*top);
+        float textile=(fabric && finish<.5) ? 1. : 0.;
+        dye*=1.-(.17+.17*textile)*film;
+        rough=mix(rough,.154+.36*textile,.71*film);
+        EMISSION+=horizon*(.052+.25*fresnel)*film*(1.-.74*textile);
+        relief+=.087*film;
+    } else if (weather==2 && finish<2.5) {
+        float settled=smoothstep(.685,1.09,top+.65*(chips-.474)+.24*(grit-.46));
+        settled*=fabric?.65:.94;
+        dye=mix(dye,vec3(.793,.861,.917)*(.91+.15*grit),settled);
+        rough=mix(rough,.88,settled);
+        metal*=1.-settled;
+    }
     // Screen-space surface gradient projected into the tangent plane.
     vec3 dx=dFdx(VERTEX);
     vec3 dy=dFdy(VERTEX);

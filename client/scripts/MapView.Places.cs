@@ -77,6 +77,7 @@ public partial class MapView
         double fraction = u != null && u.FootprintKm2[i] > 0 ? u.IndustrialKm2[i] / u.FootprintKm2[i] : 0;
         int damage = ShowWarEffects && _war.Length > i ? Mathf.RoundToInt((float)_war[i] * 3) : 0;
         int lights = Mathf.Clamp(Mathf.CeilToInt((float)(u?.Lights[i] ?? 0.0) * 3), 0, 3);
+        stage.Set("weather", id > 0 ? (int)SkyAt(id) : 0);
         stage.Call("activity", false, AnimateUnits);
         stage.Call("city_context", StyleOf(id).ToString(), capital,
             p.Climate.ToString() == "Arid" || p.Terrain.ToString() == "Desert",
