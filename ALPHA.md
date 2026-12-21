@@ -1,4 +1,8 @@
-# Meridian 0.1.0-alpha.6.7.4
+# Meridian 0.1.0-alpha.6.7.5
+
+## Camera preview
+
+Scroll over the location you want to keep in view. The wheel eases in and out on both the country picker and the campaign map. WASD and the arrow keys accelerate and brake over a short interval. Dragging stays direct. Compare the same campaign and settings with 6.7.4, including a pan across the Pacific.
 
 ## Surfaces and motion in changing weather
 

@@ -144,6 +144,7 @@ public partial class Main
             pic.SavePng(output+"/"+name+".png");
         }
         void Wheel(MouseButton button) => Click(point,button);
+        float initial = _camera.Zoom.X;
         foreach (var stage in new[]{"pan","zoom","settle"})
         {
             var times=new List<double>();
@@ -170,6 +171,34 @@ public partial class Main
             times.Sort();
             GD.Print($"CAMERA {stage} median={(times[15]+times[16])*.5:F1} p95={times[30]:F1} allocKB={kb} steps={steps} maxLogStep={peak:F4} driftPx={drift:F2} start={start:F3} end={previous:F3}");
             Save(stage);
+            if (stage == "zoom" && (steps < 28 || peak > .095f || drift > 1f))
+                throw new InvalidOperationException("Uneven wheel sequence or lost cursor anchor");
+            if (stage == "settle" && (Math.Abs(previous - initial) > .001f || _zoomVelocity != 0))
+                throw new InvalidOperationException("Wheel did not return to its starting scale");
+        }
+        foreach (var (button, limit) in new[] { (MouseButton.WheelUp, _maxZoom), (MouseButton.WheelDown, _minZoom) })
+        {
+            SetZoom(limit);
+            Wheel(button);
+            yield return true;
+            if (_camera.Zoom.X != limit || _zoomGoal != limit) throw new InvalidOperationException("Zoom limit");
+        }
+        SetZoom(2);
+        var mid = GetViewportRect().Size / 2;
+        float width = _map.Geometry.Width;
+        _camera.Position = new Vector2(6,_map.Geometry.Project(0,39).Y);
+        foreach (int sign in new[]{1,-1})
+        {
+            Move(mid);
+            yield return true;
+            var drag = new Vector2(36 * sign,0);
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex=MouseButton.Middle, Pressed=true, Position=mid, GlobalPosition=mid });
+            Input.ParseInputEvent(new InputEventMouseMotion { Position=mid+drag, GlobalPosition=mid+drag, Relative=drag, ButtonMask=MouseButtonMask.Middle });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex=MouseButton.Middle, Pressed=false, Position=mid+drag, GlobalPosition=mid+drag });
+            for (int i=0;i<4;i++) yield return true;
+            if (Math.Abs(_camera.Position.X - (sign>0 ? width-12 : 6)) > .1f)
+                throw new InvalidOperationException("Pacific drag mismatch " + _camera.Position);
+            Save(sign > 0 ? "west" : "east");
         }
         GD.Print("CAMERA done");
     }

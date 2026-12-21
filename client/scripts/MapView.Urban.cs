@@ -190,13 +190,15 @@ public partial class MapView
         return cover;
     }
 
-    private void UpdateUrbanVisibility()
+    private void UpdateUrbanVisibility(bool zoomOnly = false)
     {
         if (_trunks == null) return;
         bool night = ShowNight && UrbanMode;
         bool full = night && Night == NightMode.Full;
         _trunks.Visible = ShowCities && UrbanMode && !full && Zoom >= DefFloat("urban.min_zoom");
         if (_trunks.Visible) _trunks.QueueRedraw();
+        // Light radii are world units. Zooming already transforms them.
+        if (zoomOnly) return;
         _lights.Visible = night && ShowCities;
         _smoke.Visible = UrbanMode && ShowWarEffects && ShowCities;
         _smokeMaterial?.SetShaderParameter("night", full);

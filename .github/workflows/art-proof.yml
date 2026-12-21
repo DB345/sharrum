@@ -196,7 +196,7 @@ jobs:
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.4-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.5-Preview-Windows-x64
           path: build/windows/
   native-windows:
     needs: package
@@ -208,7 +208,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.7.4-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.7.5-Preview-Windows-x64
           path: game
       - name: Start the portable client and the bundled simulation on Windows
         shell: pwsh

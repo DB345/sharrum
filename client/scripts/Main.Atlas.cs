@@ -236,10 +236,7 @@ public partial class Main
             if (input is not InputEventMouseButton b) return;
             if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && b.Pressed)
             {
-                var offset = b.Position - surface.Size/2;
-                var anchor = _camera.Position + offset / _camera.Zoom.X;
-                SetZoom(_camera.Zoom.X * (b.ButtonIndex == MouseButton.WheelUp ? _zoomStep : 1 / _zoomStep));
-                PositionMap(anchor - offset / _camera.Zoom.X);
+                WheelZoom(b, b.Position - surface.Size/2);
                 ClearHover();
             }
             else if (b.ButtonIndex is MouseButton.Left or MouseButton.Middle or MouseButton.Right)

@@ -524,7 +524,7 @@ public partial class Main : Node2D
         _military.FleetSelected += id => SelectFleet(id, fromPanel: true);
         _military.WingSelected += id => SelectWing(id);
         _military.SetMap(_mapData);
-        _military.ProvinceClicked += id => { var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
+        _military.ProvinceClicked += id => { SetZoom(_camera.Zoom.X); var p = _mapData.Province(id); _camera.Position = _map.Geometry.Project(p.Lon, p.Lat); };
 
         _ai = new AiOverlay { Visible = false, Position = new Vector2(Mathf.Max(0, (vp.X - 920) / 2), 60) };
         layer.AddChild(_ai);
@@ -909,7 +909,7 @@ public partial class Main : Node2D
         if (id <= 0) return;
         var p = _mapData.Province(id);
         _camera.Position = _map.Geometry.Project(p.Lon, p.Lat);
-        if (_camera.Zoom.X < 3) SetZoom(3);
+        SetZoom(Mathf.Max(3f, _camera.Zoom.X));
         SelectProvince(id);
     }
 
@@ -1125,11 +1125,61 @@ public partial class Main : Node2D
         return point;
     }
 
+    private float _zoomGoal, _zoomVelocity;
+    private readonly float _zoomRate = ProjectSettings.GetSetting("meridian/camera/zoom_rate", 34f).AsSingle();
+    private readonly float _panRate = ProjectSettings.GetSetting("meridian/camera/pan_rate", 38f).AsSingle();
+    private Vector2 _zoomOffset, _panVelocity;
+
+    // Explicit navigation (locate, country selection, loading) cancels any wheel momentum.
     private void SetZoom(float z)
     {
-        z = Mathf.Clamp(z, _minZoom, _maxZoom);
-        _camera.Zoom = new Vector2(z, z);
-        _map.OnZoomChanged();
+        _zoomGoal = Mathf.Clamp(z, _minZoom, _maxZoom);
+        _zoomVelocity = 0;
+        _panVelocity = Vector2.Zero;
+        ApplyZoom(_zoomGoal, false);
+    }
+
+    private void ApplyZoom(float value, bool moving)
+    {
+        _camera.Zoom = new Vector2(value, value);
+        _map.OnZoomChanged(moving);
+    }
+
+    private void WheelZoom(InputEventMouseButton wheel, Vector2 offset)
+    {
+        // Accumulate high-resolution wheel and trackpad input without rebuilding
+        // the map for each event. Offset is in logical viewport pixels.
+        float turns = wheel.Factor > 0 ? wheel.Factor : 1f;
+        if (wheel.ButtonIndex == MouseButton.WheelDown) turns = -turns;
+        float next = Mathf.Clamp(_zoomGoal * Mathf.Pow(_zoomStep, turns), _minZoom, _maxZoom);
+        if (next == _zoomGoal) return;
+        _zoomOffset = offset;
+        _zoomGoal = next;
+    }
+
+    private void StepWheel(double delta)
+    {
+        float from = _camera.Zoom.X;
+        if (from == _zoomGoal && _zoomVelocity == 0) return;
+        // Analytic critically damped spring in log space. A notch takes the
+        // same time at every scale. Bound a long stall and settle exactly.
+        float dt = Mathf.Min((float)delta, .05f);
+        float rate = _zoomRate;
+        float error = Mathf.Log(from / _zoomGoal);
+        if (error * _zoomVelocity > 0) _zoomVelocity = 0;
+        float drift = _zoomVelocity + rate * error;
+        float decay = Mathf.Exp(-rate * dt);
+        float remaining = (error + drift * dt) * decay;
+        _zoomVelocity = (_zoomVelocity - rate * drift * dt) * decay;
+        bool moving = remaining * error > 0 && Mathf.Abs(remaining) > .00008f;
+        if (!moving) _zoomVelocity = 0;
+        float next = moving ? _zoomGoal * Mathf.Exp(remaining) : _zoomGoal;
+        // Use the reciprocal scale difference, independent of Camera2D's
+        // transform notification order. Preserve any simultaneous drag.
+        _camera.Position += _zoomOffset * (1 / from - 1 / next);
+        ApplyZoom(next, moving);
+        if (_titleOpen)
+            _camera.Position = _camera.Position.Clamp(Vector2.Zero,new Vector2(_map.Geometry.Width,_map.Geometry.Height));
     }
 
     // --follow-battle (testing and spectating): the camera jumps to a battle as soon as one starts.
@@ -1295,9 +1345,7 @@ public partial class Main : Node2D
                 break;
             case InputEventMouseButton mb when mb.Pressed && (mb.ButtonIndex == MouseButton.WheelUp || mb.ButtonIndex == MouseButton.WheelDown):
             {
-                var before = GetGlobalMousePosition();
-                SetZoom(_camera.Zoom.X * (mb.ButtonIndex == MouseButton.WheelUp ? _zoomStep : 1 / _zoomStep));
-                _camera.Position += before - GetGlobalMousePosition();
+                WheelZoom(mb, mb.Position - GetViewportRect().GetCenter());
                 break;
             }
             case InputEventMouseButton mb when mb.ButtonIndex is MouseButton.Right or MouseButton.Middle:
@@ -1377,17 +1425,32 @@ public partial class Main : Node2D
     public override void _Process(double delta)
     {
         if (_runner is null) return;
+        StepWheel(delta);
         if (_titleOpen) { if (_screenshotPath != null) CaptureFrame(); return; }
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left)) pan.X -= 1;
         if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) pan.X += 1;
         if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) pan.Y += 1;
-        if (pan != Vector2.Zero) _camera.Position += pan * _panSpeed * (float)delta / _camera.Zoom.X;
+        // Integrate the velocity ramp over the frame. Dragging is direct
+        // and never inherits keyboard momentum.
+        if (_dragging) _panVelocity = Vector2.Zero;
+        else if (pan != Vector2.Zero || _panVelocity != Vector2.Zero)
+        {
+            float dt = Mathf.Min((float)delta, .05f);
+            var target = pan.Normalized() * _panSpeed;
+            var diff = _panVelocity - target;
+            float blend = 1f - Mathf.Exp(-_panRate * dt);
+            _camera.Position += (target * dt + diff * (blend / _panRate)) / _camera.Zoom.X;
+            _panVelocity -= diff * blend;
+            if (_panVelocity.LengthSquared() < 1) _panVelocity = Vector2.Zero;
+        }
         var geo = _map.Geometry;
         int copies = 2 * Mathf.CeilToInt(GetViewportRect().Size.X / (2 * _camera.Zoom.X * geo.Width));
         if (_longitude.RepeatTimes != copies) _longitude.RepeatTimes = copies;
-        _camera.Position = new Vector2(Mathf.PosMod(_camera.Position.X, geo.Width), Mathf.Clamp(_camera.Position.Y, 0, geo.Height));
+        var pos = _camera.Position;
+        if (pos.X < 0 || pos.X >= geo.Width || pos.Y < 0 || pos.Y > geo.Height)
+            _camera.Position = new Vector2(Mathf.PosMod(pos.X, geo.Width), Mathf.Clamp(pos.Y, 0, geo.Height));
 
         // A drag released over a panel never reaches the map: end it once no drag button is held.
         if (_dragging && !Input.IsMouseButtonPressed(MouseButton.Left) && !Input.IsMouseButtonPressed(MouseButton.Right) && !Input.IsMouseButtonPressed(MouseButton.Middle))

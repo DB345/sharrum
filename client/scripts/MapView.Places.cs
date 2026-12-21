@@ -90,13 +90,16 @@ public partial class MapView
     {
         private object? _drawnFor;
         private ulong _second;
+        private Rect2 _drawnView;
 
         public override void _Process(double delta)
         {
             // redraw when the zoom or the data behind the places changes
-            var key = (map.Zoom, GetCanvasTransform().Origin, map._snap.Urban, map.Contacts, map.ShowCities, map.Night, map.Mode, map.ShowWarEffects, map.DetailLevel, map._war);
-            if (Equals(key, _drawnFor) && (map.Night != NightMode.Live || _second == Time.GetTicksMsec() / 5000)) return;
+            var window = GetCanvasTransform().AffineInverse() * GetViewportRect();
+            var key = (map.Zoom, map._snap.Urban, map.Contacts, map.ShowCities, map.Night, map.Mode, map.ShowWarEffects, map.DetailLevel, map._war);
+            if (_drawnView.Encloses(window) && Equals(key, _drawnFor) && (map.Night != NightMode.Live || _second == Time.GetTicksMsec() / 5000)) return;
             _second = Time.GetTicksMsec() / 5000;
+            _drawnView = window.Grow(96f / map.Zoom);
             _drawnFor = key;
             QueueRedraw();
         }
@@ -105,7 +108,7 @@ public partial class MapView
         {
             float z = map.Zoom;
             if (z < map.DefFloat("client.unit_model_zoom") * 0.7f || map.Mode is not (MapMode.Political or MapMode.Terrain)) return;
-            var view = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(60 / z);
+            var view = _drawnView.Grow(100 / z);
             if (z >= map.DefFloat("client.unit_model_zoom") * 1.55f && map.ShowCities && map._snap.Urban is { } u)
             {
                 double min = map.DefFloat("urban.port_min_population");

@@ -361,10 +361,19 @@ public partial class MapView
 
         // ------------------------------------------------------------------ drawing
 
+        private Rect2 _drawnView;
+        public override void _Process(double delta)
+        {
+            if (map.Mode is not (MapMode.Political or MapMode.Deterrence)) return;
+            if (!_drawnView.Encloses(GetCanvasTransform().AffineInverse() * GetViewportRect())) QueueRedraw();
+        }
+
         public override void _Draw()
         {
             if (map.Mode is not (MapMode.Political or MapMode.Deterrence)) return;
             float z = map.Zoom;
+            _drawnView = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(128f/z);
+            var markers = _drawnView.Grow(12f/z);
             if (map.Mode == MapMode.Political && z >= 1.4f)
             {
                 var ink = new Color("132232");
@@ -372,12 +381,14 @@ public partial class MapView
                     foreach (var city in Cities)
                     {
                         var point = map._geo.Project(city.Lon, city.Lat);
+                        if (!map.InWorldView(markers,point)) continue;
                         if (_capitals.Exists(c => c.DistanceSquaredTo(point) * z * z < 100)) continue;
                         DrawCircle(point, 3.3f / z, ink);
                         DrawCircle(point, 2f / z, new Color("ffefd3"));
                     }
                 foreach (var point in _capitals)
                 {
+                    if (!map.InWorldView(markers,point)) continue;
                     DrawCircle(point, 5.5f / z, ink);
                     DrawCircle(point, 4.2f / z, new Color("ffd27a"));
                     DrawCircle(point, 2.5f / z, ink);
@@ -430,6 +441,10 @@ public partial class MapView
                 foreach (var q in shape) bounds = bounds.Expand(q);
                 if (occupied.Exists(o => o.Box.Intersects(bounds) && Geometry2D.IntersectPolygons(o.Shape, shape).Count > 0)) continue;
                 occupied.Add((bounds, shape));
+                // Keep collision priorities global so panning cannot change
+                // which label wins. Only submit visible glyphs to Godot.
+                var margin = (Mathf.Max(bounds.Size.X, bounds.Size.Y) * .5f + 8f) / z;
+                if (!map.InWorldView(_drawnView.Grow(margin), bounds.GetCenter()/z)) continue;
                 // Large names are lightly translucent so the land and borders read through them.
                 var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
                 int ol = Mathf.Max(2, px / 9);

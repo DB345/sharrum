@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Project Meridian"
-config/version="0.1.0-alpha.6.7.4"
+config/version="0.1.0-alpha.6.7.5"
 run/main_scene="res://scenes/Main.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
@@ -25,3 +25,8 @@ project/assembly_name="Meridian.Client"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[meridian]
+
+camera/zoom_rate=34.0
+camera/pan_rate=38.0

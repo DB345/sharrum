@@ -520,10 +520,11 @@ public partial class MapView : Node2D
     public int Hovered { get => _highlight.Hovered; set { if (_highlight.Hovered != value) { _highlight.Hovered = value; _highlight.QueueRedraw(); } } }
     public int Selected { get => _highlight.Selected; set { if (_highlight.Selected != value) { _highlight.Selected = value; _highlight.QueueRedraw(); } } }
 
-    public void OnZoomChanged()
+    public void OnZoomChanged(bool moving = false)
     {
-        UpdateUrbanVisibility();
-        _borders.QueueRedraw();
+        Zoom = GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
+        UpdateUrbanVisibility(zoomOnly: moving);
+        _borders.ScaleLines();
         _labels.QueueRedraw();
         _highlight.QueueRedraw();
         _routes.QueueRedraw();
@@ -546,88 +547,177 @@ public partial class MapView : Node2D
         return view.HasPoint(point);
     }
 
-    public float Zoom => GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
+    // A single camera owns map scale. Avoid native object lookups inside
+    // the placement and drawing loops for every marker.
+    public float Zoom { get; private set; } = 1f;
 
     // ------------------------------------------------------------------ layers
 
     /// <summary>Coastlines, province borders (when zoomed in) and country borders.</summary>
+    // Keep geographic centre lines on the GPU. UV stores the join direction
+    // and red identifies the side of the strip. Width is in screen pixels.
     private partial class BorderLayer(MapView map) : Node2D
     {
-        private Vector2[] _coast = System.Array.Empty<Vector2>(), _prov = System.Array.Empty<Vector2>(), _country = System.Array.Empty<Vector2>();
+        private const string Lines = """
+            shader_type canvas_item;
+            render_mode unshaded;
+            uniform float scale_inv = 1.0;
+            uniform float width_px = 1.0;
+            uniform float core_px = 0.0;
+            uniform vec4 ink : source_color;
+            uniform vec4 rule : source_color;
+            uniform bool contrast;
+            varying float across;
+            varying vec2 radii;
+            void vertex() {
+                float bonus = contrast ? COLOR.g : 0.0;
+                radii = .5 * vec2(width_px + .7*bonus, core_px + .32*bonus);
+                float reach = radii.x + .55;
+                across = (COLOR.r*2.-1.)*reach;
+                VERTEX += UV*across*scale_inv;
+            }
+            void fragment() {
+                float d = abs(across);
+                float mask = clamp(radii.x+.5-d,0.,1.);
+                float inner = core_px>0. ? clamp(radii.y+.5-d,0.,1.) : 0.;
+                COLOR = mix(ink,rule,inner);
+                COLOR.a *= mask;
+            }
+            """;
 
-        // Keep the original geographic paths intact. Drawing disconnected
-        // line segments left pinholes in the light rule around sharp bends.
-        private readonly List<(Vector2[] Points, bool Similar)> _frontiers = new();
-        private static float Luma(Color c) => 0.2126f*c.R + 0.7152f*c.G + 0.0722f*c.B;
+        private class Strip
+        {
+            private readonly List<Vector2> _vertex = new(), _join = new();
+            private readonly List<Color> _side = new();
+            private readonly List<int> _indices = new();
+
+            public void Add(Vector2[] path, float halfWorld, bool similar)
+            {
+                int previous = -1;
+                for (int i=0; i<path.Length; i++)
+                {
+                    var p = path[i];
+                    if (i>0 && Mathf.Abs(p.X-path[i-1].X)>halfWorld) previous=-1;
+                    if (previous>=0 && p==_vertex[previous]) continue;
+                    var before = previous<0 ? Vector2.Zero : (p-_vertex[previous]).Normalized().Orthogonal();
+                    int next=i+1;
+                    while (next<path.Length && path[next]==p) next++;
+                    var after = next<path.Length && Mathf.Abs(p.X-path[next].X)<=halfWorld
+                        ? (path[next]-p).Normalized().Orthogonal() : Vector2.Zero;
+                    if (previous<0 && after==Vector2.Zero) continue;
+                    if (previous<0) before=after;
+                    if (after==Vector2.Zero) after=before;
+                    var miter=(before+after).Normalized();
+                    // Limit spikes at fjords, islands and sharp turns.
+                    var normal=miter==Vector2.Zero ? before : miter / Mathf.Max(.50f,miter.Dot(before));
+                    int at=_vertex.Count;
+                    for (int side=0;side<2;side++)
+                    {
+                        _vertex.Add(p);
+                        _join.Add(normal);
+                        _side.Add(new Color(side,similar?1f:0f,0,1));
+                    }
+                    if (previous>=0)
+                    {
+                        _indices.Add(previous); _indices.Add(previous+1); _indices.Add(at);
+                        _indices.Add(at); _indices.Add(previous+1); _indices.Add(at+1);
+                    }
+                    previous=at;
+                }
+            }
+
+            public ArrayMesh? Bake()
+            {
+                if (_indices.Count==0) return null;
+                using var a=new Godot.Collections.Array();
+                a.Resize((int)Mesh.ArrayType.Max);
+                a[(int)Mesh.ArrayType.Vertex]=_vertex.ToArray();
+                a[(int)Mesh.ArrayType.TexUV]=_join.ToArray();
+                a[(int)Mesh.ArrayType.Color]=_side.ToArray();
+                a[(int)Mesh.ArrayType.Index]=_indices.ToArray();
+                var mesh=new ArrayMesh();
+                mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,a);
+                return mesh;
+            }
+        }
+
+        private readonly MeshInstance2D _provinces = new(), _coasts = new(), _countries = new();
+        private readonly ShaderMaterial _province = new(), _coast = new(), _country = new();
+        private bool _built;
+        private int _grouping = -1;
+        private int[]? _groups;
+        private Color[]? _palette;
+        private bool Atlas => map.Mode is MapMode.Political or MapMode.Terrain;
+        private static float Luma(Color c) => .2126f*c.R+.7152f*c.G+.0722f*c.B;
 
         public void Rebuild()
         {
-            _frontiers.Clear();
-            var coast = new List<Vector2>();
-            var prov = new List<Vector2>();
-            var country = new List<Vector2>();
-            foreach (var b in map._geo.Borders)
+            if (!_built)
             {
-                List<Vector2> target;
-                if (b.B == 0) target = coast;
-                else if (map.GroupOf(b.A) != map.GroupOf(b.B)) target = country;
-                else target = prov;
-                if (target == country && map.Mode is MapMode.Political or MapMode.Terrain)
+                var shader = new Shader { Code=Lines };
+                foreach (var (instance,paint) in new[]{(_provinces,_province),(_coasts,_coast),(_countries,_country)})
                 {
-                    int a = map.OwnerOf(b.A), c = map.OwnerOf(b.B);
-                    bool similar = a > 0 && c > 0 &&
-                        Mathf.Abs(Luma(map.PoliticalInk(a)) - Luma(map.PoliticalInk(c))) < 0.12f;
-                    // Split a wrapped path without drawing a chord over the map.
-                    int start = 0;
-                    for (int end = 1; end <= b.Points.Length; end++)
-                    {
-                        if (end < b.Points.Length && Mathf.Abs(b.Points[end].X - b.Points[end-1].X) <= map._geo.Width / 2) continue;
-                        if (end-start >= 2) _frontiers.Add((start==0 && end==b.Points.Length ? b.Points : b.Points[start..end],similar));
-                        start = end;
-                    }
-                    continue;
+                    paint.Shader=shader;
+                    instance.Material=paint;
+                    AddChild(instance);
                 }
-                for (int i = 0; i + 1 < b.Points.Length; i++)
-                {
-                    if (Mathf.Abs(b.Points[i].X - b.Points[i + 1].X) > map._geo.Width / 2) continue; // antimeridian
-                    target.Add(b.Points[i]);
-                    target.Add(b.Points[i + 1]);
-                }
+                var shore=new Strip();
+                foreach (var b in map._geo.Borders)
+                    if (b.B==0) shore.Add(b.Points,map._geo.Width/2f,false);
+                _coasts.Mesh=shore.Bake();
+                _built=true;
             }
-            _coast = coast.ToArray();
-            _prov = prov.ToArray();
-            _country = country.ToArray();
-            QueueRedraw();
+            // Economic, weather and political refreshes often leave every
+            // frontier intact. Only regroup after an actual ownership change.
+            int grouping = map.Mode==MapMode.Regions ? 1 : map.Mode==MapMode.Continents ? 2 : 0;
+            var groups=new int[map._snap.ProvinceOwner.Length+1];
+            for(int i=1;i<groups.Length;i++) groups[i]=map.GroupOf(i);
+            var palette = new Color[map._snap.Nations.Length+1];
+            if (grouping==0)
+                foreach(var n in map._snap.Nations)
+                    if(n.Id>0 && n.Id<palette.Length) palette[n.Id]=map.PoliticalInk(n.Id);
+            if (_grouping!=grouping || !groups.SequenceEqual(_groups!) || !palette.SequenceEqual(_palette!))
+            {
+                var domestic=new Strip();
+                var international=new Strip();
+                foreach (var b in map._geo.Borders)
+                {
+                    if (b.B==0) continue;
+                    int a=groups[b.A], c=groups[b.B];
+                    bool similar=grouping==0 && a>0 && c>0 && a<palette.Length && c<palette.Length
+                        && Mathf.Abs(Luma(palette[a])-Luma(palette[c]))<.12f;
+                    (a==c ? domestic : international).Add(b.Points,map._geo.Width/2f,similar);
+                }
+                _provinces.Mesh=domestic.Bake();
+                _countries.Mesh=international.Bake();
+                _groups=groups;
+                _palette=palette;
+                _grouping=grouping;
+            }
+            bool political=map.Mode==MapMode.Political;
+            _province.SetShaderParameter("ink",Atlas ? new Color("17253670") : map.DefColor("client.map.province_border_color"));
+            _province.SetShaderParameter("width_px",Atlas ? .8f : map.DefFloat("client.map.province_border_px"));
+            _coast.SetShaderParameter("ink",Atlas ? new Color("97cbcd29") : map.DefColor("client.map.coast_color"));
+            _coast.SetShaderParameter("rule",new Color("f0dbb6a4"));
+            _coast.SetShaderParameter("width_px",Atlas ? 3f : map.DefFloat("client.map.coast_px"));
+            _coast.SetShaderParameter("core_px",Atlas ? 1.15f : 0f);
+            _country.SetShaderParameter("ink",Atlas ? new Color(political?"081420f5":"091926cf") : map.DefColor("client.map.country_border_color"));
+            _country.SetShaderParameter("rule",new Color(political?"fff3d6ff":"faeac9df"));
+            _country.SetShaderParameter("contrast",Atlas);
+            ScaleLines();
         }
 
-        public override void _Draw()
+        public void ScaleLines()
         {
-            float z = map.Zoom;
-            bool atlas = map.Mode is MapMode.Political or MapMode.Terrain;
-            if (z >= map.DefFloat("client.map.province_borders_min_zoom") && _prov.Length > 0 && (!atlas || z >= 2.6f))
-                DrawMultiline(_prov, atlas ? new Color("17253670") : map.DefColor("client.map.province_border_color"),
-                    (atlas ? 0.8f : map.DefFloat("client.map.province_border_px")) / z);
-            if (_coast.Length > 0 && atlas)
-            {
-                DrawMultiline(_coast, new Color("97cbcd29"), 3f / z);
-                DrawMultiline(_coast, new Color("f0dbb6a4"), 1.15f / z);
-            }
-            else if (_coast.Length > 0) DrawMultiline(_coast, map.DefColor("client.map.coast_color"), map.DefFloat("client.map.coast_px") / z);
-            if (atlas)
-            {
-                bool political = map.Mode == MapMode.Political;
-                float detail = Mathf.SmoothStep(0.5f, 3.2f, z);
-                float width = (political ? 3.25f : 2.65f) + detail * 1.35f;
-                var ink = new Color(political ? "081420f5" : "091926cf");
-                var rule = new Color(political ? "fff3d6ff" : "faeac9df");
-                // Two passes keep junctions lit. Extra width helps equal-value
-                // neighbours, including states formed during the campaign.
-                foreach (var (path, similar) in _frontiers)
-                    DrawPolyline(path, ink, (width + (similar ? 0.7f : 0)) / z, true);
-                foreach (var (path, similar) in _frontiers)
-                    DrawPolyline(path, rule, (1.04f + detail*0.4f + (similar ? 0.32f : 0)) / z, true);
-            }
-            else if (_country.Length > 0) DrawMultiline(_country, map.DefColor("client.map.country_border_color"), map.DefFloat("client.map.country_border_px") / z);
+            float z=map.Zoom;
+            _provinces.Visible=z>=map.DefFloat("client.map.province_borders_min_zoom") && (!Atlas || z>=2.6f);
+            _province.SetShaderParameter("scale_inv",1f/z);
+            _coast.SetShaderParameter("scale_inv",1f/z);
+            _country.SetShaderParameter("scale_inv",1f/z);
+            float detail=Mathf.SmoothStep(.5f,3.2f,z);
+            float width=(map.Mode==MapMode.Political?3.25f:2.65f)+detail*1.35f;
+            _country.SetShaderParameter("width_px",Atlas ? width : map.DefFloat("client.map.country_border_px"));
+            _country.SetShaderParameter("core_px",Atlas ? 1.04f+detail*.4f : 0f);
         }
     }
 
@@ -1146,20 +1236,24 @@ void fragment() {
 #endif
         private double _motionTime = .35, _sampleBudget, _lastMotion;
         private bool _running;
-        private Vector2 _cameraOrigin;
+        private Rect2 _drawnView;
 
         public override void _Process(double delta)
         {
-            if (!Models || map.Contacts is null) return;
+            if (map.Contacts is null) return;
+            // Static counters and paused models scroll with the world. Refill
+            // them at the edge of the pre-drawn margin, including seam jumps.
+            var window = GetCanvasTransform().AffineInverse() * GetViewportRect();
+            if (!_drawnView.Encloses(window)) QueueRedraw();
+            if (!Models) return;
             if (_pending.Count>0)
             {
                 foreach(var (key,kind) in _pending) MakePiece(key,kind);
                 _pending.Clear();
                 QueueRedraw();
             }
-            var origin = GetCanvasTransform().Origin;
             bool running = map.AnimateUnits && !map._snap.Paused;
-            bool redraw = running != _running || origin != _cameraOrigin;
+            bool redraw = running != _running;
             _running = running;
             if (running)
             {
@@ -1175,7 +1269,6 @@ void fragment() {
                 }
             }
             if (redraw) QueueRedraw();
-            _cameraOrigin = origin;
         }
 
         // Build only visible class/pose pairs. The fallback is drawn during first allocation.
@@ -1548,16 +1641,16 @@ void fragment() {
                 if (segs.Count > 0) DrawMultiline(segs.ToArray(), map.DefColor("client.fleet_route_color"), 2.5f / z);
             }
             bool models = Models;
-            var view = models ? VisibleRect() : default;
+            _drawnView = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(96f/z);
+            var view = _drawnView.Grow(Mathf.Max(160f, map.DefFloat("client.unit_model_px") * 2) / z);
             // Freeze the current phase on pause, including aircraft, wakes and supply.
             float now = map.AnimateUnits ? (float)_motionTime : 0.35f;
             foreach (var (f, pos) in FleetPositions(mw))
             {
-                if (!showAll && f.Owner != me) continue;
+                if ((!showAll && f.Owner != me) || !map.InWorldView(view,pos)) continue;
                 var col = ColourOf(f.Owner);
                 if (models)
                 {
-                    if (!map.InWorldView(view,pos)) continue;
                     var shown = Smooth(-f.Id, pos);
                     if (f.Next > 0) Trail(map.ZoneCentre(f.Zone), shown, map.ZoneCentre(f.Next), "", col, false);
                     int face = Facing(-f.Id, f.Next > 0 ? map.Near(map.ZoneCentre(f.Zone),map.ZoneCentre(f.Next)).X - map.ZoneCentre(f.Zone).X : 0);
@@ -1592,6 +1685,7 @@ void fragment() {
                     slot[w.Location] = k + 1;
                     var pos = map.ProvinceCentre(w.Location);
                     var badge=pos+new Vector2(k*46,-P*2.8f)/z;
+                    if (!map.InWorldView(view,badge)) continue;
                     Chip(badge,w.Size,w.Strength,col,w.Id==SelectedWing,false,false,"air/"+w.Role,w.Owner,w.Mission is not ("none" or ""),model:false);
                     _airTargets.Add((w.Id,badge));
                 }
@@ -1601,11 +1695,10 @@ void fragment() {
             if (models && !mw.Battles.IsDefault) BattleEffects(mw, now, view);
             foreach (var (a, pos) in placed)
             {
-                if (!showAll && a.Owner != me) continue;
+                if ((!showAll && a.Owner != me) || !map.InWorldView(view,pos)) continue;
                 var col = ColourOf(a.Owner);
                 if (models && !a.AtSea)
                 {
-                    if (!map.InWorldView(view,pos)) continue;
                     var shown = Smooth(a.Id, pos);
                     float dx = 0;
                     if (a.Next > 0)
