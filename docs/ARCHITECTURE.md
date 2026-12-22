@@ -206,3 +206,8 @@ Main accumulates wheel input into a clamped goal and integrates a critically dam
 MapView caches the current scale when OnZoomChanged runs. BorderLayer bakes paths into triangle strips with miter directions in UV and side and contrast flags in vertex colors. It rebuilds frontiers when political ownership, palette or grouping changes. The canvas shader controls stroke width in screen pixels.
 
 MapBatches groups land, fog and line geometry by location. Each mesh keeps complete features. The draw list tests actual bounds against the nearest repeated longitude, including a margin for the stroke. Labels retain global collision priority. Padded draw lists for text, places and military markers refresh before the viewport exits the cached area. The simulation and hit tests retain their original world coordinates.
+
+
+## Alpha 6.8.1 benchmarks
+
+Main.Benchmark.cs runs a fixed seed camera replay from F11 or --benchmark. Each phase excludes two seconds of setup then samples eight seconds. Action and pump timers measure synchronous work only. Frame intervals include deferred rendering and waiting. GC totals cover the process. Runner timings are cumulative milliseconds.

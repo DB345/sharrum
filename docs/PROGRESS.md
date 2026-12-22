@@ -169,3 +169,12 @@ Checklists for Phases 0–16.4 are in the archive.
 10. Start as Ethiopia (56) and open Corporations (;). Hire three units by signing over natural gas in Gode. Check the two-point legitimacy loss, 11 prepaid months and the new concession. Save and reload, then check that the credit counts down and the firm keeps its rights after dismissal.
 
 Alpha 6.1 separates automated mouse tests from the shipped client and gates Windows uploads on ClamAV, picker and multiplayer tests.
+
+
+## Alpha 6.8.1 benchmarks
+
+F11 launches a 90-second replay from the title screen. Playtest checklist
+
+- Check zoom and the longitude seam for stalls.
+- Confirm all nine scenarios finish and Speed 5 advances.
+- Repeat at the same resolution and compare p99 and over50.

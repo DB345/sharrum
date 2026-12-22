@@ -170,7 +170,7 @@ public partial class Main
         _musicChoice.GetParent().AddChild(_sfxChoice);
         Tooltips.Attach(_musicChoice, "Ambient music, darker while we are at war. Synthesised in the game: no downloads.");
         ApplyGraphics();
-        if (!_checkCampaign) ConfigureSaving();
+        if (!_checkCampaign && !_benchmark) ConfigureSaving();
         ActionButton(body, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         body.AddChild(_saveStatus);

@@ -1,7 +1,7 @@
 name: Meridian integration and Windows preview
 on:
   push:
-    branches: [chatgpt/alpha-6.8-integration]
+    branches: [chatgpt/alpha-6.8.1-benchmarks]
 permissions:
   contents: read
 jobs:
@@ -296,7 +296,7 @@ jobs:
         run: dotnet test src/Meridian.Sim.Tests --filter 'FullyQualifiedName~AffairsTests|FullyQualifiedName~CabinetTests|FullyQualifiedName~MultiplayerTests|FullyQualifiedName~CampaignFrameTests|FullyQualifiedName~WarMergeTests|FullyQualifiedName~MilitaryTests.GlobalWar|FullyQualifiedName~IntelligenceTests'
       - uses: actions/upload-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.8.1-Preview-Windows-x64
           path: build/Meridian-windows.zip
           compression-level: 0
   native-windows:
@@ -309,7 +309,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Meridian-0.1.0-alpha.6.8-Preview-Windows-x64
+          name: Meridian-0.1.0-alpha.6.8.1-Preview-Windows-x64
           path: package
       - name: Verify the scanned ZIP and check Defender availability
         shell: pwsh
@@ -339,6 +339,20 @@ jobs:
           if (!$process.WaitForExit(150000)) { $process.Kill(); throw 'Client timeout' }
           Get-Content ../results/client.log
           if ($process.ExitCode -ne 0 -or !(Select-String -Quiet -Path ../results/client.log -Pattern 'date: 1999-02-01') -or (Select-String -Quiet -Path ../results/client.log -Pattern 'ERROR:|Unhandled exception')) { throw 'Windows startup failed' }
+      - name: Validate instrumented Windows benchmark
+        working-directory: game
+        shell: pwsh
+        run: |
+          $p = Start-Process .\Meridian.exe -ArgumentList '--headless --audio-driver Dummy --log-file ../results/bench.log -- --benchmark-smoke' -PassThru
+          if (!$p.WaitForExit(180000)) { $p.Kill(); throw 'Benchmark timeout' }
+          Get-Content ../results/bench.log
+          if ($p.ExitCode -ne 0 -or (Select-String -Quiet -Path ../results/bench.log -Pattern 'ERROR:|Unhandled exception')) { throw 'Benchmark failed' }
+          $report = Get-Content benchmark-smoke.json -Raw | ConvertFrom-Json
+          if ($report.scenarios.Count -ne 9 -or $report.scenarios[-1].ticks -lt 1) { throw 'Incomplete benchmark' }
+          foreach ($row in $report.scenarios) {
+            if ($row.frames -lt 3 -or $row.p99Ms -lt $row.medianMs -or $row.fps -le 0 -or $row.frameMs.Count -ne $row.frames) { throw 'Bad timing data' }
+          }
+          Copy-Item benchmark-smoke.json ../results
       - name: Try a native display capture on the virtual adapter
         working-directory: game
         shell: pwsh

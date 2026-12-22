@@ -359,3 +359,8 @@ Preserve each wheel notch's final scale and allow fractional wheel input. Apply 
 ## 2026-12-20 · Alpha 6.8 integration
 
 Single-player saves now use format 13 because each nation's finance state tracks consecutive months of declining output. For a format 12 save, check the original data first and initialize the missing counter at zero. Keep the existing content check on multiplayer hosts. A new campaign is required to generate the revised starting forces.
+
+
+## Alpha 6.8.1 benchmarks
+
+Keep benchmark mode isolated from saves and gameplay. Use monotonic frame intervals and preserve raw samples. CI smoke timings are for validation only.

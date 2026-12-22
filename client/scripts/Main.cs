@@ -85,6 +85,14 @@ public partial class Main : Node2D
 #endif
             );
         var args = _loaded == null ? OS.GetCmdlineUserArgs() : Array.Empty<string>();
+        _benchSmoke = args.Contains("--benchmark-smoke");
+        _benchmark = _benchRequested || _benchSmoke || args.Contains("--benchmark");
+        _benchRequested = false;
+        if (_benchmark)
+        {
+            showTitle = false;
+            args = new[] { "--seed", "1", "--nation", "183", "--zoom", "2" };
+        }
         _checkCampaign = args.Contains("--campaign-check");
         ReadPreferences();
         var contentDir = ContentDirectory();
@@ -346,6 +354,7 @@ public partial class Main : Node2D
         if (armyTab >= 0) _military.ShowTab(armyTab);
         _runner.Paused = _link != null || !run;
         ApplySnapshot(_runner.Snapshot, force: true);
+        if (_benchmark) BeginBenchmark();
     }
 
     private void WaitForSnapshot(Func<WorldSnapshot, bool> condition)
@@ -1246,6 +1255,19 @@ public partial class Main : Node2D
     // Mouse motion reaches _UnhandledInput only when no UI control took it, so this tracks "over the map".
     public override void _Input(InputEvent e)
     {
+        if (_benchmark)
+        {
+            if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) CloseClient();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_titleOpen && !_busy && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
+        {
+            GetViewport().SetInputAsHandled();
+            _benchRequested = true;
+            Callable.From(() => { if (GetTree().ReloadCurrentScene() != Error.Ok) _benchRequested = false; }).CallDeferred();
+            return;
+        }
         if (e is InputEventMouseMotion) _mouseOverMap = false;
     }
 
@@ -1425,6 +1447,7 @@ public partial class Main : Node2D
     public override void _Process(double delta)
     {
         if (_runner is null) return;
+        if (_benchmark) { BenchmarkFrame(delta); return; }
         StepWheel(delta);
         if (_titleOpen) { if (_screenshotPath != null) CaptureFrame(); return; }
         var pan = Vector2.Zero;
