@@ -26,7 +26,7 @@ public sealed class EconomyParams
     public double BirthCurve, YearsYoung, YearsWorking;
     // development
     public Span InitialBase, InitialIndustryFactor, Drift;
-    public double DensitySpread, SpreadMin, SpreadMax, UrbanBonus, DriftCatchup, DriftStability;
+    public double DensitySpread, SpreadMin, SpreadMax, UrbanBonus, DriftCatchup, DriftStability, DriftSlowLevel, DriftSlowExponent;
     public double PaybackYears, LevelEscalation, MinCost;
     public int MaxPurchasesPerMonth;
     public double[] TerrainCost;
@@ -54,8 +54,9 @@ public sealed class EconomyParams
     public int DefaultExclusionMonths, DefaultNotchMonths;
     // stability
     public double StabMin, StabMax, StabInitial, StabBase, StabAdjust, SocialWeight, SocialMin, SocialMax, TaxWeight, TaxPenaltyMin,
-        GrowthWeight, GrowthMin, GrowthMax, DefaultPenalty, TransitionalPenalty, ArrearsPenalty;
+        GrowthWeight, GrowthExpectations, GrowthMin, GrowthMax, DefaultPenalty, TransitionalPenalty, ArrearsPenalty;
     public Span TaxNormal;
+    public double TaxPensionTolerance, TaxPensionFrom;
     // ai
     public double AiDeficitTarget, AiTaxStep, AiDevStep, AiDevMin, AiDevMax, AiThriftSpread, AiSocialSpread, AiMilitaryMin, AiSocialCrisis, AiSocialAusterity, AiCrisisPromises;
     public Span AiDebtTarget, AiMilitary;
@@ -92,6 +93,8 @@ public sealed class EconomyParams
         Drift = S("development.drift");
         DriftCatchup = d.GetDouble("development.drift_catchup");
         DriftStability = d.GetDouble("development.drift_stability");
+        DriftSlowLevel = d.GetDouble("development.drift_slow_level");
+        DriftSlowExponent = d.GetDouble("development.drift_slow_exponent");
         PaybackYears = d.GetDouble("development.payback_years");
         LevelEscalation = d.GetDouble("development.level_escalation");
         MinCost = d.GetDouble("development.min_cost");
@@ -162,9 +165,12 @@ public sealed class EconomyParams
         SocialMin = d.GetDouble("stability.social_min");
         SocialMax = d.GetDouble("stability.social_max");
         TaxNormal = S("stability.tax_normal");
+        TaxPensionTolerance = d.GetDouble("stability.tax_pension_tolerance");
+        TaxPensionFrom = d.GetDouble("stability.tax_pension_from");
         TaxWeight = d.GetDouble("stability.tax_weight");
         TaxPenaltyMin = d.GetDouble("stability.tax_min");
         GrowthWeight = d.GetDouble("stability.growth_weight");
+        GrowthExpectations = d.GetDouble("stability.growth_expectations");
         GrowthMin = d.GetDouble("stability.growth_min");
         GrowthMax = d.GetDouble("stability.growth_max");
         DefaultPenalty = d.GetDouble("stability.default_penalty");

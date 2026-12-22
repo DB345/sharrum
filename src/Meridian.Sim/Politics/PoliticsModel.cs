@@ -40,9 +40,9 @@ public static class PoliticsModel
         var e = n.Economy;
         var np = n.Politics;
         var lines = new List<(string, double)> { ("Base", p.ApprovalBase) };
-        lines.Add(("Economic growth", Math.Clamp(p.ApprovalGrowthWeight * e.Growth, -20, 15)));
+        lines.Add(("Economic growth", Math.Clamp(p.ApprovalGrowthWeight * EconomyModel.JudgedGrowth(ep, e), -20, 15)));
         lines.Add(("Stability", Math.Clamp(p.ApprovalStabilityWeight * e.Stability, -20, 15)));
-        double tax = Math.Max(0, e.TaxRate - ep.TaxNormal.At(e.Modernization));
+        double tax = Math.Max(0, e.TaxRate - EconomyModel.NormalTax(ep, e));
         if (tax > 0) lines.Add(("Tax burden", -Math.Min(20, p.ApprovalTaxWeight * tax)));
         double media = p.ApprovalMedia[Math.Clamp(np.MediaControl, 0, 2)];
         if (media != 0) lines.Add(("Media control", media));
@@ -83,14 +83,14 @@ public static class PoliticsModel
         var np = n.Politics;
         var lines = new List<(string, double)> { ("Base", 50) };
         void L(string label, double v, double lo = -30, double hi = 30) { v = Math.Clamp(v, lo, hi); if (Math.Abs(v) > 0.05) lines.Add((label, v)); }
-        double normalTax = ep.TaxNormal.At(e.Modernization);
+        double normalTax = EconomyModel.NormalTax(ep, e);
         switch (def.Driver)
         {
             case "military":
                 L("Military spending", 1500 * (e.Military - 0.02));
                 break;
             case "business":
-                L("Economic growth", 250 * e.Growth);
+                L("Economic growth", 250 * EconomyModel.JudgedGrowth(ep, e));
                 L("Taxes", -200 * (e.TaxRate - normalTax));
                 L("Economic model", cat.EconomicModels[np.EconomicModel].Id switch { "free_market" => 10, "state_directed" => -12, _ => 0 });
                 break;
@@ -98,7 +98,7 @@ public static class PoliticsModel
                 L("Manufacturing jobs and displacement", e.Workforce.Labor);
                 L("Social spending", 60 * ((e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1) - 1));
                 L("Electricity subsidies", 40 * n.Energy.Subsidy);
-                L("Economic growth", 150 * e.Growth);
+                L("Economic growth", 150 * EconomyModel.JudgedGrowth(ep, e));
                 break;
             case "religious":
                 L("Media control", 8 * np.MediaControl);

@@ -196,7 +196,7 @@ public sealed class EconomyPresentation : IPresentationSource
         var stab = EconomyModel.StabilityTarget(p, n);
         var sliders = ImmutableArray.Create(
             new BudgetSlider("tax", "Tax rate", e.TaxRate, p.TaxMin, p.TaxMax, month * eff,
-                $"Collected at {Pct(eff)} efficiency (rises with wealth and stability). Above {Pct(p.TaxNormal.At(e.Modernization))} it hurts stability."),
+                $"Collected at {Pct(eff)} efficiency (rises with wealth and stability). Above {Pct(EconomyModel.NormalTax(p, e))} it hurts stability."),
             new BudgetSlider("military", "Military", e.Military, 0, p.SliderMax, month, "Upkeep for the armed forces (units arrive in Phase 6)."),
             new BudgetSlider("development", "Development", e.Development, 0, p.SliderMax, month, "Paid into the development fund, which raises province development."),
             new BudgetSlider("research", "Research", e.Research, 0, p.SliderMax, month, "Funds research: more spending means more research points (with diminishing returns). See the technology panel (K)."),

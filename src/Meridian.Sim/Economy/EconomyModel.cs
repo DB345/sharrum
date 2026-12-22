@@ -286,6 +286,10 @@ public static class EconomyModel
     public static double SocialRequired(EconomyParams p, double oldShare, double modernization)
         => oldShare * p.PensionRatio + p.SocialBase.At(modernization);
 
+    /// <summary>The tax rate the public accepts: higher in rich nations, and higher where an ageing population costs more in pensions.</summary>
+    public static double NormalTax(EconomyParams p, NationEconomy e)
+        => p.TaxNormal.At(e.Modernization) + p.TaxPensionTolerance * Math.Max(0, e.SocialRequired - p.SocialBase.At(e.Modernization) - p.TaxPensionFrom);
+
     /// <summary>Credit rating index (0 = best) from debt/GDP, wealth, stability and past defaults.</summary>
     public static int Rating(EconomyParams p, NationEconomy e)
     {
@@ -312,9 +316,9 @@ public static class EconomyModel
         if (e.Workforce.Unrest > 0) lines.Add(("Job displacement", -e.Workforce.Unrest));
         double adequacy = e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
         lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (adequacy - 1), p.SocialMin, p.SocialMax)));
-        double taxPenalty = Math.Clamp(-p.TaxWeight * Math.Max(0, e.TaxRate - p.TaxNormal.At(e.Modernization)), p.TaxPenaltyMin, 0);
+        double taxPenalty = Math.Clamp(-p.TaxWeight * Math.Max(0, e.TaxRate - NormalTax(p, e)), p.TaxPenaltyMin, 0);
         lines.Add(("Tax burden", taxPenalty));
-        lines.Add(("Economic growth", Math.Clamp(p.GrowthWeight * e.Growth, p.GrowthMin, p.GrowthMax)));
+        lines.Add(("Economic growth", Math.Clamp(p.GrowthWeight * JudgedGrowth(p, e), p.GrowthMin, p.GrowthMax)));
         if (e.DefaultMonthsLeft > 0) lines.Add(("Debt default", p.DefaultPenalty));
         if (e.Austerity > 0) lines.Add(("Forced spending cuts", p.ArrearsPenalty * e.Austerity));
         if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
@@ -337,7 +341,18 @@ public static class EconomyModel
         return Math.Clamp(t, p.StabMin, p.StabMax);
     }
 
-    /// <summary>Yearly development drift (private investment): faster for poorer and more stable nations.</summary>
+    /// <summary>Diminishing returns: the share of the drift that is left at a development level (half at <c>drift_slow_level</c>; a slow level of 0 turns this off).</summary>
+    public static double DriftSlowdown(EconomyParams p, double level)
+        => p.DriftSlowLevel > 0 ? 1 / (1 + Math.Pow(level / p.DriftSlowLevel, p.DriftSlowExponent)) : 1;
+
+    /// <summary>
+    /// Growth as the public judges it: last year's growth plus the drift lost to diminishing returns, so a mature
+    /// economy is not blamed for growing more slowly than a young one.
+    /// </summary>
+    public static double JudgedGrowth(EconomyParams p, NationEconomy e)
+        => e.Growth + p.GrowthExpectations * DriftRate(p, e) * (1 - DriftSlowdown(p, e.AverageDevelopment));
+
+    /// <summary>Yearly development drift (private investment) before each level's own slowdown: faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
         => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * e.InvestmentClimate;
 }

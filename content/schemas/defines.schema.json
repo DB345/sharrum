@@ -1194,6 +1194,8 @@
         "drift",
         "drift_catchup",
         "drift_stability",
+        "drift_slow_level",
+        "drift_slow_exponent",
         "payback_years",
         "level_escalation",
         "min_cost",
@@ -1245,6 +1247,14 @@
         },
         "drift_stability": {
           "type": "number"
+        },
+        "drift_slow_level": {
+          "type": "number",
+          "minimum": 0
+        },
+        "drift_slow_exponent": {
+          "type": "number",
+          "exclusiveMinimum": 0
         },
         "payback_years": {
           "type": "number"
@@ -1673,9 +1683,12 @@
         "social_min",
         "social_max",
         "tax_normal",
+        "tax_pension_tolerance",
+        "tax_pension_from",
         "tax_weight",
         "tax_min",
         "growth_weight",
+        "growth_expectations",
         "growth_min",
         "growth_max",
         "default_penalty",
@@ -1718,6 +1731,15 @@
             "type": "number"
           }
         },
+        "tax_pension_tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tax_pension_from": {
+          "type": "number",
+          "minimum": 0
+        },
         "tax_weight": {
           "type": "number"
         },
@@ -1726,6 +1748,11 @@
         },
         "growth_weight": {
           "type": "number"
+        },
+        "growth_expectations": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "growth_min": {
           "type": "number"

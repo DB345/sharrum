@@ -39,7 +39,7 @@ public sealed class EconomyAiSystem : ISimSystem
 
         // A promised or lobbied tax cut would undo every rise below and hide that the nation is cornered, so a debt crisis suspends it.
         double promisedCut = b.TaxOffset < 0 && crisis ? b.TaxOffset * p.AiCrisisPromises : b.TaxOffset;
-        double normalTax = p.TaxNormal.At(m) + promisedCut;
+        double normalTax = EconomyModel.NormalTax(p, e) + promisedCut;
         double taxCap = Math.Min(p.TaxMax, normalTax + 0.06 * e.AiThrift);
         double balanceShare = (e.Revenue - e.Expenses) * 12 / e.Gdp;
         double deficitAllowed = p.AiDeficitTarget / e.AiThrift;

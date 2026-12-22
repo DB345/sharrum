@@ -28,7 +28,16 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Fix:** a debt crisis suspends promised tax cuts (`ai_economy.crisis_promises`), and a past default costs one rating notch instead of two (`finance.default_notches`).
 - **Result, seeds 1–5 to 2200:** wars per decade and government changes per decade now pass on every seed. Defaults on seeds 1–4 fall from 1,214 to 269.
 - **Checks:** 444 of 444 tests pass, and seeds 1–5 to 2050 pass every sanity check.
-- **Open:** `corporations.churn` fails on seed 5 (no merger or bankruptcy after 2149). Next is step 3, runaway growth.
+- **Then open:** `corporations.churn` failed on seed 5. It passes after step 3.
+
+### Milestone 2, step 3: runaway growth
+
+- **Cause:** province development compounded at a fixed rate, so world output reached 258–341 times 1999. See [the comparison](../reports/growth-6.9.md).
+- **Fix:** development slows as levels rise (`development.drift_slow_level`). Public expectations of growth, accepted taxes in ageing nations, catch-up growth, the war target and migration were retuned for a slower world.
+- **Result, 15 seeds to 2200:** world output is 27–30 times 1999 (target 20–40), and about half of nations reach the top tier.
+- **Pass mark:** 6 of 10 new seeds (6–15) pass every check. The mark is 8. Wars and government changes stay in range on 8 of 10.
+- **Checks:** 446 of 446 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Next:** step 4 (split the Automated tier into different paths), then step 6 (let rankings move).
 
 ### Playtest checklist
 

@@ -79,14 +79,14 @@ public sealed class EconomySystem : ISimSystem
 
     private static void Drift(EconomyParams p, GameState state, NationEconomy e, List<int> ids)
     {
-        double k = 1 + EconomyModel.DriftRate(p, e) / 12;
+        double rate = EconomyModel.DriftRate(p, e) / 12;
         foreach (var id in ids)
         {
             var s = state.Province(id);
             if (s.Flooded) continue;
-            s.Infrastructure *= k;
-            s.Industry *= k;
-            s.HumanCapital *= k;
+            s.Infrastructure *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Infrastructure);
+            s.Industry *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Industry);
+            s.HumanCapital *= 1 + rate * EconomyModel.DriftSlowdown(p, s.HumanCapital);
         }
     }
 

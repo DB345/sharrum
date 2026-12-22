@@ -166,6 +166,36 @@ public class EconomyTests
     }
 
     [Fact]
+    public void DevelopmentDriftSlowsAsLevelsRise()
+    {
+        var p = P;
+        Assert.True(EconomyModel.DriftSlowdown(p, 20) > 0.99); // 1999's richest provinces are barely affected
+        Assert.Equal(0.5, EconomyModel.DriftSlowdown(p, p.DriftSlowLevel), 1e-12);
+        Assert.True(EconomyModel.DriftSlowdown(p, 3 * p.DriftSlowLevel) < 0.05);
+
+        // The public expects less of a mature economy, so the same growth pleases it more.
+        var e = Largest(NewSim()).Economy;
+        e.Growth = 0.01;
+        e.AverageDevelopment = 1;
+        double young = EconomyModel.JudgedGrowth(p, e);
+        e.AverageDevelopment = 3 * p.DriftSlowLevel;
+        Assert.Equal(0.01, young, 1e-6);
+        Assert.True(EconomyModel.JudgedGrowth(p, e) > young + 0.005);
+    }
+
+    [Fact]
+    public void AnAgeingPublicAcceptsHigherTaxes()
+    {
+        var p = P;
+        var e = Largest(NewSim()).Economy;
+        double basic = p.TaxNormal.At(e.Modernization);
+        e.SocialRequired = EconomyModel.SocialRequired(p, 0.10, e.Modernization);
+        Assert.Equal(basic, EconomyModel.NormalTax(p, e), 1e-12);
+        e.SocialRequired = EconomyModel.SocialRequired(p, 0.30, e.Modernization);
+        Assert.Equal(basic + p.TaxPensionTolerance * (0.30 * p.PensionRatio - p.TaxPensionFrom), EconomyModel.NormalTax(p, e), 1e-12);
+    }
+
+    [Fact]
     public void ADebtCrisisSuspendsAPromisedTaxCut()
     {
         var p = P;

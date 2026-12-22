@@ -58,7 +58,7 @@ internal sealed class FallReport
         {
             e.DebtRatio, e.Interest / Math.Max(1e-9, e.Revenue), e.Balance * 12 / gdp, e.TaxRate, e.Revenue * 12 / gdp, e.Social, e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1,
             e.Military, e.Development, e.Stability, n.Politics.Legitimacy, n.Politics.Approval, e.Growth,
-            e.Rating, e.DefaultNotchMonthsLeft > 0 ? 1 : 0, e.Stability < _p.UnstableBelow ? 1 : 0, e.TaxRate - _p.TaxNormal.At(e.Modernization), n.Politics.Bias.TaxOffset, e.SocialRequired,
+            e.Rating, e.DefaultNotchMonthsLeft > 0 ? 1 : 0, e.Stability < _p.UnstableBelow ? 1 : 0, e.TaxRate - EconomyModel.NormalTax(_p, e), n.Politics.Bias.TaxOffset, e.SocialRequired,
             Share(e.Interest), Share(e.SpendAdministration), Share(e.SpendResearch), Share(e.SpendProjects), Share(e.SpendSubsidy), Share(e.SpendPower), Share(e.SpendIndustry), Share(e.SpendCorruption),
             Share(e.ProgramSpending + e.SpendStrategic + e.SpendRelief + e.SpendClimate + e.Workforce.Spending + e.SpendMobilization),
             FinanceSystem.Get(_sim, n.Id) is { } f ? FinanceModel.DueWithin(f, CabinetSystem.Month(_sim.State), 12) / gdp : 0, e.Treasury / gdp,
