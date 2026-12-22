@@ -59,3 +59,8 @@ The owner wants you to build and test every layer **without needing him**. Work 
 
 ## Things you cannot judge, so flag them for the owner
 Whether something is *fun*, art direction and naming taste. At the end of each phase, add a "Playtest checklist" to PROGRESS.md: 3–5 specific things the owner should try by hand.
+
+## Scheduled Meridian cloud sessions
+
+Read docs/CLOUD.md first when running the Meridian cloud task. Its queue,
+branch limits and stop conditions govern these runs. Keep all hard rules above.
