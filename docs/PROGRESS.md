@@ -11,13 +11,24 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Rulebook:** GDD §2 and CLAUDE.md now agree on real country names.
 - **Branch check:** `chatgpt/alpha-6.7.1-models-and-borders` has nothing missing from the integration branch. Its only extra commit is a merge of two parents that are both already in 6.8. No branch was merged or deleted.
 
-**Still open in Milestone 1 (owner):** bring `main` up to date and tag Alpha 6.8, retire the 6.7.1 branch, and record frame rates on a real PC. **Next:** Milestone 2, starting with why rivalry wars climb.
+**Still open in Milestone 1 (owner):** push the `alpha-6.8` tag at `38774ad` (`main` already points there), retire the 6.7.1 branch, and record frame rates on a real PC.
+
+### Milestone 2, steps 1 and 2: rivalry wars
+
+- **Cause:** border conflicts escalated into wars without checking world tension, and military rivalries never ended. See [the comparison](../reports/rivalry-wars-6.9.md).
+- **Fix:** escalation now slows with world tension (`ai_conflict.escalate_min_tension`), and a war settles the rivalry between its two leaders for 20 years (`diplomacy.rival_settle_years`).
+- **Result, seeds 1–3 to 2200:** the worst decade falls from 34–43 wars to 22–27 (limit 25). Rivalry wars fall from 86–94% to 58–66% of the last 80.
+- **Checks:** 443 of 443 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Not fixed:** government changes. The worst decade is 36, 44 and 57 (limit 40), and seed 3 got worse.
+- **Next:** step 5 (late defaults and government falls), then step 3 (runaway growth; owner's target is 20–40 times 1999).
 
 ### Playtest checklist
 
 1. Load a long-running older save. Check that Treasury shows the same debt and interest as before.
 2. Play a few years and check that the maturity chart still looks right.
 3. Take a facility or bilateral loan and check that it stays listed separately from bonds.
+4. Fight a war with your military rival. After peace, drop the rivalry and try to name them again: Diplomacy should say the war settled it.
+5. Play past 2050 and check that border conflicts end in ceasefires more often than in wars.
 
 ## Alpha 6.8 integration preview
 

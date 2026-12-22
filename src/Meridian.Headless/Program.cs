@@ -109,6 +109,7 @@ public static class Program
             long t0 = Stopwatch.GetTimestamp();
             var pulses = sim.Step();
             timing.Record(pulses, Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+            war.Observe();
 
             if ((pulses & PulseKind.Monthly) != 0) strategy?.Observe();
             var date = sim.State.Clock.Date;

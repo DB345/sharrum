@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Meridian.Sim;
 using Meridian.Sim.Content;
+using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Military;
 
 namespace Meridian.Headless;
@@ -32,7 +33,56 @@ internal sealed class WarReport
         _startYear = sim.State.Clock.Date.Year;
         _startTop3 = Top3Share();
         _startNations = sim.State.Nations.Count(n => n.Exists);
+        _nextWar = sim.State.Military.NextWar;
         RecordYear();
+    }
+
+    private int _nextWar;
+    private List<ConflictState> _conflicts = new();
+    private readonly List<Declaration> _declarations = new();
+
+    private sealed record Declaration(int Year, string Route, string Cb, double Opinion, double Ratio, int Repeat);
+
+    /// <summary>
+    /// Daily: notes how and why each new war began. "declared" is a plain declaration, "escalated" an AI's choice to turn a border
+    /// conflict into war, "losses" an escalation forced by heavy losses. Reads the state only.
+    /// </summary>
+    public void Observe()
+    {
+        var s = _sim.State;
+        var m = s.Military;
+        if (m.NextWar != _nextWar)
+        {
+            var p = MilitaryParams.For(_sim.Content);
+            var forces = MilitaryAiSystem.Forces.Of(_sim);
+            var land = DiplomacyActions.LandSet(_sim);
+            foreach (var w in m.Wars.Where(w => w.Id >= _nextWar && w.AttackerLeader > 0 && w.DefenderLeader > 0))
+            {
+                int a = w.AttackerLeader, b = w.DefenderLeader;
+                var c = _conflicts.FirstOrDefault(c => c.Involves(a) && c.Involves(b));
+                bool losses = c is not null && (c.LossesA > p.ConflictEscalateLossShare * s.Nation(c.A).Military.ManpowerMax
+                    || c.LossesB > p.ConflictEscalateLossShare * s.Nation(c.B).Military.ManpowerMax);
+                bool overseas = !DiplomacyActions.Touching(land, a, b);
+                double theirs = MilitaryAiSystem.SideStrength(_sim, forces, b, false, a, overseas);
+                _declarations.Add(new(s.Clock.Date.Year, c is null ? "declared" : losses ? "losses" : "escalated", w.Cb, DiplomacyModel.Opinion(_sim, a, b),
+                    Math.Min(99, MilitaryAiSystem.SideStrength(_sim, forces, a, true, b, overseas) / Math.Max(theirs, 0.01)),
+                    m.History.Count(h => h.Attacker == a && h.Defender == b || h.Attacker == b && h.Defender == a)));
+            }
+            _nextWar = m.NextWar;
+        }
+        if (_conflicts.Count > 0 || m.Conflicts.Count > 0) _conflicts = m.Conflicts.ToList();
+    }
+
+    private JsonObject Causes()
+    {
+        static JsonObject Count(IEnumerable<string> keys) => new(keys.GroupBy(k => k).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => KeyValuePair.Create(g.Key, (JsonNode?)g.Count())));
+        static double Median(IEnumerable<double> xs) { var l = xs.OrderBy(x => x).ToList(); return Math.Round(l[l.Count / 2], 2); }
+        return new JsonObject(_declarations.GroupBy(d => d.Year / 10 * 10).OrderBy(g => g.Key).Select(g => KeyValuePair.Create(g.Key.ToString(), (JsonNode?)new JsonObject
+        {
+            ["wars"] = g.Count(), ["route"] = Count(g.Select(d => d.Route)), ["cause"] = Count(g.Select(d => d.Cb)),
+            ["medianOpinion"] = Median(g.Select(d => d.Opinion)), ["medianStrengthRatio"] = Median(g.Select(d => d.Ratio)),
+            ["foughtBefore"] = g.Count(d => d.Repeat > 0),
+        })));
     }
 
     private double Top3Share()
@@ -89,6 +139,9 @@ internal sealed class WarReport
             ["bombedProvinces"] = s.Provinces.Count(p => p.BombDamage > 0),
             ["droneDays"] = w.DroneDays,
             ["conflicts"] = w.Conflicts.Count,
+            ["militaryRivalries"] = alive.Sum(n => DiplomacyModel.MilitaryRivalsOf(s, n).Count()),
+            ["nonAggressionPacts"] = s.Diplomacy.Treaties.Count(t => t.Kind == "non_aggression"),
+            ["tension"] = Math.Round(MilitaryAiSystem.Tension(s, MilitaryParams.For(_sim.Content)), 3),
             ["conflictsStarted"] = w.ConflictYears.Count,
             ["conflictsEscalated"] = w.ConflictHistory.Count(h => h.Outcome == "escalated"),
             ["ceasefires"] = w.ConflictHistory.Count(h => h.Outcome == "ceasefire"),
@@ -141,6 +194,7 @@ internal sealed class WarReport
                 ["years"] = Math.Round((h.EndDay - h.StartDay) / 365.25, 1), ["outcome"] = h.Outcome, ["terms"] = h.Terms,
             }).ToArray()),
             ["warsByDecade"] = new JsonObject(decades.Select(x => KeyValuePair.Create(x.Decade.ToString(), (JsonNode?)x.Wars))),
+            ["causes"] = Causes(),
             ["outcomes"] = new JsonObject(outcomes.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["topNavies"] = new JsonArray(w.Fleets.GroupBy(f => f.Owner).Select(g => (Owner: g.Key, Ships: g.Sum(f => f.Ships.Count)))
                 .OrderByDescending(x => x.Ships).ThenBy(x => x.Owner).Take(10)

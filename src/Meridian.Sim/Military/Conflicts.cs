@@ -133,12 +133,13 @@ public static class Conflicts
             var nb = s.Nation(c.B).Military;
             if (c.LossesA > p.ConflictEscalateLossShare * na.ManpowerMax || c.LossesB > p.ConflictEscalateLossShare * nb.ManpowerMax)
             {
-                // Heavy losses force a decision: the side with the more justified cause goes to war, if its cause is justified at all;
-                // otherwise exhaustion forces a ceasefire.
+                // Heavy losses force a decision: the side with the more justified cause goes to war, if its cause is justified at all
+                // and the world is not already too full of wars; otherwise exhaustion forces a ceasefire.
                 double ja = Justification(sim, c.A, c.B), jb = Justification(sim, c.B, c.A);
                 if (Deterrence.Strategy.Protected(s, c.B, c.A)) ja = 0;
                 if (Deterrence.Strategy.Protected(s, c.A, c.B)) jb = 0;
-                if (Math.Max(ja, jb) >= p.AiWarJustified) Escalate(sim, c, ja >= jb ? c.A : c.B);
+                double restraint = MilitaryAiSystem.EscalationTension(s, p);
+                if (Math.Max(ja, jb) >= p.AiWarJustified && (restraint >= 1 || s.Rng.Chance(restraint))) Escalate(sim, c, ja >= jb ? c.A : c.B);
                 else Ceasefire(sim, c);
             }
             else if (Math.Abs(c.Score) >= p.ConflictCeasefireScore || c.Months >= p.ConflictMaxMonths)

@@ -220,6 +220,7 @@ public static class DiplomacyActions
                 // measure themselves against each other whatever the distance or the gap in power.
                 // A deep grudge (opinion at or below rival_grudge_opinion) overrides any power gap between neighbours;
                 // great powers need a real grudge (rival_great_max_opinion) to square off across the world.
+                if (Settled(s, p, nation, o.Id)) return $"A war between us settled this rivalry less than {p.RivalSettleYears} years ago.";
                 bool current = DiplomacyModel.RivalKind(s, nation, o.Id) == "military";
                 bool great = (Council.IsPermanent(s, nation) && Council.IsPermanent(s, o.Id))
                              || (world > 0 && me.Economy.Gdp / world >= p.GreatPowerShare && o.Economy.Gdp / world >= p.GreatPowerShare);
@@ -251,6 +252,17 @@ public static class DiplomacyActions
                 return null;
             }
         }
+    }
+
+    /// <summary>True for rival_settle_years after a war these two led ends: the rivalry cools before it can start again.</summary>
+    private static bool Settled(GameState s, DiplomacyParams p, int a, int b)
+    {
+        if (p.RivalSettleYears <= 0) return false;
+        double since = Today(s) - p.RivalSettleYears * 365.25;
+        var history = s.Military.History; // in order of ending
+        for (int i = history.Count - 1; i >= 0 && history[i].EndDay > since; i--)
+            if (history[i].Attacker == a && history[i].Defender == b || history[i].Attacker == b && history[i].Defender == a) return true;
+        return false;
     }
 
     /// <summary>True if <paramref name="rival"/> still fits as <paramref name="nation"/>'s rival of this kind.</summary>

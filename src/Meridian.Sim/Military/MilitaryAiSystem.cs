@@ -384,6 +384,13 @@ public sealed class MilitaryAiSystem : ISimSystem
     }
 
     /// <summary>
+    /// How freely border conflicts may escalate into war: a world already at war slows escalation as it slows declarations,
+    /// down to a floor. Calm never speeds it up.
+    /// </summary>
+    public static double EscalationTension(GameState s, MilitaryParams p)
+        => Math.Clamp(Tension(s, p), Math.Min(1, p.AiConflictEscalateMinTension), 1);
+
+    /// <summary>
     /// The strength a war leader can count on against <paramref name="enemy"/>: its own forces, its allies' (only willing ones on the
     /// offensive) and, on the defensive, its guarantors' and those protectors' own allies at a further discount.
     /// </summary>
@@ -518,7 +525,7 @@ public sealed class MilitaryAiSystem : ISimSystem
                 if (justified && !Deterrence.Strategy.Protected(s, other, n) && escalation.Score >= 0
                     && SideStrength(sim, forces, n, true, other, false) >= p.AiWarPowerRatio * Math.Max(SideStrength(sim, forces, other, false, n, false), 0.01)
                     && Conflicts.EscalateProblem(sim, n, c) is null
-                    && s.Rng.Chance(p.AiConflictEscalateChance * (Deterrence.Strategy.Umbrella(s, other, n) ? sim.Content.Defines.GetDouble("deterrence.umbrella_factor") : 1)))
+                    && s.Rng.Chance(p.AiConflictEscalateChance * EscalationTension(s, p) * (Deterrence.Strategy.Umbrella(s, other, n) ? sim.Content.Defines.GetDouble("deterrence.umbrella_factor") : 1)))
                 {
                     sim.Ai.Record(n, "Conflict", $"Escalate against {s.Nation(other).Name}", "Advantage above escalation threshold", escalation);
                     Conflicts.Escalate(sim, c, n);

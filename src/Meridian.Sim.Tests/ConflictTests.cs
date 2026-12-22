@@ -115,6 +115,37 @@ public class ConflictTests
     }
 
     [Fact]
+    public void AWorldAlreadyAtWarSlowsEscalationButCalmNeverSpeedsIt()
+    {
+        var (sim, _, _) = Pair();
+        var s = sim.State;
+        s.Military.StartYear = s.Clock.Date.Year - 20;
+        s.Military.WarYears.Clear();
+        Assert.True(MilitaryAiSystem.Tension(s, P) > 1);
+        Assert.Equal(1, MilitaryAiSystem.EscalationTension(s, P));
+        for (int i = 0; i < 4 * P.AiWarTargetDecade; i++) s.Military.WarYears.Add(s.Clock.Date.Year);
+        Assert.InRange(MilitaryAiSystem.EscalationTension(s, P), P.AiConflictEscalateMinTension, 0.99);
+    }
+
+    [Fact]
+    public void AWarSettlesARivalryUntilTheYearsPass()
+    {
+        var (sim, a, b) = Pair();
+        var s = sim.State;
+        int years = DiplomacyParams.For(sim.Content).RivalSettleYears;
+        Assert.True(years > P.TruceYears, "the cooling must outlast the truce, or old rivals fight again as soon as it ends");
+        DiplomacyActions.AssignRivals(s, a, [("military", b)]);
+        Assert.True(DiplomacyActions.StillFits(sim, a, b, "military"));
+        int today = s.Clock.Date.DayNumber;
+        var war = new WarRecord { Attacker = b, Defender = a, StartDay = today - 100, EndDay = today };
+        s.Military.History.Add(war);
+        Assert.False(DiplomacyActions.StillFits(sim, a, b, "military"));
+        Assert.False(DiplomacyActions.StillFits(sim, b, a, "military"));
+        war.EndDay = today - (int)(years * 365.25) - 1;
+        Assert.True(DiplomacyActions.StillFits(sim, a, b, "military"));
+    }
+
+    [Fact]
     public void AClearResultEndsInACeasefireThatHolds()
     {
         var (sim, a, b) = Pair();

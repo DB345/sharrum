@@ -4135,6 +4135,7 @@
         "alliance_limit",
         "rivals_max",
         "rival_change_years",
+        "rival_settle_years",
         "rival_power_ratio",
         "rival_max_km",
         "rival_near_km",
@@ -4413,6 +4414,10 @@
           "minimum": 0
         },
         "rivals_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_settle_years": {
           "type": "integer",
           "minimum": 0
         },
@@ -5979,6 +5984,7 @@
         "power_ratio",
         "escalate_score",
         "escalate_chance",
+        "escalate_min_tension",
         "ceasefire_score",
         "accept_score",
         "accept_months"
@@ -5998,6 +6004,11 @@
         },
         "escalate_score": {
           "type": "number"
+        },
+        "escalate_min_tension": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "escalate_chance": {
           "type": "number"

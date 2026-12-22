@@ -1155,6 +1155,7 @@
     "alliance_limit": 3,
     "rivals_max": 3,
     "rival_change_years": 5,
+    "rival_settle_years": 20,
     "rival_power_ratio": 3.0,
     "rival_max_km": 4500,
     "rival_near_km": 1000,
@@ -1601,6 +1602,7 @@
     "power_ratio": 0.8,
     "escalate_score": 30.0,
     "escalate_chance": 0.1,
+    "escalate_min_tension": 0.1,
     "ceasefire_score": -25.0,
     "accept_score": 10.0,
     "accept_months": 12

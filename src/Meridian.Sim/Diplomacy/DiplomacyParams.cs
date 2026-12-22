@@ -84,6 +84,7 @@ public sealed class DiplomacyParams
     public int AllianceLimit { get; }
     public int RivalsMax { get; }
     public int RivalChangeYears { get; }
+    public int RivalSettleYears { get; }
     public double RivalPowerRatio { get; }
     public double RivalMaxKm { get; }
     public double RivalNearKm { get; }
@@ -268,6 +269,7 @@ public sealed class DiplomacyParams
         AllianceLimit = d.GetInt("diplomacy.alliance_limit");
         RivalsMax = d.GetInt("diplomacy.rivals_max");
         RivalChangeYears = d.GetInt("diplomacy.rival_change_years");
+        RivalSettleYears = d.GetInt("diplomacy.rival_settle_years");
         RivalPowerRatio = d.GetDouble("diplomacy.rival_power_ratio");
         RivalMaxKm = d.GetDouble("diplomacy.rival_max_km");
         RivalNearKm = d.GetDouble("diplomacy.rival_near_km");

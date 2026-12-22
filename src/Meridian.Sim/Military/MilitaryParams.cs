@@ -292,6 +292,7 @@ public sealed class MilitaryParams
     public double AiConflictPowerRatio { get; }
     public double AiConflictEscalateScore { get; }
     public double AiConflictEscalateChance { get; }
+    public double AiConflictEscalateMinTension { get; }
     public double AiConflictCeasefireScore { get; }
     public double AiConflictAcceptScore { get; }
     public int AiConflictAcceptMonths { get; }
@@ -620,6 +621,7 @@ public sealed class MilitaryParams
         AiConflictPowerRatio = d.GetDouble("ai_conflict.power_ratio");
         AiConflictEscalateScore = d.GetDouble("ai_conflict.escalate_score");
         AiConflictEscalateChance = d.GetDouble("ai_conflict.escalate_chance");
+        AiConflictEscalateMinTension = d.GetDouble("ai_conflict.escalate_min_tension");
         AiConflictCeasefireScore = d.GetDouble("ai_conflict.ceasefire_score");
         AiConflictAcceptScore = d.GetDouble("ai_conflict.accept_score");
         AiConflictAcceptMonths = d.GetInt("ai_conflict.accept_months");
