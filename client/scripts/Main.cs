@@ -1257,6 +1257,7 @@ public partial class Main : Node2D
     {
         if (_benchmark)
         {
+            if (_benchDone && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 }) OS.ShellOpen(ProjectSettings.GlobalizePath("user://benchmarks"));
             if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) CloseClient();
             GetViewport().SetInputAsHandled();
             return;

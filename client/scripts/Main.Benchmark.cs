@@ -173,13 +173,13 @@ public partial class Main
                 display = DisplayServer.GetName(), gpu = RenderingServer.GetVideoAdapterName(),
                 window = DisplayServer.WindowGetSize().ToString(), viewport = GetViewportRect().Size.ToString(),
                 vsync = DisplayServer.WindowGetVsyncMode().ToString(), fpsCap = Engine.MaxFps,
-                detail = _map.DetailLevel, animatedUnits = _map.AnimateUnits,
+                preset = _quality.Selected, modelSetting = _models.Selected, cities = _cities.Selected, warEffects = _warFx.Selected, animatedUnits = _map.AnimateUnits,
                 timings.AvgTick, timings.MaxTick, timings.AvgSnapshot, timings.MaxSnapshot,
                 scenarios = _reports
             };
             System.IO.File.WriteAllText(file, JsonSerializer.Serialize(report));
             GD.Print("Benchmark saved to " + file);
-            _benchLabel.Text = "  Benchmark complete   •   Esc exits  \n  " + file + "  ";
+            _benchLabel.Text = "  Benchmark complete   •   F11 opens folder   •   Esc exits  \n  " + file + "  ";
             if (_benchSmoke) GetTree().Quit();
         }
         catch (Exception ex)
