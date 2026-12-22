@@ -22,6 +22,14 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Not fixed:** government changes. The worst decade is 36, 44 and 57 (limit 40), and seed 3 got worse.
 - **Next:** step 5 (late defaults and government falls), then step 3 (runaway growth; owner's target is 20–40 times 1999).
 
+### Milestone 2, step 5: late defaults and government falls
+
+- **Cause:** promised tax cuts undid the AI's tax rises in a debt crisis, and one default closed bond markets for ten years, which caused the next. See [the trace](../reports/defaults-and-falls-6.9.md).
+- **Fix:** a debt crisis suspends promised tax cuts (`ai_economy.crisis_promises`), and a past default costs one rating notch instead of two (`finance.default_notches`).
+- **Result, seeds 1–5 to 2200:** wars per decade and government changes per decade now pass on every seed. Defaults on seeds 1–4 fall from 1,214 to 269.
+- **Checks:** 444 of 444 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Open:** `corporations.churn` fails on seed 5 (no merger or bankruptcy after 2149). Next is step 3, runaway growth.
+
 ### Playtest checklist
 
 1. Load a long-running older save. Check that Treasury shows the same debt and interest as before.

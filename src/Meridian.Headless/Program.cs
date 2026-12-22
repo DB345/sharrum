@@ -99,6 +99,7 @@ public static class Program
         var politics = new PoliticsReport(sim);
         var diplomacy = new DiplomacyReport(sim);
         var war = new WarReport(sim);
+        var falls = new FallReport(sim);
         var corp = new CorpReport(sim);
         var deterrence = new DeterrenceReport(sim);
         var depth = new DepthReport(sim);
@@ -110,6 +111,7 @@ public static class Program
             var pulses = sim.Step();
             timing.Record(pulses, Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
             war.Observe();
+            falls.Observe((pulses & PulseKind.Monthly) != 0);
 
             if ((pulses & PulseKind.Monthly) != 0) strategy?.Observe();
             var date = sim.State.Clock.Date;
@@ -176,6 +178,7 @@ public static class Program
                 ["politics"] = politics.ToJson(content.Defines),
                 ["diplomacy"] = diplomacy.ToJson(content.Defines),
                 ["war"] = war.ToJson(content.Defines),
+                ["falls"] = falls.ToJson(),
                 ["corporations"] = corp.ToJson(content.Defines),
                 ["intelligence"] = IntelligenceReport.Collect(sim),
                 ["deterrence"] = deterrence.Collect(),

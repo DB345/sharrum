@@ -57,7 +57,7 @@ public sealed class EconomyParams
         GrowthWeight, GrowthMin, GrowthMax, DefaultPenalty, TransitionalPenalty, ArrearsPenalty;
     public Span TaxNormal;
     // ai
-    public double AiDeficitTarget, AiTaxStep, AiDevStep, AiDevMin, AiDevMax, AiThriftSpread, AiSocialSpread, AiMilitaryMin, AiSocialCrisis, AiSocialAusterity;
+    public double AiDeficitTarget, AiTaxStep, AiDevStep, AiDevMin, AiDevMax, AiThriftSpread, AiSocialSpread, AiMilitaryMin, AiSocialCrisis, AiSocialAusterity, AiCrisisPromises;
     public Span AiDebtTarget, AiMilitary;
 
     private EconomyParams(Defines d)
@@ -183,5 +183,6 @@ public sealed class EconomyParams
         AiMilitaryMin = d.GetDouble("ai_economy.military_min");
         AiSocialCrisis = d.GetDouble("ai_economy.social_crisis");
         AiSocialAusterity = d.GetDouble("ai_economy.social_austerity");
+        AiCrisisPromises = d.GetDouble("ai_economy.crisis_promises");
     }
 }

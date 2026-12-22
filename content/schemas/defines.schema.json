@@ -1759,7 +1759,8 @@
         "military",
         "military_min",
         "social_crisis",
-        "social_austerity"
+        "social_austerity",
+        "crisis_promises"
       ],
       "properties": {
         "$comment": {
@@ -1811,6 +1812,11 @@
           "maximum": 1
         },
         "social_austerity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crisis_promises": {
           "type": "number",
           "minimum": 0,
           "maximum": 1

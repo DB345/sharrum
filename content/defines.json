@@ -439,7 +439,7 @@
     "default_debt_ratio": 2.5,
     "default_haircut": 0.5,
     "default_exclusion_months": 36,
-    "default_notches": 2.0,
+    "default_notches": 1.0,
     "default_notch_months": 120
   },
   "stability": {
@@ -484,7 +484,8 @@
     ],
     "military_min": 0.01,
     "social_crisis": 0.9,
-    "social_austerity": 0.85
+    "social_austerity": 0.85,
+    "crisis_promises": 0
   },
   "perf": {
     "$comment": "Performance budget (ROADMAP.md). Enforced from Phase 3; a phase fails if exceeded by more than tolerance.",

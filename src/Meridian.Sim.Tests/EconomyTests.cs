@@ -166,6 +166,37 @@ public class EconomyTests
     }
 
     [Fact]
+    public void ADebtCrisisSuspendsAPromisedTaxCut()
+    {
+        var p = P;
+        var e = Largest(NewSim()).Economy;
+        var promise = new Politics.AiBias { TaxOffset = -0.01 };
+        e.AiThrift = e.AiSocial = 1;
+        double normal = p.TaxNormal.At(e.Modernization);
+        void Year()
+        {
+            e.TaxRate = normal - 0.01;
+            e.Development = p.AiDevMin;
+            e.Social = e.SocialRequired;
+            for (int i = 0; i < 24; i++) EconomyAiSystem.Decide(p, e, promise);
+        }
+
+        // A deficit with modest debt: the promise holds.
+        e.Interest = 0;
+        e.Debt = e.Gdp * 0.5;
+        e.Revenue = e.Gdp / 12 * 0.1;
+        e.SpendSocial = e.Gdp / 12 * 0.3;
+        Year();
+        Assert.True(e.TaxRate <= normal, $"tax {e.TaxRate} against {normal}");
+
+        // Heavy debt: taxes rise to the cap, and only then is social spending trimmed.
+        e.Debt = e.Gdp * 1.5;
+        Year();
+        Assert.True(e.TaxRate > normal + 0.04, $"tax {e.TaxRate} against {normal}");
+        Assert.True(e.Social < e.SocialRequired * p.AiSocialCrisis - 1e-9, $"social {e.Social} of {e.SocialRequired}");
+    }
+
+    [Fact]
     public void AiLeavesThePlayerAlone()
     {
         var sim = NewSim();

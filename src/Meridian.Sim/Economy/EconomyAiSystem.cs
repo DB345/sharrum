@@ -37,7 +37,9 @@ public sealed class EconomyAiSystem : ISimSystem
         e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
         e.Research = Toward(e.Research, Math.Min(p.SliderMax, Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1)), step);
 
-        double normalTax = p.TaxNormal.At(m) + b.TaxOffset;
+        // A promised or lobbied tax cut would undo every rise below and hide that the nation is cornered, so a debt crisis suspends it.
+        double promisedCut = b.TaxOffset < 0 && crisis ? b.TaxOffset * p.AiCrisisPromises : b.TaxOffset;
+        double normalTax = p.TaxNormal.At(m) + promisedCut;
         double taxCap = Math.Min(p.TaxMax, normalTax + 0.06 * e.AiThrift);
         double balanceShare = (e.Revenue - e.Expenses) * 12 / e.Gdp;
         double deficitAllowed = p.AiDeficitTarget / e.AiThrift;
@@ -67,8 +69,8 @@ public sealed class EconomyAiSystem : ISimSystem
             e.TaxRate = Math.Max(normalTax, e.TaxRate - step);
         // A promised development push is kept even when the books are tight.
         if (b.DevelopmentOffset > 0 && e.Development < p.AiDevMin + b.DevelopmentOffset) e.Development = Math.Min(p.AiDevMax + b.DevelopmentOffset, e.Development + p.AiDevStep);
-        // A promised tax cut is kept unless the nation is in default.
-        if (b.TaxOffset < 0 && e.DefaultMonthsLeft == 0 && e.TaxRate > normalTax) e.TaxRate = Math.Max(normalTax, e.TaxRate - step);
+        // A promised tax cut is kept outside a debt crisis.
+        if (promisedCut < 0 && e.DefaultMonthsLeft == 0 && e.TaxRate > normalTax) e.TaxRate = Math.Max(normalTax, e.TaxRate - step);
         e.TaxRate = Math.Clamp(e.TaxRate, p.TaxMin, p.TaxMax);
     }
 
