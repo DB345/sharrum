@@ -1,0 +1,42 @@
+name: Observer campaigns
+# Seeds 1-5 to 2050 on every simulation change, and to 2200 before every release (a v* tag or a manual run).
+on:
+  push:
+    branches: [main, 'claude/**', 'chatgpt/**']
+    tags: ['v*']
+    paths:
+      - 'src/Meridian.Sim/**'
+      - 'src/Meridian.Headless/**'
+      - 'content/**'
+      - 'scripts/observe.sh'
+      - '.github/workflows/observer.yml'
+  workflow_dispatch:
+    inputs:
+      until:
+        description: Last date to simulate
+        default: '2200-01-01'
+concurrency:
+  group: observer-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      UNTIL: ${{ inputs.until || (github.ref_type == 'tag' && '2200-01-01') || '2050-01-01' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run seeds 1-5 and the sanity checks
+        run: SEEDS="1 2 3 4 5" bash scripts/observe.sh "$UNTIL"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observer-reports
+          path: |
+            reports/observe_seed*.json
+            reports/sanity.json

@@ -205,6 +205,7 @@ public sealed class FinanceSystem : ISimSystem
         }
         f.Ladder.RemoveAll(t => t.Principal <= 1e-9);
         f.Ladder.Sort((a, b) => a.Due != b.Due ? a.Due.CompareTo(b.Due) : a.Id.CompareTo(b.Id));
+        MergeBonds(f.Ladder);
 
         // Interest to official lenders (paid by the borrower as part of debt service).
         if (!inDefault)
@@ -220,6 +221,26 @@ public sealed class FinanceSystem : ISimSystem
             }
         double sum = f.Ladder.Sum(t => t.Principal);
         if (sum > 0) e.InterestRate = f.Ladder.Sum(t => t.Principal * t.Rate) / sum;
+    }
+
+    /// <summary>
+    /// Combines market bonds that fall due in the same month at the principal-weighted rate, so total debt and yearly
+    /// interest are unchanged. The earliest tranche in list order survives. Facility and bilateral loans stay separate.
+    /// </summary>
+    public static void MergeBonds(List<Tranche> ladder)
+    {
+        var byDue = new Dictionary<int, Tranche>();
+        foreach (var t in ladder)
+        {
+            if (t.Holder != 0 || t.Principal <= 0) continue;
+            if (byDue.TryAdd(t.Due, t)) continue;
+            var kept = byDue[t.Due];
+            double sum = kept.Principal + t.Principal;
+            kept.Rate = (kept.Principal * kept.Rate + t.Principal * t.Rate) / sum;
+            kept.Principal = sum;
+            t.Principal = 0;
+        }
+        ladder.RemoveAll(t => t.Holder == 0 && t.Principal <= 0);
     }
 
     private static void Repaid(GameState s, int holder, double principal)

@@ -267,4 +267,66 @@ public class FinanceTests
         resumed.RunUntil(new GameDate(1999, 9, 1));
         Assert.All(resumed.State.Nations.Where(n => n.Exists), n => Assert.Equal(0, n.Economy.Ledger.Unexplained));
     }
+
+    private static double Interest(IEnumerable<Tranche> ladder) => ladder.Sum(t => t.Principal * t.Rate);
+
+    /// <summary>Splits every market bond into <paramref name="parts"/> at different rates, as an unmerged ladder would hold them.</summary>
+    private static void Fragment(Simulation sim, int parts)
+    {
+        foreach (var f in sim.State.Finance.Nations.Values)
+            f.Ladder = f.Ladder.SelectMany(t => t.Holder != 0 ? [t] : Enumerable.Range(0, parts).Select(i => new Tranche
+            {
+                Id = sim.State.Finance.NextTranche++, Principal = t.Principal / parts, Rate = t.Rate + 0.001 * i, Due = t.Due,
+            })).ToList();
+    }
+
+    [Fact]
+    public void MergingBondsKeepsDebtAndInterestAndLeavesOfficialLoansAlone()
+    {
+        List<Tranche> ladder =
+        [
+            new() { Id = 1, Holder = 0, Principal = 10, Rate = 0.04, Due = 24 },
+            new() { Id = 2, Holder = 0, Principal = 30, Rate = 0.08, Due = 24 },
+            new() { Id = 3, Holder = -1, Principal = 5, Rate = 0.02, Due = 24 },
+            new() { Id = 4, Holder = -1, Principal = 5, Rate = 0.02, Due = 24 },
+            new() { Id = 5, Holder = Germany, Principal = 7, Rate = 0.03, Due = 24 },
+            new() { Id = 6, Holder = Germany, Principal = 7, Rate = 0.03, Due = 24 },
+            new() { Id = 7, Holder = 0, Principal = 20, Rate = 0.05, Due = 25 },
+        ];
+        double debt = ladder.Sum(t => t.Principal), interest = Interest(ladder);
+        FinanceSystem.MergeBonds(ladder);
+        Assert.Equal([1, 3, 4, 5, 6, 7], ladder.Select(t => t.Id));
+        Assert.Equal(40, ladder[0].Principal, 10);
+        Assert.Equal(0.07, ladder[0].Rate, 10);
+        Assert.Equal(debt, ladder.Sum(t => t.Principal), 10);
+        Assert.Equal(interest, Interest(ladder), 10);
+    }
+
+    [Fact]
+    public void AnOldSaveShrinksOnLoadWithTheSameDebtAndInterest()
+    {
+        var sim = Game(Usa);
+        sim.RunUntil(new GameDate(1999, 6, 1));
+        Fragment(sim, 5);
+        var node = JsonSerializer.SerializeToNode(sim.State, SimJson.Options)!.AsObject();
+        var envelope = new JsonObject
+        {
+            ["format"] = SaveGame.Format, ["version"] = 13, ["contentHash"] = sim.Content.ContentHash, ["stateHash"] = sim.StateHash(), ["state"] = node,
+        };
+        using var ms = new MemoryStream();
+        using (var gz = new GZipStream(ms, CompressionLevel.Fastest, leaveOpen: true))
+        using (var w = new Utf8JsonWriter(gz)) envelope.WriteTo(w);
+        var old = SaveGame.Deserialize(ms.ToArray());
+        Assert.Equal(13, old.OriginalVersion);
+        foreach (var (id, before) in sim.State.Finance.Nations)
+        {
+            var after = old.State.Finance.Nations[id];
+            Assert.True(before.Ladder.Count == 0 || after.Ladder.Count < before.Ladder.Count);
+            Assert.Equal(before.Ladder.Sum(t => t.Principal), after.Ladder.Sum(t => t.Principal), 6);
+            Assert.Equal(Interest(before.Ladder), Interest(after.Ladder), 6);
+        }
+        var resumed = Simulation.FromState(old.State, sim.Content);
+        resumed.RunUntil(new GameDate(1999, 9, 1));
+        Assert.All(resumed.State.Nations.Where(n => n.Exists), n => Assert.Equal(0, n.Economy.Ledger.UnexplainedDebt));
+    }
 }

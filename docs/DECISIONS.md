@@ -364,3 +364,9 @@ Single-player saves now use format 13 because each nation's finance state tracks
 ## Alpha 6.8.1 benchmarks
 
 Keep benchmark mode isolated from saves and gameplay. Use monotonic frame intervals and preserve raw samples. CI smoke timings are for validation only.
+
+## 2026-12-22 · Alpha 6.9 base
+
+- Market bonds due in the same month merge every month at the principal-weighted rate, so total debt and yearly interest do not change. The surviving bond keeps the earliest ID. This changes which bonds a partial repayment reaches first, so campaigns differ from 6.8. Facility and bilateral loans never merge, because each has its own creditor and terms.
+- Save format 14 applies the same merge to older saves on load.
+- The long observer checks moved from `cabinet.yml` (two seeds, on request) to `observer.yml` (five seeds with sanity checks, on every simulation change).

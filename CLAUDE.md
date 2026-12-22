@@ -1,6 +1,6 @@
 # CLAUDE.md — Instructions for Claude Code
 
-You are building **Project Meridian** (working title): a modern-day grand strategy game that combines Europa Universalis IV-style conquest with Hearts of Iron IV-style resource management. It covers 1999 to 2200 on a real world map, with fictional names for countries. It is single-player only.
+You are building **Project Meridian** (working title): a modern-day grand strategy game that combines Europa Universalis IV-style conquest with Hearts of Iron IV-style resource management. It covers 1999 to 2200 on a real world map, with real country names and fictional names for everything else (see hard rule 6). It is single-player only.
 
 The owner wants you to build and test every layer **without needing him**. Work autonomously and do not stop to ask questions. When something is ambiguous, pick the simplest option that keeps the game fun, record it in `docs/DECISIONS.md`, and continue.
 

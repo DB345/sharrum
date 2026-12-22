@@ -1,5 +1,24 @@
 # Progress
 
+## Alpha 6.9 base (Milestone 1 of the owner's improvement plan)
+
+Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8 plus two client-only commits).
+
+- **Bond pile-up fixed.** `FinanceSystem.MergeBonds` combines market bonds due in the same month at the principal-weighted rate. Facility and bilateral loans stay separate. Save format 14 shrinks older ladders on load. The most bonds any nation held in 2059 was 120 (seeds 1–4).
+- **Tests:** 441 of 441 pass. Seeds 1–5 to 2050 pass every sanity check.
+- **Baseline to 2200:** [five seeds](../reports/baseline-6.9.md). Wars per decade and government changes per decade fail, as they did in 6.8. No balance settings changed.
+- **CI:** `observer.yml` runs seeds 1–5 to 2050 on simulation changes, and to 2200 on `v*` tags or by hand. The 2200 run is expected to fail until Milestone 2.
+- **Rulebook:** GDD §2 and CLAUDE.md now agree on real country names.
+- **Branch check:** `chatgpt/alpha-6.7.1-models-and-borders` has nothing missing from the integration branch. Its only extra commit is a merge of two parents that are both already in 6.8. No branch was merged or deleted.
+
+**Still open in Milestone 1 (owner):** bring `main` up to date and tag Alpha 6.8, retire the 6.7.1 branch, and record frame rates on a real PC. **Next:** Milestone 2, starting with why rivalry wars climb.
+
+### Playtest checklist
+
+1. Load a long-running older save. Check that Treasury shows the same debt and interest as before.
+2. Play a few years and check that the maturity chart still looks right.
+3. Take a facility or bilateral loan and check that it stays listed separately from bonds.
+
 ## Alpha 6.8 integration preview
 
 [Windows build 69be27a3](https://github.com/DB345/sharrum/commit/69be27a38031e0a7904e845f2354262d73641c7e) merges [the 6.7.5 client](https://github.com/DB345/sharrum/commit/ca0d7aed08ab399eb24ed1fe0f63911fb37c57c3) and [Claude’s simulation](https://github.com/DB345/sharrum/commit/2fc1c3904c261cd09d0f53d4ce66679bb1bc19d2). The [simulation notes](CLAUDE_6_8_PROGRESS.md) describe changes to supply, conflicts, peace, starting forces, alliances, council votes, budgets, recession detection and simulation performance. Use a new campaign to evaluate starting forces.

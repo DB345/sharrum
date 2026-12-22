@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Meridian.Sim.Finance;
 
 namespace Meridian.Sim.Persistence;
 
@@ -15,7 +16,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -35,7 +36,20 @@ public static class SaveGame
         [10] = _ => { }, // Industrial records are built from the loaded economy (Simulation.FromState).
         [11] = _ => { }, // Finance records (tax mix, central bank, debt ladder) are built from the loaded economy (Simulation.FromState).
         [12] = _ => { }, // NationFinance.Slump defaults to zero without prior months of recession data.
+        [13] = MergeBonds, // Bonds due in the same month were never combined. Shrink each ladder.
     };
+
+    private static void MergeBonds(JsonObject state)
+    {
+        if (state["finance"]?["nations"] is not JsonObject nations) return;
+        foreach (var (_, node) in nations)
+        {
+            if (node is not JsonObject nation || nation["ladder"] is not JsonArray saved) continue;
+            var ladder = saved.Deserialize<List<Tranche>>(SimJson.Options)!;
+            FinanceSystem.MergeBonds(ladder);
+            nation["ladder"] = JsonSerializer.SerializeToNode(ladder, SimJson.Options);
+        }
+    }
 
     public static byte[] Serialize(GameState state, string contentHash)
     {

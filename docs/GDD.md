@@ -25,10 +25,10 @@ A modern-day grand strategy game: **EU4's readable, fun conquest** combined with
 
 - **Start date:** 1 January 1999. **End date:** 1 January 2200.
 - **Map:** real-world geography with **1999 borders** (e.g., one Yugoslav successor state as "Serbia and Montenegro," no South Sudan, East Timor under transitional administration, Hong Kong already transferred, Macau not yet). After the start, history is alternate and driven by simulation.
-- **Countries:** every real country appears under a **fictional name** with a **procedural flag**. Names should be plausible but must not be a real country's name or a trivial misspelling of one. Store them in `content/countries.json` with an internal `realRef` field used only for data import and never displayed.
+- **Countries:** countries use their **real 1999 names and adjectives** (owner decision 2026-12-12) and recognizable starting flags. They are stored in `content/countries.json`, whose internal `realRef` field is used only for data import and never displayed. Nations born after 1999 get generated names, which must not equal or resemble a real country's name, and fictional flags unless they are one of the named formations.
 - **Leaders and people:** all procedurally generated. No real persons.
 - **Corporations:** all fictional names. No real company names or logos.
-- **Regions and cities:** real geographic names are allowed for provinces and cities, but countries, leaders, parties and companies must be fictional.
+- **Everything else is fictional:** provinces, areas, regions, sea zones, chokepoints, blocs, organizations, leaders, parties and companies use generated names.
 
 ---
 
