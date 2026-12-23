@@ -93,7 +93,8 @@ public sealed class BuildPowerLinkCommand : IPlayerCommand
         var err = EnergyChecks.Nation(sim, Nation) ?? EnergyChecks.Nation(sim, Target);
         if (err is not null) return err;
         if (!double.IsFinite(Gw) || Gw <= 0 || Gw > 200) return "Choose between 0 and 200 GW.";
-        return EnergyActions.LinkProblem(sim, Nation, Target, out _);
+        if (EnergyActions.LinkProblem(sim, Nation, Target, out bool sea) is { } problem) return problem;
+        return EnergyActions.CanPayLink(sim, sim.State.Nation(Nation), sim.State.Nation(Target), sea, Gw) ? null : $"{sim.State.Nation(Target).Name} cannot pay its half. Choose a smaller link.";
     }
 
     public void Apply(Simulation sim) => EnergyActions.BuildLink(sim, Nation, Target, Gw);

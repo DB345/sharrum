@@ -28,7 +28,7 @@ public sealed class EnergyParams
 
     public int AiInterval, AiLinksMax;
     public double AiSubsidyPoor, AiSubsidyOilState, AiSubsidyRich, AiSubsidySpread, AiOilStateShare;
-    public double AiPublicBuildMinMargin, AiPublicBuildTreasuryMonths, AiGreenSpread, AiGreenPerTransition, AiOilRetirement, AiLinkMinPriceGap, AiLinkSizeShare;
+    public double AiPublicBuildMinMargin, AiPublicBuildTreasuryMonths, AiGreenSpread, AiGreenPerTransition, AiOilRetirement, AiLinkMinPriceGap, AiLinkSizeShare, AiLinkTreasuryShare;
 
     private EnergyParams(Defines d)
     {
@@ -104,6 +104,7 @@ public sealed class EnergyParams
         AiGreenPerTransition = A("green_per_transition");
         AiLinkMinPriceGap = A("link_min_price_gap");
         AiLinkSizeShare = A("link_size_share");
+        AiLinkTreasuryShare = A("link_treasury_share");
         AiLinksMax = d.GetInt("ai_energy.links_max");
     }
 }

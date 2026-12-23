@@ -156,7 +156,7 @@ public sealed record PlantBuildRow(int Plant, string Name, double Gw, double Pro
 
 /// <summary>A neighbour the player could trade power with.</summary>
 public sealed record PlayerLink(int Nation, string Name, double Gw, double BuildingGw, bool Sea, double FlowIn, double PricePerMwh,
-    double PriceIndex, double CostPerGw, string? Problem);
+    double PriceIndex, double CostPerGw, string? Problem, double PartnerMaxGw);
 
 /// <summary>The player's electricity (null while observing).</summary>
 public sealed record PlayerEnergy(int Nation, double Demand, Breakdown DemandBreakdown, double PricePerMwh, double ConsumerPerMwh, Breakdown Price,

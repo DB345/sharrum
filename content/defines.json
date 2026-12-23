@@ -87,7 +87,7 @@
       4
     ],
     "industry_mt_per_bn": 0.32,
-    "degrees_per_gt": 0.0006,
+    "degrees_per_gt": 0.00064,
     "heat": 0.018,
     "drought": 0.06,
     "northern_yield": 0.07,
@@ -954,6 +954,7 @@
     "oil_retirement": 0.95,
     "link_min_price_gap": 0.15,
     "link_size_share": 0.05,
+    "link_treasury_share": 0.25,
     "links_max": 6
   },
   "politics": {
@@ -1014,8 +1015,8 @@
     "leader_death_a": 0.0004,
     "leader_death_b": 0.085,
     "autocrat_succession_stability": -0.5,
-    "upheaval_poor": 2.45,
-    "upheaval_rich": 0.77,
+    "upheaval_poor": 2.7,
+    "upheaval_rich": 0.85,
     "coup_elite_weight": 2.0,
     "coup_elite_floor": 0.3,
     "backslide_yearly": 0.003,

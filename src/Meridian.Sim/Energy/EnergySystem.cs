@@ -260,26 +260,27 @@ public sealed class EnergyAiSystem : ISimSystem
         if (s.Energy.Links.Count(l => (l.A == n.Id || l.B == n.Id) && l.Gw + l.BuildingGw > 0) >= p.AiLinksMax) return;
         double peak = ne.Demand / p.TwhPerGwYear * ne.PeakFactor;
         int bestOther = 0;
-        double bestGap = 0;
+        double bestGap = 0, size = 0;
         foreach (var (a, b, _) in neighbours)
         {
             if (a != n.Id && b != n.Id) continue;
             int o = a == n.Id ? b : a;
             if (s.IsHuman(o)) continue; // no diplomacy inbox for the player yet
             var on = s.Nation(o);
-            if (!EnergySystem.Active(on) || EnergyActions.LinkProblem(sim, n.Id, o, out _) is not null) continue;
+            if (!EnergySystem.Active(on) || EnergyActions.LinkProblem(sim, n.Id, o, out bool sea) is not null) continue;
             var link = EnergyModel.Link(s.Energy, n.Id, o);
-            if (link is not null && link.Gw >= p.AiLinkSizeShare * peak * 4) continue; // up to four steps per neighbour
+            // A link is sized to the smaller of the two grids.
+            double step = p.AiLinkSizeShare * Math.Min(peak, on.Energy.Demand / p.TwhPerGwYear * on.Energy.PeakFactor);
+            if (step <= 0 || (link is not null && link.Gw >= step * 4)) continue; // up to four steps per neighbour
             double gap = ne.Price > 0 ? (ne.Price - on.Energy.Price) / ne.Price : 0;
             if (ne.Shortfall > 0.01 && on.Energy.Margin > 1.1) gap = Math.Max(gap, 1);
             // A link that runs full all month is worth widening, whichever way it flows.
             if (link is not null && link.Gw > 0 && Math.Abs(link.Flow) >= 0.95 * link.Gw * p.TwhPerGwYear * p.LinkUtilization)
                 gap = Math.Max(gap, p.AiLinkMinPriceGap + 0.01);
-            if (gap > p.AiLinkMinPriceGap && gap > bestGap) { bestGap = gap; bestOther = o; }
+            if (gap > p.AiLinkMinPriceGap && gap > bestGap && EnergyActions.CanPayLink(sim, n, on, sea, step)) { bestGap = gap; bestOther = o; size = step; }
         }
         if (bestOther == 0) return;
-        EnergyActions.LinkProblem(sim, n.Id, bestOther, out var sea);
-        double size = p.AiLinkSizeShare * peak;
-        if (healthy && EnergyActions.LinkCost(p, n, sea, size) / 2 < 0.25 * e.Treasury) EnergyActions.BuildLink(sim, n.Id, bestOther, size);
+        EnergyActions.LinkProblem(sim, n.Id, bestOther, out var undersea);
+        if (healthy && EnergyActions.CanPayLink(sim, n, n, undersea, size)) EnergyActions.BuildLink(sim, n.Id, bestOther, size);
     }
 }

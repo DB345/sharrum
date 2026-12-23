@@ -338,8 +338,9 @@ public partial class EnergyPanel : PanelContainer
             {
                 int nation = e.Nation, other = l.Nation;
                 double size = gw;
-                SmallButton(_links, $"+{F(gw, "0")} GW", l.Problem is null,
-                    l.Problem ?? $"Build {F(gw, "0")} GW of link; our half costs {Money(l.CostPerGw * gw)} from the treasury now.",
+                string? problem = l.Problem ?? (gw >= l.PartnerMaxGw ? $"{l.Name} cannot pay its half of {F(gw, "0")} GW." : null);
+                SmallButton(_links, $"+{F(gw, "0")} GW", problem is null,
+                    problem ?? $"Build {F(gw, "0")} GW of link; our half costs {Money(l.CostPerGw * gw)} from the treasury now.",
                     () => new BuildPowerLinkCommand { Nation = nation, Target = other, Gw = size });
             }
         }

@@ -54,6 +54,16 @@ public static class EnergyActions
         return null;
     }
 
+    /// <summary>
+    /// Whether <paramref name="payer"/> can pay its half of a link from its savings. Both sides must agree to the bill: a large
+    /// neighbour once charged a microstate hundreds of times its economy for a cable sized to the larger grid.
+    /// </summary>
+    public static bool CanPayLink(Simulation sim, NationState builder, NationState payer, bool sea, double gw)
+    {
+        var p = EnergyParams.For(sim.Content);
+        return LinkCost(p, builder, sea, gw) / 2 < p.AiLinkTreasuryShare * payer.Economy.Treasury;
+    }
+
     /// <summary>Adds capacity to a link (creating it if needed); each side pays half now; it opens after energy.link_build_years.</summary>
     public static void BuildLink(Simulation sim, int a, int b, double gw)
     {

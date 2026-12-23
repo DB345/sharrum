@@ -3546,6 +3546,7 @@
         "oil_retirement",
         "link_min_price_gap",
         "link_size_share",
+        "link_treasury_share",
         "links_max"
       ],
       "properties": {
@@ -3589,6 +3590,7 @@
         "link_min_price_gap": {
           "type": "number"
         },
+        "link_treasury_share": { "type": "number", "minimum": 0, "description": "Most of its savings either side will pay for its half of a power link." },
         "link_size_share": {
           "type": "number"
         },

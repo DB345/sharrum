@@ -142,7 +142,7 @@ public sealed class EnergyPresentation : IPresentationSource
             double flowIn = link is null ? 0 : (link.B == nation ? link.Flow : -link.Flow);
             links.Add(new PlayerLink(o, on.Name, link?.Gw ?? 0, link?.BuildingGw ?? 0, link?.Sea ?? sea, flowIn,
                 on.Energy.Demand1999 > 0 ? Mwh(on.Energy.ConsumerPrice) : 0, on.Energy.Demand1999 > 0 ? EnergyModel.PriceIndex(on.Energy) : 0,
-                EnergyActions.LinkCost(p, n, link?.Sea ?? sea, 1), problem));
+                EnergyActions.LinkCost(p, n, link?.Sea ?? sea, 1), problem, 2 * p.AiLinkTreasuryShare * Math.Max(0, on.Economy.Treasury) / Math.Max(1e-9, EnergyActions.LinkCost(p, n, link?.Sea ?? sea, 1))));
         }
 
         return new PlayerEnergy(nation, demand, new Breakdown("Electricity demand (TWh a year)", demand, "N0", why.ToImmutableArray(), Additive: false),

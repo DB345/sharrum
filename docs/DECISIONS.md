@@ -382,3 +382,7 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **climate.degrees_per_gt 0.00055 → 0.0006.** Slower growth cut emissions, and the model has no gases other than CO₂. The target range is unchanged.
 - **Champions are reviewed.** AI governments drop a national champion with `ai_corporation.champion_drop_chance` per check, doubled for globalist and reformist leaders. Backing used to be permanent, which shielded almost every corporation from takeover by 2200.
 - **Steeper war brake.** `ai_military.war_tension_power` 3 and `war_justified_min_tension` 0.15. This narrows the spread between decades instead of lowering wars everywhere, because early decades sit near the minimum. Truces last 15 years.
+- **Default settlement.** A default swaps market bonds for new ones at the same average rate, spread over the ladder after the exclusion ends. Facility and bilateral loans are not swapped.
+- **Ceded land carries debt** by its share of the loser's output; an annexer takes all of it. This matches secession.
+- **Power links need both sides' money.** AI links are sized to the smaller grid. Neither side pays more than `ai_energy.link_treasury_share` of its savings for its half, and a player's order is refused if the partner cannot pay.
+- **climate.degrees_per_gt 0.0006 → 0.00064**, `upheaval_poor` 2.7, `upheaval_rich` 0.85. Campaigns sat close to the lower limits for warming and government changes. The limits are unchanged.

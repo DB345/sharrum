@@ -66,7 +66,13 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Fixed:** corporations that stopped merging late in a campaign, war bursts, and decades with too few government changes.
 - **Result, 10 new seeds (36–45) to 2200:** 7 pass every check, up from 4. The mark is 8. See [the results](../reports/pass-mark-6.9.md).
 - **Checks:** all 463 tests pass, and seeds 1–5 to 2050 pass every sanity check.
-- **Next:** nations stuck in repeated default, which cause two of the three failures.
+
+### Milestone 2: defaults, power links and the final check
+
+- **Fixed:** defaults that led straight to the next one, losers of land keeping all their debt, and small nations billed for huge power links.
+- **Result:** 8 of 10 on seeds 56–65, then 7 of 10 on seeds 66–75 with the final build. **The mark is not met yet.** See [the results](../reports/pass-mark-final-6.9.md).
+- **Checks:** seeds 1–5 to 2050 pass. 463 of 464 tests pass; the speed test depends on machine load and needs a run on a normal PC.
+- **Next:** oil use that peaks before 2025 in some campaigns.
 
 ### Playtest checklist
 
@@ -80,6 +86,8 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 8. Reach the Automated tier, or run the client with `--load SAVE`. Choose a path in Politics → Path, then check the tier name in the top bar and the Ledger.
 9. Take Research power, cut the research budget below 2.5% and check that a warning appears.
 10. Raise military spending and debt for a decade. Check the Strain line in the Budget (F), its tooltip and the warning at 40. Then reform and check that strain falls.
+11. As a large nation, open Energy and offer a small neighbour a large power link. The button should be disabled and say that it cannot pay its half.
+12. Take land in a war. Your debt should rise by that land's share of the loser's debt.
 
 ## Alpha 6.8 integration preview
 

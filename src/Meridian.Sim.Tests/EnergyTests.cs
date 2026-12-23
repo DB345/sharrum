@@ -189,6 +189,18 @@ public class EnergyTests
     }
 
     [Fact]
+    public void ANeighbourIsNeverBilledForALinkItCannotPay()
+    {
+        var sim = NewSim();
+        var s = sim.State;
+        var pair = EnergyModel.Neighbours(sim).First(x => !x.Sea && EnergySystem.Active(s.Nation(x.A)) && EnergySystem.Active(s.Nation(x.B)) && EnergyActions.LinkProblem(sim, x.A, x.B, out _) is null);
+        s.Nation(pair.B).Economy.Treasury = 1;
+        double gw = 0.9 * 2 * P.AiLinkTreasuryShare / EnergyActions.LinkCost(P, s.Nation(pair.A), false, 1);
+        Assert.Null(new BuildPowerLinkCommand { Nation = pair.A, Target = pair.B, Gw = gw }.Validate(sim));
+        Assert.Contains("cannot pay", new BuildPowerLinkCommand { Nation = pair.A, Target = pair.B, Gw = 2 * gw }.Validate(sim));
+    }
+
+    [Fact]
     public void LinksOpenAfterBuildingAndCarryPower()
     {
         var sim = NewSim();
