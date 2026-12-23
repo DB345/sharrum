@@ -52,6 +52,16 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Checks:** 455 of 455 tests pass, and seeds 1–5 to 2050 pass every sanity check.
 - **Next:** step 6 (let rankings move).
 
+### Milestone 2, step 6: decline
+
+- **Decline:** ageing, military overreach, debt and lost industries build strain; past 55 a nation's development wears down until it reforms. See [the rules](DECLINE.md). Save format 16.
+- **Revolving-door governments fixed:** a new government gets six years before a revolution or collapse can build. One nation used to change government up to 64 times in a campaign.
+- **Warming per tonne** raised to 0.0006 °C per Gt, because slower growth had pushed warming onto the lower limit.
+- **Result, 10 new seeds (26–35) to 2200:** single leaders now fall, but the overall order moves only a little more. See [the results](../reports/decline-6.9.md).
+- **Pass mark not met:** 4 of 10 seeds pass every check. The mark is 8.
+- **Checks:** all 462 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Next:** late corporations that stop merging and failing, late war bursts, and quiet decades for governments.
+
 ### Playtest checklist
 
 1. Load a long-running older save. Check that Treasury shows the same debt and interest as before.
@@ -63,6 +73,7 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 7. Start as a poor nation such as Nigeria. Check that its social needs feel hard but fixable.
 8. Reach the Automated tier, or run the client with `--load SAVE`. Choose a path in Politics → Path, then check the tier name in the top bar and the Ledger.
 9. Take Research power, cut the research budget below 2.5% and check that a warning appears.
+10. Raise military spending and debt for a decade. Check the Strain line in the Budget (F), its tooltip and the warning at 40. Then reform and check that strain falls.
 
 ## Alpha 6.8 integration preview
 
