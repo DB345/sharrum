@@ -1,3 +1,4 @@
+using Meridian.Sim.Finance;
 using Meridian.Sim.Core;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Economy;
@@ -629,6 +630,11 @@ public static class MilitaryActions
         double moved = provinces.Sum(x => Math.Max(0, s.Province(x).Gdp));
         bool annexed = provinces.Count == s.Provinces.Count(x => x.Owner == from);
         double share = annexed ? 1 : Math.Clamp(moved / fromGdp, 0, 0.95);
+        // Land carries its part of the national debt, by output, as it does in a secession: the loser is not left with a whole country's debt.
+        double all = s.Provinces.Where(x => x.Owner == from).Sum(x => Math.Max(0, x.Gdp));
+        double debt = Math.Max(0, fn.Economy.Debt) * (annexed ? 1 : all > 0 ? Math.Min(1, moved / all) : 0);
+        Ledger.Debt(fn.Economy, "Ceded land", -debt);
+        Ledger.Debt(tn.Economy, "Ceded land", debt);
         foreach (var x in provinces)
         {
             var pr = s.Province(x);

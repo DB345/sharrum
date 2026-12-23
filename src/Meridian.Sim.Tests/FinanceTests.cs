@@ -224,6 +224,12 @@ public class FinanceTests
         sim.RunUntil(new GameDate(1999, 5, 1));
         Assert.True(e.Defaults > defaults, $"rating {e.Rating} ratio {e.DebtRatio} treasury {e.Treasury} ladder {string.Join(",", f.Ladder.Select(t => t.Due + ":" + t.Principal.ToString("N1")))}");
         Assert.Equal(e.Debt, f.Ladder.Sum(t => t.Principal), 3);
+        // The settlement: old bonds become new ones that fall due evenly after the exclusion, so leaving default is not the next crisis.
+        int now = Meridian.Sim.Cabinet.CabinetSystem.Month(sim.State), left = e.DefaultMonthsLeft;
+        var bonds = f.Ladder.Where(t => t.Holder == 0).ToList();
+        Assert.All(bonds, t => Assert.True(t.Due > now + left, $"due {t.Due}, now {now}, {left} months left"));
+        double firstYear = bonds.Where(t => t.Due <= now + left + 12).Sum(t => t.Principal);
+        Assert.True(firstYear < 0.2 * bonds.Sum(t => t.Principal));
     }
 
     [Fact]

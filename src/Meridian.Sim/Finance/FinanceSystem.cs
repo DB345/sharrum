@@ -130,6 +130,7 @@ public sealed class FinanceSystem : ISimSystem
                     DiplomacyActions.AddModifier(s, t.Holder, n.Id, "defaulted_on_us", FinanceCatalog.For(sim.Content).Rules.LoanDefaultOpinion, r.LoanOpinionDecay);
                 t.Principal *= k;
             }
+            SwapBonds(w, r, p, f, now);
             diff = e.Debt - f.Ladder.Sum(t => t.Principal);
         }
         if (diff > 1e-9)
@@ -221,6 +222,23 @@ public sealed class FinanceSystem : ISimSystem
             }
         double sum = f.Ladder.Sum(t => t.Principal);
         if (sum > 0) e.InterestRate = f.Ladder.Sum(t => t.Principal * t.Rate) / sum;
+    }
+
+    /// <summary>
+    /// The settlement of a default: market bonds are exchanged for new ones at the same average rate, falling due evenly over the
+    /// ladder once the exclusion ends. Without it every bond that matured in default came due at once on the way out, before
+    /// markets reopened, and forced the next default.
+    /// </summary>
+    private static void SwapBonds(FinanceWorld w, FinanceRules r, EconomyParams p, NationFinance f, int now)
+    {
+        var old = f.Ladder.Where(t => t.Holder == 0 && t.Principal > 0).ToList();
+        double sum = old.Sum(t => t.Principal);
+        if (sum <= 0) return;
+        double rate = old.Sum(t => t.Principal * t.Rate) / sum;
+        f.Ladder.RemoveAll(t => t.Holder == 0);
+        int years = Math.Max(1, r.LadderYears);
+        for (int y = 1; y <= years; y++)
+            f.Ladder.Add(new Tranche { Id = w.NextTranche++, Holder = 0, Principal = sum / years, Rate = rate, Due = now + p.DefaultExclusionMonths + 12 * y });
     }
 
     /// <summary>

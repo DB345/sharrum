@@ -172,8 +172,15 @@ public class MilitaryTests
         Assert.Null(MilitaryModel.TermsProblem(sim, w, eri, terms));
         // The capital can never be demanded.
         Assert.NotNull(MilitaryModel.TermsProblem(sim, w, eri, new List<PeaceTerm> { new() { Kind = "province", Province = s.Nation(eth).Capital } }));
+        // Ceded land carries its part of the loser's debt, by output.
+        var (loser, winner) = (s.Nation(eth).Economy, s.Nation(eri).Economy);
+        double carried = loser.Debt * s.Provinces[theirs - 1].Gdp / s.Provinces.Where(x => x.Owner == eth).Sum(x => x.Gdp);
+        double left = loser.Debt - carried, taken = winner.Debt + carried;
+        Assert.True(carried > 0);
         MilitaryActions.MakePeace(sim, w, eri, terms);
         Assert.Equal(eri, s.Provinces[theirs - 1].Owner);
+        Assert.Equal(left, loser.Debt, 6);
+        Assert.Equal(taken, winner.Debt, 6);
         Assert.False(MilitaryModel.AtWar(s, eri, eth));
         Assert.True(MilitaryModel.HasTruce(s, eri, eth));
         Assert.NotNull(MilitaryModel.WarProblem(sim, eri, eth, "rival"));

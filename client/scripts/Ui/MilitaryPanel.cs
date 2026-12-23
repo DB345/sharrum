@@ -129,7 +129,7 @@ public partial class MilitaryPanel : PanelContainer
 
         var de = Box("Declare war");
         Text(de).Text = "Search any country. A territorial or fabricated claim, a military rival or a Council sanction is a casus belli; " +
-                        "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion).\n" +
+                        "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion), and the land brings its share of the loser's debt.\n" +
                         "A border conflict is the step below war: clashes and strikes over their provinces next to ours, with no allies called and no land taken. " +
                         "It costs a little legitimacy, and ends in a ceasefire or escalates into war (heavy losses escalate it on their own).";
         _opponent = new LineEdit { PlaceholderText = "Search countries · use Diplomacy → Relations to justify war", ClearButtonEnabled = true };
