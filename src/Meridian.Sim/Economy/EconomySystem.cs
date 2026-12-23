@@ -18,13 +18,15 @@ public sealed class EconomySystem : ISimSystem
         var p = EconomyParams.For(sim.Content);
         var state = sim.State;
         var owned = WorldSetup.ProvincesByOwner(state);
+        double worldAge = Decline.WorldAge(state);
         foreach (var n in state.Nations)
         {
             if (!n.Exists) continue;
             var ids = owned[n.Id];
             if (ids.Count == 0) continue;
             Demography(p, state, n.Economy, ids);
-            Drift(p, state, n.Economy, ids);
+            Decline.Monthly(sim, n, worldAge);
+            Drift(p, DeclineParams.For(sim.Content), state, n.Economy, ids);
             Aggregate(p, sim.Map, state, n, ids);
             Deterrence.Strategy.Allocate(sim, n);
             Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12 * n.Economy.PoliticsRoyalty * n.Economy.Path.Royalty);
@@ -77,16 +79,16 @@ public sealed class EconomySystem : ISimSystem
         }
     }
 
-    private static void Drift(EconomyParams p, GameState state, NationEconomy e, List<int> ids)
+    private static void Drift(EconomyParams p, DeclineParams d, GameState state, NationEconomy e, List<int> ids)
     {
         double rate = EconomyModel.DriftRate(p, e) / 12;
         foreach (var id in ids)
         {
             var s = state.Province(id);
             if (s.Flooded) continue;
-            s.Infrastructure *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Infrastructure);
-            s.Industry *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Industry);
-            s.HumanCapital *= 1 + rate * EconomyModel.DriftSlowdown(p, s.HumanCapital);
+            s.Infrastructure *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Infrastructure) - Decline.WearRate(d, p, e, s.Infrastructure) / 12;
+            s.Industry *= 1 + rate * EconomyModel.DriftSlowdown(p, s.Industry) - Decline.WearRate(d, p, e, s.Industry) / 12;
+            s.HumanCapital *= 1 + rate * EconomyModel.DriftSlowdown(p, s.HumanCapital) - Decline.WearRate(d, p, e, s.HumanCapital) / 12;
         }
     }
 

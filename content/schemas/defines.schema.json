@@ -23,6 +23,7 @@
     "tiers",
     "budget",
     "finance",
+    "decline",
     "stability",
     "ai_economy",
     "trade",
@@ -1673,6 +1674,25 @@
           "type": "integer",
           "minimum": 0
         }
+      }
+    },
+    "decline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ageing", "overreach", "debt", "industry", "industry_norm", "adjust_rate", "enter", "exit", "warn", "wear", "ai_debt_cut"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "ageing": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 }, "description": "Retired people per working-age person, relative to the world average." },
+        "overreach": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 }, "description": "Armed forces, strategic arms and mobilization as a share of GDP." },
+        "debt": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 }, "description": "Public debt / GDP." },
+        "industry": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 }, "description": "How far manufacturing falls short of industry_norm (0..1)." },
+        "industry_norm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Manufacturing share of output that counts as sound." },
+        "adjust_rate": { "type": "number", "minimum": 0, "maximum": 100, "description": "Share of the gap to the target that strain closes each month." },
+        "enter": { "type": "number", "minimum": 0, "maximum": 100, "description": "Strain at which decline starts." },
+        "exit": { "type": "number", "minimum": 0, "maximum": 100, "description": "Strain below which decline ends." },
+        "warn": { "type": "number", "minimum": 0, "maximum": 100, "description": "Strain at which the player is warned." },
+        "wear": { "type": "number", "minimum": 0, "maximum": 100, "description": "Yearly share of development levels lost in decline." },
+        "ai_debt_cut": { "type": "number", "minimum": 0, "maximum": 100, "description": "How much lower a debt ratio AI nations aim for in decline." }
       }
     },
     "stability": {
@@ -3629,6 +3649,7 @@
         "coup_legitimacy_weight",
         "coup_war_exhaustion",
         "coup_cooldown_months",
+        "regime_grace_months",
         "coup_stability_hit",
         "coup_legitimacy",
         "revolution_approval",
@@ -3857,6 +3878,7 @@
           "minimum": 0,
           "description": "Coup risk × (1 + this × war exhaustion): losing, draining wars topple governments."
         },
+        "regime_grace_months": { "type": "integer", "minimum": 0, "description": "Months after a change of government before a revolution or collapse can start to build." },
         "coup_cooldown_months": {
           "type": "number"
         },

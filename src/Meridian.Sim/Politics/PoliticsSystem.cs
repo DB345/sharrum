@@ -34,6 +34,7 @@ public sealed class PoliticsSystem : ISimSystem
             var np = n.Politics;
             np.MonthsSinceChange++;
             if (np.CoupCooldown > 0) np.CoupCooldown--;
+            if (np.RegimeGrace > 0) np.RegimeGrace--;
             np.Offsets.RemoveAll(o => o.UntilDay < today);
             ApplyEffects(sim, n);
 
@@ -352,6 +353,9 @@ public sealed class PoliticsSystem : ISimSystem
             s.Politics.Backslides++;
             return;
         }
+
+        // A people that has just changed its government does not rise again at once: anger only builds after a new regime's grace.
+        if (np.RegimeGrace > 0) return;
 
         np.RevolutionMonths = PoliticsModel.Revolutionary(p, n) ? np.RevolutionMonths + 1 : Math.Max(0, np.RevolutionMonths - 1);
         if (np.RevolutionMonths >= p.RevolutionMonths && s.Rng.Chance(p.RevolutionMonthlyRisk * g.RevolutionRisk))

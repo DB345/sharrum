@@ -54,7 +54,7 @@ public sealed class EconomyPresentation : IPresentationSource
         _cachedFor = (ctx.Nation, ctx.EconomyRevision);
         var p = EconomyParams.For(ctx.Sim.Content);
         _topBar = ctx.Nation == 0 ? WorldTopBar(ctx.Sim).ToArray() : NationTopBar(p, ctx.Sim.State.Nation(ctx.Nation), ctx.Sim.Content).ToArray();
-        _alerts = ctx.Nation == 0 ? Array.Empty<Alert>() : NationAlerts(p, ctx.Sim.State.Nation(ctx.Nation)).ToArray();
+        _alerts = ctx.Nation == 0 ? Array.Empty<Alert>() : NationAlerts(p, DeclineParams.For(ctx.Sim.Content), Decline.WorldAge(ctx.Sim.State), ctx.Sim.State.Nation(ctx.Nation)).ToArray();
     }
 
     private static IEnumerable<TopBarItem> WorldTopBar(Simulation sim)
@@ -130,7 +130,7 @@ public sealed class EconomyPresentation : IPresentationSource
         new BreakdownLine("Working age (15-64)", e.Working),
         new BreakdownLine("Retired (65+)", e.Old)));
 
-    private static IEnumerable<Alert> NationAlerts(EconomyParams p, NationState n)
+    private static IEnumerable<Alert> NationAlerts(EconomyParams p, DeclineParams d, double worldAge, NationState n)
     {
         var e = n.Economy;
         if (e.DefaultMonthsLeft > 0)
@@ -139,6 +139,12 @@ public sealed class EconomyPresentation : IPresentationSource
         else if (e.Interest > 0.7 * p.DefaultInterestShare * Math.Max(e.Revenue, 1e-9) || e.DebtRatio > 0.8 * p.DefaultDebtRatio)
             yield return new Alert("econ_debt_crisis", AlertSeverity.Danger, "Debt crisis looming",
                 $"Interest takes {Pct(e.Interest / Math.Max(e.Revenue, 1e-9))} of revenue (default at {Pct(p.DefaultInterestShare)}). Raise taxes or cut spending.");
+        if (e.Declining)
+            yield return new Alert("econ_decline", AlertSeverity.Danger, "Our nation is in decline",
+                $"Infrastructure, industry and skills lose up to {Pct(d.Wear)} a year until strain ({e.Strain:0}) falls to {d.Exit:0}. Main causes: {Decline.Causes(d, e, worldAge)}. Open the budget (F).");
+        else if (e.Strain >= d.Warn)
+            yield return new Alert("econ_strain", AlertSeverity.Warning, "Signs of decline",
+                $"Strain is {e.Strain:0}; at {d.Enter:0} we go into decline. Main causes: {Decline.Causes(d, e, worldAge)}. Open the budget (F).");
         if (e.Balance < 0 && e.Gdp > 0 && -e.Balance * 12 / e.Gdp > 0.03)
             yield return new Alert("econ_deficit", AlertSeverity.Warning, "Budget deficit",
                 $"We are borrowing {Money(-e.Balance)} a month ({Pct(-e.Balance * 12 / e.Gdp)} of GDP a year).");
@@ -196,6 +202,8 @@ public sealed class EconomyPresentation : IPresentationSource
         }
 
         var stab = EconomyModel.StabilityTarget(p, n);
+        var dp = DeclineParams.For(sim.Content);
+        var strain = Decline.Pressures(dp, e, Decline.WorldAge(sim.State));
         var sliders = ImmutableArray.Create(
             new BudgetSlider("tax", "Tax rate", e.TaxRate, p.TaxMin, p.TaxMax, month * eff,
                 $"Collected at {Pct(eff)} efficiency (rises with wealth and stability). Above {Pct(EconomyModel.NormalTax(p, e))} it hurts stability."),
@@ -232,6 +240,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Mobilized reservists", e.SpendMobilization),
                 new BreakdownLine("Corruption", e.SpendCorruption),
                 new BreakdownLine("Debt interest", e.Interest))),
-            e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs));
+            e.Balance, Sectors(e), AgeGroups(e), month, eff, e.SocialRequired, sliders, ImmutableArray.Create(costs),
+            e.Strain, e.Declining, dp.Enter, dp.Exit, new Breakdown("Strain is moving toward", strain.Sum(l => l.Value), "0.0", strain.Select(l => new BreakdownLine(l.Label, l.Value)).ToImmutableArray()));
     }
 }

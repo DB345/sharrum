@@ -60,6 +60,8 @@ internal sealed class EconomyReport
             ["meanTier"] = Math.Round(nations.Average(x => (double)x.Economy.Tier), 3),
             ["tiers"] = new JsonArray(tiers.Select(t => (JsonNode?)t).ToArray()),
             ["paths"] = Paths(nations),
+            ["declining"] = nations.Count(x => x.Economy.Declining),
+            ["strained"] = nations.Count(x => x.Economy.Strain >= 40),
         });
     }
 
@@ -104,6 +106,9 @@ internal sealed class EconomyReport
             {
                 ["id"] = x.Id,
                 ["path"] = x.Ideas.Path,
+                ["strain"] = new JsonArray(Meridian.Sim.Economy.Decline.Pressures(Meridian.Sim.Economy.DeclineParams.For(_sim.Content), e, Meridian.Sim.Economy.Decline.WorldAge(_sim.State))
+                    .Select(l => Math.Round(l.Value, 1)).Prepend(Math.Round(e.Strain, 1)).Append(Math.Round(Meridian.Sim.Economy.Decline.LostIndustry(Meridian.Sim.Economy.DeclineParams.For(_sim.Content), e), 3)).Select(v => (JsonNode?)v).ToArray()),
+                ["declining"] = e.Declining,
                 ["name"] = x.Name,
                 ["population"] = new JsonArray(Math.Round(_startPop[x.Id]), Math.Round(e.Population)),
                 ["gdp"] = new JsonArray(Math.Round(_startGdp[x.Id], 3), Math.Round(e.Gdp, 3)),

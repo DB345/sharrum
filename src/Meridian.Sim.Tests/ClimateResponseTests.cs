@@ -187,7 +187,8 @@ public class ClimateResponseTests
         var coast = sim.Map.Provinces.First(p => p.Coastal && p.Elevation == Elevation.Lowland);
         var x = s.Province(coast.Id);
         x.Infrastructure = 10;
-        s.Climate.CumulativeGt = 1050;
+        // Just above the first stage (1.5 degrees), within reach of shading.
+        s.Climate.CumulativeGt = 0.54 / sim.Content.Defines.GetDouble("climate.degrees_per_gt");
         pulse.OnMonth(sim);
         double damaged = x.Infrastructure;
         Assert.Equal(1, s.Climate.Stage);

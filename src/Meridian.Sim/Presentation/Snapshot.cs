@@ -54,7 +54,8 @@ public sealed record PlayerEconomy(
     Breakdown Sectors, Breakdown AgeGroups,
     double MonthlyGdp, double TaxEfficiency, double SocialRequired,
     ImmutableArray<BudgetSlider> Sliders,
-    ImmutableArray<double> InvestCosts)
+    ImmutableArray<double> InvestCosts,
+    double Strain, bool Declining, double DeclineAt, double RecoverAt, Breakdown StrainBreakdown)
 {
     public double InvestCost(int province, int track) => InvestCosts[(province - 1) * 3 + track];
 }

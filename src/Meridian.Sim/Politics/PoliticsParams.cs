@@ -67,6 +67,8 @@ public sealed class PoliticsParams
     public double CoupLegitimacyWeight { get; }
     public double CoupWarExhaustion { get; }
     public int CoupCooldownMonths { get; }
+    /// <summary>Months after any change of government before a revolution or collapse can start to build.</summary>
+    public int RegimeGraceMonths { get; }
     public double CoupStabilityHit { get; }
     public double CoupLegitimacy { get; }
     public double RevolutionApproval { get; }
@@ -188,6 +190,7 @@ public sealed class PoliticsParams
         CoupLegitimacyWeight = d.GetDouble("politics.coup_legitimacy_weight");
         CoupWarExhaustion = d.GetDouble("politics.coup_war_exhaustion");
         CoupCooldownMonths = d.GetInt("politics.coup_cooldown_months");
+        RegimeGraceMonths = d.GetInt("politics.regime_grace_months");
         CoupStabilityHit = d.GetDouble("politics.coup_stability_hit");
         CoupLegitimacy = d.GetDouble("politics.coup_legitimacy");
         RevolutionApproval = d.GetDouble("politics.revolution_approval");

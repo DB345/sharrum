@@ -21,7 +21,7 @@ public partial class BudgetPanel : PanelContainer
 
     public const int Width = 460;
     private VBoxContainer _body = null!;
-    private Label _title = null!, _summary = null!, _lines = null!, _balance = null!, _stability = null!;
+    private Label _title = null!, _summary = null!, _lines = null!, _balance = null!, _stability = null!, _strain = null!;
     private ScrollContainer _expenses = null!;
     private CheckBox _relief = null!;
     private CrisisView? _crises;
@@ -55,6 +55,9 @@ public partial class BudgetPanel : PanelContainer
         _stability = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_stability, () => _econ is null ? null : new TooltipContent(null, _econ.StabilityBreakdown));
         _body.AddChild(_stability);
+        _strain = new Label { MouseFilter = MouseFilterEnum.Stop };
+        Tooltips.Attach(_strain, () => _econ is null ? null : new TooltipContent("Ageing, military overreach, debt and lost industries build strain over years. In decline, infrastructure, industry and skills wear out faster than we renew them.", _econ.StrainBreakdown));
+        _body.AddChild(_strain);
         _body.AddChild(new HSeparator());
 
         _expenses = new ScrollContainer
@@ -167,7 +170,7 @@ public partial class BudgetPanel : PanelContainer
         {
             _title.Text = "BUDGET";
             _summary.Text = "You are observing. Choose a nation (\"Play as\" in the province panel) to manage its budget.";
-            _lines.Text = _balance.Text = _stability.Text = "";
+            _lines.Text = _balance.Text = _stability.Text = _strain.Text = "";
             foreach (var (s, l) in _sliders.Values) { s.Editable = false; l.Text = ""; }
             _auto.Disabled = true;
             return;
@@ -179,6 +182,7 @@ public partial class BudgetPanel : PanelContainer
             $"Debt {EconomyPresentation.Money(e.Debt)} ({Pct(e.DebtRatio)} of GDP), rating {e.Rating}, average interest {Pct(e.InterestRate)}, new loans {Pct(e.MarketRate)}" +
             (e.DefaultMonthsLeft > 0 ? $"\nIN DEFAULT: {e.DefaultMonthsLeft} months before lenders return" + (e.Austerity > 0 ? $"; {Pct(e.Austerity)} of spending was cut" : "") : "");
         _stability.Text = $"Stability {e.Stability:+0.00;-0.00;0.00} (moving toward {e.StabilityBreakdown.Total:+0.00;-0.00;0.00}; hover for reasons)";
+        _strain.Text = $"Strain {e.Strain:0} (moving toward {e.StrainBreakdown.Total:0}; hover for reasons) · " + (e.Declining ? $"IN DECLINE until it falls to {e.RecoverAt:0}" : $"decline starts at {e.DeclineAt:0}");
         var c = CultureInfo.InvariantCulture;
         var sb = new System.Text.StringBuilder();
         foreach (var l in e.Expenses.Lines) if (l.Value != 0) sb.AppendLine($"   {l.Label,-16} {EconomyPresentation.Money(l.Value)}");

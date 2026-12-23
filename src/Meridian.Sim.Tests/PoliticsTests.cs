@@ -269,4 +269,33 @@ public class PoliticsTests
         Assert.True(weak > 2 * healthy && strongman > 1.5 * weak, $"{healthy} {weak} {strongman}");
         Assert.Equal(0, PoliticsModel.BackslideRisk(Cat, P, sim.State.Nation(Nation(sim, "SAU")))); // only democracies
     }
+
+    [Fact]
+    public void ANewGovernmentGetsAGraceBeforeTheNextRevolutionOrCollapse()
+    {
+        var sim = NewSim();
+        var n = sim.State.Nation(Nation(sim, "SAU"));
+        Assert.Equal(0, n.Politics.RegimeGrace); // the regimes of 1999 are old ones
+        PoliticsActions.ChangeGovernment(sim, n, Cat.Government("autocracy"), -1, "revolution", "test", sim.State.Rng);
+        Assert.Equal(P.RegimeGraceMonths, n.Politics.RegimeGrace);
+        int revolutions = 0, months = 0;
+        void Crisis()
+        {
+            n.Economy.Stability = -3;
+            n.Politics.Approval = 0;
+            n.Politics.CoupCooldown = 12; // leave the army out of it
+            StepMonths(sim, 1);
+            months++;
+        }
+        while (n.Politics.RegimeGrace > 1)
+        {
+            Crisis();
+            revolutions += n.Politics.RevolutionMonths + n.Politics.CollapseMonths;
+        }
+        Assert.Equal(0, revolutions);
+        Assert.Equal(P.RegimeGraceMonths - 1, months);
+        Crisis();
+        Crisis();
+        Assert.True(n.Politics.RevolutionMonths > 0); // then a lasting crisis counts again
+    }
 }

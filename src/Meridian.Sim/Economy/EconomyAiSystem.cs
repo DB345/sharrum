@@ -31,10 +31,12 @@ public sealed class EconomyAiSystem : ISimSystem
         e.AutoInvest = true;
         double step = p.AiTaxStep;
 
-        double debtTarget = p.AiDebtTarget.At(m) / e.AiThrift;
+        // A nation in decline reforms: lighter armed forces in peacetime and less debt.
+        var reform = sim is null ? (Military: double.PositiveInfinity, DebtCut: 0.0) : Decline.AiReform(sim, sim.State.Nation(nation));
+        double debtTarget = p.AiDebtTarget.At(m) / e.AiThrift - reform.DebtCut;
         // In a debt crisis the AI trims guns and labs before it lets the country default.
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
-        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
+        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(Math.Min(p.SliderMax, reform.Military), e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
         double research = Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1);
         if (sim is not null) research = Math.Max(research, Ideas.AutomatedPaths.AiResearchFloor(sim, sim.State.Nation(nation), crisis));
         e.Research = Toward(e.Research, Math.Min(p.SliderMax, research), step);

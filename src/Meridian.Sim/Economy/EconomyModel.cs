@@ -122,6 +122,9 @@ public sealed class NationEconomy
     public double AverageDevelopment { get; set; }
     public int Tier { get; set; }
     public double GdpLastYear { get; set; }
+    /// <summary>Points of long-run strain (<see cref="Decline"/>), and whether the nation is in decline.</summary>
+    public double Strain { get; set; }
+    public bool Declining { get; set; }
     /// <summary>GDP growth over the last full year.</summary>
     public double Growth { get; set; }
 

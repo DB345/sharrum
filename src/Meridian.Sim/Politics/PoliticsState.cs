@@ -117,6 +117,8 @@ public sealed class NationPolitics
     public AiBias Bias { get; set; } = new();
 
     public int CoupCooldown { get; set; }
+    /// <summary>Months left before a revolution or collapse can start to build against a new government.</summary>
+    public int RegimeGrace { get; set; }
     /// <summary>Consecutive months with revolutionary conditions (low approval and stability).</summary>
     public int RevolutionMonths { get; set; }
     public int CollapseMonths { get; set; }
