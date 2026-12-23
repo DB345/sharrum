@@ -60,7 +60,13 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Result, 10 new seeds (26–35) to 2200:** single leaders now fall, but the overall order moves only a little more. See [the results](../reports/decline-6.9.md).
 - **Pass mark not met:** 4 of 10 seeds pass every check. The mark is 8.
 - **Checks:** all 462 tests pass, and seeds 1–5 to 2050 pass every sanity check.
-- **Next:** late corporations that stop merging and failing, late war bursts, and quiet decades for governments.
+
+### Milestone 2: pass mark, second attempt
+
+- **Fixed:** corporations that stopped merging late in a campaign, war bursts, and decades with too few government changes.
+- **Result, 10 new seeds (36–45) to 2200:** 7 pass every check, up from 4. The mark is 8. See [the results](../reports/pass-mark-6.9.md).
+- **Checks:** all 463 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Next:** nations stuck in repeated default, which cause two of the three failures.
 
 ### Playtest checklist
 

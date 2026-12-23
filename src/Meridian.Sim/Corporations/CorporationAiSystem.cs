@@ -127,8 +127,11 @@ public sealed class CorporationAiSystem : ISimSystem
                 .OrderByDescending(c => c.Wealth * (c.Presence.ContainsKey(nation) ? 0.5 : 1)).ThenBy(c => c.Id).FirstOrDefault();
             if (c is not null) Corp.Court(sim, nation, c.Id);
         }
+        // State backing does not last for ever: governments review it, free-market ones more often. An unshielded firm can be bought.
+        if (w.Champions.ContainsKey(nation) && s.Rng.Chance(p.AiChampionDropChance * (Has("globalist", "reformer") ? 2 : 1)))
+            Corp.SetChampion(sim, nation, 0);
         // A national champion: the largest home corporation.
-        if (!w.Champions.ContainsKey(nation) && s.Rng.Chance(p.AiChampionChance * (Has("industrialist", "isolationist") ? 2 : 1)))
+        else if (!w.Champions.ContainsKey(nation) && s.Rng.Chance(p.AiChampionChance * (Has("industrialist", "isolationist") ? 2 : 1)))
         {
             var c = w.Corporations.Where(c => c.Home == nation).OrderByDescending(c => c.Wealth).ThenBy(c => c.Id).FirstOrDefault();
             if (c is not null && Corp.ChampionProblem(sim, nation, c.Id) is null) Corp.SetChampion(sim, nation, c.Id);

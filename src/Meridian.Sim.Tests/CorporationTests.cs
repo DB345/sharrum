@@ -269,4 +269,28 @@ public class CorporationTests
         resumed.RunUntil(new GameDate(2002, 6, 1));
         Assert.Equal(sim.StateHash(), resumed.StateHash());
     }
+
+    [Fact]
+    public void AiGovernmentsReviewTheirChampions()
+    {
+        var sim = Quiet();
+        var s = sim.State;
+        var backed = new List<int>();
+        foreach (var c in s.Corporations.Corporations.OrderByDescending(c => c.Wealth))
+            if (Corp.ChampionProblem(sim, c.Home, c.Id) is null && !s.Corporations.Champions.ContainsKey(c.Home))
+            {
+                Corp.SetChampion(sim, c.Home, c.Id);
+                backed.Add(c.Home);
+            }
+        Assert.True(backed.Count > 5);
+        // 120 checks each at 3% or more: backing that never ends would mean the AI does not review it.
+        var ai = new CorporationAiSystem();
+        int dropped = 0;
+        for (int i = 0; i < 120 && dropped == 0; i++)
+        {
+            ai.OnMonth(sim);
+            dropped = s.Corporations.Events.Count(e => e.Kind == "champion_dropped");
+        }
+        Assert.True(dropped > 0);
+    }
 }

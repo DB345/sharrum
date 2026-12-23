@@ -140,6 +140,7 @@ public sealed class CorporationParams
     public double AiNationalizeRelation { get; }
     public double AiCourtChance { get; }
     public double AiChampionChance { get; }
+    public double AiChampionDropChance { get; }
     public double AiContractChance { get; }
     public double AiTreasuryMonths { get; }
 
@@ -272,6 +273,7 @@ public sealed class CorporationParams
         AiNationalizeRelation = d.GetDouble("ai_corporation.nationalize_relation");
         AiCourtChance = d.GetDouble("ai_corporation.court_chance");
         AiChampionChance = d.GetDouble("ai_corporation.champion_chance");
+        AiChampionDropChance = d.GetDouble("ai_corporation.champion_drop_chance");
         AiContractChance = d.GetDouble("ai_corporation.contract_chance");
         AiTreasuryMonths = d.GetDouble("ai_corporation.treasury_months");
     }
