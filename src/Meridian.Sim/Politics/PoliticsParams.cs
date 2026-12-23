@@ -19,6 +19,8 @@ public sealed class PoliticsParams
     public double ApprovalUnemploymentWeight { get; }
     public double[] ApprovalMedia { get; }
     public double ApprovalTaxWeight { get; }
+    public double ApprovalNeglectWeight { get; }
+    public double ApprovalNeglectMax { get; }
     public double ApprovalAdjust { get; }
     public double[] LegitimacyMedia { get; }
     public double LegitimacyAdjust { get; }
@@ -138,6 +140,8 @@ public sealed class PoliticsParams
         ApprovalUnemploymentWeight = d.GetDouble("politics.approval_unemployment_weight");
         ApprovalMedia = d.GetDoubleList("politics.approval_media").ToArray();
         ApprovalTaxWeight = d.GetDouble("politics.approval_tax_weight");
+        ApprovalNeglectWeight = d.GetDouble("politics.approval_neglect_weight");
+        ApprovalNeglectMax = d.GetDouble("politics.approval_neglect_max");
         ApprovalAdjust = d.GetDouble("politics.approval_adjust");
         LegitimacyMedia = d.GetDoubleList("politics.legitimacy_media").ToArray();
         LegitimacyAdjust = d.GetDouble("politics.legitimacy_adjust");

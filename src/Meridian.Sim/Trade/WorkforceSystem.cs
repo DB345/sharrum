@@ -182,7 +182,7 @@ public sealed class WorkforceSystem : ISimSystem
             if (funded) w.Pending = 0;
             w.Unemployment *= 1 - D(policy == EmploymentPolicy.Retraining ? "retraining" : "recovery");
             double hardship = w.Unemployment * (policy == EmploymentPolicy.BasicIncome ? 1 - D("income_relief") : 1);
-            w.Unrest = hardship * D("unrest");
+            w.Unrest = hardship * D("unrest") * e.Path.JobUnrest;
             double lost = e.Gdp > 0 && !e.Automation ? w.Abroad.Sum(f => f.Value) / e.Gdp : 0;
             w.JobShare = D("jobs") * (w.HostBoost - Math.Min(lost, D("sector_share")));
             w.Labor = (w.JobShare - hardship) * D("labor");

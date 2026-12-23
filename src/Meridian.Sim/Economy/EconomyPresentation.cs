@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using Meridian.Sim.Content;
 using Meridian.Sim.Presentation;
 using Meridian.Sim.World;
 
@@ -52,7 +53,7 @@ public sealed class EconomyPresentation : IPresentationSource
         if (_cachedFor == (ctx.Nation, ctx.EconomyRevision)) return;
         _cachedFor = (ctx.Nation, ctx.EconomyRevision);
         var p = EconomyParams.For(ctx.Sim.Content);
-        _topBar = ctx.Nation == 0 ? WorldTopBar(ctx.Sim).ToArray() : NationTopBar(p, ctx.Sim.State.Nation(ctx.Nation)).ToArray();
+        _topBar = ctx.Nation == 0 ? WorldTopBar(ctx.Sim).ToArray() : NationTopBar(p, ctx.Sim.State.Nation(ctx.Nation), ctx.Sim.Content).ToArray();
         _alerts = ctx.Nation == 0 ? Array.Empty<Alert>() : NationAlerts(p, ctx.Sim.State.Nation(ctx.Nation)).ToArray();
     }
 
@@ -69,7 +70,7 @@ public sealed class EconomyPresentation : IPresentationSource
                 .Select(g => new BreakdownLine(p.TierNames[g.Key], g.Sum(n => n.Economy.Population))).ToImmutableArray()), Text: People(pop));
     }
 
-    private static IEnumerable<TopBarItem> NationTopBar(EconomyParams p, NationState n)
+    private static IEnumerable<TopBarItem> NationTopBar(EconomyParams p, NationState n, ContentDatabase content)
     {
         var e = n.Economy;
         yield return new TopBarItem("treasury", "Treasury", e.Treasury, new Breakdown("Last month (billions)", e.Balance, "N2",
@@ -108,12 +109,12 @@ public sealed class EconomyPresentation : IPresentationSource
                 new BreakdownLine("Average interest (%)", e.InterestRate * 100),
                 new BreakdownLine("New borrowing rate (%)", EconomyModel.MarketRate(p, e.Rating) * 100)), Additive: false),
             Text: $"{Money(e.Debt)} ({p.RatingNames[e.Rating]})");
-        yield return new TopBarItem("tier", "Tier", e.Tier, null, Text: p.TierNames[e.Tier],
+        yield return new TopBarItem("tier", "Tier", e.Tier, null, Text: Ideas.AutomatedPaths.TierName(p, n, content),
             Hint: $"Average development {e.AverageDevelopment:N1}, GDP per person {e.GdpPerCapita:N0} $.\n" +
                   (e.Tier + 1 < p.TierNames.Length
                       ? $"Next tier ({p.TierNames[e.Tier + 1]}): development {p.TierMinDevelopment[e.Tier + 1]:N0} and {p.TierMinGdpPerCapita[e.Tier + 1]:N0} $ per person." +
                         (e.Tier == 3 && !e.Automation ? " Also requires AI workforce." : "")
-                      : "Automated production offsets workforce aging."));
+                      : "Automated production offsets workforce aging. Choose a path in Politics (I), Path tab."));
     }
 
     public static Breakdown Sectors(NationEconomy e) => new("GDP by sector (billions)", e.Gdp, "N1", ImmutableArray.Create(
@@ -148,7 +149,8 @@ public sealed class EconomyPresentation : IPresentationSource
             yield return new Alert("econ_unstable", AlertSeverity.Warning, "Unrest", $"Stability is {e.Stability:+0.0;-0.0}. Tax collection and growth suffer.");
         if (e.SocialRequired > 0 && e.Social < 0.9 * e.SocialRequired)
             yield return new Alert("econ_social", AlertSeverity.Warning, "Underfunded social services",
-                $"Social spending is {Pct(e.Social)} of GDP; our pensioners and services need {Pct(e.SocialRequired)}.");
+                $"Social spending is {Pct(e.Social)} of GDP; our pensioners and services need {Pct(e.SocialRequired)}." +
+                (EconomyModel.SocialNeglect(p, e) > 0 ? $" Neglect is cutting private investment by {Pct(EconomyModel.NeglectGrowthLoss(p, e))} and costing approval." : ""));
         if (!e.AutoInvest && e.DevelopmentFund > 0.002 * e.Gdp)
             yield return new Alert("econ_fund_idle", AlertSeverity.Opportunity, "Development money waiting",
                 $"{Money(e.DevelopmentFund)} sits in the development fund. Invest in provinces or turn auto-invest on.");
@@ -200,11 +202,11 @@ public sealed class EconomyPresentation : IPresentationSource
             new BudgetSlider("military", "Military", e.Military, 0, p.SliderMax, month, "Upkeep for the armed forces (units arrive in Phase 6)."),
             new BudgetSlider("development", "Development", e.Development, 0, p.SliderMax, month, "Paid into the development fund, which raises province development."),
             new BudgetSlider("research", "Research", e.Research, 0, p.SliderMax, month, "Funds research: more spending means more research points (with diminishing returns). See the technology panel (K)."),
-            new BudgetSlider("social", "Social", e.Social, 0, p.SliderMax, month,
-                $"Pensions, health and education. We need {Pct(e.SocialRequired)} of GDP; less hurts stability, more helps a little."));
+            new BudgetSlider("social", "Social", e.Social, 0, p.SocialSliderMax, month,
+                $"Pensions, health and education. We need {Pct(e.SocialRequired)} of GDP; less hurts stability, more helps a little. Below {Pct((1 - p.NeglectGrace) * e.SocialRequired)}, neglect also cuts growth and approval."));
 
         return new PlayerEconomy(nation,
-            p.TierNames[e.Tier], e.Gdp, e.GdpPerCapita, e.Growth, e.Population, e.AverageDevelopment,
+            Ideas.AutomatedPaths.TierName(p, n, sim.Content), e.Gdp, e.GdpPerCapita, e.Growth, e.Population, e.AverageDevelopment,
             e.Treasury, e.Debt, e.DebtRatio, p.RatingNames[e.Rating], e.InterestRate, EconomyModel.MarketRate(p, e.Rating),
             e.DevelopmentFund, e.AutoInvest, e.DefaultMonthsLeft, e.Austerity,
             e.Stability, new Breakdown("Stability is moving toward", stab.Sum(l => l.Value), "+0.00;-0.00;0.00", stab.Select(l => new BreakdownLine(l.Label, l.Value)).ToImmutableArray()),

@@ -11,7 +11,7 @@ public static class TechActions
         var e = n.Economy;
         double spend = TechModel.ResearchSpending(e);
         if (spend <= 0) spend = Math.Max(1e-6, e.Gdp * 0.001);
-        double pts = p.RpScale * Math.Pow(spend, p.RpSizeExponent) * TechModel.HumanCapitalFactor(p, e) * (1 + n.Tech.Effects.Research);
+        double pts = p.RpScale * Math.Pow(spend, p.RpSizeExponent) * TechModel.HumanCapitalFactor(p, e) * (1 + n.Tech.Effects.Research) * n.Tech.Path.Research;
         return pts > 0 ? spend / pts : 0;
     }
 

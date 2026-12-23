@@ -93,6 +93,8 @@ public sealed class NationTech
     /// <summary>Current modifiers (techs plus completed projects). Derived; rebuilt on load and whenever a tech is learned.</summary>
     [JsonIgnore] public TechModifiers Effects { get; set; } = new();
     [JsonIgnore] public int KnownCount { get; set; }
+    /// <summary>The Automated path in effect. Derived with <see cref="Effects"/>.</summary>
+    [JsonIgnore] public Ideas.AutomatedPathDef Path { get; set; } = Ideas.AutomatedPathDef.None;
 }
 
 /// <summary>A world project being built or finished.</summary>

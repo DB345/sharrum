@@ -145,6 +145,7 @@ public partial class Main : Node2D
                 case "--speed": speed = NextInt(); break;
                 case "--advance": advance = NextInt(); break;
 #if MERIDIAN_UI_TESTS
+                case "--load": _loaded = Simulation.Load(Next(), content); break;
                 case "--capture-relations": case "--capture-launch": case "--capture-picker": break;
 #endif
                 case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;

@@ -226,7 +226,7 @@ public sealed class SnapshotBuilder
             var nt = _sim.State.Nation(x.Id).Tech;
             var eras = Technology.TechCatalog.For(_sim.Content).Eras;
             return new LedgerNationRow(x.Id, x.Name, x.Provinces, x.AreaKm2, coastal[x.Id], cap?.Name ?? "", continent,
-                e.Population, e.Gdp, e.GdpPerCapita, e.Tier, p.TierNames[e.Tier], e.Stability, p.RatingNames[e.Rating], e.Rating,
+                e.Population, e.Gdp, e.GdpPerCapita, e.Tier, Ideas.AutomatedPaths.TierName(p, _sim.State.Nation(x.Id), _sim.Content), e.Stability, p.RatingNames[e.Rating], e.Rating,
                 nt.Era, eras[Math.Min(nt.Era, eras.Count - 1)].Name, nt.KnownCount);
         }).ToImmutableArray();
     }

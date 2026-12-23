@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "required": ["paths"], "additionalProperties": false,
+  "properties": {
+    "$comment": { "type": "string" },
+    "paths": { "type": "array", "minItems": 1, "items": {
+      "type": "object", "required": ["id", "name", "description", "needs", "output"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z_]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "needs": { "type": "object", "additionalProperties": false, "properties": {
+          "resources": { "type": "number", "minimum": 0, "maximum": 1 },
+          "research": { "type": "number", "minimum": 0, "maximum": 0.25 },
+          "stability": { "type": "number", "minimum": -3, "maximum": 3 },
+          "maxDebt": { "type": "number", "exclusiveMinimum": 0 }
+        } },
+        "endsOnDefault": { "type": "boolean" },
+        "output": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "exclusiveMinimum": 0 } },
+        "research": { "type": "number", "exclusiveMinimum": 0 },
+        "extraction": { "type": "number", "exclusiveMinimum": 0 },
+        "royalty": { "type": "number", "exclusiveMinimum": 0 },
+        "borrowing": { "type": "number" },
+        "taxEfficiency": { "type": "number" },
+        "recessionDrag": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "recessionStability": { "type": "number", "minimum": 0 },
+        "powerDemand": { "type": "number", "minimum": 0 },
+        "jobUnrest": { "type": "number", "minimum": 0 },
+        "machineCapacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "stability": { "type": "number" },
+        "socialNeed": { "type": "number", "minimum": 0 },
+        "migration": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    } }
+  }
+}

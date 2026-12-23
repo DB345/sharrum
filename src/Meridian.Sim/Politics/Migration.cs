@@ -32,7 +32,7 @@ public static class Migration
                 double ratio = dst.Economy.GdpPerCapita / Math.Max(1, e.GdpPerCapita);
                 if (ratio < p.MigMinIncomeGap) continue;
                 double km = PoliticsModel.DistanceKm(sim.Map, src.Capital, dst.Capital);
-                double pull = Math.Pow(ratio, p.MigPullIncomeExponent) * Math.Max(0.1, 1 + p.MigPullStability * dst.Economy.Stability) / (1 + km / p.MigDistanceKm);
+                double pull = Math.Pow(ratio, p.MigPullIncomeExponent) * Math.Max(0.1, 1 + p.MigPullStability * dst.Economy.Stability) / (1 + km / p.MigDistanceKm) * dst.Economy.Path.Migration;
                 pulls.Add((pull, p.MigPolicyMultiplier[Math.Clamp(dst.Politics.ImmigrationPolicy, 0, 2)], dst.Id));
             }
             if (pulls.Count == 0) continue;

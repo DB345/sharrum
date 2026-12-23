@@ -40,8 +40,10 @@ public static class TechModel
         if (pol != 1) lines.Add(new("× Government and leader", pol));
         double dip = e.DiplomacyResearch;
         if (dip != 1) lines.Add(new("× Research agreements, unions and tech race", dip));
+        double path = n.Tech.Path.Research;
+        if (path != 1) lines.Add(new("× " + n.Tech.Path.Name, path));
         if (e.ResearchBonus>0) lines.Add(new("× Universities, cabinet and grants", 1+e.ResearchBonus));
-        return (basePts * hc * mods * pol * dip * (1+e.ResearchBonus), lines);
+        return (basePts * hc * mods * pol * dip * path * (1+e.ResearchBonus), lines);
     }
 
     /// <summary>Cost at the anchor year, before penalties and discounts.</summary>
@@ -148,6 +150,7 @@ public static class TechModel
         Ideas.NationalIdeas.AddEffects(Ideas.IdeasCatalog.For(cat.Content), n, m);
         nt.Effects = m;
         nt.KnownCount = count;
+        nt.Path = Ideas.AutomatedPaths.Active(Ideas.AutomatedPathCatalog.For(cat.Content), n);
         Push(nt, n.Economy);
     }
 
@@ -163,7 +166,8 @@ public static class TechModel
     /// <summary>Copies the economy-facing factors (relative to the 1999 techs) onto the nation's economy.</summary>
     public static void Push(NationTech nt, NationEconomy e)
     {
-        e.TechFactor = new SectorOutput(OutputFactor(nt, 0), 1, OutputFactor(nt, 1), OutputFactor(nt, 2), OutputFactor(nt, 3));
+        e.TechFactor = new SectorOutput(OutputFactor(nt, 0), 1, OutputFactor(nt, 1), OutputFactor(nt, 2), OutputFactor(nt, 3)).Times(new SectorOutput(nt.Path.Output[0], 1, nt.Path.Output[1], nt.Path.Output[2], nt.Path.Output[3]));
+        e.Path = nt.Path;
         e.MortalityFactor = Ratio(1 - Math.Min(0.8, nt.Effects.Mortality), 1 - Math.Min(0.8, nt.Start.Mortality));
         e.TechTaxEfficiency = nt.Effects.TaxEfficiency - nt.Start.TaxEfficiency;
         e.TechStability = nt.Effects.Stability - nt.Start.Stability;
@@ -187,7 +191,7 @@ public static class TechModel
     }
 
     /// <summary>Deposit potential relative to 1999 from extraction techs.</summary>
-    public static double Extraction(NationTech nt) => Ratio(1 + nt.Effects.Extraction, 1 + nt.Start.Extraction);
+    public static double Extraction(NationTech nt) => Ratio(1 + nt.Effects.Extraction, 1 + nt.Start.Extraction) * nt.Path.Extraction;
 
     /// <summary>Adds a tech to a nation, logs how it came and rebuilds the nation's modifiers.</summary>
     public static void Learn(Simulation sim, int nation, int tech, TechSource source, int other = 0)

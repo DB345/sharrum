@@ -1497,6 +1497,7 @@
         "tax_min",
         "tax_max",
         "slider_max",
+        "social_slider_max",
         "efficiency",
         "efficiency_stability",
         "administration",
@@ -1529,6 +1530,10 @@
         },
         "slider_max": {
           "type": "number"
+        },
+        "social_slider_max": {
+          "type": "number",
+          "minimum": 0
         },
         "efficiency": {
           "type": "array",
@@ -1682,6 +1687,10 @@
         "social_weight",
         "social_min",
         "social_max",
+        "neglect_grace",
+        "neglect_stability",
+        "neglect_growth",
+        "neglect_growth_max",
         "tax_normal",
         "tax_pension_tolerance",
         "tax_pension_from",
@@ -1722,6 +1731,22 @@
         },
         "social_max": {
           "type": "number"
+        },
+        "neglect_grace": {
+          "type": "number",
+          "minimum": 0
+        },
+        "neglect_stability": {
+          "type": "number",
+          "minimum": 0
+        },
+        "neglect_growth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "neglect_growth_max": {
+          "type": "number",
+          "minimum": 0
         },
         "tax_normal": {
           "type": "array",
@@ -3563,6 +3588,8 @@
         "approval_unemployment_weight",
         "approval_media",
         "approval_tax_weight",
+        "approval_neglect_weight",
+        "approval_neglect_max",
         "approval_adjust",
         "legitimacy_media",
         "legitimacy_adjust",
@@ -3657,6 +3684,14 @@
         },
         "approval_tax_weight": {
           "type": "number"
+        },
+        "approval_neglect_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "approval_neglect_max": {
+          "type": "number",
+          "minimum": 0
         },
         "approval_adjust": {
           "type": "number"
@@ -6842,13 +6877,19 @@
     "ideas": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reform_techs", "legacy_scale", "stable_level", "ai_need_weight"],
+      "required": ["reform_techs", "legacy_scale", "stable_level", "ai_need_weight", "path_switch_years", "path_transition_years", "path_warning_years", "path_ai_switch_margin", "path_ai_personality", "path_ai_needs_met"],
       "properties": {
         "$comment": { "type": "string" },
         "reform_techs": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 1 }, "description": "Technologies gained during the campaign that unlock each reform tier." },
         "legacy_scale": { "type": "number", "minimum": 0, "maximum": 1, "description": "Strength of a founder's heritage kept after forming a new nation." },
         "stable_level": { "type": "number", "description": "Stability counted as stable for stability_years projects." },
-        "ai_need_weight": { "type": "number", "minimum": 0, "description": "How strongly AI reform choices follow pressing needs over plain output." }
+        "ai_need_weight": { "type": "number", "minimum": 0, "description": "How strongly AI reform choices follow pressing needs over plain output." },
+        "path_switch_years": { "type": "integer", "minimum": 0, "description": "Years an Automated path is held before a switch." },
+        "path_transition_years": { "type": "integer", "minimum": 0, "description": "Years without a bonus after a change of path." },
+        "path_warning_years": { "type": "integer", "minimum": 1, "description": "Years in a row a path's needs may be missed before it is lost." },
+        "path_ai_switch_margin": { "type": "number", "minimum": 0, "description": "How much better another path must score before the AI switches." },
+        "path_ai_personality": { "type": "number", "minimum": 0, "description": "Weight of a nation's standing thrift, science and social leanings in its choice of path." },
+        "path_ai_needs_met": { "type": "number", "minimum": 0, "description": "Added to a path's AI score when the nation meets its needs; a path without needs gets nothing." }
       }
     }
   },

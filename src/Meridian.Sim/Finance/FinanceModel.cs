@@ -35,7 +35,7 @@ public static class FinanceModel
 
     /// <summary>Yearly rate on new bonds: the rating's market rate plus the pass-through of tight or loose money.</summary>
     public static double IssueRate(EconomyParams p, FinanceRules r, NationEconomy e, NationFinance f)
-        => Math.Max(0.005, EconomyModel.MarketRate(p, Math.Min(e.Rating, p.RatingRates.Length - 1)) + r.RatePassThrough * RealGap(r, f));
+        => Math.Max(0.005, EconomyModel.MarketRate(p, Math.Min(e.Rating, p.RatingRates.Length - 1)) + r.RatePassThrough * RealGap(r, f) + e.Path.Borrowing);
 
     /// <summary>Maturity of new bonds in years: long for good ratings, short for poor ones.</summary>
     public static int IssueYears(FinanceRules r, int rating) => Math.Max(1, r.IssueYears[Math.Clamp(rating, 0, r.IssueYears.Length - 1)]);

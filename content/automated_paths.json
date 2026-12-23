@@ -1,0 +1,30 @@
+{
+  "$comment": "Paths at the Automated tier (docs/AUTOMATED_PATHS.md). Output (agriculture, manufacturing, services, tech), research, extraction, royalty, migration and jobUnrest are multipliers; the rest are added. needs: what a nation must meet to take and keep the path (shares of GDP).",
+  "paths": [
+    {
+      "id": "resource_state", "name": "Resource state",
+      "description": "Live off mines and wells, and make goods from cheap materials. The state collects more, but fewer people go into science.",
+      "needs": { "resources": 0.02 },
+      "output": [1, 1.35, 1, 0.97], "research": 0.85, "extraction": 1.4, "royalty": 1.5
+    },
+    {
+      "id": "finance_hub", "name": "Finance hub",
+      "description": "Bank for the world. Needs calm and sound books: recessions bite harder, and a default ends it.",
+      "needs": { "stability": 0.5, "maxDebt": 0.8 }, "endsOnDefault": true,
+      "output": [1, 0.85, 1.2, 1], "borrowing": -0.005, "taxEfficiency": 0.01,
+      "recessionDrag": 0.03, "recessionStability": 2
+    },
+    {
+      "id": "research_power", "name": "Research power",
+      "description": "Lead in science. Needs a large research budget every year; machines use more power and replace more jobs.",
+      "needs": { "research": 0.025 },
+      "output": [1, 1, 1, 1.08], "research": 1.2, "powerDemand": 0.1, "jobUnrest": 1.5
+    },
+    {
+      "id": "welfare_state", "name": "Welfare state",
+      "description": "Share what the machines make. Older people stay productive and newcomers arrive, but social needs cost more.",
+      "needs": {},
+      "output": [1, 1, 1, 1], "research": 0.95, "machineCapacity": 0.08, "stability": 0.5, "socialNeed": 0.03, "migration": 1.25
+    }
+  ]
+}

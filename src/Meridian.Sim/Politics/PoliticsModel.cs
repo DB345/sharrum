@@ -44,6 +44,8 @@ public static class PoliticsModel
         lines.Add(("Stability", Math.Clamp(p.ApprovalStabilityWeight * e.Stability, -20, 15)));
         double tax = Math.Max(0, e.TaxRate - EconomyModel.NormalTax(ep, e));
         if (tax > 0) lines.Add(("Tax burden", -Math.Min(20, p.ApprovalTaxWeight * tax)));
+        double neglect = EconomyModel.SocialNeglect(ep, e);
+        if (neglect > 0) lines.Add(("Neglected social services", -Math.Min(p.ApprovalNeglectMax, p.ApprovalNeglectWeight * neglect)));
         double media = p.ApprovalMedia[Math.Clamp(np.MediaControl, 0, 2)];
         if (media != 0) lines.Add(("Media control", media));
         double lead = TraitSum(cat, np, t => t.Approval);

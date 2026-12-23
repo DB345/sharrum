@@ -28,7 +28,8 @@ public partial class PoliticsPanel : PanelContainer
     private PlayerPolitics? _p;
     private Meridian.Sim.Ideas.PlayerIdeas? _i;
     private Label _ideasText = null!, _projectText = null!;
-    private GridContainer _ideas = null!;
+    private GridContainer _ideas = null!, _paths = null!;
+    private Label _pathText = null!;
     private PoliticsWorldSnapshot? _w;
     private readonly HashSet<string> _planPick = new();
 
@@ -96,6 +97,11 @@ public partial class PoliticsPanel : PanelContainer
         ib.AddChild(new Label { Text = "Reforms (each tier unlocks with technologies gained this campaign; choices are permanent):" });
         _ideas = Grid(ib, 4);
         _projectText = Text(ib);
+
+        var path = Box("Path");
+        _pathText = Text(path);
+        _paths = Grid(path, 5);
+        _paths.AddThemeConstantOverride("v_separation", 14);
     }
 
     private VBoxContainer Box(string name)
@@ -165,7 +171,7 @@ public partial class PoliticsPanel : PanelContainer
         _p = snap.PlayerPolitics;
         _w = snap.PoliticsWorld;
         _i = snap.PlayerIdeas;
-        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas }) Clear(g);
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths }) Clear(g);
         UpdateIdeas(_i, snap.PlayerNation);
         if (_w is null) return;
         UpdateWorld(snap, _w);
@@ -303,7 +309,7 @@ public partial class PoliticsPanel : PanelContainer
         if (x is null)
         {
             _ideasText.Text = "No national ideas.";
-            _projectText.Text = "";
+            _projectText.Text = _pathText.Text = "";
             return;
         }
         _ideasText.Text = $"{x.SetName.ToUpperInvariant()}\nHeritage — {x.Heritage.Name}: {x.Heritage.Effects}." +
@@ -326,6 +332,26 @@ public partial class PoliticsPanel : PanelContainer
         }
         _projectText.Text = $"National project — {x.ProjectName}: {x.ProjectGoal}. Reward: {x.ProjectReward.Effects}.\n" +
                             (x.ProjectDone ? "COMPLETE: the reward is permanent." : x.ProjectStarted ? $"Progress {F(x.ProjectProgress * 100, "0")}%." : "Begins once all three reforms are adopted.");
+        _pathText.Text = x.Paths.Status;
+        Header(_paths, "Path", "Gains", "Costs", "Needs", "");
+        foreach (var path in x.Paths.Paths)
+        {
+            var tone = path.Chosen ? new Color(0.6f, 0.95f, 0.55f) : x.Paths.Reached ? (Color?)null : dim;
+            Cell(_paths, path.Name, tone, path.Description);
+            Wrapped(_paths, path.Gains, tone);
+            Wrapped(_paths, path.Costs, tone);
+            Wrapped(_paths, path.Needs, path.Chosen || path.Problem is null ? tone : dim, 140);
+            if (path.Chosen) Cell(_paths, "chosen", tone);
+            else Choice(_paths, "Choose", false, path.Problem, path.Description, () => new Meridian.Sim.Ideas.ChoosePathCommand { Nation = nation, Path = path.Id }).SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        }
+    }
+
+    /// <summary>A cell of running text that wraps instead of widening the table.</summary>
+    private static void Wrapped(GridContainer grid, string text, Color? color, int width = 250)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(width, 0) };
+        if (color is { } c) label.AddThemeColorOverride("font_color", c);
+        grid.AddChild(label);
     }
 
     public void ShowTab(int index) => _tabs.CurrentTab = Math.Clamp(index, 0, _tabs.GetTabCount() - 1);

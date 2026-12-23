@@ -59,7 +59,22 @@ internal sealed class EconomyReport
             ["meanStability"] = Math.Round(nations.Average(x => x.Economy.Stability), 3),
             ["meanTier"] = Math.Round(nations.Average(x => (double)x.Economy.Tier), 3),
             ["tiers"] = new JsonArray(tiers.Select(t => (JsonNode?)t).ToArray()),
+            ["paths"] = Paths(nations),
         });
+    }
+
+    /// <summary>How many nations follow each Automated path, their share of world output, and how many have chosen none.</summary>
+    private JsonObject Paths(List<Meridian.Sim.World.NationState> nations)
+    {
+        double world = nations.Sum(x => x.Economy.Gdp);
+        var taken = nations.Where(x => Meridian.Sim.Ideas.AutomatedPaths.Reached(x.Economy)).ToList();
+        var o = new JsonObject();
+        foreach (var id in Meridian.Sim.Ideas.AutomatedPathCatalog.For(_sim.Content).Paths.Select(p => p.Id).Append(""))
+        {
+            var of = taken.Where(x => x.Ideas.Path == id).ToList();
+            o[id.Length == 0 ? "none" : id] = new JsonArray(of.Count, Math.Round(world > 0 ? of.Sum(x => x.Economy.Gdp) / world : 0, 3));
+        }
+        return o;
     }
 
     public JsonObject ToJson(Defines d)
@@ -88,6 +103,7 @@ internal sealed class EconomyReport
             nations.Add(new JsonObject
             {
                 ["id"] = x.Id,
+                ["path"] = x.Ideas.Path,
                 ["name"] = x.Name,
                 ["population"] = new JsonArray(Math.Round(_startPop[x.Id]), Math.Round(e.Population)),
                 ["gdp"] = new JsonArray(Math.Round(_startGdp[x.Id], 3), Math.Round(e.Gdp, 3)),

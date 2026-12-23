@@ -341,10 +341,11 @@ public sealed class FinanceSystem : ISimSystem
             f.Phase = phase; f.PhaseMonths = 0;
         }
         else f.PhaseMonths++;
+        if (f.Phase == Cycle.Recession) e.MonetaryDrag += e.Path.RecessionDrag;
 
         f.ArrearsMonths = e.Austerity > 0 ? f.ArrearsMonths + 1 : Math.Max(0, f.ArrearsMonths - 1);
         double inflationLine = Math.Clamp(-r.InflationStability * Math.Max(0, f.Inflation - f.Target - r.InflationTolerance), r.InflationStabilityMin, 0);
-        double cycleLine = Math.Clamp(r.RecessionStability * Math.Min(0, f.Gap - r.RecessionGap / 2), r.RecessionStabilityMin, 0);
+        double cycleLine = Math.Clamp(r.RecessionStability * Math.Min(0, f.Gap - r.RecessionGap / 2), r.RecessionStabilityMin, 0) * e.Path.RecessionStability;
         double mixLine = 0;
         for (int i = 0; i < FinanceCatalog.Kinds; i++) mixLine += (f.Mix[i] - f.BaseMix[i]) * cat.Taxes[i].Stability * r.MixEffectScale;
         e.FinanceStability = inflationLine + cycleLine + mixLine;

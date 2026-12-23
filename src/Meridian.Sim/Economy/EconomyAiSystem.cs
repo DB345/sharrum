@@ -35,7 +35,9 @@ public sealed class EconomyAiSystem : ISimSystem
         // In a debt crisis the AI trims guns and labs before it lets the country default.
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
         e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(p.SliderMax, e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
-        e.Research = Toward(e.Research, Math.Min(p.SliderMax, Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1)), step);
+        double research = Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1);
+        if (sim is not null) research = Math.Max(research, Ideas.AutomatedPaths.AiResearchFloor(sim, sim.State.Nation(nation), crisis));
+        e.Research = Toward(e.Research, Math.Min(p.SliderMax, research), step);
 
         // A promised or lobbied tax cut would undo every rise below and hide that the nation is cornered, so a debt crisis suspends it.
         double promisedCut = b.TaxOffset < 0 && crisis ? b.TaxOffset * p.AiCrisisPromises : b.TaxOffset;
@@ -50,7 +52,9 @@ public sealed class EconomyAiSystem : ISimSystem
         // Cornered: taxes at the cap and development at the floor while the books still need repair. Social spending is the last lever.
         bool cornered = tighten && e.TaxRate + step > taxCap && e.Development - p.AiDevStep < p.AiDevMin + b.DevelopmentOffset;
         double socialCut = cornered ? p.AiSocialAusterity : crisis ? p.AiSocialCrisis : 1;
-        e.Social = Toward(e.Social, Math.Min(p.SliderMax, e.SocialRequired * e.AiSocial * b.Social * socialCut + b.SocialOffset), step);
+        // Even the last lever stops where neglect starts to cost growth and approval.
+        double social = Math.Max(e.SocialRequired * (1 - p.NeglectGrace), e.SocialRequired * e.AiSocial * b.Social * socialCut + b.SocialOffset);
+        e.Social = Toward(e.Social, Math.Min(Math.Min(p.SocialSliderMax, p.SliderMax + e.Path.SocialNeed), social), step);
         sim?.Ai.Record(nation, "Budget", tighten ? "Consolidate" : loosen ? "Invest surplus" : "Hold",
             $"Balance {balanceShare:P1}, debt {e.DebtRatio:P1}, target {debtTarget:P1}", tighten ? repair : growth);
 

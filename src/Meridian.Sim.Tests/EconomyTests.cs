@@ -196,6 +196,40 @@ public class EconomyTests
     }
 
     [Fact]
+    public void NeglectedSocialNeedsCostGrowthApprovalAndStability()
+    {
+        var p = P;
+        var sim = NewSim();
+        var n = Largest(sim);
+        var e = n.Economy;
+        var cat = Politics.PoliticsCatalog.For(sim.Content);
+        var pp = Politics.PoliticsParams.For(sim.Content);
+        (double Growth, double Stability, double Approval) At(double funded)
+        {
+            e.Social = e.SocialRequired * funded;
+            return (EconomyModel.DriftRate(p, e), EconomyModel.StabilityTargetValue(p, n), Politics.PoliticsModel.Sum(Politics.PoliticsModel.ApprovalTarget(cat, pp, p, n)));
+        }
+
+        var full = At(1);
+        var near = At(1 - p.NeglectGrace);
+        var short30 = At(0.7);
+        var short60 = At(0.4);
+        // A gap inside the grace costs only a little stability.
+        Assert.Equal(full.Growth, near.Growth, 1e-12);
+        Assert.Equal(full.Approval, near.Approval, 1e-9);
+        // Past it, neglect costs all three, and a wider gap costs more.
+        Assert.True(short30.Growth < near.Growth && short60.Growth < short30.Growth);
+        Assert.True(short30.Approval < near.Approval && short60.Approval < short30.Approval);
+        Assert.True(near.Stability - short30.Stability > full.Stability - near.Stability);
+
+        // The AI never trims this deep, even when cornered by debt.
+        e.Social = e.SocialRequired;
+        e.Debt = e.Gdp * 2;
+        for (int i = 0; i < 60; i++) EconomyAiSystem.Decide(p, e);
+        Assert.Equal(0, EconomyModel.SocialNeglect(p, e), 1e-9);
+    }
+
+    [Fact]
     public void ADebtCrisisSuspendsAPromisedTaxCut()
     {
         var p = P;

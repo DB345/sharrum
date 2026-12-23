@@ -133,6 +133,18 @@ public sealed class NationIdeas
     public double ProjectBase { get; set; }
     /// <summary>Months in a row the stability goal has been met.</summary>
     public int ProjectMonths { get; set; }
+
+    // The Automated tier's path (AutomatedPaths).
+    /// <summary>The chosen path's id ("" = none).</summary>
+    public string Path { get; set; } = "";
+    /// <summary>Whether a path was ever chosen: every later choice needs a transition.</summary>
+    public bool PathTaken { get; set; }
+    /// <summary>Whether the path's effects count now. Saved, so a load mid-month matches the running game.</summary>
+    public bool PathActive { get; set; }
+    /// <summary>Months since the path was chosen, months of transition left, and months in a row its needs were missed.</summary>
+    public int PathMonths { get; set; }
+    public int PathTransition { get; set; }
+    public int PathMissed { get; set; }
 }
 
 // ---------------------------------------------------------------- rules
@@ -224,6 +236,8 @@ public static class NationalIdeas
             Legacy = old.Set,
             StartTechs = n.Tech.KnownCount,
             CarriedSlots = carried,
+            Path = old.Path, PathTaken = old.PathTaken, PathActive = old.PathActive,
+            PathMonths = old.PathMonths, PathTransition = old.PathTransition, PathMissed = old.PathMissed,
         };
         if (!sim.State.IsHuman(n.Id)) AiChoose(sim, n);
         Refresh(sim, n);
@@ -259,7 +273,7 @@ public static class NationalIdeas
         n.Ideas.ProjectMonths = 0;
     }
 
-    private static void Refresh(Simulation sim, NationState n)
+    internal static void Refresh(Simulation sim, NationState n)
     {
         TechModel.Recompute(TechCatalog.For(sim.Content), Trade.GoodsCatalog.For(sim.Content).Count, sim.State, n);
         sim.State.EconomyRevision++;
@@ -321,7 +335,9 @@ public static class NationalIdeas
         var cat = IdeasCatalog.For(sim.Content);
         foreach (var n in s.Nations)
         {
-            if (!n.Exists || cat.Set(n.Ideas.Set) is not { } set) continue;
+            if (!n.Exists) continue;
+            AutomatedPaths.Monthly(sim, n);
+            if (cat.Set(n.Ideas.Set) is not { } set) continue;
             var ni = n.Ideas;
             if (!s.IsHuman(n.Id) && ni.Reforms.Any(r => r < 0)) AiChoose(sim, n);
             if (!ni.ProjectStarted || ni.ProjectDone) continue;
@@ -418,6 +434,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         if (ctx.Nation <= 0) yield break;
         var cat = IdeasCatalog.For(ctx.Sim.Content);
         var n = s.Nation(ctx.Nation);
+        foreach (var a in AutomatedPaths.Alerts(ctx.Sim, n)) yield return a;
         if (cat.Set(n.Ideas.Set) is not { } set) yield break;
         int open = NationalIdeas.Unlocked(cat, n);
         for (int t = 0; t < open; t++)
@@ -449,7 +466,7 @@ public sealed record ReformTierView(int Tier, int UnlockTechs, bool Unlocked, in
 
 /// <summary>The player's national ideas.</summary>
 public sealed record PlayerIdeas(string SetName, IdeaLine Heritage, IdeaLine? Legacy, ImmutableArray<ReformTierView> Tiers, int Gained,
-    string ProjectName, string ProjectGoal, IdeaLine ProjectReward, bool ProjectStarted, bool ProjectDone, double ProjectProgress)
+    string ProjectName, string ProjectGoal, IdeaLine ProjectReward, bool ProjectStarted, bool ProjectDone, double ProjectProgress, PlayerPaths Paths)
 {
     public static PlayerIdeas? Build(Simulation sim, int nation)
     {
@@ -468,7 +485,7 @@ public sealed record PlayerIdeas(string SetName, IdeaLine Heritage, IdeaLine? Le
         return new PlayerIdeas(Adj(set.Name), new IdeaLine(Adj(set.Heritage.Name), Describe(sim, set.Heritage.Effects), true), legacy, tiers,
             NationalIdeas.Gained(n), set.Project.Name, NationalIdeas.GoalText(set.Project),
             new IdeaLine(set.Project.Name, Describe(sim, set.Project.Effects), n.Ideas.ProjectDone),
-            n.Ideas.ProjectStarted, n.Ideas.ProjectDone, NationalIdeas.Progress(sim, n, set.Project));
+            n.Ideas.ProjectStarted, n.Ideas.ProjectDone, NationalIdeas.Progress(sim, n, set.Project), PlayerPaths.Build(sim, n));
     }
 
     /// <summary>Effects in words, e.g. "+3% manufacturing output, +5% research".</summary>

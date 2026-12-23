@@ -16,7 +16,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -37,6 +37,7 @@ public static class SaveGame
         [11] = _ => { }, // Finance records (tax mix, central bank, debt ladder) are built from the loaded economy (Simulation.FromState).
         [12] = _ => { }, // NationFinance.Slump defaults to zero without prior months of recession data.
         [13] = MergeBonds, // Bonds due in the same month were never combined. Shrink each ladder.
+        [14] = _ => { }, // No nation has an Automated path yet. AI nations choose at the next monthly pulse.
     };
 
     private static void MergeBonds(JsonObject state)

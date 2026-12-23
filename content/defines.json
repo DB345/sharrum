@@ -375,6 +375,7 @@
     "tax_min": 0.05,
     "tax_max": 0.6,
     "slider_max": 0.25,
+    "social_slider_max": 0.35,
     "efficiency": [
       0.6,
       0.92
@@ -454,6 +455,10 @@
     "social_weight": 1.0,
     "social_min": -1.5,
     "social_max": 0.5,
+    "neglect_grace": 0.15,
+    "neglect_stability": 4,
+    "neglect_growth": 3,
+    "neglect_growth_max": 0.75,
     "tax_normal": [
       0.15,
       0.34
@@ -948,6 +953,8 @@
       10
     ],
     "approval_tax_weight": 150,
+    "approval_neglect_weight": 150,
+    "approval_neglect_max": 30,
     "approval_adjust": 0.12,
     "legitimacy_media": [
       0,
@@ -1860,6 +1867,12 @@
     "reform_techs": [3, 7, 14],
     "legacy_scale": 0.5,
     "stable_level": 0.5,
-    "ai_need_weight": 3.0
+    "ai_need_weight": 3.0,
+    "path_switch_years": 20,
+    "path_transition_years": 5,
+    "path_warning_years": 2,
+    "path_ai_switch_margin": 0.3,
+    "path_ai_personality": 1,
+    "path_ai_needs_met": 0.2
   }
 }

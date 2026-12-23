@@ -27,7 +27,7 @@ public sealed class EconomySystem : ISimSystem
             Drift(p, state, n.Economy, ids);
             Aggregate(p, sim.Map, state, n, ids);
             Deterrence.Strategy.Allocate(sim, n);
-            Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12 * n.Economy.PoliticsRoyalty);
+            Budget(p, n.Economy, Trade.TradeParams.For(sim.Content).RoyaltyRate * n.Trade.ResourceSales / 12 * n.Economy.PoliticsRoyalty * n.Economy.Path.Royalty);
             AutoInvest(p, sim.Map, state, n.Economy, ids);
             var e = n.Economy;
             e.Stability = Math.Clamp(e.Stability + (EconomyModel.StabilityTargetValue(p, n) - e.Stability) * p.StabAdjust, p.StabMin, p.StabMax);
@@ -139,7 +139,7 @@ public sealed class EconomySystem : ISimSystem
         e.AverageDevelopment = e.Population > 0 ? devWeighted / e.Population : 1;
         e.Modernization = EconomyModel.Modernization(p, e.GdpPerCapita);
         e.Tier = EconomyModel.Tier(p, e.AverageDevelopment, e.GdpPerCapita, e.Automation);
-        e.SocialRequired = EconomyModel.SocialRequired(p, e.Population > 0 ? old / e.Population : 0, e.Modernization);
+        e.SocialRequired = EconomyModel.SocialRequired(p, e.Population > 0 ? old / e.Population : 0, e.Modernization) + e.Path.SocialNeed;
     }
 
     /// <summary>One month of revenue and spending, then borrowing or repayment, debt service and default.</summary>

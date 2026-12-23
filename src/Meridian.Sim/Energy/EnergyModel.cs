@@ -69,7 +69,7 @@ public static class EnergyModel
     /// <summary>Wind and solar share the grid can take before integration costs and curtailment.</summary>
     public static double FlexCap(EnergyParams p, NationTech nt) => p.VreBaseCap + Math.Max(0, nt.Effects.GridFlex - nt.Start.GridFlex);
 
-    public static double PowerDemandGain(NationTech nt) => Math.Max(0, nt.Effects.PowerDemand - nt.Start.PowerDemand);
+    public static double PowerDemandGain(NationTech nt) => Math.Max(0, nt.Effects.PowerDemand - nt.Start.PowerDemand) + nt.Path.PowerDemand;
 
     /// <summary>Electricity demand (TWh/yr) with its factors, for the system and the tooltip.</summary>
     public static (double Twh, List<BreakdownLine> Lines) Demand(EnergyParams p, NationState n, double years)

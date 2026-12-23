@@ -45,7 +45,7 @@ public sealed class EconomyParams
     public double[] TierMinDevelopment, TierMinGdpPerCapita;
     // budget
     public Span TaxInitial, Efficiency, DevelopmentInitial, ResearchInitial, SocialBase;
-    public double TaxMin, TaxMax, SliderMax, EfficiencyStability, Administration, MilitaryInitial, PensionRatio, InitialDebtRatio, InitialTreasuryMonths, TreasuryBufferMonths;
+    public double TaxMin, TaxMax, SliderMax, SocialSliderMax, EfficiencyStability, Administration, MilitaryInitial, PensionRatio, InitialDebtRatio, InitialTreasuryMonths, TreasuryBufferMonths;
     // finance
     public string[] RatingNames;
     public double[] RatingDebtThresholds, RatingRates;
@@ -53,7 +53,7 @@ public sealed class EconomyParams
     public double UnstableNotches, UnstableBelow, Rollover, DefaultInterestShare, DefaultDebtRatio, DefaultHaircut, DefaultNotches;
     public int DefaultExclusionMonths, DefaultNotchMonths;
     // stability
-    public double StabMin, StabMax, StabInitial, StabBase, StabAdjust, SocialWeight, SocialMin, SocialMax, TaxWeight, TaxPenaltyMin,
+    public double StabMin, StabMax, StabInitial, StabBase, StabAdjust, SocialWeight, SocialMin, SocialMax, NeglectGrace, NeglectStability, NeglectGrowth, NeglectGrowthMax, TaxWeight, TaxPenaltyMin,
         GrowthWeight, GrowthExpectations, GrowthMin, GrowthMax, DefaultPenalty, TransitionalPenalty, ArrearsPenalty;
     public Span TaxNormal;
     public double TaxPensionTolerance, TaxPensionFrom;
@@ -128,6 +128,7 @@ public sealed class EconomyParams
         TaxMin = d.GetDouble("budget.tax_min");
         TaxMax = d.GetDouble("budget.tax_max");
         SliderMax = d.GetDouble("budget.slider_max");
+        SocialSliderMax = d.GetDouble("budget.social_slider_max");
         Efficiency = S("budget.efficiency");
         EfficiencyStability = d.GetDouble("budget.efficiency_stability");
         Administration = d.GetDouble("budget.administration");
@@ -164,6 +165,10 @@ public sealed class EconomyParams
         SocialWeight = d.GetDouble("stability.social_weight");
         SocialMin = d.GetDouble("stability.social_min");
         SocialMax = d.GetDouble("stability.social_max");
+        NeglectGrace = d.GetDouble("stability.neglect_grace");
+        NeglectStability = d.GetDouble("stability.neglect_stability");
+        NeglectGrowth = d.GetDouble("stability.neglect_growth");
+        NeglectGrowthMax = d.GetDouble("stability.neglect_growth_max");
         TaxNormal = S("stability.tax_normal");
         TaxPensionTolerance = d.GetDouble("stability.tax_pension_tolerance");
         TaxPensionFrom = d.GetDouble("stability.tax_pension_from");

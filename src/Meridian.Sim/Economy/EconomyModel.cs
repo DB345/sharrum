@@ -171,6 +171,8 @@ public sealed class NationEconomy
     [JsonIgnore] public double TechStability { get; set; }
     /// <summary>The nation knows a technology that unlocks the Automated tier.</summary>
     [JsonIgnore] public bool Automation { get; set; }
+    /// <summary>The Automated path in effect (pushed with the technology factors).</summary>
+    [JsonIgnore] public Ideas.AutomatedPathDef Path { get; set; } = Ideas.AutomatedPathDef.None;
 
     public double DebtRatio => Gdp > 0 ? Debt / Gdp : 0;
     public double Expenses => ProgramSpending + SpendMilitary + SpendDevelopment + SpendResearch + SpendSocial + SpendProjects + SpendSubsidy + SpendPower + SpendStrategic + SpendRelief + SpendClimate + Workforce.Spending + SpendIndustry + SpendMobilization + SpendAdministration + SpendCorruption + Interest;
@@ -236,7 +238,7 @@ public static class EconomyModel
 
     // Automated capacity retains part of the output otherwise lost to retirement.
     private static double Capacity(EconomyParams p, ProvinceState s, NationEconomy e) =>
-        (s.Working + (e.Tier == 4 && e.Automation ? p.MachineCapacity * s.Old : 0)) * s.HeatFactor * (1 - e.CrisisLoss);
+        (s.Working + (e.Tier == 4 && e.Automation ? (p.MachineCapacity + e.Path.MachineCapacity) * s.Old : 0)) * s.HeatFactor * (1 - e.CrisisLoss);
 
     /// <summary>Output in billions of 1999 US$ per year.</summary>
     public static SectorOutput Output(EconomyParams p, ProvinceDef def, ProvinceState s, NationEconomy e)
@@ -286,6 +288,18 @@ public static class EconomyModel
     public static double SocialRequired(EconomyParams p, double oldShare, double modernization)
         => oldShare * p.PensionRatio + p.SocialBase.At(modernization);
 
+    /// <summary>Social spending as a share of what the nation needs (1 = fully funded).</summary>
+    public static double SocialAdequacy(NationEconomy e) => e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
+
+    /// <summary>
+    /// How far social spending falls short beyond the tolerated gap (<c>stability.neglect_grace</c>): 0 when funded or nearly so.
+    /// Past the grace, neglect also costs stability, approval and private investment.
+    /// </summary>
+    public static double SocialNeglect(EconomyParams p, NationEconomy e) => Math.Max(0, 1 - SocialAdequacy(e) - p.NeglectGrace);
+
+    /// <summary>Share of development drift lost to neglected schools, health and pensions.</summary>
+    public static double NeglectGrowthLoss(EconomyParams p, NationEconomy e) => Math.Min(p.NeglectGrowthMax, p.NeglectGrowth * SocialNeglect(p, e));
+
     /// <summary>The tax rate the public accepts: higher in rich nations, and higher where an ageing population costs more in pensions.</summary>
     public static double NormalTax(EconomyParams p, NationEconomy e)
         => p.TaxNormal.At(e.Modernization) + p.TaxPensionTolerance * Math.Max(0, e.SocialRequired - p.SocialBase.At(e.Modernization) - p.TaxPensionFrom);
@@ -305,7 +319,7 @@ public static class EconomyModel
     public static double MarketRate(EconomyParams p, int rating) => p.RatingRates[rating];
 
     public static double TaxEfficiency(EconomyParams p, NationEconomy e)
-        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability) + e.TechTaxEfficiency + e.PoliticsTaxEfficiency, 0.1, 1.0);
+        => Math.Clamp(p.Efficiency.At(e.Modernization) * (1 + p.EfficiencyStability * e.Stability) + e.TechTaxEfficiency + e.Path.TaxEfficiency + e.PoliticsTaxEfficiency, 0.1, 1.0);
 
     /// <summary>The reasons behind a nation's stability target, as (label, value) lines that add up to the target.</summary>
     public static List<(string Label, double Value)> StabilityTarget(EconomyParams p, NationState n)
@@ -314,8 +328,7 @@ public static class EconomyModel
         var lines = new List<(string, double)> { ("Base", p.StabBase) };
         if (e.CrisisUnrest > 0) lines.Add(("Emergencies", -e.CrisisUnrest));
         if (e.Workforce.Unrest > 0) lines.Add(("Job displacement", -e.Workforce.Unrest));
-        double adequacy = e.SocialRequired > 0 ? e.Social / e.SocialRequired : 1;
-        lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (adequacy - 1), p.SocialMin, p.SocialMax)));
+        lines.Add(("Social spending", Math.Clamp(p.SocialWeight * (SocialAdequacy(e) - 1) - p.NeglectStability * SocialNeglect(p, e), p.SocialMin, p.SocialMax)));
         double taxPenalty = Math.Clamp(-p.TaxWeight * Math.Max(0, e.TaxRate - NormalTax(p, e)), p.TaxPenaltyMin, 0);
         lines.Add(("Tax burden", taxPenalty));
         lines.Add(("Economic growth", Math.Clamp(p.GrowthWeight * JudgedGrowth(p, e), p.GrowthMin, p.GrowthMax)));
@@ -324,6 +337,7 @@ public static class EconomyModel
         if (n.Status == "transitional") lines.Add(("Transitional administration", p.TransitionalPenalty));
         if (n.Trade.ShortageStability != 0) lines.Add(("Shortages", n.Trade.ShortageStability));
         if (e.TechStability != 0) lines.Add(("Technology and projects", e.TechStability));
+        if (e.Path.Stability != 0) lines.Add((e.Path.Name, e.Path.Stability));
         if (e.EnergyStability != 0) lines.Add(("Electricity", e.EnergyStability));
         if (e.GovernmentStability != 0) lines.Add(("Government", e.GovernmentStability));
         if (e.LegitimacyStability != 0) lines.Add(("Legitimacy and approval", e.LegitimacyStability));
@@ -354,5 +368,5 @@ public static class EconomyModel
 
     /// <summary>Yearly development drift (private investment) before each level's own slowdown: faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
-        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * e.InvestmentClimate;
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * (1 - NeglectGrowthLoss(p, e)) * e.InvestmentClimate;
 }
