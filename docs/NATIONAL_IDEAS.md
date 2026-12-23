@@ -10,6 +10,10 @@ Every nation has a named set of national ideas in `content/national_ideas.json` 
 - **Three reforms** unlock at 3, 7 and 14 technologies *gained this campaign* (`ideas.reform_techs`). Each tier is a permanent choice between two options and must be taken in order.
 - **National project** starts once all three reforms are adopted. Goals: GDP, GDP per capita, development, research, years of stability, regime transition, debt reduction or military power. Completing it grants a permanent reward.
 
+## Automated paths
+
+At the Automated tier a nation also chooses one of four [paths](AUTOMATED_PATHS.md). Code: `src/Meridian.Sim/Ideas/AutomatedPaths.cs`. UI: Politics (I) → Path.
+
 ## Formation and secession
 
 - **Formation** replaces the set with the formation's own. The founder's heritage stays as a **legacy** at half strength (`ideas.legacy_scale`). The number of reforms already adopted carries over as unlocked slots in the new set. The AI fills them at once; a human player chooses.

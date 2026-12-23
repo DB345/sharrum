@@ -20,7 +20,7 @@ namespace Meridian.Client;
 /// Client entry point. Starts the simulation on its own thread (<see cref="SimRunner"/>), then each frame
 /// reads the latest immutable <see cref="WorldSnapshot"/> and updates the map and the UI shell.
 /// The client holds no game logic: it only sends commands and changes the runner's pause and speed.
-/// Command line (after "--"): --observer, --campaign-check, --seed N, --nation N, --run, --speed 1-5, --advance DAYS,
+/// Command line (after "--"): --observer, --campaign-check, --seed N, --load SAVE, --nation N, --run, --speed 1-5, --advance DAYS,
 /// --mapmode political|deterrence|terrain|climate|risk|elevation|regions|continents|economy|development|population|resources|technology|power|government|separatism|opinion|relations|blocs|supply|air, --select PROVINCE_ID, --center LON LAT,
 /// --zoom Z, --ledger, --night, --overview NATION, --burn PROVINCE (repeatable; client-only war effects preview), --budget, --trade [TAB], --tech [TAB], --energy [TAB], --corporations [TAB], --politics [TAB], --diplomacy [TAB], --army [TAB], --select-army N, --select-fleet N (-1: our largest), --select-wing N (-1: our largest), --air-target PROVINCE_ID, --start-conflict NATION_ID, --aggressor (our nation annexes most of three neighbours), --war-torn PROVINCE [--closed-borders], --client-state NATION_ID, --hire UNITS, --resource GOOD_ID, --tooltip TOPBAR_KEY, --click-probe (mouse self-test: clicks provinces and units, drags the map and checks every visible button is reachable; prints PROBE lines and quits), --screenshot PATH, --quit-after-frames N.
 /// </summary>

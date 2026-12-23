@@ -16,7 +16,7 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 ### Evaluation and step 4 design
 
 - [Realism and playability](../reports/evaluation-6.9.md): world totals follow history, but countries start too alike, and a player who gives no orders for 50 years roughly matches the AI because underpaid social needs barely hurt.
-- [Four Automated paths](AUTOMATED_PATHS.md): proposal awaiting the owner's approval. Nothing is built.
+- [Four Automated paths](AUTOMATED_PATHS.md): approved and built (step 4 below).
 
 ### Milestone 2, steps 1 and 2: rivalry wars
 
@@ -42,7 +42,15 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Result, 15 seeds to 2200:** world output is 27–30 times 1999 (target 20–40), and about half of nations reach the top tier.
 - **Pass mark:** 6 of 10 new seeds (6–15) pass every check. The mark is 8. Wars and government changes stay in range on 8 of 10.
 - **Checks:** 446 of 446 tests pass, and seeds 1–5 to 2050 pass every sanity check.
-- **Next:** step 4 (split the Automated tier into different paths), then step 6 (let rankings move).
+
+### Milestone 2, step 4: social neglect and Automated paths
+
+- **Social neglect:** funding less than 85% of social needs costs growth, approval and stability. Leaving a budget alone for 50 years now costs the United States about 10% of output and Italy about a third.
+- **Paths:** at the Automated tier a nation chooses Resource state, Finance hub, Research power or Welfare state in Politics → Path. Save format 15.
+- **Balance, 10 new seeds (16–25) to 2200:** the paths are worth 3.6–4.7% of output each, and none passes half of takers in 2150. See [the results](../reports/automated-paths-6.9.md).
+- **Pass mark not met:** 4 of 10 seeds pass every check. The mark is 8. Most failures are near misses in one decade or 0.02 °C.
+- **Checks:** 455 of 455 tests pass, and seeds 1–5 to 2050 pass every sanity check.
+- **Next:** step 6 (let rankings move).
 
 ### Playtest checklist
 
@@ -51,6 +59,10 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 3. Take a facility or bilateral loan and check that it stays listed separately from bonds.
 4. Fight a war with your military rival. After peace, drop the rivalry and try to name them again: Diplomacy should say the war settled it.
 5. Play past 2050 and check that border conflicts end in ceasefires more often than in wars.
+6. Set social spending far below its need. Check that growth, approval and stability fall and that the tooltips say why.
+7. Start as a poor nation such as Nigeria. Check that its social needs feel hard but fixable.
+8. Reach the Automated tier, or run the client with `--load SAVE`. Choose a path in Politics → Path, then check the tier name in the top bar and the Ledger.
+9. Take Research power, cut the research budget below 2.5% and check that a warning appears.
 
 ## Alpha 6.8 integration preview
 
