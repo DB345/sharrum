@@ -13,6 +13,11 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 
 **Still open in Milestone 1 (owner):** push the `alpha-6.8` tag at `38774ad` (`main` already points there), retire the 6.7.1 branch, and record frame rates on a real PC.
 
+### Evaluation and step 4 design
+
+- [Realism and playability](../reports/evaluation-6.9.md): world totals follow history, but countries start too alike, and a player who gives no orders for 50 years roughly matches the AI because underpaid social needs barely hurt.
+- [Four Automated paths](AUTOMATED_PATHS.md): proposal awaiting the owner's approval. Nothing is built.
+
 ### Milestone 2, steps 1 and 2: rivalry wars
 
 - **Cause:** border conflicts escalated into wars without checking world tension, and military rivalries never ended. See [the comparison](../reports/rivalry-wars-6.9.md).
