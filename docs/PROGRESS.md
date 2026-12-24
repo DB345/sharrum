@@ -85,7 +85,12 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Built:** the nation picker recommends the United States (easy), Iran (medium) and Ethiopia (hard), each with a story and three first steps.
 - **Measured:** the order holds over 15 years on seeds 1–3, with and without orders. No starting figures changed. See [Recommended starts](STARTS.md).
 - **Open:** a scripted player has won at least one starting goal for each nation, but not all nine.
-- **Next:** step 3, ministers who do the work.
+
+### Milestone 3, step 3: ministers who do the work
+
+- **Built:** trade, energy, industry and the navy can each be handed to a minister with one order, in World (F2) → Cabinet. See [Departments](DEPARTMENTS.md).
+- **Checks:** AI nations are unchanged (seed 1 to 2012 gives the same report), so the 2200 campaigns were not rerun.
+- **Next:** step 4, a first hour that teaches.
 
 ### Playtest checklist
 
@@ -95,6 +100,12 @@ Ambitions:
 2. Sign the treaties it names. Does the progress bar start to move within a few months?
 3. Check that the goal stays at the top of the National watch list.
 4. Give up a goal. Check that legitimacy falls and new offers appear.
+
+Departments:
+
+1. Open World (F2) → Cabinet and hand Trade to "Balanced". Do agreements and reports appear within a year?
+2. Set Navy to "Save money". Check that no new ships are started.
+3. Press "You decide". Check that the minister stops.
 
 Recommended starts:
 

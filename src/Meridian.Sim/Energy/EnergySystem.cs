@@ -1,3 +1,4 @@
+using Meridian.Sim.Affairs;
 using Meridian.Sim.Systems;
 using Meridian.Sim.Trade;
 using Meridian.Sim.World;
@@ -184,7 +185,7 @@ public sealed class EnergyAiSystem : ISimSystem
         List<(int A, int B, bool Sea)>? neighbours = null;
         foreach (var n in s.Nations)
         {
-            if (!EnergySystem.Active(n) || s.IsHuman(n.Id)) continue;
+            if (!EnergySystem.Active(n) || !Departments.Runs(s, n, Departments.Energy)) continue;
             if ((month + n.Id + 1) % p.AiInterval != 0) continue;
             neighbours ??= EnergyModel.Neighbours(sim);
             Decide(sim, n, neighbours);
@@ -215,7 +216,9 @@ public sealed class EnergyAiSystem : ISimSystem
         // Subsidy moves a little each decision.
         // The policy target already includes leader preferences. Avoid compounding a faction
         // concession with another discretionary rise while power is cheaper than at setup.
-        double desired = TargetSubsidy(p, n);
+        var orders = DepartmentParams.For(sim.Content);
+        bool saving = Departments.Saving(n, Departments.Energy), arming = Departments.Arming(n, Departments.Energy);
+        double desired = TargetSubsidy(p, n) * (saving ? orders.SaveSubsidy : 1);
         if (ne.Subsidy > ne.Subsidy1999 && EnergyModel.PriceIndex(ne) < 1)
             desired = Math.Min(desired, ne.Subsidy);
         var subsidy = new Utility(desired, ne.Subsidy);
@@ -226,6 +229,7 @@ public sealed class EnergyAiSystem : ISimSystem
         // Policy: greener nations turn against coal and oil as the transition advances.
         double transition = Technology.TechModel.Transition(n.Tech);
         double green = Math.Clamp(ne.Green * n.Politics.Bias.Green * p.AiGreenPerTransition * transition * (0.5 + e.Modernization), 0, 1);
+        if (arming) green = 0; // every plant counts
         foreach (var d in cat.Plants)
         {
             double w = d.Id switch
@@ -244,15 +248,20 @@ public sealed class EnergyAiSystem : ISimSystem
         }
 
         // Public builds when private investment leaves the reserve short.
-        bool healthy = e.Treasury >= p.AiPublicBuildTreasuryMonths * Math.Max(0, e.Expenses) && e.Austerity <= 0 && e.DefaultMonthsLeft == 0;
-        if (healthy && ne.Margin < p.AiPublicBuildMinMargin && !ne.Construction.Any(b => b.Public))
+        double wanted = p.AiPublicBuildMinMargin + (arming ? orders.WarMargin : 0);
+        bool healthy = !saving && e.Treasury >= p.AiPublicBuildTreasuryMonths * Departments.Reserve(sim, n, Departments.Energy) * Math.Max(0, e.Expenses) && e.Austerity <= 0 && e.DefaultMonthsLeft == 0;
+        if (healthy && ne.Margin < wanted && !ne.Construction.Any(b => b.Public))
         {
             int f = EnergyActions.Choose(sim, n, firm: true, out _);
             if (f >= 0)
             {
-                double gw = (1 - ne.Margin + 0.05) * ne.Demand / p.TwhPerGwYear * ne.PeakFactor / cat.Plants[f].Firm;
+                double gw = (1 - ne.Margin + 0.05 + (arming ? orders.WarMargin : 0)) * ne.Demand / p.TwhPerGwYear * ne.PeakFactor / cat.Plants[f].Firm;
                 if (cat.Plants[f].Sited) gw = Math.Min(gw, ne.HydroPotential - ne.Capacity[f] - EnergyModel.Building(ne, f));
-                if (gw > 0.05) EnergyActions.Build(sim, n.Id, f, gw, isPublic: true);
+                if (gw > 0.05)
+                {
+                    EnergyActions.Build(sim, n.Id, f, gw, isPublic: true);
+                    Departments.Note(sim, n, Departments.Energy, $"Ordered {gw.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} GW of public {cat.Plants[f].Name}.");
+                }
             }
         }
 
@@ -281,6 +290,10 @@ public sealed class EnergyAiSystem : ISimSystem
         }
         if (bestOther == 0) return;
         EnergyActions.LinkProblem(sim, n.Id, bestOther, out var undersea);
-        if (healthy && EnergyActions.CanPayLink(sim, n, n, undersea, size)) EnergyActions.BuildLink(sim, n.Id, bestOther, size);
+        if (healthy && EnergyActions.CanPayLink(sim, n, n, undersea, size))
+        {
+            EnergyActions.BuildLink(sim, n.Id, bestOther, size);
+            Departments.Note(sim, n, Departments.Energy, $"Started a power link with {s.Nation(bestOther).Name}.");
+        }
     }
 }

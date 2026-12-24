@@ -1,3 +1,4 @@
+using Meridian.Sim.Affairs;
 using Meridian.Sim.Economy;
 using Meridian.Sim.Systems;
 
@@ -31,7 +32,7 @@ public sealed class TradeAiSystem : ISimSystem
         var s = sim.State;
         if (s.Market.Price.Length == 0) return;
         var p = TradeParams.For(sim.Content);
-        foreach (var n in sim.Ai.Review(p.AiInterval))
+        foreach (var n in sim.Ai.Review(p.AiInterval, department: Departments.Trade))
         {
             Decide(sim, n.Id);
         }
@@ -64,6 +65,7 @@ public sealed class TradeAiSystem : ISimSystem
             double open = t.Imports[i] - t.AgreementImports[i];
             if (open / d > p.AiImportShareTrigger) v += open * price[i];
             if (g.Strategic && t.RivalShare[i] > p.AiMaxRivalShare) v += 2 * t.RivalShare[i] * d * price[i];
+            if (g.Strategic && Departments.Arming(me, Departments.Trade)) v *= DepartmentParams.For(sim.Content).WarStrategic;
             v = new Utility(v, Weight: sim.Ai.Weight(me, g.Strategic ? me.Politics.Bias.Military : me.Politics.Bias.Agreements)).Score;
             if (v > needValue) { needValue = v; need = i; }
         }
@@ -73,7 +75,8 @@ public sealed class TradeAiSystem : ISimSystem
 
         // Open mines when short of something the nation can dig.
         var e = me.Economy;
-        if (e.DefaultMonthsLeft > 0 || e.Austerity > 0) return;
+        if (e.DefaultMonthsLeft > 0 || e.Austerity > 0 || Departments.Saving(me, Departments.Trade)) return;
+        double reserve = p.AiExpandTreasuryMonths * Departments.Reserve(sim, me, Departments.Trade);
         foreach (var g in cat.Goods)
         {
             if (g.Source != GoodSource.Deposits) continue;
@@ -84,8 +87,9 @@ public sealed class TradeAiSystem : ISimSystem
             if (!short_) continue;
             var (units, cost) = TradeActions.ExpandQuote(sim, nation, i);
             if (units <= 0) continue;
-            if (e.Treasury - cost < p.AiExpandTreasuryMonths * Math.Max(0, e.Expenses)) continue;
+            if (e.Treasury - cost < reserve * Math.Max(0, e.Expenses)) continue;
             TradeActions.Expand(sim, nation, i);
+            Departments.Note(sim, me, Departments.Trade, $"Opened new {g.Name} extraction.");
             break;
         }
     }
@@ -131,8 +135,10 @@ public sealed class TradeAiSystem : ISimSystem
             }
             if (weakest == 0 || weakestValue >= p.AiDropRatio * candidate) return;
             TradeActions.Cancel(s, nation, weakest);
+            Departments.Note(sim, s.Nation(nation), Departments.Trade, $"Ended our agreement with {s.Nation(weakest).Name} to make room for a better one.");
         }
         TradeActions.Sign(s, nation, best);
+        Departments.Note(sim, s.Nation(nation), Departments.Trade, $"Signed a trade agreement with {s.Nation(best).Name} for {GoodsCatalog.For(sim.Content).Goods[good].Name}.");
         sim.Ai.Record(nation, "Trade", $"Sign with {s.Nation(best).Name}",
             $"Available supply of {GoodsCatalog.For(sim.Content).Goods[good].Name} after distance and concentration costs", new(bestScore));
     }

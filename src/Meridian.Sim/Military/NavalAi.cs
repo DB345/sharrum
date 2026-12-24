@@ -1,3 +1,4 @@
+using Meridian.Sim.Affairs;
 using Meridian.Sim.World;
 using Meridian.Sim.Diplomacy;
 
@@ -21,7 +22,8 @@ public static class NavalAi
         var m = n.Military;
         if (cat.Ships.Count == 0 || Naval.HomeZone(sim, n) == 0) return;
         double ci = MilitaryModel.EquipmentCostIndex(p, s, n);
-        double budget = Naval.NavyBudget(p, n);
+        if (!instant && Departments.Saving(n, Departments.Navy)) return;
+        double budget = Naval.NavyBudget(p, n) * (Departments.Arming(n, Departments.Navy) ? DepartmentParams.For(sim.Content).WarNavy : 1);
         double upkeep = Naval.NavyUpkeep(cat, p, s, n, ci);
         var counts = new double[cat.Ships.Count];
         foreach (var f in s.Military.Fleets) if (f.Owner == n.Id) foreach (var sh in f.Ships) counts[sh.Type]++;
@@ -53,7 +55,11 @@ public static class NavalAi
             added.Add(best);
             if (!instant) sim.Ai.Record(n.Id, "Naval", t.Name, "Largest affordable gap in planned mix", new(gap));
             if (instant) m.Manpower -= t.Manpower;
-            else Naval.Build(sim, n.Id, best, 1, ci);
+            else
+            {
+                Naval.Build(sim, n.Id, best, 1, ci);
+                Departments.Note(sim, n, Departments.Navy, $"Laid down a new ship: {t.Name}.");
+            }
         }
         if (instant && added.Count > 0)
         {
@@ -61,7 +67,8 @@ public static class NavalAi
             foreach (var t in added) f.Ships.Add(Naval.NewShip(sim, t));
             MilitaryModel.Touch(s);
         }
-        if (added.Count > 0 || MilitaryModel.AtWar(s, n.Id) || upkeep <= budget * p.AiNavalDisbandOver) return;
+        // A minister never scraps the player's ships.
+        if (added.Count > 0 || s.IsHuman(n.Id) || MilitaryModel.AtWar(s, n.Id) || upkeep <= budget * p.AiNavalDisbandOver) return;
         var ships = s.Military.Fleets.Where(f => f.Owner == n.Id).SelectMany(f => f.Ships.Select(sh => (Fleet: f, Ship: sh)))
             .OrderBy(x => x.Ship.Strength).ThenBy(x => x.Ship.Id).ToList();
         foreach (var (f, sh) in ships)

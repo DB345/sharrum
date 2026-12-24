@@ -1,3 +1,4 @@
+using Meridian.Sim.Affairs;
 using Meridian.Sim.Diplomacy;
 using Meridian.Sim.Politics;
 using Meridian.Sim.Systems;
@@ -26,6 +27,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         int day = Today(s);
         foreach (var n in s.Nations)
         {
+            if (Departments.Runs(s, n, Departments.Navy) && (n.Id + day) % ap.AiNavalOrderDays == 0 && !Ai(s, n)) NavalAi.Orders(sim, n);
             if (!Ai(s, n)) continue;
             if (MilitaryModel.AtWar(s, n.Id)) { if ((n.Id + day) % ap.AiOrderDays == 0) WarOrders(sim, n); }
             else if ((n.Id + day) % ap.AiPeaceOrderDays == 0) PeaceOrders(sim, n);
@@ -42,6 +44,11 @@ public sealed class MilitaryAiSystem : ISimSystem
         var forces = Forces.Of(sim);
         foreach (var n in s.Nations)
         {
+            if (!Ai(s, n) && Departments.Runs(s, n, Departments.Navy))
+            {
+                NavalAi.Build(sim, n);
+                NavalAi.Organize(sim, n);
+            }
             if (!Ai(s, n)) continue;
             Recruit(sim, n);
             Organize(sim, n);

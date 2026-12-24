@@ -53,7 +53,7 @@
     "ai_corporation",
     "urban",
     "ideas",
-    "ambitions"
+    "departments", "ambitions"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -6917,6 +6917,20 @@
         "path_ai_switch_margin": { "type": "number", "minimum": 0, "description": "How much better another path must score before the AI switches." },
         "path_ai_personality": { "type": "number", "minimum": 0, "description": "Weight of a nation's standing thrift, science and social leanings in its choice of path." },
         "path_ai_needs_met": { "type": "number", "minimum": 0, "description": "Added to a path's AI score when the nation meets its needs; a path without needs gets nothing." }
+      }
+    },
+    "departments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["save_subsidy", "war_reserve", "war_strategic", "war_margin", "war_navy", "notes"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "save_subsidy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "war_reserve": { "type": "number", "minimum": 0, "maximum": 1 },
+        "war_strategic": { "type": "number", "minimum": 1 },
+        "war_margin": { "type": "number", "minimum": 0 },
+        "war_navy": { "type": "number", "minimum": 1 },
+        "notes": { "type": "integer", "minimum": 1 }
       }
     },
     "ambitions": {

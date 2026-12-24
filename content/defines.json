@@ -1892,6 +1892,15 @@
     "path_ai_personality": 1,
     "path_ai_needs_met": 0.2
   },
+  "departments": {
+    "$comment": "Ministers who run a department for the player (docs/DEPARTMENTS.md).",
+    "save_subsidy": 0.5,
+    "war_reserve": 0.5,
+    "war_strategic": 3,
+    "war_margin": 0.1,
+    "war_navy": 1.05,
+    "notes": 6
+  },
   "ambitions": {
     "$comment": "Goals of 10-20 years (content/ambitions.json, docs/AMBITIONS.md).",
     "offers": 3,

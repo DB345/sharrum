@@ -400,3 +400,9 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 ## Milestone 3, step 2: recommended starts (2026-12-24)
 - **No bonuses or handicaps.** Measurements showed the three nations are already ordered easy, medium, hard, so only the picker changed.
 - **Steps, not only story.** Each start names three first orders, because Ethiopia is lost if the peace offer is ignored.
+
+## Milestone 3, step 3: ministers (2026-12-24)
+- **Ministers reuse the AI routines** through `Departments.Runs`. "Balanced" is exactly what an AI nation does.
+- **Three orders only.** More would bring back the detail the feature is meant to remove.
+- **No scrapping.** An AI nation scraps ships over budget; a player's minister does not, because that cannot be undone.
+- **Save format 18.** Older saves load with no department handed over.

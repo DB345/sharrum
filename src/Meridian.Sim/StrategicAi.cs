@@ -32,7 +32,7 @@ public sealed class StrategicAi
     }
 
     // Review exactly once in the last week, using the upcoming pulse for interval checks.
-    public IEnumerable<NationState> Review(int interval, int offset = 0)
+    public IEnumerable<NationState> Review(int interval, int offset = 0, string department = "")
     {
         var s = _sim.State;
         var d = s.Clock.Date;
@@ -40,7 +40,7 @@ public sealed class StrategicAi
         if (left >= _days) yield break;
         int month = (d.Year - 1999) * 12 + d.Month + 1;
         foreach (var n in s.Nations)
-            if (n.Exists && !s.IsHuman(n.Id) && n.Economy.Gdp > 0 &&
+            if (Affairs.Departments.Runs(s, n, department) && n.Economy.Gdp > 0 &&
                 (month + n.Id + offset) % interval == 0 && (n.Id / interval) % _days == left)
                 yield return n;
     }

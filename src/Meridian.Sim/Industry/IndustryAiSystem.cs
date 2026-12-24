@@ -1,3 +1,4 @@
+using Meridian.Sim.Affairs;
 using Meridian.Sim.Military;
 using Meridian.Sim.Systems;
 
@@ -24,7 +25,7 @@ public sealed class IndustryAiSystem : ISimSystem
         foreach (var (id, ni) in s.Industry.Nations)
         {
             var n = s.Nation(id);
-            if (!n.Exists || s.IsHuman(id)) continue;
+            if (!Departments.Runs(s, n, Departments.Industry)) continue;
             if ((month + ni.AiNextReview) % Math.Max(1, r.AiReviewMonths) != 0) continue;
             Review(sim, cat, n, ni);
         }
@@ -33,7 +34,7 @@ public sealed class IndustryAiSystem : ISimSystem
     public static (int Industry, double Score) BestNeed(Simulation sim, IndustryCatalog cat, World.NationState n, NationIndustry ni)
     {
         var r = cat.Rules;
-        bool war = MilitaryModel.AtWar(sim.State, n.Id);
+        bool war = MilitaryModel.AtWar(sim.State, n.Id) || Departments.Arming(n, Departments.Industry);
         var pipeline = new double[cat.Count];
         foreach (var p in ni.Projects) pipeline[p.Industry] += p.Capacity;
         int best = -1;
@@ -73,7 +74,7 @@ public sealed class IndustryAiSystem : ISimSystem
         double thrift = Math.Clamp(1 - 0.5 * e.AiThrift, 0.3, 1.2);
         if (best < 0 || score * thrift < r.AiMinScore) return;
         string industry = cat.Industries[best].Id;
-        bool fiscalRoom = e.Treasury > e.Gdp * r.AiTreasuryBuffer && e.DebtRatio < r.AiDebtLimit && e.DefaultMonthsLeft == 0 && e.Austerity <= 0;
+        bool fiscalRoom = !Departments.Saving(n, Departments.Industry) && e.Treasury > e.Gdp * r.AiTreasuryBuffer * Departments.Reserve(sim, n, Departments.Industry) && e.DebtRatio < r.AiDebtLimit && e.DefaultMonthsLeft == 0 && e.Austerity <= 0;
         double monthlyLimit = e.Gdp * r.AiSpendShare / 12;
         if (fiscalRoom)
         {
@@ -84,6 +85,7 @@ public sealed class IndustryAiSystem : ISimSystem
                 if (q == null || q.Problem != null || q.Instalment > monthlyLimit) continue;
                 if (cmd.Validate(sim) != null) continue;
                 cmd.Apply(sim);
+                Departments.Note(sim, n, Departments.Industry, $"Ordered a public plant: {cat.Industries[best].Name}.");
                 sim.Ai.Record(n.Id, "industry", $"Build {industry}", "Largest national industrial need", new Utility(score));
                 return;
             }
@@ -94,6 +96,7 @@ public sealed class IndustryAiSystem : ISimSystem
             var cmd = new IndustryInvestCommand { Nation = n.Id, Industry = industry, Size = 0, Corporation = c.Id };
             if (cmd.Validate(sim) != null) continue;
             cmd.Apply(sim);
+            Departments.Note(sim, n, Departments.Industry, $"{c.Name} will build a plant: {cat.Industries[best].Name}.");
             sim.Ai.Record(n.Id, "industry", $"Corporate {industry}", "Treasury tight; domestic firm builds", new Utility(score));
             return;
         }

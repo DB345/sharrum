@@ -57,6 +57,9 @@ public record Folio(int Revision,int Latest,int Month,double Influence,DispatchC
     CommandPost Command,Administration State,Accounts Finance,RulesView Rules,Measure[] Measures,
     int Site,int Investor,Company[] Partners,Works[] Projects,int Other,Terms[] Options,Package[] Offers,Package[] Deals)
 {
+    /// <summary>Departments that ministers can run, with the current order and latest acts.</summary>
+    public DepartmentLine[] Departments {get;init;}=Array.Empty<DepartmentLine>();
+
     public static Company[] Companies(GameState s,int id)=>s.Corporations.Corporations
         .Where(x=>!Corp.Banned(s,id,x.Id) && (x.Home==id||x.Relations.GetValueOrDefault(id)>0))
         .OrderByDescending(x=>x.Relations.GetValueOrDefault(id)).ThenBy(x=>x.Id).Select(x=>new Company(x.Id,x.Name)).ToArray();
@@ -117,6 +120,7 @@ public record Folio(int Revision,int Latest,int Month,double Influence,DispatchC
         return new(w.Revision,w.Headlines.LastOrDefault(x=>x.Category=="Crisis")?.Id??0,now,n.Diplomacy.Influence,
             w.Active.OrderBy(a=>a.Recovered).ThenByDescending(a=>a.Id).Select(Read).ToArray(),risks,w.Headlines.ToArray(),
             command,government,accounts,rules,measures,site,firm,Companies(s,id),w.Districts.Where(x=>x.Owner==id).ToArray(),
-            partner,terms,w.Offers.Where(x=>x.To==id||x.From==id).ToArray(),w.Deals.Where(x=>x.To==id||x.From==id).ToArray());
+            partner,terms,w.Offers.Where(x=>x.To==id||x.From==id).ToArray(),w.Deals.Where(x=>x.To==id||x.From==id).ToArray())
+            {Departments=Affairs.Departments.Lines(n)};
     }
 }

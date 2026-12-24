@@ -33,6 +33,7 @@ public partial class Main
         Desk("National office  /  History and alerts","History");
         World("Government  /  Cabinet, ministers and legislation","Cabinet");
         Panel("Government  /  Politics, elections and reforms   I",_politics,TogglePolitics);
+        World("Government  /  Hand departments to ministers","Cabinet");
         World("Government  /  Goals and promises","Goals");
         Panel("Government  /  National ambition",_politics,TogglePolitics,()=>_politics.ShowTab(PoliticsPanel.AmbitionsTab));
         Desk("Economy  /  Factories, production and industry","Factories");

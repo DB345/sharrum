@@ -148,7 +148,7 @@ public partial class Main : Node2D
                 case "--advance": advance = NextInt(); break;
 #if MERIDIAN_UI_TESTS
                 case "--load": _loaded = Simulation.Load(Next(), content); break;
-                case "--capture-relations": case "--capture-launch": case "--capture-picker": case "--capture-start": break;
+                case "--capture-relations": case "--capture-launch": case "--capture-picker": case "--capture-start": case "--capture-cabinet": break;
 #endif
                 case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
@@ -333,6 +333,7 @@ public partial class Main : Node2D
         if (politicsTab >= 0) { TogglePolitics(); _politics.ShowTab(politicsTab); }
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
 #if MERIDIAN_UI_TESTS
+        if (args.Contains("--capture-cabinet")) _pickerProbe = frame => { if (frame == 6) WorldPage("Cabinet"); };
         if (args.Contains("--capture-relations") && select > 0) OpenRelations(_snap.ProvinceOwner[select - 1]);
 #endif
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }

@@ -184,8 +184,27 @@ public partial class Main
             button.Disabled=q.Reason!=null;
         }
     }
+    /// <summary>Departments a minister can run, each with one simple order.</summary>
+    private void ShowDepartments(Folio d)
+    {
+        Copy(_page,"DEPARTMENTS     /     Hand one over with a simple order",15,Parchment,true);
+        foreach(var x in d.Departments)
+        {
+            var card=Sheet(_page,x.Order!="");
+            var row=Row(card,6);
+            Copy(row,x.Name,18,x.Order==""?null:Parchment,true);
+            void Order(string id,string name,string tip)
+                =>Tap(row,name,()=>{ if(id!=x.Order) Issue(new SetDepartmentCommand{Nation=_seat,Department=x.Id,Order=id}); },tip,id==x.Order);
+            Order("","You decide","Take this department back. The minister does nothing.");
+            foreach(var o in Departments.Instructions) Order(o.Id,o.Name,o.Meaning);
+            Copy(card,x.Order==""?"If handed over: "+char.ToLower(x.Duty[0])+x.Duty[1..]:x.Duty,14,InkLight);
+            if(x.Order!="") Copy(card,x.Notes.Length==0?"Nothing to report yet.":string.Join("\n",x.Notes),14,Teal);
+        }
+        Copy(_page,"You can still give orders yourself. A minister may later change settings in a department you handed over.",14,InkLight);
+    }
     private void ShowMinistry(Folio d)
     {
+        ShowDepartments(d);
         var g=d.State;
         var card=Sheet(_page,true);
         Copy(card,"Council of ministers",23,Parchment,true);

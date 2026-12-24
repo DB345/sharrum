@@ -97,6 +97,10 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
 
+## Departments
+
+`Affairs/Departments.cs` holds the orders a player gives to ministers (`NationState.Departments`). The trade, energy, industry and naval AI ask `Departments.Runs` whether to act for a nation. `Folio.Departments` carries the view and `SetDepartmentCommand` changes it.
+
 ## National identity
 
 `FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.
