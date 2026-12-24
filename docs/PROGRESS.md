@@ -72,9 +72,26 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Fixed:** defaults that led straight to the next one, losers of land keeping all their debt, and small nations billed for huge power links.
 - **Result:** 8 of 10 on seeds 56–65, then 7 of 10 on seeds 66–75 once the power link bug was fixed. After the oil fix, 10 of 10 on seeds 76–85. **The mark of 8 is met.** See [the results](../reports/pass-mark-final-6.9.md).
 - **Checks:** seeds 1–5 to 2050 pass. All 464 tests pass; the speed test depends on machine load.
-- **Next:** Milestone 3, once approved.
+
+### Milestone 3, step 1: ambitions
+
+- **Built:** three offered goals of 12–20 years, visible progress and a permanent reward, in Politics → Ambitions. See [Ambitions](AMBITIONS.md).
+- **Fixed on the way:** alerts from national ideas showed twice.
+- **AI results:** 50% of finished goals are achieved by 2050 (seeds 1–5) and 26% by 2200 (seeds 86–95). Food, allies, social care and leading a bloc mostly fail for the AI. That is open.
+- **Checks:** 471 of 471 tests pass. Seeds 1–5 to 2050 pass. On ten new seeds (86–95) to 2200, 9 pass. Seed 86 fails `strategy.turnover` and one war-aggressor check.
+- **Not checked yet:** whether a player who tries can win each starting goal.
+- **Next:** step 2, the three starting stories.
 
 ### Playtest checklist
+
+Ambitions:
+
+1. Start as Ethiopia, open Politics → Ambitions and pick "A secure sea route". Is it clear what to do next?
+2. Sign the treaties it names. Does the progress bar start to move within a few months?
+3. Check that the goal stays at the top of the National watch list.
+4. Give up a goal. Check that legitimacy falls and new offers appear.
+
+Earlier items:
 
 1. Load a long-running older save. Check that Treasury shows the same debt and interest as before.
 2. Play a few years and check that the maturity chart still looks right.
