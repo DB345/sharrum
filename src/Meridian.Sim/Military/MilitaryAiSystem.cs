@@ -10,7 +10,7 @@ namespace Meridian.Sim.Military;
 /// Military AI. Monthly: recruit to the land budget (disband when far over it), keep stacks of a set size with generals,
 /// declare wars on weaker neighbours (or, with transports, nations across the sea) it has a cause against (staggered checks), and make peace. Every few days
 /// (staggered by nation): move armies to guard threatened borders in peace, and to beat weaker enemy armies,
-/// free occupied land and occupy enemy provinces in war.
+/// free occupied land and occupy enemy provinces in war; armies too weak alone gather and attack together (<see cref="Fronts"/>).
 /// </summary>
 public sealed class MilitaryAiSystem : ISimSystem
 {
@@ -25,6 +25,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         var s = sim.State;
         var ap = MilitaryParams.For(sim.Content);
         int day = Today(s);
+        Fronts.Daily(sim);
         foreach (var n in s.Nations)
         {
             if (Departments.Runs(s, n, Departments.Navy) && (n.Id + day) % ap.AiNavalOrderDays == 0 && !Ai(s, n)) NavalAi.Orders(sim, n);
@@ -230,7 +231,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             double bestKm = double.MaxValue;
             foreach (var pr in s.Provinces)
             {
-                if (pr.Owner != n.Id) continue;
+                if (pr.Owner != n.Id || WarAims.Demilitarized(s, n.Id, pr.Id)) continue;
                 if (!MilitaryModel.Neighbours(map, pr.Id).Any(nb => s.Province(nb).Owner == o)) continue;
                 double km = PoliticsModel.DistanceKm(map, pr.Id, cap);
                 if (km < bestKm) { bestKm = km; best = pr.Id; }
@@ -242,9 +243,21 @@ public sealed class MilitaryAiSystem : ISimSystem
 
     /// <summary>In war: attack weaker enemy armies, free our occupied land, occupy enemy provinces (war goal and capital first).</summary>
     private static void WarOrders(Simulation sim, NationState n)
+        => WarOrders(sim, n, sim.State.Military.Armies.Where(a => a.Owner == n.Id && !a.Guard).ToList(), MilitaryParams.For(sim.Content).AiAttackRatio, null);
+
+    /// <summary>
+    /// Orders for a set of armies in war. Joint attacks under way come first. Then each army takes the best province it can win alone,
+    /// and those left with nothing look for a stack to beat together. A player's front only leans toward its objective.
+    /// </summary>
+    internal static void WarOrders(Simulation sim, NationState n, IReadOnlyList<ArmyState> armies, double ratio, FrontState? player)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
+        var busy = Fronts.Continue(sim, n.Id, armies, ratio);
+        var idle = new List<ArmyState>();
+        var road = new HashSet<int>();
+        if (player is { Objective: > 0 } && armies.Count > 0 && MilitaryModel.Path(sim, n.Id, armies.OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).First().Location, player.Objective) is { } way)
+            road.UnionWith(way);
         var map = sim.Map;
         var memo = new Dictionary<int, bool>();
         bool Enter(int prov)
@@ -253,7 +266,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             return memo[prov] = MilitaryModel.CanEnter(s, n.Id, prov);
         }
         var claimed = new HashSet<int>();
-        foreach (var a in s.Military.Armies.Where(a => a.Owner == n.Id && !a.Guard && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
+        foreach (var a in armies.Where(a => !busy.Contains(a.Id) && !a.Retreating && !a.AtSea && a.Units.Count > 0).OrderByDescending(a => a.Units.Count).ThenBy(a => a.Id).ToList())
         {
             if (MilitaryActions.InBattle(s, a.Id)) continue;
             // Starved at the end of a long or raided supply line: fall back toward the depot to shorten it.
@@ -264,10 +277,10 @@ public sealed class MilitaryAiSystem : ISimSystem
                 if (walk is { Count: > 0 }) { a.Path = walk.Take(3).ToList(); a.Progress = 0; a.Objective = 0; continue; }
             }
             // Mid-way through a crossing (waiting to board or marching to a port): keep going while the target is worth it.
-            if (a.Objective != 0 && a.Path.Any(x => x < 0) && StillWorth(sim, n.Id, a.Objective, MilitaryModel.ArmyPower(sim, a), p)) { claimed.Add(a.Objective); continue; }
+            if (a.Objective != 0 && a.Path.Any(x => x < 0) && StillWorth(sim, n.Id, a.Objective, MilitaryModel.ArmyPower(sim, a), p, ratio)) { claimed.Add(a.Objective); continue; }
             double ours = MilitaryModel.ArmyPower(sim, a);
             // Keep going if the objective is still worth it.
-            if (a.Objective != 0 && a.Path.Count > 0 && StillWorth(sim, n.Id, a.Objective, ours, p)) { claimed.Add(a.Objective); continue; }
+            if (a.Objective != 0 && a.Path.Count > 0 && StillWorth(sim, n.Id, a.Objective, ours, p, ratio)) { claimed.Add(a.Objective); continue; }
             var prev = new Dictionary<int, int> { [a.Location] = 0 };
             var depth = new Dictionary<int, int> { [a.Location] = 0 };
             var q = new Queue<int>();
@@ -278,7 +291,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             {
                 int cur = q.Dequeue();
                 int d = depth[cur];
-                double score = Score(sim, n.Id, cur, ours, p) / (1 + d);
+                double score = Score(sim, n.Id, cur, ours, p, ratio) / (1 + d);
+                if (score > 0 && road.Contains(cur)) score *= p.AiFrontObjective;
                 if (claimed.Contains(cur)) score *= 0.5;
                 if (score > bestScore) { bestScore = score; best = cur; }
                 if (d >= p.AiSearchDepth) continue;
@@ -288,16 +302,17 @@ public sealed class MilitaryAiSystem : ISimSystem
                     depth[nb] = d + 1;
                     prev[nb] = cur;
                     // Do not walk through a stronger enemy army.
-                    if (EnemyPower(sim, n.Id, nb) * p.AiAttackRatio > ours) { if (Score(sim, n.Id, nb, ours, p) <= 0) continue; }
+                    if (EnemyPower(sim, n.Id, nb) * ratio > ours) { if (Score(sim, n.Id, nb, ours, p, ratio) <= 0) continue; }
                     q.Enqueue(nb);
                 }
             }
             if (best == 0 || best == a.Location)
             {
                 // Nothing to do by land: cross the sea to an enemy goal or capital if we have the transports.
-                int over = best == a.Location ? 0 : Landing(sim, n, a, ours, claimed);
+                int over = best == a.Location ? 0 : Landing(sim, n, a, ours, claimed, ratio);
                 if (over != 0) { claimed.Add(over); continue; }
                 a.Objective = best;
+                if (best == 0) idle.Add(a);
                 continue;
             }
             var path = new List<int>();
@@ -308,10 +323,16 @@ public sealed class MilitaryAiSystem : ISimSystem
             a.Objective = best;
             claimed.Add(best);
         }
+        bool planned = (player is null || player.Target == 0) && Fronts.Plan(sim, n.Id, idle, ratio, player);
+        if (player is not null && !planned && player.Target == 0)
+        {
+            player.Phase = idle.Count == armies.Count ? "hold" : "exploit";
+            if (idle.Count > 0) Fronts.Hold(sim, player, idle);
+        }
     }
 
     /// <summary>Sends the army across the sea to the best enemy war goal or capital it can beat; returns the target or 0.</summary>
-    private static int Landing(Simulation sim, NationState n, ArmyState a, double ours, HashSet<int> claimed)
+    private static int Landing(Simulation sim, NationState n, ArmyState a, double ours, HashSet<int> claimed, double ratio)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
@@ -328,7 +349,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         double bestKm = double.MaxValue;
         foreach (int t in targets)
         {
-            if (claimed.Contains(t) || Score(sim, n.Id, t, ours, p) <= 0) continue;
+            if (claimed.Contains(t) || Score(sim, n.Id, t, ours, p, ratio) <= 0) continue;
             double km = Politics.PoliticsModel.DistanceKm(sim.Map, a.Location, t);
             if (km > p.AiNavalOverseasReachKm || km >= bestKm) continue;
             bestKm = km;
@@ -343,9 +364,9 @@ public sealed class MilitaryAiSystem : ISimSystem
         return best;
     }
 
-    private static bool StillWorth(Simulation sim, int nation, int prov, double ours, MilitaryParams p) => Score(sim, nation, prov, ours, p) > 0;
+    private static bool StillWorth(Simulation sim, int nation, int prov, double ours, MilitaryParams p, double ratio) => Score(sim, nation, prov, ours, p, ratio) > 0;
 
-    private static double EnemyPower(Simulation sim, int nation, int prov)
+    internal static double EnemyPower(Simulation sim, int nation, int prov)
     {
         var s = sim.State;
         double sum = 0;
@@ -354,11 +375,11 @@ public sealed class MilitaryAiSystem : ISimSystem
         return sum;
     }
 
-    private static double Score(Simulation sim, int nation, int prov, double ours, MilitaryParams p)
+    private static double Score(Simulation sim, int nation, int prov, double ours, MilitaryParams p, double ratio)
     {
         var s = sim.State;
         double enemy = EnemyPower(sim, nation, prov);
-        if (enemy > 0) return ours >= p.AiAttackRatio * enemy ? 3 : 0;
+        if (enemy > 0) return ours >= ratio * enemy ? 3 : 0;
         var pr = s.Province(prov);
         if (pr.Controller != pr.Owner && (pr.Owner == nation || MilitaryModel.CoBelligerents(s, pr.Owner, nation)) && MilitaryModel.AtWar(s, nation, pr.Controller)) return 2;
         if (!MilitaryModel.HostileControl(s, nation, prov)) return 0;
@@ -460,14 +481,18 @@ public sealed class MilitaryAiSystem : ISimSystem
             foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
             {
                 double j = MilitaryModel.Justification(p, c, op);
-                if (j > just && j >= p.AiWarJustified / Math.Max(1, tension)) { cb = c; just = j; }
+                if (j < p.AiWarJustified / Math.Max(1, tension)) continue;
+                // A justified cause with something concrete to win beats plain rivalry, however bitter.
+                double rank = c is "rival" or "none" ? j : j + 10;
+                if (rank > just) { cb = c; just = rank; }
             }
+            if (just > 10) just -= 10;
             if (cb is null || MilitaryModel.WarProblem(sim, n.Id, o.Id, cb) is not null) continue;
             double ours = SideStrength(sim, forces, n.Id, true, o.Id, overseas), theirs = SideStrength(sim, forces, o.Id, false, n.Id, overseas);
             // ...and a smaller edge in strength (never less than parity)
             double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
-            double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, _ => 1 };
+            double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, "rival" => p.AiWarRivalFactor, _ => p.AiWarAimFactor };
             // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
             chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
             if (Deterrence.Strategy.Gap(s, o)) chance *= sim.Content.Defines.GetDouble("deterrence.ai_gap_factor");
@@ -537,6 +562,19 @@ public sealed class MilitaryAiSystem : ISimSystem
                     sim.Ai.Record(n, "Conflict", $"Escalate against {s.Nation(other).Name}", "Advantage above escalation threshold", escalation);
                     Conflicts.Escalate(sim, c, n);
                     break;
+                }
+                if (s.IsHuman(other))
+                {
+                    // The player decides: a losing or tired AI asks, and asks again only after a while.
+                    var wp = WarAimParams.For(sim.Content);
+                    if ((mine <= p.AiConflictCeasefireScore || mine <= 0 && c.Months >= p.AiConflictAcceptMonths) && c.OfferTo == 0 && (c.RefusedDay == 0 || Today(s) - c.RefusedDay >= 3 * wp.CeasefireOfferDays))
+                    {
+                        c.OfferTo = other;
+                        c.OfferUntil = Today(s) + wp.CeasefireOfferDays;
+                        MilitaryModel.Touch(s);
+                        MilitaryActions.Log(sim, "ceasefire_offered", n, other, $"{s.Nation(n).Name} asks {s.Nation(other).Name} for a ceasefire in the {c.Name}.");
+                    }
+                    continue;
                 }
                 if (mine <= p.AiConflictCeasefireScore && Conflicts.CeasefireAccepted(sim, c, other))
                 {
@@ -632,7 +670,16 @@ public sealed class MilitaryAiSystem : ISimSystem
         string goal = winner == w.AttackerLeader ? cat.Cb(w.Cb)?.Goal ?? "humiliate" : "humiliate";
         if (s.Nation(loser).Strategic.Project == Deterrence.Project.Acquisition) TryAdd(new PeaceTerm { Kind = "end_program" });
         if (goal == "disarm") TryAdd(new PeaceTerm { Kind = "disarm" });
-        if (goal == "humiliate") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
+        // What the war was for comes first.
+        if (goal is "independence" or "concession") TryAdd(new PeaceTerm { Kind = goal });
+        if (goal == "protect" && !TryAdd(new PeaceTerm { Kind = "regime_change" })) TryAdd(new PeaceTerm { Kind = "disarm" });
+        // A small neighbour we fully hold can be swallowed; a weak one whose capital we hold can be controlled.
+        if (goal is "claim" or "humiliate")
+        {
+            bool grasping = PoliticsModel.Traits(PoliticsCatalog.For(sim.Content), s.Nation(winner).Politics).Any(t => t.Id == "hawk");
+            if (grasping && TryAdd(new PeaceTerm { Kind = "annex" })) return terms;
+            TryAdd(new PeaceTerm { Kind = "puppet" });
+        }
         // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.
         var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller)).Select(x => x.Id).ToList();
         var owned = new HashSet<int>(s.Provinces.Where(x => x.Owner == winner).Select(x => x.Id));
@@ -647,6 +694,11 @@ public sealed class MilitaryAiSystem : ISimSystem
                 if (TryAdd(new PeaceTerm { Kind = "province", Province = x })) { owned.Add(x); added = true; }
             }
         }
+        // Security on the border, then profit, then pride.
+        if (goal != "protect") TryAdd(new PeaceTerm { Kind = "demilitarize" });
+        if (goal != "protect") TryAdd(new PeaceTerm { Kind = "concession" });
+        if (goal is "humiliate" or "claim") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
+        if (terms.Count == 0 || goal == "concession") TryAdd(new PeaceTerm { Kind = "trade_access" });
         return terms;
     }
 }

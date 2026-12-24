@@ -246,6 +246,23 @@ public sealed class TradeModel
             }
         }
 
+        // Resource concessions won in war: part of the loser's mines supplies the winner.
+        foreach (var c in state.Military.Settlements)
+        {
+            if (c.Kind != "concession" || c.From > n || c.To > n || !alive[c.From - 1] || !alive[c.To - 1]) continue;
+            double share = Military.WarAimParams.For(sim.Content).ConcessionShare;
+            foreach (var g in cat.Goods)
+            {
+                if (g.Source != GoodSource.Deposits) continue;
+                int f = (c.From - 1) * G + g.Index, t = (c.To - 1) * G + g.Index;
+                double cap = share * state.Nations[c.From - 1].Trade.Capacity[g.Index], sup = share * _supply[f];
+                state.Nations[c.From - 1].Trade.Capacity[g.Index] -= cap;
+                state.Nations[c.To - 1].Trade.Capacity[g.Index] += cap;
+                _supply[f] -= sup;
+                _supply[t] += sup;
+            }
+        }
+
         // Emergency export controls affect only the exportable surplus. Governments
         // can cut civilian demand or draw a finite domestic stock (flows are annual).
         var events = state.Affairs.Active;

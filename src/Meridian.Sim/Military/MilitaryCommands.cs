@@ -47,6 +47,7 @@ public sealed class MoveArmyCommand : IPlayerCommand
             if(m.Forces.Count==0){m.Objectives.Clear();m.OrderReport="Manual command";}
             sim.State.Affairs.Revision++;
         }
+        foreach (var f in sim.State.Military.Fronts) f.Armies.Remove(Army);
         MilitaryActions.Move(sim, a, Province);
         a.Objective = 0;
     }

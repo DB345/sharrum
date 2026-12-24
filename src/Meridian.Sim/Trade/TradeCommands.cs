@@ -52,6 +52,7 @@ public sealed class CancelAgreementCommand : IPlayerCommand
         var err = TradeChecks.Nation(sim, Nation);
         if (err is not null) return err;
         if (Target < 1 || Target > sim.State.Nations.Count) return $"Nation {Target} does not exist.";
+        if (Military.WarAims.Find(sim.State, "trade_access", Nation, Target) is not null) return "The peace treaty binds us to this agreement.";
         return TradeActions.HasAgreement(sim.State.Market, Nation, Target) ? null : "There is no such trade agreement.";
     }
 

@@ -84,6 +84,8 @@ public static partial class Combat
         public double Guard = 1;
         public int Units;
         public double Morale, MaxMorale;
+        /// <summary>What each factor of <see cref="WarAnalysis"/> did to this side's power.</summary>
+        public readonly double[] Factors = { 1, 1, 1, 1, 1, 1 };
     }
 
     private static SideView View(Simulation sim, List<ArmyState> armies, bool cameIn, int province, int dice)
@@ -134,14 +136,21 @@ public static partial class Combat
         }
         int defCount = v.Front.Count > 0 ? v.Front.Count : v.Back.Count;
         v.Defense = Math.Max(0.1, defCount > 0 ? defSum / defCount : 0.1);
+        v.Factors[0] = Math.Max(1, v.Units);
+        if (all.Count > 0) v.Factors[5] = all.Sum(x => x.Def) / Math.Max(0.1, all.Sum(x => cat.Units[x.U.Type].Defense));
         double mult = 1 + dice * p.DiceFactor;
-        if (g is not null) mult *= 1 + p.GeneralPip * g.Attack + trait!.Attack;
+        if (g is not null) mult *= v.Factors[4] = 1 + p.GeneralPip * g.Attack + trait!.Attack;
+        double before = mult;
         if (armies.Count > 0 && armies.All(a => MilitaryModel.OutOfSupply(sim, a))) mult *= 1 - p.OutOfSupplyPenalty;
         // A raided or cut supply line starves the fight of ammunition and fuel.
         if (armies.Count > 0) mult *= 1 - p.SupplyCutCombat * (1 - armies.Average(a => a.SupplyQuality));
+        v.Factors[1] = mult / before;
+        before = mult;
         if (cameIn) mult *= 1 - terrain.Defense;
         // Straight off the boats: an amphibious assault is hard.
         if (cameIn && armies.Any(a => a.LandedDay > 0 && Today(s) - a.LandedDay <= p.NavalAmphibiousDays)) mult *= 1 - p.NavalAmphibiousPenalty;
+        v.Factors[3] = mult / before;
+        before = mult;
         // Carrier aircraft from nearby waters.
         if (def.SeaNeighbors.Count > 0 && s.Military.Fleets.Count > 0)
         {
@@ -150,8 +159,10 @@ public static partial class Combat
         }
         // Air superiority, close air support and drones.
         mult *= Air.BattleMultiplier(sim, armies, province, all.Count);
+        v.Factors[2] = mult / before;
         if (armies.Count>0) mult *= armies.Average(a=>Affairs.Governance.Factor(sim,a.Owner,0));
         v.Power *= mult;
+        if (g is not null) v.Factors[4] *= 1 + p.GeneralPip * g.Defense + trait!.Defense;
         v.Guard = 1 + (g is null ? 0 : p.GeneralPip * g.Defense + trait!.Defense);
         return v;
     }
@@ -214,6 +225,7 @@ public static partial class Combat
             }
             var va = View(sim, atk, cameIn: true, b.Province, b.AttackerDice);
             var vd = View(sim, def, cameIn: false, b.Province, b.DefenderDice);
+            if (b.Hours % p.DiceHours == 0 && MilitaryModel.War(s, b.War) is { } fought) WarAnalysis.Add(fought, va.Factors, vd.Factors, b.AttackerIsWarAttacker);
             double al = b.AttackerLosses, dl = b.DefenderLosses;
             Hit(sim, vd, va.Power, ref dl, b);
             Hit(sim, va, vd.Power, ref al, b);

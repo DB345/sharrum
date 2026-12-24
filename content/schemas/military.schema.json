@@ -428,7 +428,10 @@
             "enum": [
               "claim",
               "humiliate",
-              "disarm"
+              "disarm",
+              "independence",
+              "concession",
+              "protect"
             ]
           },
           "aggression": {
@@ -462,6 +465,12 @@
             "type": "string",
             "enum": [
               "province",
+              "annex",
+              "puppet",
+              "demilitarize",
+              "concession",
+              "trade_access",
+              "independence",
               "reparations",
               "disarm",
               "leave_blocs",

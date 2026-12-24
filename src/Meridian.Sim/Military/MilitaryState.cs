@@ -266,6 +266,8 @@ public sealed class WarState
     /// <summary>Manpower lost by each side.</summary>
     public double AttackerLosses { get; set; }
     public double DefenderLosses { get; set; }
+    /// <summary>How far each factor favoured the attacker over all battles (<see cref="WarAnalysis"/>).</summary>
+    public double[] Edge { get; set; } = Array.Empty<double>();
 
     public int AttackerLeader => Attackers.Count > 0 ? Attackers[0] : 0;
     public int DefenderLeader => Defenders.Count > 0 ? Defenders[0] : 0;
@@ -293,6 +295,10 @@ public sealed class ConflictState
     /// <summary>Manpower each side lost.</summary>
     public double LossesA { get; set; }
     public double LossesB { get; set; }
+    /// <summary>The side an AI has offered a ceasefire to and the day the offer lapses (0 = none), and the day it was last refused.</summary>
+    public int OfferTo { get; set; }
+    public int OfferUntil { get; set; }
+    public int RefusedDay { get; set; }
     public bool Involves(int n) => A == n || B == n;
 }
 
@@ -351,6 +357,11 @@ public sealed class WarRecord
     public string Outcome { get; set; } = "";
     public string Terms { get; set; } = "";
     public int ProvincesCeded { get; set; }
+    /// <summary>For the after-action report: battles, men lost by each side and what favoured the attacker.</summary>
+    public int Battles { get; set; }
+    public double AttackerLosses { get; set; }
+    public double DefenderLosses { get; set; }
+    public double[] Edge { get; set; } = Array.Empty<double>();
 }
 
 /// <summary>Control being built over an enemy province by an army standing in it.</summary>
@@ -387,7 +398,7 @@ public sealed class CoreClaim
 
 public sealed class PeaceTerm
 {
-    /// <summary>province, reparations, disarm, leave_blocs, regime_change, humiliate or white.</summary>
+    /// <summary>province, annex, reparations, disarm, leave_blocs, end_program, regime_change, humiliate, a lasting term (<see cref="WarAims.Kinds"/>) or white.</summary>
     public string Kind { get; set; } = "";
     public int Province { get; set; }
 }
@@ -446,7 +457,12 @@ public sealed class MilitaryWorld
     public SortedDictionary<int, double> Resistance { get; set; } = new();
     public List<TruceState> Truces { get; set; } = new();
     public List<ReparationState> Reparations { get; set; } = new();
+    /// <summary>Lasting results of wars: puppets, demilitarized borders, concessions and forced trade.</summary>
+    public List<SettlementState> Settlements { get; set; } = new();
+    public List<BirthState> Births { get; set; } = new();
     public List<CoreClaim> CoreClaims { get; set; } = new();
+    public List<FrontState> Fronts { get; set; } = new();
+    public int NextFront { get; set; } = 1;
     public List<PeaceOffer> Offers { get; set; } = new();
     public List<WarEvent> Events { get; set; } = new();
     public List<FleetState> Fleets { get; set; } = new();

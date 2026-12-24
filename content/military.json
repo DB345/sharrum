@@ -779,6 +779,33 @@
       "description": "A military rival. Goal: humble them and make them pay."
     },
     {
+      "id": "independence",
+      "name": "Support independence",
+      "goal": "independence",
+      "aggression": 0.75,
+      "legitimacy": 0,
+      "worldOpinion": 0,
+      "description": "A region across the border wants out. Goal: hold part of it and win its independence."
+    },
+    {
+      "id": "resources",
+      "name": "Secure resources",
+      "goal": "concession",
+      "aggression": 1.25,
+      "legitimacy": -5,
+      "worldOpinion": -10,
+      "description": "They hold what our economy is short of and will not sell it on fair terms. Goal: hold the main mines or fields and win a concession."
+    },
+    {
+      "id": "humanitarian",
+      "name": "Humanitarian intervention",
+      "goal": "protect",
+      "aggression": 0.5,
+      "legitimacy": 0,
+      "worldOpinion": 0,
+      "description": "Their state has collapsed or driven its people abroad. Goal: take the capital and replace the government."
+    },
+    {
       "id": "council",
       "name": "Enforce Council sanctions",
       "goal": "disarm",
@@ -802,6 +829,36 @@
       "id": "province",
       "name": "Take province",
       "description": "Cede a province (cost rises with its share of their GDP)."
+    },
+    {
+      "id": "annex",
+      "name": "Annex the whole nation",
+      "description": "Every province becomes ours. Only a small nation we fully occupy; the world reacts with outrage, and unrest follows."
+    },
+    {
+      "id": "puppet",
+      "name": "Make a puppet state",
+      "description": "For 25 years they pay tribute, cannot start wars and fight beside us when attacked. Needs their capital."
+    },
+    {
+      "id": "demilitarize",
+      "name": "Demilitarize the border",
+      "description": "For 20 years they may not keep troops in the provinces along our border."
+    },
+    {
+      "id": "concession",
+      "name": "Resource concession",
+      "description": "For 20 years part of their mines and fields supplies us, with a royalty."
+    },
+    {
+      "id": "trade_access",
+      "name": "Force trade access",
+      "description": "They must keep a trade agreement with us for 15 years."
+    },
+    {
+      "id": "independence",
+      "name": "Free the region",
+      "description": "The region the war was fought over becomes an independent nation."
     },
     {
       "id": "reparations",

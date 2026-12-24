@@ -532,6 +532,7 @@ public partial class Main : Node2D
 
         _military = new MilitaryPanel { Visible = false, Position = new Vector2(Mathf.Max(12, vp.X - MilitaryPanel.Width - 240), 80) };
         _military.ContactView = () => _map.Contacts;
+        _military.ProvinceView = () => _selected;
         layer.AddChild(_military);
         _military.CommandIssued += ReviewOrder;
         _military.CloseRequested += ToggleMilitary;

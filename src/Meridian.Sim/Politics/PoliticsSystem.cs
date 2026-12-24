@@ -450,6 +450,7 @@ public sealed class PoliticsSystem : ISimSystem
                 break;
             }
         }
+        if (s.Military.Births.Count > 0) Military.WarAims.Proclaim(sim);
     }
 
     public static double Gaussian(Rng rng)

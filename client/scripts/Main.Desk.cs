@@ -269,6 +269,7 @@ public partial class Main
     private void PresentDesk()
     {
         if(_snap?.Cabinet==null || _menu.Visible || _busy || _titleOpen || _checkCampaign || _snap.Finished) return;
+        if(_screenshotPath is not null && _military.Visible) return; // a picture of the war panel, not of the desk over it
         if(_needDecision && _snap.Cabinet.Pending!=null) {OpenDesk("Decisions");return;}
         if(_veil.Visible) return;
         if(_needWorld){WorldPage("Supply");return;}

@@ -118,17 +118,19 @@ public partial class MilitaryPanel : PanelContainer
 
         var wa = Box("Wars");
         Text(wa).Text = "Warscore comes from occupied land (capital counts double), battles won and the war goal held over time. " +
-                        "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Hold a province to demand it, including capitals. For full annexation choose every province and no other terms.";
+                        "Pick terms and offer peace: an AI accepts if the terms cost no more than our warscore (plus their war exhaustion). Hold a province to demand it, including capitals. Only a small nation we fully occupy can be annexed whole.";
         wa.AddChild(new Label { Text = "Peace offers to answer:" });
         _offers = Grid(wa, 5);
         wa.AddChild(new Label { Text = "Border conflicts (undeclared: no allies called, no land taken):" });
         _conflicts = Grid(wa, 6);
+        wa.AddChild(new Label { Text = "Obligations from past wars:" });
+        _treaties = Grid(wa, 4);
         _wars = new VBoxContainer();
         _wars.AddThemeConstantOverride("separation", 10);
         wa.AddChild(_wars);
 
         var de = Box("Declare war");
-        Text(de).Text = "Search any country. A territorial or fabricated claim, a military rival or a Council sanction is a casus belli; " +
+        Text(de).Text = "Search any country. A claim, a military rival, a Council sanction, a restless region, a resource we lack or a collapsed state is a casus belli; " +
                         "war without one costs legitimacy and the world's opinion. Their allies and guarantors may join them. Taking land angers everyone nearby (aggressive expansion), and the land brings its share of the loser's debt.\n" +
                         "A border conflict is the step below war: clashes and strikes over their provinces next to ours, with no allies called and no land taken. " +
                         "It costs a little legitimacy, and ends in a ceasefire or escalates into war (heavy losses escalate it on their own).";
@@ -183,6 +185,7 @@ public partial class MilitaryPanel : PanelContainer
         _sanctions = Grid(br, 6);
         br.AddChild(new Label { Text = "Unrecognized annexations:" });
         _annexations = Grid(br, 5);
+        BuildFronts();
     }
 
     /// <summary>The static map, for air region names.</summary>
@@ -501,7 +504,7 @@ public partial class MilitaryPanel : PanelContainer
         _snap = snap;
         _p = snap.PlayerMilitary;
         _w = contacts;
-        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _coalitions, _sanctions, _annexations, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar }) Clear(g);
+        foreach (var g in new Node[] { _armies, _armyDetail, _units, _training, _generals, _offers, _conflicts, _wars, _targets, _worldWars, _worldConflicts, _coalitions, _sanctions, _annexations, _battles, _log, _history, _fleets, _fleetDetail, _ships, _shipyard, _wings, _wingDetail, _airTypes, _hangar, _fronts, _frontArmies, _newFronts, _treaties }) Clear(g);
         if (_w is not null) UpdateWorld(_w);
         if (_p is not { } p)
         {
@@ -509,7 +512,7 @@ public partial class MilitaryPanel : PanelContainer
             _title.Text = "ARMIES AND WARS";
             _summary.Text = "You are observing. Choose a nation to command its army. The World tab follows every war.";
             _homeFront.Text = "";
-            _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = _airText.Text = _wingText.Text = "";
+            _armyText.Text = _recruitText.Text = _navyText.Text = _fleetText.Text = _airText.Text = _wingText.Text = _frontText.Text = "";
             ResetSize();
             return;
         }
@@ -531,6 +534,8 @@ public partial class MilitaryPanel : PanelContainer
         UpdateTargets(p);
         UpdateNavy(p);
         UpdateAir(p);
+        UpdateFronts(p);
+        UpdateTreaties(p);
         ResetSize();
     }
 
@@ -681,6 +686,11 @@ public partial class MilitaryPanel : PanelContainer
             Cell(_conflicts, $"{F(c.OurLosses / 1000, "0.0")}k / {F(c.TheirLosses / 1000, "0.0")}k");
             var row = new HBoxContainer();
             int id = c.Id;
+            if (c.OfferLapses is { } until)
+            {
+                Action(row, "Accept their ceasefire", null, $"They ask for a ceasefire. The offer lapses on {until}.", () => new AnswerCeasefireCommand { Nation = nation, Conflict = id, Accept = true });
+                Action(row, "Refuse", null, "Refuse: the fighting goes on.", () => new AnswerCeasefireCommand { Nation = nation, Conflict = id, Accept = false });
+            }
             Action(row, "Escalate to war", c.EscalateProblem, $"Declare formal war ({c.EscalateCb}). Half the conflict's score carries into the war; allies are called.",
                 () => new EscalateConflictCommand { Nation = nation, Conflict = id });
             Action(row, "Offer ceasefire", null, c.CeasefireAccepted ? "They would accept a ceasefire now." : "They would probably refuse: they are winning.",
@@ -899,14 +909,15 @@ public partial class MilitaryPanel : PanelContainer
             Cell(_log, $"{NationName(r.Loser)} ({r.LoserUnits})");
             Cell(_log, $"{F(r.WinnerLosses, "0.0")} / {F(r.LoserLosses, "0.0")}");
         }
-        Header(_history, "War", "Fought", "Outcome", "Terms", "");
+        Header(_history, "War", "Fought", "Outcome", "Terms", "What decided it");
         foreach (var h in w.History.Take(15))
         {
             Cell(_history, h.Name);
             Cell(_history, $"{h.Start.Year}–{h.End.Year}");
             Cell(_history, h.Outcome);
             Cell(_history, h.Terms.Length > 70 ? h.Terms[..70] + "…" : h.Terms, null, h.Terms);
-            Cell(_history, "");
+            var hh = h;
+            Cell(_history, h.Verdict.Length > 60 ? h.Verdict[..60] + "…" : h.Verdict, null, AfterAction(hh));
         }
     }
 

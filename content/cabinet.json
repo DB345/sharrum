@@ -26,6 +26,9 @@
   "ScoreBoost": 1.6,
   "MaxProjects": 4,
   "ForecastEdge": 1.2,
+  "DriftApproval": 4,
+  "DriftMax": 20,
+  "DriftFade": 0.07,
   "Events": [
     {
       "Trigger": "opening",

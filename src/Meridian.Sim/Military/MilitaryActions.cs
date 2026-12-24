@@ -269,7 +269,7 @@ public static class MilitaryActions
         var w = new WarState
         {
             Id = s.Military.NextWar++, Name = WarName(s, attacker, defender), Attackers = { attacker }, Defenders = { defender }, Cb = cb, StartDay = Today(s),
-            Goal = cb == "claim" ? MilitaryModel.Claims(s, attacker, defender) : new List<int>(),
+            Goal = WarAims.Goal(sim, attacker, defender, cb),
         };
         s.Military.Wars.Add(w);
         s.Military.WarYears.Add(s.Clock.Date.Year);
@@ -369,6 +369,7 @@ public static class MilitaryActions
         a.Battles += b.Battles;
         a.AttackerLosses += flip ? b.DefenderLosses : b.AttackerLosses;
         a.DefenderLosses += flip ? b.AttackerLosses : b.DefenderLosses;
+        if (b.Edge.Length == WarAnalysis.Count) a.Edge = a.Edge.Length == 0 ? b.Edge.Select(x => x * sign).ToArray() : a.Edge.Zip(b.Edge, (x, y) => x + sign * y).ToArray();
         foreach (var x in flip ? b.Defenders : b.Attackers) if (!a.Attackers.Contains(x)) a.Attackers.Add(x);
         foreach (var x in flip ? b.Attackers : b.Defenders) if (!a.Defenders.Contains(x)) a.Defenders.Add(x);
         // the newer war's goal stays only if its attacker now attacks
@@ -395,6 +396,10 @@ public static class MilitaryActions
         int leader = defensive ? w.DefenderLeader : w.AttackerLeader;
         int enemy = defensive ? w.AttackerLeader : w.DefenderLeader;
         var called = new SortedSet<int>(DiplomacyModel.Allies(s, leader));
+        // A puppet and its overlord defend each other.
+        var bound = new HashSet<int>();
+        if (defensive) foreach (var t in s.Military.Settlements.Where(t => t.Kind == "puppet" && (t.From == leader || t.To == leader))) bound.Add(t.From == leader ? t.To : t.From);
+        called.UnionWith(bound);
         if (defensive) foreach (var t in s.Diplomacy.Treaties.Where(t => t.Kind == "guarantee" && t.B == leader)) called.Add(t.A);
         foreach (int x in called)
         {
@@ -403,7 +408,7 @@ public static class MilitaryActions
             bool guarantor = s.Diplomacy.Treaties.Any(t => t.Kind == "guarantee" && t.A == x && t.B == leader);
             bool accept;
             if (s.IsHuman(x)) accept = defensive; // the player honours defensive calls automatically
-            else if (defensive) accept = guarantor || DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallAcceptOpinion;
+            else if (defensive) accept = guarantor || bound.Contains(x) || DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallAcceptOpinion;
             else accept = DiplomacyModel.Opinion(sim, x, leader) >= ap.AiCallOffensiveOpinion && DiplomacyModel.Opinion(sim, x, enemy) <= ap.AiCallOffensiveTargetOpinion;
             if (accept)
             {
@@ -483,7 +488,10 @@ public static class MilitaryActions
         {
             Name = w.Name, Attacker = w.AttackerLeader, Defender = w.DefenderLeader, Cb = w.Cb, StartDay = w.StartDay, EndDay = Today(s),
             Outcome = outcome, Terms = terms, ProvincesCeded = ceded,
+            Battles = w.Battles, AttackerLosses = w.AttackerLosses, DefenderLosses = w.DefenderLosses, Edge = w.Edge,
         });
+        if (outcome != "merged" && w.Attackers.Concat(w.Defenders).Any(s.IsHuman))
+            Log(sim, "after_action", w.AttackerLeader, w.DefenderLeader, $"After the {w.Name}: {WarAnalysis.Verdict(s.Military.History[^1])}");
         s.Military.Wars.Remove(w);
         s.Military.Battles.RemoveAll(b => b.War == w.Id);
         s.Military.Offers.RemoveAll(o => o.War == w.Id);
@@ -535,6 +543,7 @@ public static class MilitaryActions
         if (terms.Count == 1 && terms[0].Kind == "white") return "white peace";
         var parts = new List<string>();
         int provinces = terms.Count(t => t.Kind == "province");
+        if (provinces > 0 && provinces == sim.State.Provinces.Count(x => x.Owner == sim.State.Province(terms.First(t => t.Kind == "province").Province).Owner)) return "full annexation";
         if (provinces > 0) parts.Add(provinces == 1 ? $"cede {sim.Map.Province(terms.First(t => t.Kind == "province").Province).Name}" : $"cede {provinces} provinces");
         foreach (var t in terms.Where(t => t.Kind != "province"))
             parts.Add((cat.PeaceTerms.FirstOrDefault(x => x.Id == t.Kind)?.Name ?? t.Kind).ToLowerInvariant());
@@ -549,6 +558,11 @@ public static class MilitaryActions
         var dp = DiplomacyParams.For(sim.Content);
         // A pending offer can outlive a temporary gap.
         if (MilitaryModel.TermsProblem(sim, w, from, terms) != null) return;
+        if (terms.Any(t => t.Kind == "annex"))
+        {
+            int all = from == w.AttackerLeader ? w.DefenderLeader : w.AttackerLeader;
+            terms = s.Provinces.Where(x => x.Owner == all).Select(x => new PeaceTerm { Kind = "province", Province = x.Id }).ToList();
+        }
         string text = Describe(sim, terms);
         if (terms.Count == 1 && terms[0].Kind == "white")
         {
@@ -588,6 +602,10 @@ public static class MilitaryActions
             }
         }
         if (provinces.Count > 0) Cede(sim, loser, winner, provinces);
+        bool gone = !s.Provinces.Any(x => x.Owner == loser);
+        if (gone) WarAims.AnnexationPrice(sim, winner, provinces);
+        else foreach (var t in terms.Where(t => WarAims.Kinds.Contains(t.Kind))) WarAims.Apply(sim, w, winner, loser, t.Kind);
+        WarAims.Mood(sim, winner, loser);
         Log(sim, "peace", winner, loser, $"The {w.Name} ends: {ln.Name} agrees to {text}.");
         // A lost war can bring the government down (never the player's: the player is the government).
         if (!provinces.Contains(ln.Capital) && !s.IsHuman(loser) && !terms.Any(t => t.Kind == "regime_change") && s.Rng.Chance(p.DefeatFallChance))
@@ -609,6 +627,7 @@ public static class MilitaryActions
             s.Military.Fleets.RemoveAll(f => f.Owner == loser);
             s.Military.AirWings.RemoveAll(f => f.Owner == loser);
             s.Military.Reparations.RemoveAll(r => r.From == loser || r.To == loser);
+            s.Military.Settlements.RemoveAll(r => r.From == loser || r.To == loser);
             ln.Military.Training.Clear();
             ln.Military.Shipyard.Clear();
             ln.Military.Hangar.Clear();

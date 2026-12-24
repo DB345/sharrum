@@ -89,6 +89,9 @@ public sealed class NationPolitics
 
     public double Legitimacy { get; set; } = 60;
     public double Approval { get; set; } = 50;
+    /// <summary>Approval points from the last war won or lost, and from decisions the government left unanswered. Both fade.</summary>
+    public double WarMood { get; set; }
+    public double Drift { get; set; }
     /// <summary>0 = free press, 1 = guided, 2 = state-controlled.</summary>
     public int MediaControl { get; set; }
     /// <summary>0 = open, 1 = restricted, 2 = closed.</summary>

@@ -37,6 +37,7 @@ public sealed class MilitarySystem : IHourlySystem
         SupplyLines.Daily(sim);
         Attrition(sim);
         s.Military.Offers.RemoveAll(o => o.ExpiresDay <= Today(s));
+        foreach (var c in s.Military.Conflicts) if (c.OfferTo != 0 && c.OfferUntil <= Today(s)) { c.OfferTo = 0; c.RefusedDay = Today(s); }
     }
 
     private static void Move(Simulation sim)
@@ -293,6 +294,7 @@ public sealed class MilitarySystem : IHourlySystem
 
         Resistance(sim);
 
+        WarAims.Monthly(sim);
         // Reparations.
         s.Military.Reparations.RemoveAll(r => r.UntilDay <= today || !s.Nation(r.From).Exists || !s.Nation(r.To).Exists);
         foreach (var r in s.Military.Reparations)

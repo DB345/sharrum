@@ -48,6 +48,8 @@ public static class Conflicts
         if (MilitaryModel.HasTruce(s, a, b)) return "We are under a truce with them.";
         if (InCeasefire(s, a, b)) return "We are under a ceasefire with them.";
         if (MilitaryModel.CoBelligerents(s, a, b)) return "We fight on the same side.";
+        if (WarAims.Overlord(s, a) != 0) return "We are a puppet and cannot act alone.";
+        if (WarAims.Overlord(s, b) == a) return "They are our puppet.";
         if (Zone(sim, a, b).Count == 0) return "We share no land border with them.";
         return null;
     }
@@ -62,6 +64,8 @@ public static class Conflicts
         foreach (var c in MilitaryModel.CasusBelli(sim, n, target))
         {
             double j = MilitaryModel.Justification(p, c, op);
+            // A justified cause with something concrete to win beats plain rivalry, however bitter.
+            if (c is not ("rival" or "none") && j >= p.AiWarJustified) j += 10;
             if (j > just) { best = c; just = j; }
         }
         return best;
@@ -165,6 +169,7 @@ public static class Conflicts
         // the conflict itself is no obstacle; the usual rules for declaring war are
         if (DiplomacyModel.Allied(s, n, other)) return "They are our ally.";
         if (DiplomacyModel.HasTreaty(s, "non_aggression", n, other)) return "We have a non-aggression pact (cancel it first).";
+        if (WarAims.Overlord(s, n) != 0) return "We are a puppet and cannot declare war.";
         if (MilitaryModel.HasTruce(s, n, other)) return "We are under a truce with them.";
         return null;
     }

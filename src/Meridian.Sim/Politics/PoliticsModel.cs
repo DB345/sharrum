@@ -51,6 +51,8 @@ public static class PoliticsModel
         double lead = TraitSum(cat, np, t => t.Approval);
         if (lead != 0) lines.Add(("Leader", lead));
         if (n.Military.ApprovalEffect != 0) lines.Add(("War exhaustion", n.Military.ApprovalEffect));
+        if (Math.Abs(np.WarMood) >= 0.1) lines.Add((np.WarMood > 0 ? "Victory" : "Defeat", np.WarMood));
+        if (np.Drift >= 0.1) lines.Add(("Unanswered decisions", -np.Drift));
         return lines;
     }
 

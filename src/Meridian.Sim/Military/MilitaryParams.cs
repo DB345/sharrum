@@ -182,6 +182,9 @@ public sealed class MilitaryParams
     public double AiWarAirWeight { get; }
     public int AiWarNoCauseOpinion { get; }
     public double AiWarNoCauseFactor { get; }
+    /// <summary>Rivalry alone, and the causes of <see cref="WarAims"/>, against the base chance of war.</summary>
+    public double AiWarRivalFactor { get; }
+    public double AiWarAimFactor { get; }
     public double AiWarClaimFactor { get; }
     public double AiWarCouncilFactor { get; }
     public double AiCallAcceptOpinion { get; }
@@ -190,6 +193,12 @@ public sealed class MilitaryParams
     public int AiOrderDays { get; }
     public int AiPeaceOrderDays { get; }
     public double AiAttackRatio { get; }
+    /// <summary>Joint attacks: how long a plan lasts, the share of the needed strength that must have gathered, the margin sought, the odds a pushing front accepts, and the pull of its objective.</summary>
+    public int AiFrontDays { get; }
+    public double AiFrontReady { get; }
+    public double AiFrontMargin { get; }
+    public double AiFrontPushRatio { get; }
+    public double AiFrontObjective { get; }
     public int AiSearchDepth { get; }
     public double AiSupplyFallback { get; }
     public double AiDefendBorderShare { get; }
@@ -511,6 +520,8 @@ public sealed class MilitaryParams
         AiWarAirWeight = d.GetDouble("ai_military.war_air_weight");
         AiWarNoCauseOpinion = d.GetInt("ai_military.war_no_cause_opinion");
         AiWarNoCauseFactor = d.GetDouble("ai_military.war_no_cause_factor");
+        AiWarRivalFactor = d.GetDouble("ai_military.war_rival_factor");
+        AiWarAimFactor = d.GetDouble("ai_military.war_aim_factor");
         AiWarClaimFactor = d.GetDouble("ai_military.war_claim_factor");
         AiWarCouncilFactor = d.GetDouble("ai_military.war_council_factor");
         AiCallAcceptOpinion = d.GetDouble("ai_military.call_accept_opinion");
@@ -519,6 +530,11 @@ public sealed class MilitaryParams
         AiOrderDays = d.GetInt("ai_military.order_days");
         AiPeaceOrderDays = d.GetInt("ai_military.peace_order_days");
         AiAttackRatio = d.GetDouble("ai_military.attack_ratio");
+        AiFrontDays = d.GetInt("ai_military.front_days");
+        AiFrontReady = d.GetDouble("ai_military.front_ready");
+        AiFrontMargin = d.GetDouble("ai_military.front_margin");
+        AiFrontPushRatio = d.GetDouble("ai_military.front_push_ratio");
+        AiFrontObjective = d.GetDouble("ai_military.front_objective");
         AiSearchDepth = d.GetInt("ai_military.search_depth");
         AiSupplyFallback = d.GetDouble("ai_military.supply_fallback");
         AiDefendBorderShare = d.GetDouble("ai_military.defend_border_share");

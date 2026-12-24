@@ -104,6 +104,9 @@ public sealed class StandIns
     private void Month(GameDate d)
     {
         AnswerPeace();
+        var rules = Cabinet.Rules.For(_sim);
+        if (_s.Cabinet.Offices.GetValueOrDefault(_n.Id)?.Pending is { } card)
+            Try(new Cabinet.Answer { Nation = _n.Id, Id = card.Id, Choice = Cabinet.CabinetSystem.Prefer(_s, _n, rules, card.Index) });
         if (d.Month is 1 or 7) Budget();
         if (_n.Ambitions.Current == "" && _n.Ambitions.Offers.Count > 0) Try(new ChooseAmbitionCommand { Nation = _n.Id, Ambition = _n.Ambitions.Offers[0] });
         for (int t = 0; t < _n.Ideas.Reforms.Length; t++)

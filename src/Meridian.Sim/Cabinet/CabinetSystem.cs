@@ -17,7 +17,7 @@ public record Rules(int Interval, int Deadline, int Delay, int Cooldown, int Arc
     double Shortage, double Stress, double DebtRatio, int EarlyEnd, int FutureStart, int ProjectYears,
     double UrgentChance, double Margin, double Preferred, double PartnerShare, double PartnerSupply, double PartnerCost,
     double GuaranteeCost, double PressureCost, double PressureOpinion, double OpinionDecay, double JointOpinion,
-    double MinRelation, double ScoreBoost, int MaxProjects, double ForecastEdge, Dossier[] Events, Dictionary<string,Policy> Policies)
+    double MinRelation, double ScoreBoost, int MaxProjects, double ForecastEdge, double DriftApproval, double DriftMax, double DriftFade, Dossier[] Events, Dictionary<string,Policy> Policies)
 {
     private static readonly ConditionalWeakTable<ContentDatabase,Rules> Cache = new();
     public static Rules For(Simulation sim) => Cache.GetValue(sim.Content, data =>
@@ -172,6 +172,20 @@ public sealed class CabinetSystem : ISimSystem
         DiplomacyModel.Touch(s);
     }
 
+    /// <summary>The affordable answer that best fits the nation's state: what the AI, and a scripted player, chooses.</summary>
+    public static int Prefer(GameState s, NationState n, Rules r, int index)
+    {
+        var options = r.Events[index].Options;
+        return Enumerable.Range(0,options.Length).Where(j=>Block(n,r.Policies[options[j].Policy])==null).OrderByDescending(j=>
+        {
+            var p=r.Policies[options[j].Policy];
+            if (n.Politics.Legitimacy < r.Stress) return p.Legitimacy;
+            if (MilitaryModel.AtWar(s,n.Id)) return p.Reserves;
+            if (n.Economy.DebtRatio >= r.DebtRatio) return -p.Debt;
+            return p.Development + p.Research + p.Legitimacy;
+        }).First();
+    }
+
     private static int Pick(Simulation sim,NationState n,Office d,Rules r,int m)
     {
         var s = sim.State;
@@ -215,6 +229,7 @@ public sealed class CabinetSystem : ISimSystem
             var desk=s.Cabinet.Get(n.Id);
             if (human)
             {
+                n.Politics.Drift*=1-r.DriftFade;
                 var now=Figures.Read(sim,n);
                 desk.Report=now.Compare(desk.Previous ?? now,sim,n);
                 desk.Previous=now;
@@ -225,6 +240,8 @@ public sealed class CabinetSystem : ISimSystem
                 if (human && pending.Due > m) continue;
                 var opts=r.Events[pending.Index].Options;
                 Resolve(sim,n,Array.FindLastIndex(opts,o=>Block(n,r.Policies[o.Policy])==null),true);
+                // A government that does not answer looks absent, and people notice.
+                if (human) n.Politics.Drift=Math.Min(r.DriftMax,n.Politics.Drift+r.DriftApproval);
                 continue;
             }
             int i=Pick(sim,n,desk,r,m);
@@ -233,17 +250,7 @@ public sealed class CabinetSystem : ISimSystem
             desk.Pending=new(desk.Next++,i,m+r.Deadline);
             if (!human)
             {
-                var options=r.Events[i].Options;
-                var available=Enumerable.Range(0,options.Length).Where(j=>Block(n,r.Policies[options[j].Policy])==null);
-                int choice=available.OrderByDescending(j=>
-                {
-                    var p=r.Policies[options[j].Policy];
-                    if (n.Politics.Legitimacy < r.Stress) return p.Legitimacy;
-                    if (MilitaryModel.AtWar(s,n.Id)) return p.Reserves;
-                    if (n.Economy.DebtRatio >= r.DebtRatio) return -p.Debt;
-                    return p.Development + p.Research + p.Legitimacy;
-                }).First();
-                Resolve(sim,n,choice);
+                Resolve(sim,n,Prefer(s,n,r,i));
             }
         }
     }

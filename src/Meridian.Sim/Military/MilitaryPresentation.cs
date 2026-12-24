@@ -51,7 +51,16 @@ namespace Meridian.Sim.Presentation
     public sealed record WarRow(int Id, string Name, ImmutableArray<int> Attackers, ImmutableArray<int> Defenders, string Cb, double Warscore,
         Breakdown WarscoreBreakdown, GameDate Start, int Battles, double AttackerLosses, double DefenderLosses);
 
-    public sealed record WarHistoryRow(string Name, int Attacker, int Defender, GameDate Start, GameDate End, string Outcome, string Terms);
+    public sealed record WarHistoryRow(string Name, int Attacker, int Defender, GameDate Start, GameDate End, string Outcome, string Terms)
+    {
+        /// <summary>The after-action report: what decided it, battles, losses, and each factor's share (+ = helped the attacker).</summary>
+        public string Verdict { get; init; } = "";
+        public string Cause { get; init; } = "";
+        public int Battles { get; init; }
+        public double AttackerLosses { get; init; }
+        public double DefenderLosses { get; init; }
+        public ImmutableArray<Military.WarAnalysis.Factor> Factors { get; init; } = ImmutableArray<Military.WarAnalysis.Factor>.Empty;
+    }
     public sealed record BattleLogRow(GameDate Date, string Province, int Winner, int Loser, int WinnerUnits, int LoserUnits, double WinnerLosses, double LoserLosses);
 
     /// <summary>Land war seen from above: every army, battle and war; the supply limit of each province for the viewer, and occupation progress (0..100).</summary>
@@ -88,7 +97,17 @@ namespace Meridian.Sim.Presentation
     public sealed record ConflictHistoryRow(string Name, int A, int B, GameDate Start, GameDate End, string Outcome, double Score);
     /// <summary>One of our conflicts, from our side; what escalating would cost us and whether the other side would take a ceasefire now.</summary>
     public sealed record PlayerConflictRow(int Id, string Name, int Other, bool Instigator, double Score, double OurLosses, double TheirLosses, int Months,
-        ImmutableArray<int> Zone, string EscalateCb, string? EscalateProblem, bool CeasefireAccepted);
+        ImmutableArray<int> Zone, string EscalateCb, string? EscalateProblem, bool CeasefireAccepted)
+    {
+        /// <summary>They have asked us for a ceasefire: when the offer lapses (null = no offer).</summary>
+        public GameDate? OfferLapses { get; init; }
+    }
+
+    /// <summary>One of our fronts: its orders, its armies and what it is doing.</summary>
+    public sealed record FrontRow(int Id, int Enemy, string Stance, int Objective, string ObjectiveName, string Report, ImmutableArray<int> Armies, double Power, double EnemyPower);
+
+    /// <summary>A lasting obligation from a war: we owe it (Ours false) or they owe it to us.</summary>
+    public sealed record SettlementRow(string Kind, string Name, int Other, bool WeOwe, GameDate Until, string Detail);
 
     public sealed record ShipTypeRow(string Id, string Name, string Role, string Generation, double Attack, double Defense, double Air, int Capacity,
         double SpeedKm, double Upkeep, double BuildCost, int BuildDays, int Manpower, string Description, string? Problem);
@@ -169,6 +188,8 @@ namespace Meridian.Sim.Presentation
         public double HostedAbroad { get; init; }
         public double RefugeeCost { get; init; }
         public int ImmigrationPolicy { get; init; }
+        public ImmutableArray<FrontRow> Fronts { get; init; } = ImmutableArray<FrontRow>.Empty;
+        public ImmutableArray<SettlementRow> Settlements { get; init; } = ImmutableArray<SettlementRow>.Empty;
     }
 }
 
@@ -208,6 +229,9 @@ namespace Meridian.Sim.Military
             foreach (var o in s.Military.Offers.Where(o => o.To == me))
                 yield return new Alert($"peace_offer_{o.Id}", AlertSeverity.Opportunity, "Peace offer",
                     $"{s.Nation(o.From).Name} offers peace: {MilitaryActions.Describe(sim, o.Terms)}. Answer in the war panel (G) by {Date(o.ExpiresDay)}.", TargetNation: o.From);
+            foreach (var c in s.Military.Conflicts.Where(c => c.OfferTo == me))
+                yield return new Alert($"ceasefire_offer_{c.Id}", AlertSeverity.Opportunity, "Ceasefire offer",
+                    $"{s.Nation(c.A == me ? c.B : c.A).Name} asks for a ceasefire in the {c.Name}. Answer in the war panel (G, Wars) by {Date(c.OfferUntil)}.", TargetNation: c.A == me ? c.B : c.A);
             foreach (var id in MilitaryModel.WarsOf(s, me))
             {
                 var w = MilitaryModel.War(s, id)!;
@@ -262,7 +286,7 @@ namespace Meridian.Sim.Military
             if (n.Military.WarExhaustion >= p.WhitePeaceExhaustion)
                 yield return new Alert("war_exhaustion", AlertSeverity.Danger, "War exhaustion",
                     $"War exhaustion is {F(n.Military.WarExhaustion, "0.0")}, costing {F(-n.Military.ApprovalEffect, "0")} approval. Make peace.");
-            foreach (var e in s.Military.Events.Where(e => today - e.Day <= 30 && (e.A == me || e.B == me) && e.Kind is "war" or "joined" or "declined" or "peace" or "occupied" or "revolt" or "refused" or "separate_peace" or "destroyed" or "naval" or "intercepted"))
+            foreach (var e in s.Military.Events.Where(e => today - e.Day <= 30 && (e.A == me || e.B == me) && e.Kind is "war" or "after_action" or "settlement" or "joined" or "declined" or "peace" or "occupied" or "revolt" or "refused" or "separate_peace" or "destroyed" or "naval" or "intercepted"))
                 yield return new Alert($"mil_{e.Kind}_{e.Day}_{e.A}_{e.B}", e.Kind is "war" or "destroyed" ? AlertSeverity.Danger : AlertSeverity.Info, "War", e.Text);
         }
 
@@ -392,7 +416,11 @@ namespace Meridian.Sim.Military
             var recent = s.Military.BattleLog.AsEnumerable().Reverse().Take(30).Select(r => new BattleLogRow(Date(r.Day), sim.Map.Province(r.Province).Name,
                 r.Winner, r.Loser, r.WinnerUnits, r.LoserUnits, r.WinnerLosses, r.LoserLosses)).ToImmutableArray();
             var history = s.Military.History.AsEnumerable().Reverse().Take(50).Select(h => new WarHistoryRow(h.Name, h.Attacker, h.Defender, Date(h.StartDay), Date(h.EndDay),
-                h.Outcome, h.Terms)).ToImmutableArray();
+                h.Outcome, h.Terms)
+            {
+                Verdict = h.Outcome == "merged" ? "" : WarAnalysis.Verdict(h), Cause = MilitaryCatalog.For(sim.Content).Cb(h.Cb)?.Name ?? h.Cb, Battles = h.Battles,
+                AttackerLosses = h.AttackerLosses, DefenderLosses = h.DefenderLosses, Factors = WarAnalysis.Factors(h.Edge).ToImmutableArray(),
+            }).ToImmutableArray();
             var events = s.Military.Events.AsEnumerable().Reverse().Take(40).Select(e => $"{Date(e.Day)}: {e.Text}").ToImmutableArray();
             var occ = new double[s.Provinces.Count];
             foreach (var o in s.Military.Occupations) occ[o.Province - 1] = o.Progress;
@@ -514,7 +542,28 @@ namespace Meridian.Sim.Military
                 Reconstruction = m.Reconstruction, ReconstructionCost = m.ReconstructionCost, Damaged = DamagedShare(s, player),
                 Fled = WarDamage.Totals(s, player).Fled, Sheltered = WarDamage.Totals(s, player).Sheltered,
                 HostedAbroad = m.RefugeesHosted, RefugeeCost = m.RefugeeCost, ImmigrationPolicy = n.Politics.ImmigrationPolicy,
+                Fronts = s.Military.Fronts.Where(f => f.Owner == player && f.Stance != "").Select(f => Front(sim, f)).ToImmutableArray(),
+                Settlements = s.Military.Settlements.Where(x => x.From == player || x.To == player).Select(x => new SettlementRow(x.Kind, WarAims.Name(x.Kind),
+                    x.From == player ? x.To : x.From, x.From == player, Date(x.UntilDay),
+                    x.Kind == "demilitarize" ? string.Join(", ", x.Provinces.Select(i => sim.Map.Province(i).Name)) : "")).ToImmutableArray(),
             };
+        }
+
+        private static FrontRow Front(Simulation sim, FrontState f)
+        {
+            var s = sim.State;
+            string Place(int id) => id > 0 ? sim.Map.Province(id).Name : "";
+            string report = !MilitaryModel.AtWar(s, f.Owner, f.Enemy) ? "Watching the border"
+                : f.Phase switch
+                {
+                    "gather" => $"Gathering in {Place(f.Staging)} to attack {Place(f.Target)}",
+                    "attack" => $"Attacking {Place(f.Target)} together",
+                    "exploit" => "Advancing",
+                    _ => f.Stance == "hold" ? "Holding the line" : "Holding: no attack has good enough odds",
+                };
+            var armies = f.Armies.Select(id => MilitaryModel.Army(s, id)).OfType<ArmyState>().ToList();
+            return new FrontRow(f.Id, f.Enemy, f.Stance, f.Objective, Place(f.Objective), report, f.Armies.ToImmutableArray(), Fronts.Power(sim, armies),
+                s.Military.Armies.Where(a => a.Owner == f.Enemy).Sum(a => MilitaryModel.ArmyPower(sim, a)));
         }
 
         private static double DamagedShare(GameState s, int nation)
@@ -534,7 +583,8 @@ namespace Meridian.Sim.Military
                 int other = inst ? c.B : c.A;
                 string cb = Conflicts.BestCb(sim, player, other);
                 return new PlayerConflictRow(c.Id, c.Name, other, inst, inst ? c.Score : -c.Score, inst ? c.LossesA : c.LossesB, inst ? c.LossesB : c.LossesA,
-                    c.Months, c.Zone.ToImmutableArray(), cat.Cb(cb)?.Name ?? cb, Conflicts.EscalateProblem(sim, player, c), Conflicts.CeasefireAccepted(sim, c, other));
+                    c.Months, c.Zone.ToImmutableArray(), cat.Cb(cb)?.Name ?? cb, Conflicts.EscalateProblem(sim, player, c), Conflicts.CeasefireAccepted(sim, c, other))
+                    { OfferLapses = c.OfferTo == player ? Date(c.OfferUntil) : null };
             }).ToImmutableArray();
         }
 

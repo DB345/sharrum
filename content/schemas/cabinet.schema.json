@@ -90,6 +90,19 @@
     "ForecastEdge": {
       "type": "number"
     },
+    "DriftApproval": {
+      "type": "number",
+      "minimum": 0
+    },
+    "DriftMax": {
+      "type": "number",
+      "minimum": 0
+    },
+    "DriftFade": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "Events": {
       "type": "array",
       "minItems": 50,
@@ -904,6 +917,9 @@
     "ScoreBoost",
     "MaxProjects",
     "ForecastEdge",
+    "DriftApproval",
+    "DriftMax",
+    "DriftFade",
     "Events",
     "Policies"
   ],

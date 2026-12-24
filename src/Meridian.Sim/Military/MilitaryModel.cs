@@ -119,6 +119,7 @@ public static class MilitaryModel
     {
         var p = s.Province(province);
         if (p.Owner == 0) return true;
+        if (p.Owner == nation && WarAims.Demilitarized(s, nation, province)) return false;
         if (p.Controller == nation) return true;
         if (AtWar(s, nation, p.Owner) || AtWar(s, nation, p.Controller)) return true;
         return GrantsAccess(s, p.Owner, nation);
@@ -399,6 +400,7 @@ public static class MilitaryModel
         if (s.Nation(nation).Agency.Claims.GetValueOrDefault(target) > s.Clock.Date.DayNumber || holdsCore) list.Add("claim");
         if (DiplomacyModel.Sanctioned(s, target)) list.Add("council");
         if (DiplomacyModel.MilitaryRivals(s, nation, target)) list.Add("rival");
+        list.AddRange(WarAims.Causes(sim, nation, target));
         list.Add("none");
         return list;
     }
@@ -410,7 +412,7 @@ public static class MilitaryModel
     /// </summary>
     public static double Justification(MilitaryParams p, string cb, double opinion) => cb switch
     {
-        "claim" or "council" => opinion <= 0 ? p.AiWarClaimJustification : 0,
+        "claim" or "council" or "independence" or "resources" or "humanitarian" => opinion <= 0 ? p.AiWarClaimJustification : 0,
         "rival" => Math.Clamp(opinion / p.AiWarOpinion, 0, 2),
         _ => p.AiWarNoCauseJustification * Math.Clamp(opinion / p.AiWarNoCauseOpinion, 0, 1),
     };
@@ -429,6 +431,10 @@ public static class MilitaryModel
         if (nation == target) return "Cannot declare war on ourselves.";
         if (!DiplomacyActions.Valid(s, nation) || !DiplomacyActions.Valid(s, target)) return "No such nation.";
         if (AtWar(s, nation, target)) return "Already at war with them.";
+        int overlord = WarAims.Overlord(s, nation);
+        if (overlord == target) return "We are their puppet (repudiate the treaty first).";
+        if (overlord != 0) return $"We are a puppet of {s.Nation(overlord).Name}, which decides on war.";
+        if (WarAims.Overlord(s, target) == nation) return "They are our puppet.";
         if (DiplomacyModel.Allied(s, nation, target)) return "They are our ally.";
         if (DiplomacyModel.HasTreaty(s, "non_aggression", nation, target)) return "We have a non-aggression pact (cancel it first).";
         if (DiplomacyModel.HasTreaty(s, "guarantee", nation, target) && s.Diplomacy.Treaties.Any(t => t.Kind == "guarantee" && t.A == nation && t.B == target))
@@ -483,7 +489,7 @@ public static class MilitaryModel
     /// <summary>Is the war goal held by the attackers this month?</summary>
     public static bool GoalHeld(GameState s, WarState w)
     {
-        if (w.Cb == "claim" && w.Goal.Count > 0) return w.Goal.Any(x => w.Attackers.Contains(s.Province(x).Controller));
+        if (w.Goal.Count > 0) return w.Goal.Any(x => w.Attackers.Contains(s.Province(x).Controller));
         var d = s.Nation(w.DefenderLeader);
         return d.Capital > 0 && w.Attackers.Contains(s.Province(d.Capital).Controller);
     }
@@ -528,7 +534,8 @@ public static class MilitaryModel
             case "end_program": return sim.Content.Defines.GetDouble("deterrence.peace_cost");
             case "regime_change": return p.PeaceCostRegimeChange;
             case "humiliate": return p.PeaceCostHumiliate;
-            default: return 0;
+            case "annex": return s.Provinces.Where(x => x.Owner == loser).Sum(x => TermCost(sim, w, winner, new PeaceTerm { Kind = "province", Province = x.Id }));
+            default: return WarAims.Kinds.Contains(t.Kind) ? WarAims.Cost(sim, t.Kind) : 0;
         }
     }
 
@@ -562,10 +569,12 @@ public static class MilitaryModel
             else if (t.Kind == "regime_change" && protectedState) return "Deterrence blocks regime change.";
             else if (t.Kind == "end_program" && s.Nation(other).Strategic.Project != Deterrence.Project.Acquisition)
                 return "They have no acquisition program.";
+            else if (t.Kind == "annex") { if (terms.Count > 1) return "Full annexation cannot include additional terms."; if (WarAims.AnnexProblem(sim, w, from, other) is { } a) return a; }
+            else if (WarAims.Kinds.Contains(t.Kind)) { if (WarAims.Problem(sim, w, from, other, t.Kind) is { } a) return a; }
             else if (t.Kind is not ("end_program" or "reparations" or "disarm" or "leave_blocs" or "regime_change" or "humiliate")) return $"Unknown term '{t.Kind}'.";
         }
         int owned = s.Provinces.Count(x => x.Owner == other);
-        if (owned > 0 && provinces.Count == owned && seen.Count > 0) return "Full annexation cannot include additional terms.";
+        if (owned > 0 && provinces.Count == owned) return seen.Count > 0 ? "Full annexation cannot include additional terms." : WarAims.AnnexProblem(sim, w, from, other);
         return null;
     }
 

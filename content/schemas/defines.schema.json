@@ -53,7 +53,7 @@
     "ai_corporation",
     "urban",
     "ideas",
-    "departments", "first_year", "stand_ins", "ambitions"
+    "departments", "first_year", "stand_ins", "ambitions", "war_aims"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -5491,7 +5491,7 @@
         "war_naval_overseas_weight",
         "war_air_weight",
         "war_no_cause_opinion",
-        "war_no_cause_factor",
+        "war_no_cause_factor", "war_rival_factor", "war_aim_factor",
         "war_claim_factor",
         "war_council_factor",
         "call_accept_opinion",
@@ -5499,7 +5499,7 @@
         "call_offensive_target_opinion",
         "order_days",
         "peace_order_days",
-        "attack_ratio",
+        "attack_ratio", "front_days", "front_ready", "front_margin", "front_push_ratio", "front_objective",
         "search_depth",
         "supply_fallback",
         "defend_border_share",
@@ -5595,6 +5595,8 @@
         "war_no_cause_opinion": {
           "type": "integer"
         },
+        "war_rival_factor": { "type": "number", "minimum": 0 },
+        "war_aim_factor": { "type": "number", "minimum": 0 },
         "war_no_cause_factor": {
           "type": "number"
         },
@@ -5619,6 +5621,11 @@
         "peace_order_days": {
           "type": "integer"
         },
+        "front_days": { "type": "integer", "minimum": 1 },
+        "front_ready": { "type": "number", "minimum": 0 },
+        "front_margin": { "type": "number", "minimum": 1 },
+        "front_push_ratio": { "type": "number", "minimum": 0 },
+        "front_objective": { "type": "number", "minimum": 1 },
         "attack_ratio": {
           "type": "number"
         },
@@ -6931,6 +6938,52 @@
         "war_margin": { "type": "number", "minimum": 0 },
         "war_navy": { "type": "number", "minimum": 1 },
         "notes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "war_aims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["humanitarian_refugees", "humanitarian_stability", "humanitarian_legitimacy", "resource_shortage", "resource_surplus", "independence_separatism", "independence_opinion", "independence_min_provinces", "independence_max_provinces", "cost_puppet", "cost_demilitarize", "cost_concession", "cost_trade_access", "cost_independence", "puppet_power", "puppet_tribute", "puppet_free_power", "puppet_opinion", "puppet_years", "demilitarize_years", "demilitarize_provinces", "concession_years", "concession_share", "concession_royalty", "concession_min_sales", "trade_access_years", "break_opinion", "break_decay", "break_legitimacy", "annex_provinces", "annex_gdp", "annex_separatism", "annex_opinion", "annex_decay", "ceasefire_offer_days", "victory_approval", "defeat_approval", "mood_fade"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "humanitarian_refugees": { "type": "number", "minimum": 0 },
+        "humanitarian_stability": { "type": "number" },
+        "humanitarian_legitimacy": { "type": "number", "minimum": 0 },
+        "resource_shortage": { "type": "number", "minimum": 0 },
+        "resource_surplus": { "type": "number", "minimum": 0 },
+        "independence_separatism": { "type": "number", "minimum": 0 },
+        "independence_opinion": { "type": "number" },
+        "independence_min_provinces": { "type": "integer", "minimum": 0 },
+        "independence_max_provinces": { "type": "integer", "minimum": 0 },
+        "cost_puppet": { "type": "number", "minimum": 0 },
+        "cost_demilitarize": { "type": "number", "minimum": 0 },
+        "cost_concession": { "type": "number", "minimum": 0 },
+        "cost_trade_access": { "type": "number", "minimum": 0 },
+        "cost_independence": { "type": "number", "minimum": 0 },
+        "puppet_power": { "type": "number", "minimum": 0 },
+        "puppet_tribute": { "type": "number", "minimum": 0 },
+        "puppet_free_power": { "type": "number", "minimum": 0 },
+        "puppet_opinion": { "type": "number" },
+        "puppet_years": { "type": "integer", "minimum": 0 },
+        "demilitarize_years": { "type": "integer", "minimum": 0 },
+        "demilitarize_provinces": { "type": "integer", "minimum": 0 },
+        "concession_years": { "type": "integer", "minimum": 0 },
+        "concession_share": { "type": "number", "minimum": 0 },
+        "concession_royalty": { "type": "number", "minimum": 0 },
+        "concession_min_sales": { "type": "number", "minimum": 0 },
+        "trade_access_years": { "type": "integer", "minimum": 0 },
+        "break_opinion": { "type": "number" },
+        "break_decay": { "type": "number", "minimum": 0 },
+        "break_legitimacy": { "type": "number", "minimum": 0 },
+        "annex_provinces": { "type": "integer", "minimum": 0 },
+        "annex_gdp": { "type": "number", "minimum": 0 },
+        "annex_separatism": { "type": "number", "minimum": 0 },
+        "annex_opinion": { "type": "number" },
+        "annex_decay": { "type": "number", "minimum": 0 },
+        "ceasefire_offer_days": { "type": "integer", "minimum": 0 },
+        "victory_approval": { "type": "number" },
+        "defeat_approval": { "type": "number" },
+        "mood_fade": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
     "stand_ins": {

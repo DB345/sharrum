@@ -13,6 +13,7 @@
     {"match": "war_", "topic": "Military", "cost": 50},
     {"match": "war_exhaustion", "topic": "Military", "cost": 55},
     {"match": "conflict_", "topic": "Military", "cost": 35},
+    {"match": "ceasefire_offer_", "topic": "Military", "cost": 45, "answer": true},
     {"match": "mil_war", "topic": "Military", "cost": 70},
     {"match": "mil_", "topic": "Military", "cost": 8},
     {"match": "coalition", "topic": "Military", "cost": 35},
