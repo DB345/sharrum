@@ -97,29 +97,8 @@ public sealed class TradeAiSystem : ISimSystem
     private static void TrySign(Simulation sim, TradeParams p, int nation, int good)
     {
         var s = sim.State;
-        var routes = TradeRoutes.For(sim);
         var t = s.Nation(nation).Trade;
-        double want = Math.Max(TradeActions.Need(t, good), t.Imports[good] - t.AgreementImports[good]);
-        if (want <= 0) return;
-        int best = 0;
-        double bestScore = 0;
-        var current = new HashSet<int>(TradeActions.Partners(s.Market, nation));
-        foreach (var b in s.Nations)
-        {
-            // The player answers proposals themselves.
-            if (b.Id == nation || s.IsHuman(b.Id) || !b.Exists || b.Economy.Gdp <= 0) continue;
-            if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
-            double surplus = TradeActions.Surplus(b.Trade, good);
-            if (surplus <= 0) continue;
-            double km = routes.CostBetween(b.Id, nation);
-            if (!double.IsFinite(km)) continue;
-            double score = Math.Min(surplus, want) * Math.Exp(-km / p.GravityKm);
-            // Do not lean on one partner for most of a good.
-            if (t.TopSupplier[good] == b.Id && t.TopSupplierShare[good] > p.AiMaxPartnerShare) score *= 0.25;
-            if (score <= bestScore) continue;
-            if (Diplomacy.DiplomacyModel.SharedBlocs(s, nation, b.Id).Any(x => x.CommonMarket)) continue; // already trade freely
-            if (TradeActions.Accepts(sim, nation, b.Id)) { bestScore = score; best = b.Id; }
-        }
+        var (best, bestScore) = BestSeller(sim, nation, good);
         if (best == 0) return;
         int max = TradeActions.MaxAgreements(p, s.Nation(nation).Economy);
         if (TradeActions.AgreementCount(s.Market, nation) >= max)
@@ -141,5 +120,36 @@ public sealed class TradeAiSystem : ISimSystem
         Departments.Note(sim, s.Nation(nation), Departments.Trade, $"Signed a trade agreement with {s.Nation(best).Name} for {GoodsCatalog.For(sim.Content).Goods[good].Name}.");
         sim.Ai.Record(nation, "Trade", $"Sign with {s.Nation(best).Name}",
             $"Available supply of {GoodsCatalog.For(sim.Content).Goods[good].Name} after distance and concentration costs", new(bestScore));
+    }
+
+    /// <summary>The willing nation with the most to sell us of a good, counting distance and dependence on one partner (0 = none).</summary>
+    public static (int Nation, double Score) BestSeller(Simulation sim, int nation, int good)
+    {
+        var s = sim.State;
+        var p = TradeParams.For(sim.Content);
+        var routes = TradeRoutes.For(sim);
+        var t = s.Nation(nation).Trade;
+        double want = Math.Max(TradeActions.Need(t, good), t.Imports[good] - t.AgreementImports[good]);
+        if (want <= 0) return (0, 0);
+        int best = 0;
+        double bestScore = 0;
+        var current = new HashSet<int>(TradeActions.Partners(s.Market, nation));
+        foreach (var b in s.Nations)
+        {
+            // The player answers proposals themselves.
+            if (b.Id == nation || s.IsHuman(b.Id) || !b.Exists || b.Economy.Gdp <= 0) continue;
+            if (current.Contains(b.Id) || TradeActions.AreRivals(s, nation, b.Id)) continue;
+            double surplus = TradeActions.Surplus(b.Trade, good);
+            if (surplus <= 0) continue;
+            double km = routes.CostBetween(b.Id, nation);
+            if (!double.IsFinite(km)) continue;
+            double score = Math.Min(surplus, want) * Math.Exp(-km / p.GravityKm);
+            // Do not lean on one partner for most of a good.
+            if (t.TopSupplier[good] == b.Id && t.TopSupplierShare[good] > p.AiMaxPartnerShare) score *= 0.25;
+            if (score <= bestScore) continue;
+            if (Diplomacy.DiplomacyModel.SharedBlocs(s, nation, b.Id).Any(x => x.CommonMarket)) continue; // already trade freely
+            if (TradeActions.Accepts(sim, nation, b.Id)) { bestScore = score; best = b.Id; }
+        }
+        return (best, bestScore);
     }
 }

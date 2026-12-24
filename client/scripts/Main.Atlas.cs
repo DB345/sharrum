@@ -138,6 +138,9 @@ public partial class Main
         var locate = new Button { Text = "Find capital", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         nav.AddChild(world);
         nav.AddChild(locate);
+        var guide = new CheckBox { Text = "Guide my first year", FocusMode = Control.FocusModeEnum.None, ButtonPressed = !TutorialDone,
+            TooltipText = "Three tasks chosen for this nation: fix a shortage, sign a treaty and pass a test of strength." };
+        choices.AddChild(guide);
         var play = new Button { Text = "Start campaign", CustomMinimumSize = new Vector2(0,42) };
         choices.AddChild(play);
         var back = new Button { Text = "Back to main menu" };
@@ -277,9 +280,11 @@ public partial class Main
             if (selected == 0) return;
             ClosePicker();
             Issue(new SetPlayerNationCommand { Nation = selected });
+            if (guide.ButtonPressed) Issue(new Meridian.Sim.Ideas.FirstYearCommand { Nation = selected });
             SetZoom(4f);
             _camera.Position = _map.ProvinceCentre(_snap!.Nation(selected).Capital);
             Enter();
+            if (guide.ButtonPressed) StartTutorial(game);
         };
         back.Pressed += () =>
         {
@@ -310,7 +315,7 @@ public partial class Main
         Add("Observe the world", Enter);
         Add("Load campaign & settings", () => { Enter(); OpenMenu(); });
         Add("Multiplayer", () => { Enter(); NetworkMenu(); });
-        Add("Guided tour", () => { Enter(); StartTutorial(game); });
+        Add("Guided first year", () => { ChooseCountry(); guide.ButtonPressed = true; });
         Add("Exit", () => CloseClient());
         var version = new Label { Text = "ALPHA   /   " + ProjectSettings.GetSetting("application/config/version").AsString() };
         version.AddThemeColorOverride("font_color", UiTheme.Gold);

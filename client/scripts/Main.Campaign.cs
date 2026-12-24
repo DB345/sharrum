@@ -136,7 +136,7 @@ public partial class Main
         });
         Tooltips.Attach(_observe, "Hand control to the AI. Select a province and choose Play as to resume control.");
         _report = ActionButton(buttons, "Final report", ShowSummary);
-        var tour = ActionButton(buttons, "Tutorial", () => { _menu.Hide(); StartTutorial(layer); });
+        var tour = ActionButton(buttons, "First-year guide", () => { _menu.Hide(); StartTutorial(layer); });
         Tooltips.Attach(tour, "Replay the introductory tour.");
         body.AddChild(new HSeparator());
         _resolution = Choice("Window", Sizes.Select(s => $"{s.X} × {s.Y}").ToArray(), Preference("resolution",0,Sizes.Length));

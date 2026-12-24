@@ -53,7 +53,7 @@
     "ai_corporation",
     "urban",
     "ideas",
-    "departments", "ambitions"
+    "departments", "first_year", "ambitions"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -6931,6 +6931,23 @@
         "war_margin": { "type": "number", "minimum": 0 },
         "war_navy": { "type": "number", "minimum": 1 },
         "notes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "first_year": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["months", "min_shortage", "fixed_share", "wait_months", "force_ratio", "foe_opinion", "win_score", "legitimacy", "influence"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "months": { "type": "integer", "minimum": 1 },
+        "min_shortage": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fixed_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "wait_months": { "type": "integer", "minimum": 1 },
+        "force_ratio": { "type": "number", "minimum": 0 },
+        "foe_opinion": { "type": "number" },
+        "win_score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "legitimacy": { "type": "number", "minimum": 0 },
+        "influence": { "type": "number", "minimum": 0 }
       }
     },
     "ambitions": {

@@ -406,3 +406,10 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Three orders only.** More would bring back the detail the feature is meant to remove.
 - **No scrapping.** An AI nation scraps ships over budget; a player's minister does not, because that cannot be undone.
 - **Save format 18.** Older saves load with no department handed over.
+
+## Milestone 3, step 4: guided first year (2026-12-24)
+- **Not every nation gets a border conflict.** The plan asks for one, but the United States' only hostile neighbour has nuclear weapons, and island states have none. They get sanctions or an envoy instead.
+- **The simulation picks and checks the tasks,** so they survive saving and need no game logic in the client.
+- **Fixed order: treaty, shortage, strength.** That is the order in which they can be done. A war that takes months to end does not hold up the rest.
+- **No AI use.** It teaches the interface. AI nations already trade, sign and fight.
+- **Save format 19.** Older saves load with no guide running.

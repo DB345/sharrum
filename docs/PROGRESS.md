@@ -90,9 +90,21 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 
 - **Built:** trade, energy, industry and the navy can each be handed to a minister with one order, in World (F2) → Cabinet. See [Departments](DEPARTMENTS.md).
 - **Checks:** AI nations are unchanged (seed 1 to 2012 gives the same report), so the 2200 campaigns were not rerun.
-- **Next:** step 4, a first hour that teaches.
+
+### Milestone 3, step 4: a guided first year
+
+- **Built:** three tasks chosen for the player's nation (sign a treaty, fix a shortage, pass a test of strength), then a first ambition. It replaces the panel tour. See [Guided first year](FIRST_YEAR.md).
+- **Changed from the plan:** nations without a beatable hostile neighbour impose sanctions or send an envoy instead of winning a border conflict.
+- **Next:** step 5, stand-in players.
 
 ### Playtest checklist
+
+Guided first year:
+
+1. Choose Iran, leave "Guide my first year" ticked and start. Can you finish the three tasks from the cards alone?
+2. Open a panel the card names. Does the card stay readable, and does it tick itself off?
+3. Start as Ethiopia. Is it clear what to do while you wait for the peace offer?
+4. Hide the guide. Check that the tasks stay in the National watch list and that Game (F10) reopens it.
 
 Ambitions:
 
@@ -293,7 +305,7 @@ Checklists for Phases 0–16.4 are in the archive.
 6. At war and outgunned, hire contractors in Corporations (;). Check the PMC tag, that they cannot merge or disband, the monthly fee, and that unpaid ones leave. Watch for guard posts at concessions in unstable states.
 7. Run long games and look for a corporate client state (dark gold on the corporate map; the event log). Check the world's opinion and that a captured government cannot nationalize its captor.
 8. Open Politics (I) → Ideas. Check the heritage, then choose the first reform when it unlocks (3 techs gained; `--advance 2200`). Form a nation (Overview) and check that the legacy line is at half strength and the earlier reforms stay as slots.
-9. Delete `user://meridian.cfg` (or use Game → Tutorial) and play through the tour. Check the Music and Effects volumes and the war music.
+9. Delete `user://meridian.cfg` (or use Game → First-year guide) and play through the guide. Check the Music and Effects volumes and the war music.
 10. Start as Ethiopia (56) and open Corporations (;). Hire three units by signing over natural gas in Gode. Check the two-point legitimacy loss, 11 prepaid months and the new concession. Save and reload, then check that the credit counts down and the firm keeps its rights after dismissal.
 
 Alpha 6.1 separates automated mouse tests from the shipped client and gates Windows uploads on ClamAV, picker and multiplayer tests.

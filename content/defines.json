@@ -1901,6 +1901,18 @@
     "war_navy": 1.05,
     "notes": 6
   },
+  "first_year": {
+    "$comment": "The guided first year (docs/FIRST_YEAR.md).",
+    "months": 24,
+    "min_shortage": 0.02,
+    "fixed_share": 0.5,
+    "wait_months": 3,
+    "force_ratio": 1.5,
+    "foe_opinion": -25,
+    "win_score": 20,
+    "legitimacy": 3,
+    "influence": 10
+  },
   "ambitions": {
     "$comment": "Goals of 10-20 years (content/ambitions.json, docs/AMBITIONS.md).",
     "offers": 3,

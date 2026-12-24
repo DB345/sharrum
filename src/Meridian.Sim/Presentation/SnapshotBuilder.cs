@@ -122,6 +122,7 @@ public sealed class SnapshotBuilder
         var snap = new WorldSnapshot
         {
             Strategy = Affairs.Folio.Build(_sim,player),
+            FirstYear = player > 0 ? Ideas.FirstYear.Tasks(_sim, s.Nation(player)) : [],
             Industry = econChanged || mapChanged || _last?.Industry?.Revision != s.Industry.Revision ? Industry.IndustryDesk.Build(_sim, player) : _last!.Industry,
             Logistics = econChanged || mapChanged || mw.Battles.Count > 0 || _last?.Logistics?.Revision != s.Logistics.Revision ? Logistics.LogisticsDesk.Build(_sim, player) : _last!.Logistics,
             Finance = econChanged || _last?.Finance?.Revision != s.Finance.Revision ? Meridian.Sim.Finance.FinanceDesk.Build(_sim, player) : _last!.Finance,

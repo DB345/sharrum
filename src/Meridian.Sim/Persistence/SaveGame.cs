@@ -16,7 +16,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 18;
+    public const int CurrentVersion = 19;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -41,6 +41,7 @@ public static class SaveGame
         [15] = _ => { }, // Strain starts at zero and builds from the nation's present state.
         [16] = _ => { }, // No nation has an ambition yet. Offers appear at the next monthly pulse.
         [17] = _ => { }, // Players have not handed over any department yet.
+        [18] = _ => { }, // No guided first year is running.
     };
 
     private static void MergeBonds(JsonObject state)

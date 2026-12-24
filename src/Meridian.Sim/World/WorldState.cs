@@ -89,6 +89,7 @@ public sealed class NationState
     /// <summary>The nation's 10 to 20 year goal, the goals on offer and the rewards of past ones.</summary>
     public Ideas.NationAmbitions Ambitions { get; set; } = new();
     public Affairs.NationDepartments Departments { get; set; } = new();
+    public Ideas.FirstYearState FirstYear { get; set; } = new();
     /// <summary>Up to three rival nations, sorted by id (set at game start; diplomacy can change them later).</summary>
     public List<int> Rivals { get; set; } = new();
 }

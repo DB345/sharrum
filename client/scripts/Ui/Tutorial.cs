@@ -5,7 +5,7 @@ using Godot;
 namespace Meridian.Client.Ui;
 
 /// <summary>One step of the tour: what to read, what the player should do (checked every frame), and the control to point at.</summary>
-public sealed record TutorialStep(string Title, string Text, Func<bool>? Done = null, Func<Control?>? Target = null);
+public sealed record TutorialStep(string Title, string Text, Func<bool>? Done = null, Func<Control?>? Target = null, Func<(string Title, string Text)>? Live = null);
 
 /// <summary>
 /// A guided tour in a small panel at the bottom centre. Each step either waits for the player to do something (and moves on by
@@ -44,7 +44,7 @@ public partial class Tutorial : PanelContainer
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         row.AddThemeConstantOverride("separation", 8);
         box.AddChild(row);
-        var skip = UiTheme.CloseButton(new Button { Text = "Skip tour", FocusMode = FocusModeEnum.None });
+        var skip = UiTheme.CloseButton(new Button { Text = "Hide guide", FocusMode = FocusModeEnum.None });
         skip.Pressed += Finish;
         row.AddChild(skip);
         row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -65,8 +65,7 @@ public partial class Tutorial : PanelContainer
         _index = Math.Max(0, i);
         _doneAt = -1;
         var s = _steps[_index];
-        _title.Text = s.Title;
-        _text.Text = s.Text;
+        (_title.Text, _text.Text) = s.Live?.Invoke() ?? (s.Title, s.Text);
         _count.Text = $"{_index + 1} / {_steps.Count}";
         _back.Disabled = _index == 0;
         _next.Text = _index == _steps.Count - 1 ? "Finish" : s.Done is null ? "Next" : "Skip step";
@@ -97,8 +96,13 @@ public partial class Tutorial : PanelContainer
         if (_doneAt < 0 && s.Done is not null && s.Done())
         {
             _doneAt = now;
-            _text.Text = s.Text + "\n✓ Done.";
+            _text.Text = (s.Live?.Invoke().Text ?? s.Text) + "\n✓ Done.";
             _next.Text = "Next";
+        }
+        else if (_doneAt < 0 && s.Live?.Invoke() is { } live && (live.Text != _text.Text || live.Title != _title.Text))
+        {
+            (_title.Text, _text.Text) = live;
+            ResetSize();
         }
         if (_doneAt >= 0 && now - _doneAt > 1.4) { Show(_index + 1); return; }
         var target = s.Target?.Invoke();

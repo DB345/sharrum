@@ -430,10 +430,16 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
     {
         NationalIdeas.Monthly(sim);
         Ambitions.Monthly(sim);
+        FirstYear.Monthly(sim);
     }
+
+    public void OnDay(Simulation sim) => FirstYear.Daily(sim);
 
     public IEnumerable<OutlinerSection> Outliner(PresentationContext ctx)
     {
+        if (ctx.Nation > 0 && ctx.Sim.State.Nation(ctx.Nation) is { FirstYear.On: true } me)
+            yield return new OutlinerSection("first_year", "First year",
+                FirstYear.Tasks(ctx.Sim, me).Select(t => new OutlinerEntry(t.Title, t.Done ? "done" : "to do")).ToImmutableArray());
         if (ctx.Nation <= 0 || PlayerAmbitions.Build(ctx.Sim, ctx.Nation) is not { Current: { } c }) yield break;
         yield return new OutlinerSection("ambition", "Ambition",
             [new OutlinerEntry($"{(c.Progress * 100).ToString("0", CultureInfo.InvariantCulture)}%", $"{c.Line.Name}, {AutomatedPaths.Years(c.MonthsLeft)} left")]);

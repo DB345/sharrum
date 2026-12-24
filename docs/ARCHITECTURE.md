@@ -97,6 +97,10 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
 
+## Guided first year
+
+`Ideas/FirstYear.cs` picks three tasks for a player's nation, watches for them daily and renews them monthly (`NationState.FirstYear`). The snapshot carries `FirstYear` (title, text, done), which the guide card and the National watch list show. `FirstYearCommand` starts or ends it.
+
 ## Departments
 
 `Affairs/Departments.cs` holds the orders a player gives to ministers (`NationState.Departments`). The trade, energy, industry and naval AI ask `Departments.Runs` whether to act for a nation. `Folio.Departments` carries the view and `SetDepartmentCommand` changes it.

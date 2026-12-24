@@ -312,6 +312,8 @@ public sealed class WorldSnapshot
     public PlayerCorporations? PlayerCorporations { get; init; }
     public Ideas.PlayerIdeas? PlayerIdeas { get; init; }
     public Ideas.PlayerAmbitions? PlayerAmbitions { get; init; }
+    /// <summary>The guided first year (empty when never started).</summary>
+    public ImmutableArray<Ideas.GuideTask> FirstYear { get; init; } = [];
     public required ImmutableArray<NationSnapshot> Nations { get; init; }
     public required ImmutableArray<TopBarItem> TopBar { get; init; }
     public required ImmutableArray<Alert> Alerts { get; init; }
