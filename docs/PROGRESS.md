@@ -95,9 +95,35 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 
 - **Built:** three tasks chosen for the player's nation (sign a treaty, fix a shortage, pass a test of strength), then a first ambition. It replaces the panel tour. See [Guided first year](FIRST_YEAR.md).
 - **Changed from the plan:** nations without a beatable hostile neighbour impose sanctions or send an envoy instead of winning a border conflict.
-- **Next:** step 5, stand-in players.
+
+### Milestone 3, step 5: stand-in players
+
+- **Built:** four scripted players from three starts, run on every release tag. See [Stand-in players](STAND_INS.md).
+- **Result (six seeds, 20 years):** all three checks pass, the first one narrowly. The trader wins as the United States and Iran, the builder as Ethiopia.
+- **Fixed:** proposing trade to a nation on the day it was born crashed the game.
+- **Open:** conquest never pays, and the United States does almost as well with no player at all.
+
+### Milestone 3, step 6: fewer, better interruptions
+
+- **Built:** alerts are ranked by cost. At most five get an icon and a sound, plus offers that wait for an answer; the rest are listed in the monthly briefing. See [Alerts](ALERTS.md).
+- **Measured:** icons fall from 9.5–13.7 to 4.3–4.9 and new alarm sounds from 2.8–4.8 to 1.2–1.5 a year.
+
+### Milestone 3: pass mark
+
+- **No scripted strategy wins from all three nations:** met, narrowly.
+- **Play Ethiopia for 10 years without the docs and always name your next goal:** needs a person. See the first playtest item below.
 
 ### Playtest checklist
+
+Milestone 3 pass mark:
+
+1. Start as Ethiopia with the guide on and play 10 years without opening the docs. Once a year, say what your next goal is. Note when you cannot.
+
+Alerts:
+
+1. Play a year as Iran. Is each icon in the top bar worth the interruption?
+2. Hover "+3" (or similar) and click it. Are the minor notices easy to find in the briefing, and does clicking one take you to the right panel?
+3. Start a war. Check that war and exhaustion alerts take over the top bar.
 
 Guided first year:
 

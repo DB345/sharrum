@@ -37,8 +37,9 @@ public static class TradeActions
         if (s.Market.Agreements.RemoveAll(t => t.A == x && t.B == y) > 0) s.EconomyRevision++;
     }
 
-    public static double Surplus(NationTrade t, int g) => Math.Max(0, t.Capacity[g] - t.Demand[g]);
-    public static double Need(NationTrade t, int g) => Math.Max(0, t.Demand[g] - t.Capacity[g]) + t.Demand[g] * t.Shortage[g];
+    // A nation born this month has no market data until the next clearing.
+    public static double Surplus(NationTrade t, int g) => g < t.Capacity.Length ? Math.Max(0, t.Capacity[g] - t.Demand[g]) : 0;
+    public static double Need(NationTrade t, int g) => g < t.Capacity.Length ? Math.Max(0, t.Demand[g] - t.Capacity[g]) + t.Demand[g] * t.Shortage[g] : 0;
 
     /// <summary>Yearly trade value the two nations could exchange (each one's surplus against the other's need).</summary>
     public static double TradePotential(GameState s, int a, int b)

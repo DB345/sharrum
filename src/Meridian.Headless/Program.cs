@@ -19,6 +19,7 @@ namespace Meridian.Headless;
 ///   --content DIR         content directory (default: nearest ./content upward)
 ///   --bench               benchmark mode; with --years N (default 10)
 ///   --enforce             with --bench: exit 3 if the performance budget is exceeded beyond tolerance
+///   --stand-ins S1 S2 ...  play four scripted strategies from three nations for each seed (--years N; --enforce: exit 4 on a failed check)
 ///   --sanity R1 R2 ...    check observer reports across seeds (writes --report, default reports/sanity.json)
 /// Exit codes: 0 ok, 1 runtime error, 2 bad arguments or content, 3 budget exceeded, 4 sanity check failed.
 /// </summary>
@@ -26,7 +27,7 @@ public static class Program
 {
     private const string Usage =
         "usage: Meridian.Headless [--seed N] [--no-climate-solutions] [--until YYYY-MM-DD] [--report PATH] [--snapshot-every 30d|6m|1y] " +
-        "[--snapshot-dir DIR] [--load SAVE] [--content DIR] [--bench [--years N] [--enforce]] [--sanity REPORT...]";
+        "[--snapshot-dir DIR] [--load SAVE] [--content DIR] [--bench [--years N] [--enforce]] [--sanity REPORT...] [--stand-ins SEED... [--years N] [--enforce]]";
 
     public static int Main(string[] args)
     {
@@ -55,6 +56,7 @@ public static class Program
 
         try
         {
+            if (opt.StandInSeeds.Count > 0) return StandInRun.Run(content, opt.Years, opt.StandInSeeds, opt.ReportPath, opt.Enforce);
             if (opt.SanityReports.Count > 0) return Sanity.Run(opt.SanityReports, opt.ReportPath ?? "reports/sanity.json", content.Defines);
             return opt.Bench ? Bench.Run(opt, content) : Observe(opt, content);
         }
@@ -405,6 +407,7 @@ internal sealed class Options
     public bool Enforce;
     public bool Help;
     public List<string> SanityReports = new();
+    public List<ulong> StandInSeeds = new();
 
     public static Options Parse(string[] args)
     {
@@ -434,6 +437,10 @@ internal sealed class Options
                 case "--years":
                     var y = Next();
                     if (!int.TryParse(y, NumberStyles.None, CultureInfo.InvariantCulture, out o.Years) || o.Years < 1) throw new ArgumentException($"Invalid years '{y}'.");
+                    break;
+                case "--stand-ins":
+                    while (i + 1 < args.Length && ulong.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var one)) { o.StandInSeeds.Add(one); i++; }
+                    if (o.StandInSeeds.Count == 0) o.StandInSeeds.Add(1);
                     break;
                 case "--sanity":
                     while (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal)) o.SanityReports.Add(args[++i]);

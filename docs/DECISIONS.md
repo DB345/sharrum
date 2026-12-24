@@ -413,3 +413,13 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Fixed order: treaty, shortage, strength.** That is the order in which they can be done. A war that takes months to end does not hold up the rest.
 - **No AI use.** It teaches the interface. AI nations already trade, sign and fight.
 - **Save format 19.** Older saves load with no guide running.
+
+## Milestone 3, step 5: stand-in players (2026-12-24)
+- **Outcome is power, income and approval.** Standing abroad was tried as a fourth measure and dropped, because its benefits already show in the other three. With it, the trader wins from every start. This choice decides the result, so it should be reviewed.
+- **Unspent influence is not power** here, or players would be punished for using it. The game's own ranking still counts it.
+- **Scripts were corrected before judging.** The first conqueror left provinces before they fell and fought with an empty treasury. The first builder spent too little to measure.
+- **No balance changes yet.** Weak conquest and an easy United States are recorded, not tuned.
+
+## Milestone 3, step 6: alerts (2026-12-24)
+- **Cost in points plus measured GDP loss.** Most alerts have no exact cost, so `alerts.json` gives a judged one.
+- **Standing invitations compete on cost.** Faction demands and concession bids first counted as waiting for an answer and pushed a coup warning out of the top bar.

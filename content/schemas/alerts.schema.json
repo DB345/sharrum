@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["show", "show_from", "points_per_gdp_percent", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": { "type": "string" },
+    "show": { "type": "integer", "minimum": 1 },
+    "show_from": { "type": "number", "minimum": 0, "maximum": 100 },
+    "points_per_gdp_percent": { "type": "number", "minimum": 0 },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["match", "topic", "cost"],
+        "additionalProperties": false,
+        "properties": {
+          "match": { "type": "string", "minLength": 1 },
+          "topic": { "enum": ["Economy", "Military", "Diplomacy", "Industry", "Politics", "Technology"] },
+          "cost": { "type": "number", "minimum": 0, "maximum": 100 },
+          "answer": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

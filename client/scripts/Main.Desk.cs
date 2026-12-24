@@ -288,6 +288,7 @@ public partial class Main
             Copy(_page,"First briefing due at the turn of the month",22,Parchment,true);
             Copy(_page,"Your cabinet will compare the closing figures with the previous month. You can sponsor a foreign investment now or change which reports interrupt play.",17,InkLight);
             Tap(_page,"Explore foreign investments",()=>OpenDesk("Investments"));
+            Notices(_page,null);
             return;
         }
         Copy(_page,$"MONTHLY BRIEFING     /     {GameDate.FromDayNumber(d.Day)}      ·      Money in $bn      ·      Changes in parentheses",14,Parchment,true);
@@ -299,9 +300,20 @@ public partial class Main
             var detail=Stack(row,3);
             Copy(detail,section.Line,15,null,true);
             Copy(detail,section.Detail,14,InkLight);
+            Notices(detail,section.Name);
         }
         if (!d.Report.Any(x=>Enabled(x.Name))) Copy(_page,"All sections hidden. Choose sections in Settings.");
         Tap(_page,"Return to map",CloseDesk);
+    }
+    /// <summary>Alerts too small for an icon, most costly first. Click one to go there.</summary>
+    private void Notices(Node parent,string? topic)
+    {
+        foreach(var a in _snap!.Alerts.Where(a=>!a.Now && (topic==null || a.Topic==topic) && !HideNotice(a)).Take(4))
+        {
+            var b=Tap(parent,"•  "+a.Title,()=>{CloseDesk();OpenAlert(a);},a.Description);
+            b.Alignment=HorizontalAlignment.Left;
+            b.Flat=true;
+        }
     }
     private void OpenSection(string name)
     {
@@ -393,7 +405,7 @@ public partial class Main
         Check(a,"Battle results","Important   ·   battle outcomes");
         Check(a,"Investment news","Important   ·   foreign investments");
         Check(a,"Briefing","Routine   ·   monthly briefing");
-        Check(a,"Alerts","Show routine icons on the top bar");
+        Check(a,"Alerts","Show opportunities and routine notices");
         Check(a,"History","Record session alerts in history");
         var b=Sheet(both);
         Copy(b,"Briefing sections",16,Parchment,true);

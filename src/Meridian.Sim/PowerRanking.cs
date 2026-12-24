@@ -7,13 +7,14 @@ public sealed record PowerRank(int Nation, double Score, double GdpShare);
 public static class PowerRanking
 {
     // Normalize each dimension to its current leader so changes of scale don't change the weights.
-    public static PowerRank[] Calculate(Simulation sim)
+    public static PowerRank[] Calculate(Simulation sim, string without = "")
     {
         var nations = sim.State.Nations.Where(n => n.Exists).ToArray();
         if (nations.Length == 0) return [];
         var scores = new double[nations.Length];
         void Add(string key, Func<NationState, double> metric)
         {
+            if (key == without) return;
             double max = nations.Max(metric);
             if (max <= 0) return;
             double scale = sim.Content.Defines.GetDouble($"strategy.{key}_weight") / max;

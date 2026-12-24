@@ -19,6 +19,7 @@ public partial class TopBar : PanelContainer
     public event Action<int>? SpeedChanged;
     public event Action<Alert>? AlertClicked;
     public event Action<Alert>? AlertDismissed;
+    public event Action? NoticesRequested;
     public event Action? LedgerToggled;
     public event Action? BudgetToggled;
     public event Action? TradeToggled;
@@ -237,13 +238,21 @@ public partial class TopBar : PanelContainer
             cell.Box.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
         }
 
-        var visible = snap.Alerts.Where(a => !isDismissed(a)).ToList();
-        var signature = string.Join("|", visible.Select(a => a.Key + a.Title + a.Description));
+        var visible = snap.Alerts.Where(a => a.Now && !isDismissed(a)).ToList();
+        var minor = snap.Alerts.Where(a => !a.Now && !isDismissed(a)).ToList();
+        var signature = string.Join("|", visible.Select(a => a.Key + a.Title + a.Description)) + "#" + string.Join("|", minor.Select(a => a.Title));
         if (signature != _alertSignature)
         {
             _alertSignature = signature;
             foreach (var c in _alerts.GetChildren()) c.QueueFree();
             foreach (var a in visible) _alerts.AddChild(AlertIcon(a));
+            if (minor.Count > 0)
+            {
+                var more = new Button { Text = $"+{minor.Count}", FocusMode = FocusModeEnum.None, Flat = true, CustomMinimumSize = new Vector2(30, 26), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                Tooltips.Attach(more, () => "Minor notices, in the monthly briefing:\n" + string.Join("\n", minor.Take(8).Select(a => a.Title)) + (minor.Count > 8 ? "\n…" : ""));
+                more.Pressed += () => NoticesRequested?.Invoke();
+                _alerts.AddChild(more);
+            }
         }
     }
 

@@ -53,7 +53,7 @@
     "ai_corporation",
     "urban",
     "ideas",
-    "departments", "first_year", "ambitions"
+    "departments", "first_year", "stand_ins", "ambitions"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -6931,6 +6931,16 @@
         "war_margin": { "type": "number", "minimum": 0 },
         "war_navy": { "type": "number", "minimum": 1 },
         "notes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "stand_ins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_conquest_growth", "win_margin"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "max_conquest_growth": { "type": "number", "minimum": 1 },
+        "win_margin": { "type": "number", "minimum": 0 }
       }
     },
     "first_year": {

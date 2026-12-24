@@ -19,8 +19,9 @@ public sealed class TradeRoutes
     private readonly Graph _graph;
     private readonly int[] _origin;
 
-    public double CostBetween(int from, int to) => Cost[(from - 1) * NationCount + (to - 1)];
-    public int MaskBetween(int from, int to) => ChokepointMask[(from - 1) * NationCount + (to - 1)];
+    /// <summary>Kilometres of effort (infinite without a route). A nation born today has no routes until they are rebuilt tomorrow.</summary>
+    public double CostBetween(int from, int to) => from > NationCount || to > NationCount ? double.PositiveInfinity : Cost[(from - 1) * NationCount + (to - 1)];
+    public int MaskBetween(int from, int to) => from > NationCount || to > NationCount ? 0 : ChokepointMask[(from - 1) * NationCount + (to - 1)];
 
     private static readonly ConditionalWeakTable<Simulation, TradeRoutes> Cache = new();
 

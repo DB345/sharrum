@@ -1901,6 +1901,11 @@
     "war_navy": 1.05,
     "notes": 6
   },
+  "stand_ins": {
+    "$comment": "Scripted players in release tests (docs/STAND_INS.md).",
+    "max_conquest_growth": 4,
+    "win_margin": 0.02
+  },
   "first_year": {
     "$comment": "The guided first year (docs/FIRST_YEAR.md).",
     "months": 24,

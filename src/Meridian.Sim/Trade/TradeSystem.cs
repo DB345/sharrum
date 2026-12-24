@@ -129,6 +129,7 @@ public sealed class TradeAiSystem : ISimSystem
         var p = TradeParams.For(sim.Content);
         var routes = TradeRoutes.For(sim);
         var t = s.Nation(nation).Trade;
+        if (good >= t.Imports.Length) return (0, 0); // born this month
         double want = Math.Max(TradeActions.Need(t, good), t.Imports[good] - t.AgreementImports[good]);
         if (want <= 0) return (0, 0);
         int best = 0;

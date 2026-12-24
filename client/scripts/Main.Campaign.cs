@@ -202,14 +202,14 @@ public partial class Main
         }
     }
 
-    /// <summary>New alerts chime; war music while the player is at war.</summary>
+    /// <summary>New alerts that earn an icon chime; war music while the player is at war.</summary>
     private void HearSnapshot(WorldSnapshot snap)
     {
         if (_sound is null) return;
         _sound.SetMood(snap.PlayerMilitary is { Wars.Length: > 0 },snap.Strategy?.Crises.Any(x=>!x.Easing)==true);
         bool fresh = false;
         foreach (var a in snap.Alerts)
-            if (_alertsHeard.Add(a.Key) && a.Severity is AlertSeverity.Danger or AlertSeverity.Warning) fresh = true;
+            if (a.Now && _alertsHeard.Add(a.Key) && a.Severity is AlertSeverity.Danger or AlertSeverity.Warning) fresh = true;
         if (fresh && _alertsPrimed) _sound.Play(Sfx.Alert);
         _alertsPrimed = true;
         if (_alertsHeard.Count > 500) _alertsHeard.Clear();

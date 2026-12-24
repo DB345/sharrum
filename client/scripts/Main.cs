@@ -148,7 +148,7 @@ public partial class Main : Node2D
                 case "--advance": advance = NextInt(); break;
 #if MERIDIAN_UI_TESTS
                 case "--load": _loaded = Simulation.Load(Next(), content); break;
-                case "--capture-relations": case "--capture-launch": case "--capture-picker": case "--capture-start": case "--capture-cabinet": break;
+                case "--capture-relations": case "--capture-launch": case "--capture-picker": case "--capture-start": case "--capture-cabinet": case "--capture-briefing": break;
 #endif
                 case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
@@ -334,6 +334,7 @@ public partial class Main : Node2D
         if (diplomacyTab >= 0) { ToggleDiplomacy(); _diplomacy.ShowTab(diplomacyTab); }
 #if MERIDIAN_UI_TESTS
         if (args.Contains("--capture-cabinet")) _pickerProbe = frame => { if (frame == 6) WorldPage("Cabinet"); };
+        if (args.Contains("--capture-briefing")) _pickerProbe = frame => { if (frame == 12) OpenDesk("Briefing"); };
         if (args.Contains("--capture-relations") && select > 0) OpenRelations(_snap.ProvinceOwner[select - 1]);
 #endif
         if (armyTab >= 0) { ToggleMilitary(); _military.ShowTab(armyTab); }
@@ -420,6 +421,7 @@ public partial class Main : Node2D
         _topBar.DiplomacyToggled += ToggleDiplomacy;
         _topBar.MilitaryToggled += ToggleMilitary;
         _topBar.AlertClicked += OpenAlert;
+        _topBar.NoticesRequested += () => OpenDesk("Briefing");
         _topBar.AlertDismissed += a =>
         {
             if (_snap is not null) _dismissedUntil[a.Key] = _snap.Date.DayNumber + _dismissDays;

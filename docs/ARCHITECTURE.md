@@ -97,6 +97,14 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
 
+## Alerts
+
+Each system lists its alerts through `IPresentationSource`. `Presentation/AlertRanking.cs` sorts them by cost and marks the few that show now (`Alert.Now`); the client puts the rest in the monthly briefing by `Alert.Topic`.
+
+## Stand-in players
+
+`StandIns.cs` plays scripted strategies through player commands and judges the results. Only `--stand-ins` and the tests use it.
+
 ## Guided first year
 
 `Ideas/FirstYear.cs` picks three tasks for a player's nation, watches for them daily and renews them monthly (`NationState.FirstYear`). The snapshot carries `FirstYear` (title, text, done), which the guide card and the National watch list show. `FirstYearCommand` starts or ends it.

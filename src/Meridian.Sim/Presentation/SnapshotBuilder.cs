@@ -176,7 +176,7 @@ public sealed class SnapshotBuilder
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).Select(item =>
                 item.Key == "legitimacy" && playerPolitics != null
                     ? item with { Breakdown = playerPolitics.LegitimacyBreakdown } : item).ToImmutableArray(),
-            Alerts = _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s, player)).Concat(RejectionAlerts()).ToImmutableArray(),
+            Alerts = AlertRanking.Rank(_sim, player, _sources.SelectMany(src => src.Alerts(ctx)).Concat(Deterrence.StrategicView.Alerts(s, player)).Concat(RejectionAlerts())),
             Outliner = _sources.SelectMany(src => src.Outliner(ctx)).ToImmutableArray(),
         };
         _last = snap;

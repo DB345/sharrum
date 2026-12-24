@@ -24,8 +24,16 @@ public sealed record TopBarItem(string Key, string Label, double? Value, Breakdo
 
 public enum AlertSeverity { Info, Opportunity, Warning, Danger }
 
-/// <summary>An alert icon in the top bar. <see cref="Key"/> is stable so the client can track dismissals.</summary>
-public sealed record Alert(string Key, AlertSeverity Severity, string Title, string Description, int TargetProvince = 0, int TargetNation = 0);
+/// <summary>Something the player should know. <see cref="Key"/> is stable so the client can track dismissals.</summary>
+public sealed record Alert(string Key, AlertSeverity Severity, string Title, string Description, int TargetProvince = 0, int TargetNation = 0)
+{
+    /// <summary>What it costs us, in points (see <see cref="AlertRanking"/>); alerts come sorted by it.</summary>
+    public double Cost { get; init; }
+    /// <summary>Whether it is worth an icon and a sound now. The rest wait in the monthly briefing.</summary>
+    public bool Now { get; init; } = true;
+    /// <summary>The briefing section it belongs to.</summary>
+    public string Topic { get; init; } = "Politics";
+}
 
 /// <summary>One section of the outliner (armies, fleets, ...).</summary>
 public sealed record OutlinerSection(string Key, string Title, ImmutableArray<OutlinerEntry> Entries);

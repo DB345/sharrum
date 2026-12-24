@@ -1,5 +1,6 @@
 name: Observer campaigns
 # Seeds 1-5 to 2050 on every simulation change, and to 2200 before every release (a v* tag or a manual run).
+# Releases also run the stand-in players (docs/STAND_INS.md).
 on:
   push:
     branches: [main, 'claude/**', 'chatgpt/**']
@@ -40,3 +41,20 @@ jobs:
           path: |
             reports/observe_seed*.json
             reports/sanity.json
+
+  stand-ins:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Play four strategies from three nations
+        run: dotnet run --project src/Meridian.Headless -c Release -- --stand-ins 1 2 3 --years 20 --enforce --report "$PWD/reports/stand_ins.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stand-ins
+          path: reports/stand_ins.json
