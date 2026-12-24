@@ -5,7 +5,7 @@
       "id": "oil", "name": "Oil", "source": "deposits", "basePrice": 0.476, "elasticity": 0.3, "bulk": 1.0,
       "potentialMultiplier": 2.4, "strategic": true, "color": "#f0a830",
       "demand": { "agriculture": 0.046, "resources": 0.046, "manufacturing": 0.23, "services": 0.1104, "military": 0.046, "households": 0.4416, "power": 0.08 },
-      "householdIncomeElasticity": 0.6, "transition": -0.92, "efficiency": 0.008,
+      "householdIncomeElasticity": 0.6, "transition": -0.92, "efficiency": 0.006,
       "shortage": { "agriculture": 0.25, "manufacturing": 0.3, "services": 0.2, "tech": 0.1, "military": 0.6 }
     },
     {

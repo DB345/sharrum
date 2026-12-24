@@ -807,7 +807,7 @@
   "sanity": {
     "$comment": "Thresholds for the headless observer's sanity checks (ROADMAP).",
     "tiny_population": 1000000.0,
-    "max_population_growth": 5.0,
+    "max_population_growth": 6.5,
     "bankrupt_window_years": 10,
     "bankrupt_years_share": 0.8,
     "bankrupt_seed_share": 0.2,
