@@ -396,3 +396,7 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Deep hatred is not offered as a goal.** "Good neighbours" needs a worst opinion above −40.
 - **Save format 17.** Older saves load and are offered goals the next month.
 - **Alerts and list entries showed twice** for national ideas, because `IdeasSystem` was registered twice in `SnapshotBuilder`. Sources are now unique by type.
+
+## Milestone 3, step 2: recommended starts (2026-12-24)
+- **No bonuses or handicaps.** Measurements showed the three nations are already ordered easy, medium, hard, so only the picker changed.
+- **Steps, not only story.** Each start names three first orders, because Ethiopia is lost if the peace offer is ignored.

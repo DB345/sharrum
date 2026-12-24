@@ -1,0 +1,38 @@
+{
+  "$comment": "Recommended first campaigns, shown at the top of the nation picker (docs/STARTS.md). Order is easy to hard.",
+  "starts": [
+    {
+      "nation": "USA",
+      "level": "Easy",
+      "title": "The view from the top",
+      "story": "The strongest economy, the strongest army and allies on every continent. Mistakes are cheap here, so this is the place to learn.",
+      "steps": [
+        "Open Budget (F) and pay for all social needs.",
+        "Choose an ambition in Politics (I). \"Care for every citizen\" is a good first goal.",
+        "Fix the first shortage in Trade (X)."
+      ]
+    },
+    {
+      "nation": "IRN",
+      "level": "Medium",
+      "title": "Between two fires",
+      "story": "Oil pays the bills, but the public is restless and the neighbours are wary. Money is not the problem. Unrest and isolation are.",
+      "steps": [
+        "Fund social needs in Budget (F) before approval falls.",
+        "Sign trade agreements (X) with neighbours such as Turkey and Pakistan.",
+        "Send envoys and look for one ally in Diplomacy (H)."
+      ]
+    },
+    {
+      "nation": "ETH",
+      "level": "Hard",
+      "title": "A country without a coast",
+      "story": "At war with Eritrea, almost out of money and cut off from the sea. Left alone, this country goes bankrupt within three years.",
+      "steps": [
+        "Accept Eritrea's offer of a white peace as soon as it comes, in Army (G).",
+        "Then cut military spending and raise taxes in Budget (F), before lenders refuse us.",
+        "Sign trade and military access with Djibouti to secure a sea route."
+      ]
+    }
+  ]
+}

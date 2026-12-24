@@ -79,8 +79,13 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Fixed on the way:** alerts from national ideas showed twice.
 - **AI results:** 50% of finished goals are achieved by 2050 (seeds 1–5) and 26% by 2200 (seeds 86–95). Food, allies, social care and leading a bloc mostly fail for the AI. That is open.
 - **Checks:** 471 of 471 tests pass. Seeds 1–5 to 2050 pass. On ten new seeds (86–95) to 2200, 9 pass. Seed 86 fails `strategy.turnover` and one war-aggressor check.
-- **Not checked yet:** whether a player who tries can win each starting goal.
-- **Next:** step 2, the three starting stories.
+
+### Milestone 3, step 2: three starting stories
+
+- **Built:** the nation picker recommends the United States (easy), Iran (medium) and Ethiopia (hard), each with a story and three first steps.
+- **Measured:** the order holds over 15 years on seeds 1–3, with and without orders. No starting figures changed. See [Recommended starts](STARTS.md).
+- **Open:** a scripted player has won at least one starting goal for each nation, but not all nine.
+- **Next:** step 3, ministers who do the work.
 
 ### Playtest checklist
 
@@ -90,6 +95,12 @@ Ambitions:
 2. Sign the treaties it names. Does the progress bar start to move within a few months?
 3. Check that the goal stays at the top of the National watch list.
 4. Give up a goal. Check that legitimacy falls and new offers appear.
+
+Recommended starts:
+
+1. Choose New campaign and press each of the three buttons. Does the map move and the story change?
+2. Start as Ethiopia and follow the three steps. Does the war end within about a year?
+3. Pick any other nation. Check that its 1999 briefing still shows.
 
 Earlier items:
 

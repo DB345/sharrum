@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "starts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "starts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nation",
+          "level",
+          "title",
+          "story",
+          "steps"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nation": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "level": {
+            "enum": [
+              "Easy",
+              "Medium",
+              "Hard"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "story": {
+            "type": "string",
+            "minLength": 1
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

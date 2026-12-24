@@ -95,6 +95,8 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Ideas/Ambitions.cs` owns the goals in `content/ambitions.json`. `NationAmbitions` saves the current goal, its starting value and target, and past results. `IdeasSystem` advances it monthly. `TechModel.Recompute` applies past rewards. Budget, diplomacy and ministry AI read `Ambitions.AiGoal`. The client shows `PlayerAmbitions` and sends `ChooseAmbitionCommand` or `DropAmbitionCommand`.
 
+`Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
+
 ## National identity
 
 `FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.

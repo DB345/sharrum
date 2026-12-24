@@ -115,6 +115,8 @@ public partial class Main
         var hint = new Label { Text = "Click a country   ·   Drag to pan   ·   Scroll to zoom" };
         hint.AddThemeFontSizeOverride("font_size",13);
         choices.AddChild(hint);
+        var recommended = new HBoxContainer();
+        choices.AddChild(recommended);
         var search = new LineEdit { PlaceholderText = "Find a country or island", ClearButtonEnabled = true };
         choices.AddChild(search);
         var list = new ItemList { CustomMinimumSize = new Vector2(0,96), Visible = false };
@@ -172,7 +174,11 @@ public partial class Main
             flag.Show();
             var capital = _mapData.Province(country.Capital);
             detail.Text = $"{country.Name}  ·  ID {country.Id}\n{capital.Name}  ·  {country.Provinces:N0} " + (country.Provinces == 1 ? "province" : "provinces");
-            brief.Text = Briefing1999(_mapData.Country(id).RealRef);
+            string code = _mapData.Country(id).RealRef;
+            var start = _starts.FirstOrDefault(x => x.Nation == code);
+            date.Text = start is null ? "JANUARY 1999" : $"{start.Level.ToUpperInvariant()} START   ·   {start.Title}";
+            brief.Text = start is null ? Briefing1999(code)
+                : $"{start.Story}\n\nFirst steps\n" + string.Join("\n", start.Steps.Select((x, i) => $"{i + 1}. {x}"));
             var ink = _map.PoliticalInk(selected);
             play.AddThemeStyleboxOverride("normal", UiTheme.Box(ink.Darkened(0.55f), ink.Lerp(UiTheme.Gold, 0.4f)));
             play.Disabled = locate.Disabled = false;
@@ -185,6 +191,14 @@ public partial class Main
             if (index < 0 || index >= results.Length) return;
             Select(results[(int)index].Id);
             Locate();
+        }
+        foreach (var start in _starts)
+        {
+            var country = countries.First(n => _mapData.Country(n.Id).RealRef == start.Nation);
+            var b = new Button { Text = $"{start.Level}\n{country.Name}", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, TooltipText = start.Title };
+            b.AddThemeFontSizeOverride("font_size", 13);
+            b.Pressed += () => { Select(country.Id); Locate(); };
+            recommended.AddChild(b);
         }
         list.ItemSelected += Match;
         search.TextChanged += query =>
@@ -287,7 +301,8 @@ public partial class Main
             selected = 0;
             flag.Hide();
             detail.Text = "No country selected";
-            brief.Text = "Explore the map and choose a country to see its starting challenges. You can compare countries before committing.";
+            date.Text = "JANUARY 1999";
+            brief.Text = "New here? Try one of the three recommended starts above. Or explore the map and choose a country to see its starting challenges. You can compare countries before committing.";
             play.Disabled = locate.Disabled = true;
             World();
         }
@@ -329,6 +344,8 @@ public partial class Main
                     var point = _map.GetGlobalTransformWithCanvas() * _map.Geometry.Project(12.48,41.90);
                     Click(point);
                 }
+                if (frame == 12 && OS.GetCmdlineUserArgs().Contains("--capture-start"))
+                    Click(ScreenRect(recommended.GetChild<Control>(recommended.GetChildCount() - 1)).GetCenter());
                 if (frame == 15 && !_titleOpen && _snap?.PlayerNation == 84) GD.Print("Picker campaign started as Italy");
                 if (frame == 11)
                 {

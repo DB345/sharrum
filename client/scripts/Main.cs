@@ -29,6 +29,7 @@ public partial class Main : Node2D
     private SimRunner _runner = null!;
     private MapData _mapData = null!;
     private Defines _defs = null!;
+    private IReadOnlyList<Meridian.Sim.Content.RecommendedStart> _starts = null!;
     private MapView _map = null!;
     private Camera2D _camera = null!;
     private TopBar _topBar = null!;
@@ -113,6 +114,7 @@ public partial class Main : Node2D
         }
         _content = content;
         _defs = content.Defines;
+        _starts = Meridian.Sim.Content.RecommendedStarts.For(content);
 
         ulong seed = (ulong)_defs.GetInt("client.default_seed");
         string mode = "political";
@@ -146,7 +148,7 @@ public partial class Main : Node2D
                 case "--advance": advance = NextInt(); break;
 #if MERIDIAN_UI_TESTS
                 case "--load": _loaded = Simulation.Load(Next(), content); break;
-                case "--capture-relations": case "--capture-launch": case "--capture-picker": break;
+                case "--capture-relations": case "--capture-launch": case "--capture-picker": case "--capture-start": break;
 #endif
                 case "--capture-sea": case "--capture-air": case "--capture-formation": case "--capture-menu": case "--capture-army": case "--capture-capital": break;
                 case "--screenshot": _screenshotPath = Next(); break;
