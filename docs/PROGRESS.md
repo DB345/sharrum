@@ -70,9 +70,9 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 ### Milestone 2: defaults, power links and the final check
 
 - **Fixed:** defaults that led straight to the next one, losers of land keeping all their debt, and small nations billed for huge power links.
-- **Result:** 8 of 10 on seeds 56–65, then 7 of 10 on seeds 66–75 with the final build. **The mark is not met yet.** See [the results](../reports/pass-mark-final-6.9.md).
-- **Checks:** seeds 1–5 to 2050 pass. 463 of 464 tests pass; the speed test depends on machine load and needs a run on a normal PC.
-- **Next:** oil use that peaks before 2025 in some campaigns.
+- **Result:** 8 of 10 on seeds 56–65, then 7 of 10 on seeds 66–75 once the power link bug was fixed. After the oil fix, 10 of 10 on seeds 76–85. **The mark of 8 is met.** See [the results](../reports/pass-mark-final-6.9.md).
+- **Checks:** seeds 1–5 to 2050 pass. All 464 tests pass; the speed test depends on machine load.
+- **Next:** Milestone 3, once approved.
 
 ### Playtest checklist
 

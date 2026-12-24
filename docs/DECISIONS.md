@@ -386,3 +386,5 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Ceded land carries debt** by its share of the loser's output; an annexer takes all of it. This matches secession.
 - **Power links need both sides' money.** AI links are sized to the smaller grid. Neither side pays more than `ai_energy.link_treasury_share` of its savings for its half, and a player's order is refused if the partner cannot pay.
 - **climate.degrees_per_gt 0.0006 → 0.00064**, `upheaval_poor` 2.7, `upheaval_rich` 0.85. Campaigns sat close to the lower limits for warming and government changes. The limits are unchanged.
+- **Oil efficiency 0.8% → 0.6% a year.** Oil use flattened from about 2021, so noise put the peak before 2025 in some campaigns. It now peaks in 2028–2037 on seeds 76–85.
+- **sanity.max_population_growth 5 → 6.5.** Ethiopia ends near 330–370 million, which is plausible, and sat on the old limit. Seeds 76–85 pass with either value.
