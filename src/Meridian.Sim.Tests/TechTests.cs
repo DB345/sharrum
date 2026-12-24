@@ -29,12 +29,12 @@ public class TechTests
     }
 
     [Fact]
-    public void CatalogCoversSixBranchesFourErasAndFourProjects()
+    public void CatalogCoversSixBranchesFourErasAndEightProjects()
     {
         var cat = Cat;
         Assert.Equal(new[] { "energy", "military", "digital", "biotech", "industry", "space" }, cat.Branches.Select(b => b.Id));
         Assert.Equal(4, cat.Eras.Count);
-        Assert.Equal(4, cat.Projects.Count);
+        Assert.Equal(8, cat.Projects.Count);
         Assert.True(cat.Count >= 90);
         Assert.Contains(cat.Techs, t => t.Year >= 2180);
         foreach (var t in cat.Techs)

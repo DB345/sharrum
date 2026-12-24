@@ -52,6 +52,7 @@ public static class PoliticsModel
         if (lead != 0) lines.Add(("Leader", lead));
         if (n.Military.ApprovalEffect != 0) lines.Add(("War exhaustion", n.Military.ApprovalEffect));
         if (Math.Abs(np.WarMood) >= 0.1) lines.Add((np.WarMood > 0 ? "Victory" : "Defeat", np.WarMood));
+        if (Math.Abs(n.Age.Approval) >= 0.1) lines.Add((n.Age.Water < 0.99 ? "Water shortage and automated government" : "Automated government", n.Age.Approval));
         if (np.Drift >= 0.1) lines.Add(("Unanswered decisions", -np.Drift));
         return lines;
     }
@@ -69,6 +70,7 @@ public static class PoliticsModel
         if (media != 0) lines.Add(("Media control", media));
         lines.Add(("Approval", p.LegitimacyApprovalWeight * (np.Approval - 50)));
         lines.Add(("Stability", p.LegitimacyStabilityWeight * e.Stability));
+        if (n.Age.Legitimacy != 0) lines.Add(("Algorithms in government", n.Age.Legitimacy));
         double lead = TraitSum(cat, np, t => t.Legitimacy);
         if (lead != 0) lines.Add(("Leader", lead));
         if (g.Council >= 0)

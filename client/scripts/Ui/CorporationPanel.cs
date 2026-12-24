@@ -110,6 +110,7 @@ public partial class CorporationPanel : PanelContainer
         var l = new Label { Text = text };
         if (color is { } c) l.AddThemeColorOverride("font_color", c);
         if (tip is not null) { l.MouseFilter = MouseFilterEnum.Stop; Tooltips.Attach(l, tip); }
+        UiTheme.Fold(l);
         grid.AddChild(l);
         if (tip is null) Tooltips.AttachCell(l);
         return l;
@@ -254,7 +255,7 @@ public partial class CorporationPanel : PanelContainer
             var best = o.Bids[0];
             Cell(_offers, $"{best.Name} {Money(best.Amount)}", good);
             Cell(_offers, o.Bids.Length > 1 ? string.Join(", ", o.Bids.Skip(1).Take(2).Select(b => $"{b.Name} {Money(b.Amount)}")) : "-");
-            var box = new HBoxContainer();
+            var box = new VBoxContainer(); // side by side, two names would push the panel off a small screen
             _offers.AddChild(box);
             foreach (var b in o.Bids.Take(2))
             {

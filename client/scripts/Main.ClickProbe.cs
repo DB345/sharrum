@@ -61,6 +61,7 @@ public partial class Main
             using var image = GetViewport().GetTexture().GetImage();
             if(image.SaveJpg($"{output}/{name}.jpg",0.91f)!=Error.Ok) throw new InvalidOperationException(name);
             GD.Print($"VIEW {name}");
+            AuditLayout(name);
         }
         foreach(var mode in new[]{MapMode.Political, MapMode.Terrain})
         {
@@ -86,6 +87,8 @@ public partial class Main
             Save("Map-"+mode);
         }
         SetMapMode(MapMode.Political);
+        _off.Add("Briefing");
+        CloseDesk();
         foreach(var (panel,toggle) in new (Control,Action)[]{
             (_budget,ToggleBudget),(_trade,ToggleTrade),(_tech,ToggleTech),(_energy,ToggleEnergy),
             (_corporations,ToggleCorporations),(_politics,TogglePolitics),(_military,ToggleMilitary),
@@ -98,6 +101,7 @@ public partial class Main
             {
                 if(tabs!=null)tabs.CurrentTab=i;
                 for(int j=0;j<4;j++)yield return true;
+                if(panel.Visible && ScreenRect(panel).Intersects(ScreenRect(_outliner)) && _outliner.Visible) GD.Print($"COVERS {panel.GetType().Name} {tabs?.GetTabTitle(i)}");
                 GD.Print($"TAB {panel.GetType().Name} {i} {tabs?.GetTabTitle(i)} {ScreenRect(panel)}");
                 Save(panel.GetType().Name+"-"+i);
             }
@@ -109,7 +113,7 @@ public partial class Main
             for(int j=0;j<4;j++)yield return true;
             Save("Office-"+name);
         }
-        foreach(var section in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals"})
+        foreach(var section in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals","Ages"})
         {
             WorldPage(section);
             for(int j=0;j<4;j++)yield return true;
@@ -221,6 +225,30 @@ public partial class Main
         for (int i=0;i<4;i++) yield return true;
         Save("world");
         GD.Print("CAMERA done");
+    }
+
+    /// <summary>Prints every text that is cut off, every window that leaves the screen and every area that hides content to the side.</summary>
+    private void AuditLayout(string page)
+    {
+        var screen=new Rect2(Vector2.Zero,GetViewportRect().Size).Grow(1);
+        foreach(var c in Controls(this).Where(c=>c.IsVisibleInTree()))
+        {
+            var r=ScreenRect(c);
+            if(c is Button { ClipText: true, Text.Length: >0 } b)
+            {
+                var box=b.GetThemeStylebox("normal");
+                float room=b.Size.X-(box?.GetMinimumSize().X??0)+2;
+                float need=b.GetThemeFont("font").GetStringSize(b.Text,HorizontalAlignment.Left,-1,b.GetThemeFontSize("font_size")).X;
+                if(need>room) GD.Print($"CUT {page} | {b.Text.Trim()} | {need-room:F0} px");
+            }
+            if(c is Label { Text.Length: >0 } l && (l.ClipText || l.TextOverrunBehavior!=TextServer.OverrunBehavior.NoTrimming) && l.AutowrapMode==TextServer.AutowrapMode.Off)
+            {
+                float need=l.GetThemeFont("font").GetStringSize(l.Text,HorizontalAlignment.Left,-1,l.GetThemeFontSize("font_size")).X;
+                if(need>l.Size.X+2) GD.Print($"CUT {page} | {l.Text.Trim()} | {need-l.Size.X:F0} px");
+            }
+            if(c is ScrollContainer s && s.GetHScrollBar().Visible && s.HorizontalScrollMode!=ScrollContainer.ScrollMode.Disabled) GD.Print($"SIDEWAYS {page} | {s.GetParent().GetType().Name} {r}");
+            if(c is PanelContainer && c.GetParent() is CanvasLayer && !screen.Encloses(r)) GD.Print($"OFFSCREEN {page} | {c.GetType().Name} {r}");
+        }
     }
 
     private void ProbeClicks()

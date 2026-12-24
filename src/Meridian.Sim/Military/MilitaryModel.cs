@@ -412,7 +412,7 @@ public static class MilitaryModel
     /// </summary>
     public static double Justification(MilitaryParams p, string cb, double opinion) => cb switch
     {
-        "claim" or "council" or "independence" or "resources" or "humanitarian" => opinion <= 0 ? p.AiWarClaimJustification : 0,
+        "claim" or "council" or "independence" or "resources" or "humanitarian" or "orbit" => opinion <= 0 ? p.AiWarClaimJustification : 0,
         "rival" => Math.Clamp(opinion / p.AiWarOpinion, 0, 2),
         _ => p.AiWarNoCauseJustification * Math.Clamp(opinion / p.AiWarNoCauseOpinion, 0, 1),
     };

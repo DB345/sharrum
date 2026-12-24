@@ -137,6 +137,7 @@ public static class WarAims
             && Restless(sim, nation, target).Count > 0) yield return "independence";
         if (CovetedGood(sim, nation, target) >= 0) yield return "resources";
         if (Humanitarian(sim, nation, target)) yield return "humanitarian";
+        if (Ages.AgeRules.Quarrel(s, nation, target)) yield return "orbit";
     }
 
     /// <summary>The provinces a cause is about: an attacker that holds one of them is winning its goal.</summary>
@@ -157,7 +158,7 @@ public static class WarAims
 
     // ---- Terms ----
 
-    public static readonly string[] Kinds = { "puppet", "demilitarize", "concession", "trade_access", "independence" };
+    public static readonly string[] Kinds = { "puppet", "demilitarize", "concession", "trade_access", "independence", "orbit_rights" };
 
     public static SettlementState? Find(GameState s, string kind, int from, int to = 0)
     {
@@ -189,7 +190,7 @@ public static class WarAims
     public static double Cost(Simulation sim, string kind)
     {
         var p = WarAimParams.For(sim.Content);
-        return kind switch { "puppet" => p.CostPuppet, "demilitarize" => p.CostDemilitarize, "concession" => p.CostConcession, "trade_access" => p.CostTradeAccess, _ => p.CostIndependence };
+        return kind switch { "puppet" => p.CostPuppet, "demilitarize" => p.CostDemilitarize, "concession" => p.CostConcession, "trade_access" => p.CostTradeAccess, "orbit_rights" => Ages.AgeCatalog.For(sim.Content).Orbit.TermCost, _ => p.CostIndependence };
     }
 
     /// <summary>Why the winner cannot ask for this lasting term (null = it can).</summary>
@@ -213,6 +214,7 @@ public static class WarAims
                 return ln.Trade.ResourceSales >= p.ConcessionMinSales * ln.Economy.Gdp && ln.Trade.ResourceSales > 0 ? null : "They have too little mining to share.";
             case "trade_access":
                 return Find(s, "trade_access", loser, winner) is null ? null : "They already grant us trade access.";
+            case "orbit_rights": return Ages.AgeRules.Held(s, loser) > 0 ? null : "They hold no places in orbit.";
             case "independence":
                 if (Deterrence.Strategy.Protected(s, loser, winner)) return "Deterrence protects their territory.";
                 if (winner != w.AttackerLeader || w.Cb != "independence") return "Only a war for independence can free a region.";
@@ -247,6 +249,7 @@ public static class WarAims
             case "demilitarize": Add(p.DemilitarizeYears, Border(sim, loser, winner)); break;
             case "concession": Add(p.ConcessionYears); break;
             case "trade_access": Add(p.TradeAccessYears); TradeActions.Sign(s, winner, loser); break;
+            case "orbit_rights": Ages.AgeRules.Move(sim, loser, winner, 2); break;
             case "independence":
                 // Nations are only born at one point in the month (PoliticsSystem), so the new state is proclaimed there.
                 s.Military.Births.Add(new BirthState { Parent = loser, Liberator = winner, Provinces = Freed(s, w, loser) });
@@ -285,7 +288,7 @@ public static class WarAims
 
     public static string Name(string kind) => kind switch
     {
-        "puppet" => "Puppet state", "demilitarize" => "Demilitarized border", "concession" => "Resource concession", "trade_access" => "Forced trade access", _ => "Independence",
+        "puppet" => "Puppet state", "demilitarize" => "Demilitarized border", "concession" => "Resource concession", "trade_access" => "Forced trade access", "orbit_rights" => "Orbital rights", _ => "Independence",
     };
 
     /// <summary>Monthly: tribute and royalties are paid, forced agreements hold, and terms end with time or when the overlord weakens.</summary>

@@ -245,7 +245,7 @@
    "requires": [
     "e_fusion_research"
    ],
-   "effects": {
+   "effects": { "unlock.project.water_grid": 1,
     "transition": 0.16,
     "output.manufacturing": 0.05,
     "unlock.plant.fusion": 1
@@ -278,7 +278,7 @@
     "e_commercial_fusion",
     "s_orbital_industry"
    ],
-   "effects": {
+   "effects": { "unlock.project.climate_restoration": 1,
     "transition": 0.05,
     "output.services": 0.03,
     "unlock.plant.space_solar": 1
@@ -1347,7 +1347,7 @@
     "s_lunar_base",
     "s_orbital_industry"
    ],
-   "effects": {
+   "effects": { "unlock.project.lunar_foundry": 1,
     "stability": 0.05,
     "research": 0.05
    },
@@ -1375,7 +1375,7 @@
     "s_orbital_habitats",
     "e_commercial_fusion"
    ],
-   "effects": {
+   "effects": { "unlock.project.first_starship": 1,
     "extraction": 0.2,
     "output.tech": 0.04
    },

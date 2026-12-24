@@ -476,6 +476,9 @@
         "heat",
         "drought",
         "northern_yield",
+        "thaw_growth",
+        "restoration_cooling",
+        "restoration_provinces",
         "arctic_latitude",
         "arctic_discount",
         "coastal_loss",
@@ -540,6 +543,9 @@
           "minimum": 0,
           "maximum": 0.2
         },
+        "thaw_growth": { "type": "number", "minimum": 0 },
+        "restoration_cooling": { "type": "number", "minimum": 0 },
+        "restoration_provinces": { "type": "integer", "minimum": 0 },
         "northern_yield": {
           "type": "number",
           "minimum": 0
@@ -3160,6 +3166,12 @@
         "project_join_min_tier",
         "project_treasury_months",
         "project_max",
+        "project_lead_bonus",
+        "project_lead_influence",
+        "project_push_factor",
+        "project_push_max_debt",
+        "project_push_rival",
+        "project_push_near",
         "project_start_min_gdp_share"
       ],
       "properties": {
@@ -3226,6 +3238,12 @@
           "type": "number",
           "minimum": 0
         },
+        "project_lead_bonus": { "type": "number", "minimum": 0 },
+        "project_lead_influence": { "type": "number", "minimum": 0 },
+        "project_push_factor": { "type": "number", "minimum": 0 },
+        "project_push_max_debt": { "type": "number", "minimum": 0 },
+        "project_push_rival": { "type": "number", "minimum": 0 },
+        "project_push_near": { "type": "number", "minimum": 0 },
         "project_max": {
           "type": "integer",
           "minimum": 0

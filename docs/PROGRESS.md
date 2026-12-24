@@ -108,12 +108,44 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Built:** alerts are ranked by cost. At most five get an icon and a sound, plus offers that wait for an answer; the rest are listed in the monthly briefing. See [Alerts](ALERTS.md).
 - **Measured:** icons fall from 9.5–13.7 to 4.3–4.9 and new alarm sounds from 2.8–4.8 to 1.2–1.5 a year.
 
+### Milestone 4: wars worth fighting
+
+- **Causes and terms:** four new causes of war (independence, resources, humanitarian, orbit) and lasting terms such as puppets, demilitarized borders, concessions and freed regions. See [WAR_AIMS.md](WAR_AIMS.md).
+- **Fronts and after-action reports:** armies hold or advance along a front, for the player and the AI, and a finished war explains what decided it. See [FRONTS.md](FRONTS.md).
+- **Balance:** victory lifts a government and defeat hurts it, and a human who ignores cabinet decisions loses approval. Doing nothing is no longer best from any start.
+- **Pass mark: met on five of five campaigns to 2200.** In the last 80 wars no cause passes 60% (highest 51%), and 58–62% end in something beyond money or humiliation (mark: 45%). Save format 20.
+
+### Milestone 5: two centuries that change
+
+- **Built:** one new rule per age, four late world projects with a race to lead, drowned coasts and Arctic lanes on the map, land purchases, century reviews, 188 decision cards and ten stories. See [AGES.md](AGES.md). Save format 21.
+- **Pass mark, cards:** @CARDS@
+- **Pass mark, priorities:** in 12 years as the United States, 2 of the 36 cards seen from 2150 were also seen from 1999. The alerts differ too: ambitions and faction demands in 1999, war weariness and debt in 2150.
+- **Targets:** output in 2200 is 25–31 times 1999 (target 20–40). @BORDERS@
+- **Known:** the industrial capacity check still fails after about 2120, as it did before Milestone 4. Factories exceed needs by about 80%.
+
+### Milestone 6: a build other people can play
+
+- **Readable screens at 1366×768:** technology names and watch-list entries wrap instead of being cut. The army and concession tables no longer push their panels off the screen. The national office stands beside the watch list. The client's survey now reports cut text, windows off the screen and sideways scrolling.
+- **Smaller files:** `MapView.cs` 1,924 → 605 lines and `Main.cs` 1,536 → about 950, with no change in behaviour.
+- **Saves that last:** real saves from versions 2 to 21 load and play in every test run. See [SAVES.md](SAVES.md).
+- **Performance:** F11 now ends with a plain sentence: smooth, playable, or which preset to choose.
+- **Tester kit:** message, ten questions and how to judge them. See [TESTERS.md](TESTERS.md).
+- **Open, needs people:** frame rates on ordinary PCs, a minimum PC, and 5–10 outside testers. The pass mark (half start a second session) cannot be measured without them.
+
 ### Milestone 3: pass mark
 
 - **No scripted strategy wins from all three nations:** met, narrowly.
 - **Play Ethiopia for 10 years without the docs and always name your next goal:** needs a person. See the first playtest item below.
 
 ### Playtest checklist
+
+Milestones 4 to 6:
+
+1. Load or play to a war. Open Army (G) → Fronts, give one front an objective, and read the after-action report when the war ends. Does it explain the result?
+2. Reach the AI Age (about 2020 for the leaders). Open World (F2) → Ages and let algorithms decide. Is the price clear before you choose?
+3. Play past 1 January 2050. Does the review open by itself, and is your own story in it right?
+4. Late in a campaign, look at Bangladesh and the Netherlands on the political map. Are drowned provinces clearly sea? Are the Arctic lanes easy to see and not in the way?
+5. Set the resolution to 1366×768 in F10 and open every panel once. Is anything cut off?
 
 Milestone 3 pass mark:
 

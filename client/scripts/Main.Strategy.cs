@@ -21,7 +21,7 @@ public partial class Main
     private void ResetWorld()
     {
         _worldRevision=-1;_wireSeen=0;
-        _needWorld=false;_section="Supply";_aid="none";_group.Clear();
+        _needWorld=false;_needReview=false;_seenReviews=-1;_section="Supply";_aid="none";_group.Clear();
     }
     private void TrackWorld(WorldSnapshot snap)
     {
@@ -35,6 +35,7 @@ public partial class Main
             }
             _wireSeen=d.Latest;
         }
+        TrackAges(snap);
         if(_worldRevision!=d.Revision && _tab=="World")
         {
             int pos=_deskScroll.ScrollVertical;
@@ -76,7 +77,7 @@ public partial class Main
     {
         if(snap.Strategy is not {} d)return;
         var tabs=Row(_page,5);
-        foreach(var name in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals"})
+        foreach(var name in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals","Ages"})
             Tap(tabs,name=="Treasury"?"Fiscal policy":name,()=>WorldPage(name),"Open "+name,name==_section).SizeFlagsHorizontal=FillDesk;
         switch(_section)
         {
@@ -86,6 +87,7 @@ public partial class Main
             case "Talks":ShowDeals(d);break;
             case "Cabinet":ShowMinistry(d);break;
             case "Goals":ShowTargets(d);break;
+            case "Ages":ShowAges(snap);break;
             case "Treasury":ShowAccounts(d);break;
         }
     }

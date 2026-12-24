@@ -166,6 +166,7 @@ public sealed class TradeModel
         var cat = GoodsCatalog.For(sim.Content);
         var p = TradeParams.For(sim.Content);
         var routes = TradeRoutes.For(sim);
+        var ages = Ages.AgeCatalog.For(sim.Content);
         var owned = WorldSetup.ProvincesByOwner(state);
         double years = YearsSince1999(state.Clock.Date);
         m.PotentialFactor = TechHooks.DiscoveryFactor(p, years);
@@ -240,7 +241,7 @@ public sealed class TradeModel
                 ns.Trade.Capacity[g.Index] = cap;
                 double offered = cap * InputSatisfaction(g, ns.Trade);
                 _supply[i * G + g.Index] = offered;
-                _base[i * G + g.Index] = FinalDemand(p, m, g, ns, years, _x);
+                _base[i * G + g.Index] = FinalDemand(p, m, g, ns, years, _x) * Ages.AgeRules.Demand(ages, ns, g.Index, state.Clock.Date.DayNumber);
                 double used = offered * Math.Clamp(ns.Trade.Utilization[g.Index], 0, 1);
                 foreach (var (input, amount) in g.Inputs) _inputDemand[i * G + input] += amount * used * TechModel.Efficiency(ns.Tech, input);
             }

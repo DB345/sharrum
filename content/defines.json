@@ -77,7 +77,7 @@
     "flood_year": 2150
   },
   "climate": {
-    "$comment": "Stages in degrees Celsius. Heat, drought, northern yield, Arctic discount and monthly storm chance scale by stage index. Coastal loss applies on crossing a stage. Flood risk per exposed province per year above flood_start.",
+    "$comment": "Stages in degrees Celsius. Heat, drought, northern yield, Arctic discount and monthly storm chance scale by stage index. Coastal loss applies on crossing a stage. Flood risk per exposed province per year from flood_start, and as much again for every degree above it.",
     "stages": [
       1,
       1.5,
@@ -91,6 +91,9 @@
     "heat": 0.018,
     "drought": 0.06,
     "northern_yield": 0.07,
+    "thaw_growth": 0.003,
+    "restoration_cooling": 0.02,
+    "restoration_provinces": 1,
     "arctic_latitude": 66,
     "arctic_discount": 0.1,
     "coastal_loss": 0.025,
@@ -118,8 +121,8 @@
     "heating_threshold": -5,
     "heating_rate": 0.004,
     "heating_cap": 0.12,
-    "flood_start": 3,
-    "flood_chance": 0.002,
+    "flood_start": 2,
+    "flood_chance": 0.0015,
     "target_year": 2100,
     "target_min": 2,
     "target_max": 3.5
@@ -802,6 +805,12 @@
     "project_join_min_tier": 1,
     "project_treasury_months": 3.0,
     "project_max": 2,
+    "project_lead_bonus": 0.5,
+    "project_lead_influence": 25,
+    "project_push_factor": 3.0,
+    "project_push_max_debt": 0.8,
+    "project_push_rival": 0.3,
+    "project_push_near": 0.6,
     "project_start_min_gdp_share": 0.015
   },
   "sanity": {

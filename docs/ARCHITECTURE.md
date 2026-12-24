@@ -97,6 +97,14 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
 
+## Ages
+
+`Ages/AgeRules.cs` holds one new rule per age (who decides, water, orbit, buying land) and `AgeSystem.cs` runs them monthly, for the AI too. `Reviews.cs` writes the century reviews. All numbers are in `content/ages.json`. State: `NationState.Age` and `GameState.Ages`. `AgeView.cs` builds the page. See [AGES.md](AGES.md).
+
+## War aims and fronts
+
+`Military/Settlements.cs` owns lasting peace terms, `Fronts.cs` moves armies along a front for the player and the AI, and `WarAnalysis.cs` explains a finished war. See [WAR_AIMS.md](WAR_AIMS.md) and [FRONTS.md](FRONTS.md).
+
 ## Alerts
 
 Each system lists its alerts through `IPresentationSource`. `Presentation/AlertRanking.cs` sorts them by cost and marks the few that show now (`Alert.Now`); the client puts the rest in the monthly briefing by `Alert.Topic`.

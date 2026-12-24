@@ -82,6 +82,7 @@ public sealed class Simulation
         yield return new Corporations.CorporationSystem();
         yield return new Intelligence.IntelligenceSystem();
         yield return new Deterrence.DeterrenceSystem();
+        yield return new Ages.AgeSystem();
         yield return new Cabinet.CabinetSystem();
     }
 
@@ -113,6 +114,7 @@ public sealed class Simulation
         Logistics.LogisticsSystem.Initialize(sim);
         Finance.FinanceSystem.Initialize(sim);
         Ideas.Ambitions.Initialize(sim);
+        Ages.AgeSystem.Initialize(sim);
         return sim;
     }
 

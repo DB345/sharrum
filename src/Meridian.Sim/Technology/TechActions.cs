@@ -123,7 +123,36 @@ public static class TechActions
         var inst = Instance(s, project);
         if (inst is null || inst.Completed) return;
         inst.Members.Remove(nation);
+        inst.Pushing.Remove(nation);
         if (inst.Members.Count == 0) s.Tech.Projects.Remove(inst);
+        RefreshShares(sim);
+    }
+
+    /// <summary>The member that has paid the most (0 = nobody has paid yet).</summary>
+    public static int Leading(WorldProjectState inst)
+    {
+        int best = 0;
+        double most = 0;
+        foreach (int m in inst.Members) if (inst.Paid.GetValueOrDefault(m) > most) { most = inst.Paid[m]; best = m; }
+        return best;
+    }
+
+    /// <summary>A member's yearly contribution as a share of its GDP: more while it pushes for the lead.</summary>
+    public static double Share(Simulation sim, WorldProjectState inst, ProjectDef def, int member)
+        => def.Contribution * (inst.Pushing.Contains(member) ? TechParams.For(sim.Content).ProjectPushFactor : 1);
+
+    public static string? PushProblem(Simulation sim, int nation, int project)
+    {
+        var inst = Instance(sim.State, project);
+        if (inst is null || !inst.Members.Contains(nation)) return "We are not part of this project.";
+        return inst.Completed || inst.Invested >= TechCatalog.For(sim.Content).Projects[project].Cost ? "The project is fully funded." : null;
+    }
+
+    public static void Push(Simulation sim, int nation, int project, bool on)
+    {
+        var inst = Instance(sim.State, project)!;
+        inst.Pushing.Remove(nation);
+        if (on) { inst.Pushing.Add(nation); inst.Pushing.Sort(); }
         RefreshShares(sim);
     }
 
@@ -137,7 +166,7 @@ public static class TechActions
         {
             var def = cat.Projects[inst.Project];
             if (inst.Completed || inst.Invested >= def.Cost) continue;
-            foreach (var m in inst.Members) s.Nation(m).Economy.ProjectShare += def.Contribution;
+            foreach (var m in inst.Members) s.Nation(m).Economy.ProjectShare += Share(sim, inst, def, m);
         }
         s.EconomyRevision++;
     }
@@ -169,13 +198,23 @@ public static class TechActions
                 foreach (var m in inst.Members)
                 {
                     var e = s.Nation(m).Economy;
-                    if (e.ProjectShare > 0) inst.Invested += e.SpendProjects * def.Contribution / e.ProjectShare;
+                    if (e.ProjectShare <= 0) continue;
+                    double paid = e.SpendProjects * Share(sim, inst, def, m) / e.ProjectShare;
+                    inst.Invested += paid;
+                    inst.Paid[m] = inst.Paid.GetValueOrDefault(m) + paid;
                 }
                 if (inst.Invested >= def.Cost) changed = true;
             }
             if (inst.Invested >= def.Cost && (today - inst.StartDay) / 365.25 >= def.MinYears)
             {
                 inst.CompletedDay = today;
+                inst.Leader = Leading(inst);
+                if (inst.Leader > 0)
+                {
+                    var lead = s.Nation(inst.Leader);
+                    lead.Diplomacy.Influence = Math.Min(Diplomacy.DiplomacyParams.For(sim.Content).InfluenceMax, lead.Diplomacy.Influence + TechParams.For(sim.Content).ProjectLeadInfluence);
+                    Ages.AgeRules.Log(sim, "project", inst.Leader, 0, $"{def.Name} is complete. {lead.Name} paid the most and leads it.");
+                }
                 changed = true;
                 if (def.Flag is { } flag && !s.Tech.Flags.Contains(flag))
                 {

@@ -12,6 +12,18 @@
       "description": "A cable from the equator to orbit: launch costs fall to almost nothing for its members." },
     { "id": "global_vaccine_platform", "name": "Global Vaccine Platform", "unlock": "b_mrna", "cost": 60, "minYears": 4, "contribution": 0.0005,
       "effects": { "mortality": 0.02 }, "grants": [], "flag": "vaccine_platform",
-      "description": "Shared factories and trials that can vaccinate the world within months of a new disease, reducing the economic impact of pandemics worldwide." }
+      "description": "Shared factories and trials that can vaccinate the world within months of a new disease, reducing the economic impact of pandemics worldwide." },
+    { "id": "water_grid", "name": "World Water Grid", "unlock": "e_commercial_fusion", "cost": 6000, "minYears": 20, "contribution": 0.002,
+      "effects": { "output.agriculture": 0.15, "stability": 0.05 }, "grants": [], "flag": "water_grid",
+      "description": "Fusion-powered plants turn the sea into rivers, and pipes carry them across borders. Its members have far more water." },
+    { "id": "lunar_foundry", "name": "Lunar Foundry", "unlock": "s_mars_settlements", "cost": 8000, "minYears": 20, "contribution": 0.002,
+      "effects": { "extraction": 0.4, "output.manufacturing": 0.12 }, "grants": [], "flag": "lunar_foundry",
+      "description": "A shared works on the Moon that builds what is too heavy to launch. Whoever leads it decides what is built first." },
+    { "id": "climate_restoration", "name": "Climate Restoration", "unlock": "e_space_solar", "cost": 10000, "minYears": 20, "contribution": 0.002,
+      "effects": { "output.agriculture": 0.1, "stability": 0.1 }, "grants": [], "flag": "restoration",
+      "description": "A century of work to undo two centuries of damage. The planet cools a little every year, and the sea gives drowned coasts back." },
+    { "id": "first_starship", "name": "The First Starship", "unlock": "s_fusion_drives", "cost": 15000, "minYears": 25, "contribution": 0.002,
+      "effects": { "research": 0.3, "stability": 0.1 }, "grants": [], "flag": "starship",
+      "description": "A ship whose crew will never come home, built by nations that may not outlive its voyage." }
   ]
 }

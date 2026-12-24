@@ -671,7 +671,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         if (s.Nation(loser).Strategic.Project == Deterrence.Project.Acquisition) TryAdd(new PeaceTerm { Kind = "end_program" });
         if (goal == "disarm") TryAdd(new PeaceTerm { Kind = "disarm" });
         // What the war was for comes first.
-        if (goal is "independence" or "concession") TryAdd(new PeaceTerm { Kind = goal });
+        if (goal is "independence" or "concession" or "orbit_rights") TryAdd(new PeaceTerm { Kind = goal });
         if (goal == "protect" && !TryAdd(new PeaceTerm { Kind = "regime_change" })) TryAdd(new PeaceTerm { Kind = "disarm" });
         // A small neighbour we fully hold can be swallowed; a weak one whose capital we hold can be controlled.
         if (goal is "claim" or "humiliate")
@@ -697,6 +697,7 @@ public sealed class MilitaryAiSystem : ISimSystem
         // Security on the border, then profit, then pride.
         if (goal != "protect") TryAdd(new PeaceTerm { Kind = "demilitarize" });
         if (goal != "protect") TryAdd(new PeaceTerm { Kind = "concession" });
+        if (Ages.AgeRules.Held(s, loser) > 0) TryAdd(new PeaceTerm { Kind = "orbit_rights" });
         if (goal is "humiliate" or "claim") { TryAdd(new PeaceTerm { Kind = "reparations" }); TryAdd(new PeaceTerm { Kind = "humiliate" }); }
         if (terms.Count == 0 || goal == "concession") TryAdd(new PeaceTerm { Kind = "trade_access" });
         return terms;

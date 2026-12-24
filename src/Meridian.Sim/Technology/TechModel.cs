@@ -146,7 +146,8 @@ public static class TechModel
         }
         foreach (var wp in s.Tech.Projects)
             if (wp.Completed && wp.Members.Contains(n.Id))
-                foreach (var e in cat.Projects[wp.Project].Effects) m.Add(e);
+                foreach (var e in cat.Projects[wp.Project].Effects) m.Add(e, wp.Leader == n.Id ? 1 + TechParams.For(cat.Content).ProjectLeadBonus : 1);
+        Ages.AgeRules.AddEffects(Ages.AgeCatalog.For(cat.Content), s, n, m);
         Ideas.NationalIdeas.AddEffects(Ideas.IdeasCatalog.For(cat.Content), n, m);
         Ideas.Ambitions.AddEffects(Ideas.AmbitionCatalog.For(cat.Content), n, m);
         nt.Effects = m;

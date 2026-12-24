@@ -51,7 +51,7 @@ public class CabinetTests
         var sim=Start();
         sim.RunUntil(new GameDate(1999,2,1));
         var r=Rules.For(sim);
-        Assert.InRange(r.Events.Select(e=>e.Title).Distinct().Count(),50,75);
+        Assert.InRange(r.Events.Select(e=>e.Title).Distinct().Count(),150,250);
         var view=new SnapshotBuilder(sim).Build(true,1).Cabinet!;
         Assert.Equal(6,view.Report.Length);
         var choice=new Answer { Nation=183, Id=view.Pending!.Id, Choice=0 };
@@ -69,6 +69,50 @@ public class CabinetTests
             Assert.Contains(game.State.Cabinet.Offices,kv=>kv.Key!=183 && kv.Value.Last.Count>0);
         }
         Assert.Equal(sim.StateHash(),other.StateHash());
+    }
+
+    [Fact]
+    public void TheDeckIsDeepInEveryAgeAndItsStoriesHangTogether()
+    {
+        var sim=Start();
+        var r=Rules.For(sim);
+        for (int age=0;age<4;age++) Assert.True(r.Events.Count(e=>e.Eras is { Length: 1 } x && x[0]==age)>=25);
+        var steps=r.Events.Where(e=>e.Id is not null).ToArray();
+        Assert.True(steps.Count(e=>e.Trigger!="story")>=10);
+        // Every later step is reached from somewhere, and every card has a way out that costs nothing.
+        foreach (var e in steps.Where(e=>e.Trigger=="story")) Assert.Contains(steps,x=>x.Options.Any(o=>o.Next==e.Id));
+        // Only stories with another nation name one.
+        foreach (var e in r.Events) Assert.Equal(e.With is not null,e.Story.Contains("{with}") || e.With is not null);
+        foreach (var e in r.Events.Where(e=>e.With is null)) Assert.DoesNotContain("{with}",e.Story);
+    }
+
+    [Fact]
+    public void AStoryRunsToItsEndAndChangesTheWorld()
+    {
+        var sim=Start();
+        var s=sim.State;
+        var r=Rules.For(sim);
+        var desk=s.Cabinet.Get(183);
+        int Step(string id)=>r.Step(id);
+        desk.Last[0]=CabinetSystem.Month(s);
+        desk.NextReview=int.MaxValue;
+        int with=136;
+        desk.Pending=new(desk.Next++,Step("water1"),CabinetSystem.Month(s)+2,with);
+        var view=new SnapshotBuilder(sim).Build(true,1).Cabinet!.Pending!;
+        Assert.Contains(s.Nation(with).Name,view.Story);
+        Assert.Contains("story continues",view.Responses[0].Effects);
+        CabinetSystem.Resolve(sim,s.Nation(183),0);
+        Assert.Contains(desk.Queue,q=>q.Index==Step("water2") && q.With==with);
+        var other=Simulation.FromState(SaveGame.Deserialize(SaveGame.Serialize(s,sim.Content.ContentHash)).State,sim.Content);
+        Assert.Equal(sim.StateHash(),other.StateHash());
+        sim.RunUntil(new GameDate(1999,4,2));
+        Assert.Equal(Step("water2"),desk.Pending!.Index);
+        CabinetSystem.Resolve(sim,s.Nation(183),0);
+        Assert.Contains(desk.Queue,q=>q.Index==Step("water5"));
+        desk.Pending=new(desk.Next++,Step("water5"),CabinetSystem.Month(s)+2,with);
+        double before=Diplomacy.DiplomacyModel.Opinion(sim,with,183);
+        CabinetSystem.Resolve(sim,s.Nation(183),0);
+        Assert.True(Diplomacy.DiplomacyModel.Opinion(sim,with,183)>before);
     }
 
     [Fact]

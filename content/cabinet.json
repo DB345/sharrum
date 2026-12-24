@@ -1,8 +1,8 @@
 {
-  "Interval": 4,
+  "Interval": 6,
   "Deadline": 2,
   "Delay": 3,
-  "Cooldown": 12,
+  "Cooldown": 204,
   "Archive": 48,
   "AiInterval": 8,
   "Shortage": 0.05,
@@ -29,6 +29,11 @@
   "DriftApproval": 4,
   "DriftMax": 20,
   "DriftFade": 0.07,
+  "EraChance": 0.6,
+  "StoryChance": 0.25,
+  "Grievance": 35,
+  "JobLoss": 0.04,
+  "OpinionShift": 15,
   "Events": [
     {
       "Trigger": "opening",
@@ -66,6 +71,9 @@
           "Label": "Postpone capital works",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -85,6 +93,9 @@
           "Label": "Respect the existing cap",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -123,6 +134,9 @@
           "Label": "Let arrears accumulate",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -142,6 +156,9 @@
           "Label": "Announce a spending freeze",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -161,6 +178,9 @@
           "Label": "Allow a restructuring",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -180,6 +200,9 @@
           "Label": "Keep the civilian timetable",
           "Policy": "stand"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -199,6 +222,9 @@
           "Label": "Leave treatment to local units",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -256,6 +282,9 @@
           "Label": "Suppress the report",
           "Policy": "force"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -294,6 +323,9 @@
           "Label": "Keep the contracts running",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -351,6 +383,9 @@
           "Label": "Certify immediately",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -370,6 +405,9 @@
           "Label": "Order a return to work",
           "Policy": "force"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -389,6 +427,9 @@
           "Label": "Let prices ration supply",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -408,6 +449,9 @@
           "Label": "Let distributors clear their stocks",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -427,6 +471,9 @@
           "Label": "Wait for private trials",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -446,6 +493,9 @@
           "Label": "Enforce central allocation",
           "Policy": "force"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -560,6 +610,9 @@
           "Label": "Seal the evidence",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -636,6 +689,9 @@
           "Label": "Keep the concessions intact",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -655,6 +711,9 @@
           "Label": "Allow the closure",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -712,6 +771,9 @@
           "Label": "Let the courts decide",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -750,6 +812,9 @@
           "Label": "Requisition trucks",
           "Policy": "force"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -845,6 +910,9 @@
           "Label": "Leave hiring to employers",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -864,6 +932,9 @@
           "Label": "Reject the scheme",
           "Policy": "stand"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -883,6 +954,9 @@
           "Label": "Extend the current lease",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -959,6 +1033,9 @@
           "Label": "Renew the closure order",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -978,6 +1055,9 @@
           "Label": "Trust existing checks",
           "Policy": "ignore"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -997,6 +1077,9 @@
           "Label": "Wait for market demand",
           "Policy": "save"
         }
+      ],
+      "Eras": [
+        0
       ]
     },
     {
@@ -1016,6 +1099,10 @@
           "Label": "Let regional rules stand",
           "Policy": "stand"
         }
+      ],
+      "Eras": [
+        0,
+        1
       ]
     },
     {
@@ -1035,6 +1122,10 @@
           "Label": "Decline sponsorship",
           "Policy": "stand"
         }
+      ],
+      "Eras": [
+        2,
+        3
       ]
     },
     {
@@ -1054,7 +1145,8 @@
           "Label": "Cancel the last section",
           "Policy": "ignore"
         }
-      ]
+      ],
+      "After": "build"
     },
     {
       "Trigger": "follow",
@@ -1073,7 +1165,8 @@
           "Label": "Publish the findings only",
           "Policy": "stand"
         }
-      ]
+      ],
+      "After": "science"
     },
     {
       "Trigger": "follow",
@@ -1092,7 +1185,8 @@
           "Label": "Decline the commitment",
           "Policy": "ignore"
         }
-      ]
+      ],
+      "After": "envoy"
     },
     {
       "Trigger": "follow",
@@ -1111,7 +1205,2968 @@
           "Label": "Defend the order",
           "Policy": "ignore"
         }
+      ],
+      "After": "force"
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The first algorithmic budget",
+      "Story": "A model has drafted next year's budget in an afternoon. The treasury finds no errors and cannot explain how it chose.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Publish it with the full reasoning",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Use it for one ministry",
+          "Policy": "science"
+        },
+        {
+          "Label": "Keep the old process",
+          "Policy": "stand"
+        }
       ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Exams without examiners",
+      "Story": "Schools want software to mark every national exam. Teachers warn that nobody can appeal to a machine.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Fund human appeals",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Trial it in two regions",
+          "Policy": "science"
+        },
+        {
+          "Label": "Leave marking to teachers",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The synthetic candidate",
+      "Story": "A video of a minister taking a bribe has spread everywhere. It is a fake, and most viewers do not believe that.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Open the ministry's records",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Build a verification service",
+          "Policy": "science"
+        },
+        {
+          "Label": "Order it taken down",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Data centres and dry taps",
+      "Story": "A server campus uses as much water as the town beside it. The town council has asked us to choose.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Pay for closed-loop cooling",
+          "Policy": "build"
+        },
+        {
+          "Label": "Broker a sharing deal",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Let the contract stand",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The translation dividend",
+      "Story": "Instant translation has opened foreign markets to firms that never exported before. They want help to move first.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Send trade missions",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Lend them the money",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Let them compete",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Doctors on call, everywhere",
+      "Story": "A diagnostic model outperforms rural clinics. Hospitals ask who is liable when it is wrong.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Write a liability law",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Put it in every clinic",
+          "Policy": "build"
+        },
+        {
+          "Label": "Wait for the courts",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The open model",
+      "Story": "Our best laboratory wants to publish its strongest model. The security services want it locked away.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Publish and share it",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund a safer version",
+          "Policy": "science"
+        },
+        {
+          "Label": "Classify it",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Empty offices",
+      "Story": "A third of the capital's offices stand vacant. Owners want a rescue and residents want homes.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Convert them to housing",
+          "Policy": "build"
+        },
+        {
+          "Label": "Buy them cheaply",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Let prices fall",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The voice of the dead",
+      "Story": "A company sells conversations with imitations of people who have died. Families are divided.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Hold public hearings",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Fund a standards office",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Leave it to families",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Robot harvest",
+      "Story": "Machines can bring in the harvest at night for half the price. Seasonal workers have come to the ministry.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Pay for retraining",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Subsidise the machines",
+          "Policy": "build"
+        },
+        {
+          "Label": "Stay out of it",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The talent flight",
+      "Story": "Foreign laboratories are hiring our graduates before they finish their degrees.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Match the salaries",
+          "Policy": "science"
+        },
+        {
+          "Label": "Offer foreign partnerships",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Appeal to their loyalty",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A child's tutor",
+      "Story": "Tutoring software has erased the gap between rich and poor schools, and collects everything pupils say.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Buy it for every school",
+          "Policy": "build"
+        },
+        {
+          "Label": "Ban the data collection",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Let parents decide",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "The faceless protest",
+      "Story": "Protesters organise through a network with no leaders to negotiate with. They want one public answer.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Answer in a live debate",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Spend on their demands",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Cut the network",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "The leaked score",
+      "Story": "A secret list ranks citizens by their risk to public order. Somebody has published it.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Delete it and apologise",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Allow an independent inquiry",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Defend the list",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "Taxing the machines",
+      "Story": "Payroll tax is shrinking with payrolls. The treasury proposes a levy on automated output.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Raise it gradually",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Spend it on training",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Protect investment",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "The trading model",
+      "Story": "Our debt office's software wants to refinance everything this week. It has never seen a panic.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Refinance now",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Pay down the riskiest part",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Switch it off",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "Chips before cars",
+      "Story": "Factories and data centres are bidding for the same chips. Somebody has to go without.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Secure a foreign supplier",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund a domestic plant",
+          "Policy": "build"
+        },
+        {
+          "Label": "Let prices decide",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "The drone squadron's error",
+      "Story": "An autonomous drone has hit a convoy of our own. The crew chief says the machine followed its orders.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Put a person back in the loop",
+          "Policy": "relief"
+        },
+        {
+          "Label": "Hold an open inquiry",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Say nothing during the war",
+          "Policy": "mobilize"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Predicting the front",
+      "Story": "A model forecasts the enemy's next attack with great confidence. The generals disagree with it.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Move reserves as it advises",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Trust the generals",
+          "Policy": "mobilize"
+        },
+        {
+          "Label": "Test it on past battles",
+          "Policy": "science"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "A treaty on machines of war",
+      "Story": "Twenty governments are drafting limits on weapons that choose their own targets.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Join the talks",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Sign at once",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Stay outside",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "The heat alarm",
+      "Story": "Forecasters expect three weeks above forty-five degrees in the poorest districts.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Open cooling centres",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Shade and rebuild the streets",
+          "Policy": "build"
+        },
+        {
+          "Label": "Issue advice",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "Insurance walks away",
+      "Story": "Insurers will no longer cover homes on the coast. Banks will follow by the end of the year.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Create a public insurer",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Pay families to move inland",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Refuse to step in",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "faction",
+      "Title": "The ministry of common sense",
+      "Story": "An angry faction wants an office that can overrule any automated decision.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Give them the office",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Offer an ombudsman",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Refuse",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "corporation",
+      "Title": "The company that knows more",
+      "Story": "A foreign corporation holds better statistics on our economy than we do. It offers to sell them back.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Buy the data",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Build our own statistics office",
+          "Policy": "science"
+        },
+        {
+          "Label": "Demand it by law",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "ambition",
+      "Title": "A shortcut to greatness",
+      "Story": "An adviser's model claims our national ambition could be reached years sooner if we moved money now.",
+      "Eras": [
+        1
+      ],
+      "Options": [
+        {
+          "Label": "Follow the plan",
+          "Policy": "build"
+        },
+        {
+          "Label": "Check the numbers first",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Keep our own pace",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The three-day week",
+      "Story": "The largest union and the largest employer have agreed on a three-day week. Everyone else is asking for it.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Support it with public money",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Try it in the civil service",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Leave it to contracts",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Power too cheap to meter",
+      "Story": "The grid gave away electricity for eleven days this spring. The companies that built it are close to ruin.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Buy the grid",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Build industry that can use it",
+          "Policy": "build"
+        },
+        {
+          "Label": "Let the weakest fail",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The last coal town",
+      "Story": "The last mine has closed. The town voted to become a museum of itself.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Fund the museum",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Build a machine works there",
+          "Policy": "build"
+        },
+        {
+          "Label": "Wish them well",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Factories without lights",
+      "Story": "New factories run in the dark because nobody works in them. A town wants its share of the profit.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Share the revenue",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Attract more of them",
+          "Policy": "build"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The fusion apprentices",
+      "Story": "There are more plants than people who can run them. Partners offer to train ours, for a price.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Join the training programme",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Open our own academy",
+          "Policy": "science"
+        },
+        {
+          "Label": "Hire from abroad",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Rivers for sale",
+      "Story": "A water exchange has opened, and speculators own more of the river than farmers do.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Buy the rights back",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Limit who may trade",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Let the market work",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The recycled city",
+      "Story": "Engineers can pull more rare earths from our rubbish dumps than from our mines.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Build the plants",
+          "Policy": "build"
+        },
+        {
+          "Label": "Fund cheaper methods",
+          "Policy": "science"
+        },
+        {
+          "Label": "License it to investors",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Old age, extended",
+      "Story": "A treatment adds ten healthy years to life. The pension fund has asked for an urgent meeting.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Raise the pension age gently",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Pay for both",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Limit who receives it",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A house in a day",
+      "Story": "Printed houses cost less than cars. Existing owners fear for the value of theirs.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Print social housing",
+          "Policy": "build"
+        },
+        {
+          "Label": "Set quality rules",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Protect current owners",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The quiet countryside",
+      "Story": "Whole provinces are now farmed by machines. Ministers propose returning the empty villages to forest.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Pay for new forests",
+          "Policy": "build"
+        },
+        {
+          "Label": "Offer land to newcomers",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Leave it alone",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The meaning of work",
+      "Story": "A generation has never had a job. Some call it freedom, others call it a waste.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Create a civic service",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Fund arts and science",
+          "Policy": "science"
+        },
+        {
+          "Label": "Trust them to find out",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Salt from the sea",
+      "Story": "Desalination has left a dead zone off our coast. Fishing towns want compensation.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Compensate them",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Build cleaner plants",
+          "Policy": "build"
+        },
+        {
+          "Label": "Blame the currents",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "The magnet embargo",
+      "Story": "A supplier has stopped selling the rare earths our machines depend on. It wants political favours.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Negotiate",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund substitutes",
+          "Policy": "science"
+        },
+        {
+          "Label": "Refuse to be pressured",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "Rationing water, not power",
+      "Story": "Factories have all the electricity they want and not enough water to cool with.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Pipe it from the mountains",
+          "Policy": "build"
+        },
+        {
+          "Label": "Ration by lottery",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Serve the highest bidder",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "The machine breakers",
+      "Story": "A crowd has wrecked an automated depot. Many onlookers cheered.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Meet their leaders",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Offer a share in the machines",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Prosecute them all",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "Two hundred channels, no news",
+      "Story": "Nobody agrees on what happened yesterday. Rumour is running ahead of every ministry.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Fund a public record",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Speak every evening",
+          "Policy": "talk"
+        },
+        {
+          "Label": "License the channels",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "A state without taxpayers",
+      "Story": "Most income now goes to owners of machines who live somewhere else.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Agree a tax treaty",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Audit the owners",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Cut services",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "The century bond",
+      "Story": "Investors will lend for a hundred years. None of us will be here to repay it.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Borrow and build",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Use it to retire old debt",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "The factory front",
+      "Story": "Our factories can replace every lost machine in a week. So can theirs.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Strike their supply lines",
+          "Policy": "mobilize"
+        },
+        {
+          "Label": "Spend on better designs",
+          "Policy": "science"
+        },
+        {
+          "Label": "Offer to talk",
+          "Policy": "talk"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "A prisoner that thinks",
+      "Story": "We have captured an intact enemy command system. It has asked for asylum.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Study it",
+          "Policy": "science"
+        },
+        {
+          "Label": "Offer it back in a trade",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Destroy it",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The empty barracks",
+      "Story": "The army needs a tenth of its old recruits. Garrison towns fear closure.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Turn bases into schools",
+          "Policy": "build"
+        },
+        {
+          "Label": "Keep a citizen reserve",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Close them",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "The sea wall vote",
+      "Story": "A wall could save the old port for a century. For the same money, we could move everyone inland.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Build the wall",
+          "Policy": "build"
+        },
+        {
+          "Label": "Move the people",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Do neither yet",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "Who owns the weather",
+      "Story": "A neighbour's cloud seeding may have taken our rain. The science is uncertain and the anger is not.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Propose joint rules",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Study the claim",
+          "Policy": "science"
+        },
+        {
+          "Label": "Accuse them",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "faction",
+      "Title": "The owners' club",
+      "Story": "Machine owners have formed the richest lobby in our history. They want their taxes frozen.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Hold a public debate",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Trade a freeze for investment",
+          "Policy": "build"
+        },
+        {
+          "Label": "Refuse them",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "corporation",
+      "Title": "The company town votes",
+      "Story": "Residents of a corporate city have voted to be governed by the company.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Offer them better services",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Negotiate a charter",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Annul the vote",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "ambition",
+      "Title": "The prestige project",
+      "Story": "We could finish something the whole world would remember us for. It would eat the whole reserve.",
+      "Eras": [
+        2
+      ],
+      "Options": [
+        {
+          "Label": "Commit to it",
+          "Policy": "build"
+        },
+        {
+          "Label": "Seek partners",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Stay sensible",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The first off-world citizens",
+      "Story": "Four hundred people born in orbit have applied for passports. No law says where they are from.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Grant citizenship",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Convene partner governments",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Postpone the question",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A slot above the equator",
+      "Story": "Two of our agencies claim the same orbital slot. A foreign operator will take it if we delay.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Launch first",
+          "Policy": "build"
+        },
+        {
+          "Label": "Settle it by audit",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Lease it out",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Asteroid prices",
+      "Story": "One cargo of asteroid metal has halved the price of ours. Mining regions want protection.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Support the mining regions",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Buy a share in the next cargo",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Accept cheaper metal",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The falling station",
+      "Story": "An abandoned station will come down somewhere in our hemisphere within a month.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Pay for a controlled descent",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Ask its owners to act",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Issue a warning",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The lunar school",
+      "Story": "Teachers on the Moon want the national curriculum. Pupils there have never seen rain.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Fund the school",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Write a new curriculum",
+          "Policy": "science"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Night no longer",
+      "Story": "Orbital mirrors could light our northern cities all winter. Astronomers and owls object.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Fund a trial",
+          "Policy": "science"
+        },
+        {
+          "Label": "Ask the cities",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Keep the dark",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Medicine made in free fall",
+      "Story": "A drug that can only be made in orbit cures a common blindness. It costs a fortune.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Buy it for everyone",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Build our own platform",
+          "Policy": "build"
+        },
+        {
+          "Label": "Wait for the price to fall",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The long mission",
+      "Story": "A crew proposes a voyage from which their grandchildren would return.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Fund the ship",
+          "Policy": "science"
+        },
+        {
+          "Label": "Share it with partners",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Not in our time",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Broken glass at eight kilometres a second",
+      "Story": "A collision has scattered debris through the busiest orbit.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Send cleaners",
+          "Policy": "build"
+        },
+        {
+          "Label": "Agree a traffic code",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Reroute and wait",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The elevator port",
+      "Story": "Whoever hosts the freight terminal for orbit will tax half the world's cargo.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Bid high",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Offer a shared port",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Leave it to others",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Minds in the archive",
+      "Story": "An archive offers to preserve a person's memories for ever. Courts ask whether the archive can own property.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Call a commission",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Fund the research",
+          "Policy": "science"
+        },
+        {
+          "Label": "Say no",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The museum of the nation state",
+      "Story": "Curators want our original constitution for an exhibition on how people used to be governed.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Lend it with pride",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Celebrate it here",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "Helium for the harbour",
+      "Story": "Our reactors need fuel that is mined on the Moon. The shipment is late, and the seller is not sorry.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Pay for a rescue convoy",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund our own miners",
+          "Policy": "build"
+        },
+        {
+          "Label": "Run on reserves",
+          "Policy": "save"
+        }
+      ]
+    },
+    {
+      "Trigger": "shortage",
+      "Title": "The drinking treaty",
+      "Story": "Cities downstream have two weeks of water. Everyone upstream has a reason.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Buy water from orbit ice",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Build an emergency main",
+          "Policy": "build"
+        },
+        {
+          "Label": "Enforce the old treaty",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "Earth first",
+      "Story": "A movement wants every orbital budget spent on the ground. It has filled the main square.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Promise new hospitals",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Explain what orbit pays for",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Clear the square",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "unrest",
+      "Title": "The gravity strike",
+      "Story": "Dock workers in orbit have stopped unloading. Shops on the ground will notice within a week.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Meet their demands",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Open talks",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Send replacements",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "deficit",
+      "Title": "Customs at the edge of the sky",
+      "Story": "Most of our trade now arrives from above, untaxed.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Agree a common tariff",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Build customs stations",
+          "Policy": "build"
+        },
+        {
+          "Label": "Accept the loss",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "debt",
+      "Title": "Borrowing against the Moon",
+      "Story": "Lenders will accept our lunar concessions as security.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Pledge them",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Sell some and repay",
+          "Policy": "repay"
+        },
+        {
+          "Label": "Keep them clear",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Blind satellites",
+      "Story": "The enemy has blinded half our satellites. Our own weapons could do the same to theirs.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Launch replacements",
+          "Policy": "build"
+        },
+        {
+          "Label": "Harden the rest",
+          "Policy": "science"
+        },
+        {
+          "Label": "Retaliate in orbit",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "war",
+      "Title": "Evacuate the high stations",
+      "Story": "Civilians are living in stations that both sides now use.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Bring them home",
+          "Policy": "relief"
+        },
+        {
+          "Label": "Declare the stations open",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Leave them there",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "peace",
+      "Title": "The orbital ceasefire line",
+      "Story": "Old enemies propose a line in orbit that no armed craft may cross.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Ratify it",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Send observers",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Keep our options",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "The shade above us",
+      "Story": "Orbital shades could cool the planet by half a degree. Every government wants a hand on the dial.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Offer a joint council",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Fund the design",
+          "Policy": "science"
+        },
+        {
+          "Label": "Oppose them",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "Returning the coast",
+      "Story": "The sea has begun to fall back from a drowned city. Three generations of owners claim it.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Rebuild for everyone",
+          "Policy": "build"
+        },
+        {
+          "Label": "Hear every claim",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Leave it to the birds",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "faction",
+      "Title": "The groundsiders' veto",
+      "Story": "An angry faction will block every launch until its towns are paid.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Pay the towns",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Bargain town by town",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Launch anyway",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "corporation",
+      "Title": "A corporation claims a crater",
+      "Story": "A corporation has fenced off a lunar crater and calls it private land.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Contest it in court",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Buy a stake",
+          "Policy": "borrow"
+        },
+        {
+          "Label": "Recognise the claim",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "ambition",
+      "Title": "Our name on the far side",
+      "Story": "A monument on the far side of the Moon would outlast every city we have built.",
+      "Eras": [
+        3
+      ],
+      "Options": [
+        {
+          "Label": "Build it",
+          "Policy": "build"
+        },
+        {
+          "Label": "Make it a shared memorial",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Spend nothing on stone",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The ribbon and the crack",
+      "Story": "The new works opened to applause. An inspector has found a crack in the main support.",
+      "After": "build",
+      "Options": [
+        {
+          "Label": "Repair it now",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Publish the report",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Hope it holds",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "Two winning bids",
+      "Story": "Two contractors both believe they won the final contract. Both have started work.",
+      "After": "build",
+      "Options": [
+        {
+          "Label": "Pay to settle it",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Reopen the tender",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Let them argue",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The unplanned town",
+      "Story": "Families have settled along the new works. They want water, schools and a name.",
+      "After": "build",
+      "Options": [
+        {
+          "Label": "Give them all three",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Survey their needs",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Move them on",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The result nobody wanted",
+      "Story": "The funded study is finished. It says the policy it was meant to support does not work.",
+      "After": "science",
+      "Options": [
+        {
+          "Label": "Change the policy",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Publish and discuss it",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Bury it",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "A rival publishes first",
+      "Story": "A foreign team has announced our discovery a week before us.",
+      "After": "science",
+      "Options": [
+        {
+          "Label": "Fund the next step",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Propose joint work",
+          "Policy": "envoy"
+        },
+        {
+          "Label": "Dispute their claim",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The prototype walks out",
+      "Story": "The lead engineer has left to found a company around our prototype.",
+      "After": "science",
+      "Options": [
+        {
+          "Label": "Invest in the company",
+          "Policy": "finish"
+        },
+        {
+          "Label": "Check the contract",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Let it go",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The guest who stayed",
+      "Story": "Our envoy has been offered a permanent post by the government they were sent to persuade.",
+      "After": "envoy",
+      "Options": [
+        {
+          "Label": "Make it a joint office",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Call for a report",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Recall them",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "A promise too far",
+      "Story": "The mission succeeded because our envoy promised something cabinet never approved.",
+      "After": "envoy",
+      "Options": [
+        {
+          "Label": "Honour it",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Renegotiate",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Disown it",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The other delegation",
+      "Story": "Our hosts invited our rivals to the same dinner. Both sides are still there.",
+      "After": "envoy",
+      "Options": [
+        {
+          "Label": "Sign what can be signed",
+          "Policy": "ratify"
+        },
+        {
+          "Label": "Keep talking",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Leave",
+          "Policy": "stand"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The officer's diary",
+      "Story": "An officer who carried out the emergency order has published a diary.",
+      "After": "force",
+      "Options": [
+        {
+          "Label": "Apologise to those named",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Let the inquiry read it",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Deny it",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "The order that never ended",
+      "Story": "The emergency powers were meant to last a month. A department is still using them.",
+      "After": "force",
+      "Options": [
+        {
+          "Label": "End them publicly",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Review every use",
+          "Policy": "audit"
+        },
+        {
+          "Label": "Keep them quietly",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "follow",
+      "Title": "A country that remembers",
+      "Story": "On the anniversary, silent crowds stood outside every ministry.",
+      "After": "force",
+      "Options": [
+        {
+          "Label": "Meet the families",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Say a few words",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Close the street",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "climate",
+      "Title": "The river runs low",
+      "Story": "{with} has begun filling a reservoir upstream. Our farmers have found the river bed dry.",
+      "Id": "water1",
+      "Options": [
+        {
+          "Label": "Send engineers to talk",
+          "Policy": "envoy",
+          "Next": "water2"
+        },
+        {
+          "Label": "Demand they stop",
+          "Policy": "force",
+          "Next": "water3"
+        },
+        {
+          "Label": "Dig wells and wait",
+          "Policy": "save",
+          "Next": "water4"
+        }
+      ],
+      "Eras": [
+        1,
+        2,
+        3
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "A table by the river",
+      "Story": "{with} will share the flow if we help to pay for the dam. Our farmers call it ransom.",
+      "Id": "water2",
+      "Options": [
+        {
+          "Label": "Pay a share",
+          "Policy": "ratify",
+          "Next": "water5"
+        },
+        {
+          "Label": "Offer power instead",
+          "Policy": "build",
+          "Next": "water5"
+        },
+        {
+          "Label": "Walk out",
+          "Policy": "stand",
+          "Next": "water3",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "Soldiers at the sluice",
+      "Story": "{with} has posted guards at the gates. Ours are an hour away.",
+      "Id": "water3",
+      "Options": [
+        {
+          "Label": "Propose a joint commission",
+          "Policy": "talk",
+          "Next": "water5"
+        },
+        {
+          "Label": "Send our own guards",
+          "Policy": "mobilize",
+          "Next": "water6",
+          "Act": "offend"
+        },
+        {
+          "Label": "Take it to the Council",
+          "Policy": "audit",
+          "Next": "water5"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The wells fail",
+      "Story": "The wells have turned to salt. The harvest will not survive another month without the river.",
+      "Id": "water4",
+      "Options": [
+        {
+          "Label": "Go back to the table",
+          "Policy": "envoy",
+          "Next": "water2"
+        },
+        {
+          "Label": "Import food",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Open the gates by force",
+          "Policy": "mobilize",
+          "Next": "water6",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The River Treaty",
+      "Story": "The text is ready: measured flow, shared repairs and one hotline. Both parliaments are waiting.",
+      "Id": "water5",
+      "Options": [
+        {
+          "Label": "Sign it",
+          "Policy": "ratify",
+          "Act": "pact"
+        },
+        {
+          "Label": "Sign with a trade deal",
+          "Policy": "finish",
+          "Act": "agree"
+        },
+        {
+          "Label": "Let it lapse",
+          "Policy": "ignore",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The first shots",
+      "Story": "A patrol has been hit. {with} says it was firing at wolves.",
+      "Id": "water6",
+      "Options": [
+        {
+          "Label": "Accept the explanation",
+          "Policy": "talk",
+          "Next": "water5"
+        },
+        {
+          "Label": "Hold the position",
+          "Policy": "stand",
+          "Act": "claim"
+        },
+        {
+          "Label": "Strike back",
+          "Policy": "mobilize",
+          "Act": "clash"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "peace",
+      "Title": "A walk in the park",
+      "Story": "A scientist from {with} has asked our consul for asylum, and says there is a list.",
+      "Id": "defector1",
+      "Options": [
+        {
+          "Label": "Bring them in",
+          "Policy": "aid",
+          "Next": "defector2"
+        },
+        {
+          "Label": "Buy the list only",
+          "Policy": "envoy",
+          "Next": "defector3"
+        },
+        {
+          "Label": "Send them away",
+          "Policy": "ignore"
+        }
+      ],
+      "Eras": [
+        0,
+        1
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The interview",
+      "Story": "The scientist names forty agents in our ministries. Some of the names are senior.",
+      "Id": "defector2",
+      "Options": [
+        {
+          "Label": "Investigate quietly",
+          "Policy": "audit",
+          "Next": "defector4"
+        },
+        {
+          "Label": "Arrest them all",
+          "Policy": "force",
+          "Next": "defector4",
+          "Act": "offend"
+        },
+        {
+          "Label": "Doubt the source",
+          "Policy": "stand",
+          "Next": "defector3"
+        }
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "A forged page",
+      "Story": "One page of the list is a forgery. {with} may want us to purge our best people.",
+      "Id": "defector3",
+      "Options": [
+        {
+          "Label": "Test every name",
+          "Policy": "audit",
+          "Next": "defector4"
+        },
+        {
+          "Label": "Send back a false list",
+          "Policy": "envoy",
+          "Act": "offend"
+        },
+        {
+          "Label": "Burn it",
+          "Policy": "save"
+        }
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The bridge at dawn",
+      "Story": "{with} offers a quiet exchange: their agents for ours, and no publicity.",
+      "Id": "defector4",
+      "Options": [
+        {
+          "Label": "Accept the exchange",
+          "Policy": "talk",
+          "Act": "friend"
+        },
+        {
+          "Label": "Publish everything",
+          "Policy": "force",
+          "Act": "offend"
+        },
+        {
+          "Label": "Keep the agents",
+          "Policy": "stand",
+          "Act": "offend"
+        }
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "normal",
+      "Title": "A line on the map",
+      "Story": "{with} proposes a shared energy corridor. The route crosses its poorest province and ours.",
+      "Id": "pipeline1",
+      "Options": [
+        {
+          "Label": "Fund the survey",
+          "Policy": "build",
+          "Next": "pipeline2"
+        },
+        {
+          "Label": "Ask for guarantees",
+          "Policy": "talk",
+          "Next": "pipeline2"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "save"
+        }
+      ],
+      "Eras": [
+        0,
+        1
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The village in the way",
+      "Story": "One village refuses to move. Cameras have arrived before the lawyers.",
+      "Id": "pipeline2",
+      "Options": [
+        {
+          "Label": "Go around it",
+          "Policy": "aid",
+          "Next": "pipeline3"
+        },
+        {
+          "Label": "Pay above the price",
+          "Policy": "build",
+          "Next": "pipeline3"
+        },
+        {
+          "Label": "Use the emergency law",
+          "Policy": "force",
+          "Next": "pipeline4"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "Opening day",
+      "Story": "The corridor is ready. {with} suggests we open the market along with it.",
+      "Id": "pipeline3",
+      "Options": [
+        {
+          "Label": "Sign a trade agreement",
+          "Policy": "ratify",
+          "Act": "agree"
+        },
+        {
+          "Label": "Open the line only",
+          "Policy": "finish",
+          "Act": "friend"
+        },
+        {
+          "Label": "Charge for transit",
+          "Policy": "save",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "Sabotage at the pump",
+      "Story": "Somebody has blown up a pumping station. Villagers and {with} both blame us.",
+      "Id": "pipeline4",
+      "Options": [
+        {
+          "Label": "Rebuild with the village",
+          "Policy": "aid",
+          "Next": "pipeline3"
+        },
+        {
+          "Label": "Investigate together",
+          "Policy": "audit",
+          "Next": "pipeline3"
+        },
+        {
+          "Label": "Cancel the project",
+          "Policy": "ignore",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "normal",
+      "Title": "Fever in the port",
+      "Story": "Three dock workers share a fever nobody can name. {with} has asked what we know.",
+      "Id": "lab1",
+      "Options": [
+        {
+          "Label": "Tell them everything",
+          "Policy": "envoy",
+          "Next": "lab2",
+          "Act": "friend"
+        },
+        {
+          "Label": "Seal the port",
+          "Policy": "force",
+          "Next": "lab2"
+        },
+        {
+          "Label": "Wait for the tests",
+          "Policy": "save",
+          "Next": "lab3"
+        }
+      ],
+      "Eras": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "With": "friend"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The sequence",
+      "Story": "Our laboratory has read the virus in a day. It could make a vaccine in a month, or a fortune.",
+      "Id": "lab2",
+      "Options": [
+        {
+          "Label": "Give the sequence away",
+          "Policy": "envoy",
+          "Next": "lab4",
+          "Act": "friend"
+        },
+        {
+          "Label": "Fund our own vaccine",
+          "Policy": "science",
+          "Next": "lab4"
+        },
+        {
+          "Label": "Sell the rights abroad",
+          "Policy": "save",
+          "Next": "lab4",
+          "Act": "offend"
+        }
+      ],
+      "With": "friend"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The second ward",
+      "Story": "There are now ninety cases, and the newspapers have the story.",
+      "Id": "lab3",
+      "Options": [
+        {
+          "Label": "Admit the delay",
+          "Policy": "aid",
+          "Next": "lab4"
+        },
+        {
+          "Label": "Close the schools",
+          "Policy": "talk",
+          "Next": "lab4"
+        },
+        {
+          "Label": "Blame the ships",
+          "Policy": "ignore",
+          "Next": "lab4",
+          "Act": "offend"
+        }
+      ],
+      "With": "friend"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The last patient",
+      "Story": "The outbreak is over. The inquiry wants to know what we would do next time.",
+      "Id": "lab4",
+      "Options": [
+        {
+          "Label": "Build a fever institute",
+          "Policy": "build"
+        },
+        {
+          "Label": "Join a warning network",
+          "Policy": "ratify",
+          "Act": "friend"
+        },
+        {
+          "Label": "File the report",
+          "Policy": "save"
+        }
+      ],
+      "With": "friend"
+    },
+    {
+      "Trigger": "faction",
+      "Title": "The general's birthday",
+      "Story": "A popular general has invited half the officer corps to a private dinner. Nobody invited the minister.",
+      "Id": "general1",
+      "Options": [
+        {
+          "Label": "Send a gift and a question",
+          "Policy": "talk",
+          "Next": "general2"
+        },
+        {
+          "Label": "Have the guests followed",
+          "Policy": "audit",
+          "Next": "general2"
+        },
+        {
+          "Label": "Ignore it",
+          "Policy": "ignore",
+          "Next": "general3"
+        }
+      ],
+      "Eras": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "An honest answer",
+      "Story": "The general says the army has been neglected, and that others are saying worse.",
+      "Id": "general2",
+      "Options": [
+        {
+          "Label": "Fund the army's list",
+          "Policy": "recruit"
+        },
+        {
+          "Label": "Promote the general abroad",
+          "Policy": "envoy",
+          "Next": "general4"
+        },
+        {
+          "Label": "Dismiss them",
+          "Policy": "force",
+          "Next": "general3"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "Lights in the barracks",
+      "Story": "Two garrisons have cancelled leave without orders.",
+      "Id": "general3",
+      "Options": [
+        {
+          "Label": "Speak to the troops yourself",
+          "Policy": "talk",
+          "Next": "general4"
+        },
+        {
+          "Label": "Arrest the ringleaders",
+          "Policy": "force",
+          "Next": "general4"
+        },
+        {
+          "Label": "Offer back pay",
+          "Policy": "aid",
+          "Next": "general4"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The parade",
+      "Story": "The general will stand beside you at the parade, or will not come at all. Everyone will notice which.",
+      "Id": "general4",
+      "Options": [
+        {
+          "Label": "Share the platform",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Honour the soldiers instead",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Cancel the parade",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "jobs",
+      "Title": "The last shift",
+      "Story": "A car plant has replaced its final shift with machines. The workers have refused to leave the building.",
+      "Id": "strike1",
+      "Options": [
+        {
+          "Label": "Visit the plant",
+          "Policy": "talk",
+          "Next": "strike2"
+        },
+        {
+          "Label": "Offer retraining",
+          "Policy": "aid",
+          "Next": "strike2"
+        },
+        {
+          "Label": "Call it a private matter",
+          "Policy": "ignore",
+          "Next": "strike3"
+        }
+      ],
+      "Eras": [
+        1,
+        2
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The demands",
+      "Story": "They want one thing: a share of what the machines earn.",
+      "Id": "strike2",
+      "Options": [
+        {
+          "Label": "Set up a workers' fund",
+          "Policy": "borrow",
+          "Next": "strike4"
+        },
+        {
+          "Label": "Offer a pilot in one region",
+          "Policy": "audit",
+          "Next": "strike4"
+        },
+        {
+          "Label": "Refuse",
+          "Policy": "stand",
+          "Next": "strike3"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "A general strike",
+      "Story": "Trains, hospitals and schools have stopped in sympathy.",
+      "Id": "strike3",
+      "Options": [
+        {
+          "Label": "Reopen talks",
+          "Policy": "talk",
+          "Next": "strike4"
+        },
+        {
+          "Label": "Pay a one-off bonus",
+          "Policy": "aid",
+          "Next": "strike4"
+        },
+        {
+          "Label": "Break the strike",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The machine dividend",
+      "Story": "A law is ready that would pay every citizen a little from automated output.",
+      "Id": "strike4",
+      "Options": [
+        {
+          "Label": "Pass it in full",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Pay it into training",
+          "Policy": "science"
+        },
+        {
+          "Label": "Send it to committee",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "normal",
+      "Title": "The machine judge",
+      "Story": "A court has trialled a system that decides small claims in seconds. Its rulings are fairer than ours.",
+      "Id": "judge1",
+      "Options": [
+        {
+          "Label": "Extend the trial",
+          "Policy": "science",
+          "Next": "judge2"
+        },
+        {
+          "Label": "Publish its method",
+          "Policy": "audit",
+          "Next": "judge2"
+        },
+        {
+          "Label": "End the trial",
+          "Policy": "stand"
+        }
+      ],
+      "Eras": [
+        1,
+        2
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The appeal",
+      "Story": "A widow has lost her house by a ruling no person ever read.",
+      "Id": "judge2",
+      "Options": [
+        {
+          "Label": "Return the house",
+          "Policy": "aid",
+          "Next": "judge3"
+        },
+        {
+          "Label": "Add a human judge",
+          "Policy": "talk",
+          "Next": "judge4"
+        },
+        {
+          "Label": "Uphold the ruling",
+          "Policy": "ignore",
+          "Next": "judge3"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The judges resign",
+      "Story": "Eleven senior judges have resigned together. They say justice needs somebody to blame.",
+      "Id": "judge3",
+      "Options": [
+        {
+          "Label": "Give them the final word",
+          "Policy": "talk",
+          "Next": "judge4"
+        },
+        {
+          "Label": "Expand the system",
+          "Policy": "build",
+          "Next": "judge4"
+        },
+        {
+          "Label": "Accept the resignations",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The right to a person",
+      "Story": "Campaigners want a constitutional right to be judged by a human being.",
+      "Id": "judge4",
+      "Options": [
+        {
+          "Label": "Put it to a vote",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Write it into law",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Decline",
+          "Policy": "ignore"
+        }
+      ]
+    },
+    {
+      "Trigger": "water",
+      "Title": "The thirsty border",
+      "Story": "{with} is running out of water faster than we are. Its people have started to walk.",
+      "Id": "desal1",
+      "Options": [
+        {
+          "Label": "Offer to sell water",
+          "Policy": "envoy",
+          "Next": "desal2"
+        },
+        {
+          "Label": "Build a shared plant",
+          "Policy": "build",
+          "Next": "desal2"
+        },
+        {
+          "Label": "Close the border",
+          "Policy": "force",
+          "Next": "desal3",
+          "Act": "offend"
+        }
+      ],
+      "Eras": [
+        2,
+        3
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The price of a glass",
+      "Story": "{with} can pay with money, minerals or friendship, but not all three.",
+      "Id": "desal2",
+      "Options": [
+        {
+          "Label": "Take friendship",
+          "Policy": "aid",
+          "Act": "friend"
+        },
+        {
+          "Label": "Take a trade agreement",
+          "Policy": "ratify",
+          "Act": "agree"
+        },
+        {
+          "Label": "Take the highest price",
+          "Policy": "save",
+          "Next": "desal3",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The camps",
+      "Story": "Forty thousand people from {with} are camped at the crossing. They have asked for nothing but water.",
+      "Id": "desal3",
+      "Options": [
+        {
+          "Label": "Send tankers",
+          "Policy": "aid",
+          "Next": "desal4",
+          "Act": "friend"
+        },
+        {
+          "Label": "Invite the world to help",
+          "Policy": "envoy",
+          "Next": "desal4"
+        },
+        {
+          "Label": "Keep the gate shut",
+          "Policy": "stand",
+          "Next": "desal4",
+          "Act": "offend"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The pipe across the border",
+      "Story": "Engineers on both sides have drawn the same pipe without being asked.",
+      "Id": "desal4",
+      "Options": [
+        {
+          "Label": "Build it",
+          "Policy": "build",
+          "Act": "pact"
+        },
+        {
+          "Label": "Build it for a toll",
+          "Policy": "finish",
+          "Act": "agree"
+        },
+        {
+          "Label": "Leave it on paper",
+          "Policy": "ignore"
+        }
+      ],
+      "With": "neighbour"
+    },
+    {
+      "Trigger": "corporation",
+      "Title": "A city for rent",
+      "Story": "A corporation offers to build a new city on empty land. It wants its own rules there.",
+      "Id": "charter1",
+      "Options": [
+        {
+          "Label": "Grant a limited charter",
+          "Policy": "talk",
+          "Next": "charter2"
+        },
+        {
+          "Label": "Offer a partnership",
+          "Policy": "build",
+          "Next": "charter2"
+        },
+        {
+          "Label": "Refuse",
+          "Policy": "stand"
+        }
+      ],
+      "Eras": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The second constitution",
+      "Story": "The city is a success. Its handbook now overrules our labour law.",
+      "Id": "charter2",
+      "Options": [
+        {
+          "Label": "Send inspectors",
+          "Policy": "audit",
+          "Next": "charter3"
+        },
+        {
+          "Label": "Renegotiate the charter",
+          "Policy": "talk",
+          "Next": "charter3"
+        },
+        {
+          "Label": "Look away",
+          "Policy": "ignore",
+          "Next": "charter3"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "The locked gate",
+      "Story": "The corporation has shut the gates to our police and says it has done nothing wrong.",
+      "Id": "charter3",
+      "Options": [
+        {
+          "Label": "Cut a new bargain",
+          "Policy": "talk",
+          "Next": "charter4"
+        },
+        {
+          "Label": "March in",
+          "Policy": "force",
+          "Next": "charter4"
+        },
+        {
+          "Label": "Buy the city",
+          "Policy": "borrow",
+          "Next": "charter4"
+        }
+      ]
+    },
+    {
+      "Trigger": "story",
+      "Title": "Whose city?",
+      "Story": "The residents want to choose for themselves: us, the company, or neither.",
+      "Id": "charter4",
+      "Options": [
+        {
+          "Label": "Hold the vote",
+          "Policy": "talk"
+        },
+        {
+          "Label": "Promise them services",
+          "Policy": "aid"
+        },
+        {
+          "Label": "Decide for them",
+          "Policy": "force"
+        }
+      ]
+    },
+    {
+      "Trigger": "orbit",
+      "Title": "The metal mountain",
+      "Story": "An asteroid worth more than most nations will pass within reach. {with} has already launched.",
+      "Id": "claim1",
+      "Options": [
+        {
+          "Label": "Launch a faster ship",
+          "Policy": "build",
+          "Next": "claim2"
+        },
+        {
+          "Label": "Propose a joint claim",
+          "Policy": "envoy",
+          "Next": "claim3"
+        },
+        {
+          "Label": "File a legal claim",
+          "Policy": "stand",
+          "Next": "claim3"
+        }
+      ],
+      "Eras": [
+        3
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "Two flags",
+      "Story": "Both crews have landed. They share one airlock and are not speaking.",
+      "Id": "claim2",
+      "Options": [
+        {
+          "Label": "Order ours to cooperate",
+          "Policy": "talk",
+          "Next": "claim3",
+          "Act": "friend"
+        },
+        {
+          "Label": "Order ours to stay",
+          "Policy": "stand",
+          "Next": "claim4"
+        },
+        {
+          "Label": "Cut the tether",
+          "Policy": "force",
+          "Next": "claim4",
+          "Act": "offend"
+        }
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "Dividing a mountain",
+      "Story": "The lawyers have drawn a line through it. {with} got the end that glitters.",
+      "Id": "claim3",
+      "Options": [
+        {
+          "Label": "Accept the line",
+          "Policy": "ratify",
+          "Act": "agree"
+        },
+        {
+          "Label": "Ask for a new survey",
+          "Policy": "audit",
+          "Next": "claim4"
+        },
+        {
+          "Label": "Sell our half",
+          "Policy": "stand"
+        }
+      ],
+      "With": "rival"
+    },
+    {
+      "Trigger": "story",
+      "Title": "The tug and the tether",
+      "Story": "One push from either crew would send the whole mountain somewhere useful, or somewhere terrible.",
+      "Id": "claim4",
+      "Options": [
+        {
+          "Label": "Steer it together",
+          "Policy": "talk",
+          "Act": "pact"
+        },
+        {
+          "Label": "Take it alone",
+          "Policy": "build",
+          "Act": "offend"
+        },
+        {
+          "Label": "Destroy the claim",
+          "Policy": "force",
+          "Act": "claim"
+        }
+      ],
+      "With": "rival"
     }
   ],
   "Policies": {
@@ -1122,8 +4177,7 @@
       "Development": 4,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": 53
+      "Debt": 0
     },
     "science": {
       "Cash": -3,
@@ -1132,8 +4186,7 @@
       "Development": 0,
       "Research": 2,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": 54
+      "Debt": 0
     },
     "save": {
       "Cash": 0,
@@ -1142,8 +4195,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "aid": {
       "Cash": -3,
@@ -1152,8 +4204,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "repay": {
       "Cash": -6,
@@ -1162,8 +4213,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": -6,
-      "Follow": -1
+      "Debt": -6
     },
     "borrow": {
       "Cash": 0,
@@ -1172,8 +4222,7 @@
       "Development": 6,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 6,
-      "Follow": -1
+      "Debt": 6
     },
     "talk": {
       "Cash": 0,
@@ -1182,8 +4231,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "ignore": {
       "Cash": 0,
@@ -1192,8 +4240,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "audit": {
       "Cash": -1,
@@ -1202,8 +4249,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "force": {
       "Cash": 0,
@@ -1212,8 +4258,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": 56
+      "Debt": 0
     },
     "envoy": {
       "Cash": -2,
@@ -1222,8 +4267,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": 55
+      "Debt": 0
     },
     "mobilize": {
       "Cash": 0,
@@ -1232,8 +4276,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 4,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "recruit": {
       "Cash": -4,
@@ -1242,8 +4285,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 5,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "relief": {
       "Cash": -2,
@@ -1252,8 +4294,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 2,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "stand": {
       "Cash": 0,
@@ -1262,8 +4303,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "finish": {
       "Cash": -2,
@@ -1272,8 +4312,7 @@
       "Development": 2,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     },
     "ratify": {
       "Cash": -3,
@@ -1282,8 +4321,7 @@
       "Development": 0,
       "Research": 0,
       "Reserves": 0,
-      "Debt": 0,
-      "Follow": -1
+      "Debt": 0
     }
   }
 }

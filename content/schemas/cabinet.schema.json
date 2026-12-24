@@ -112,17 +112,25 @@
           "Trigger": {
             "type": "string",
             "enum": [
+              "ambition",
+              "climate",
+              "corporation",
               "debt",
               "deficit",
               "early",
+              "faction",
               "follow",
               "future",
+              "jobs",
               "normal",
               "opening",
+              "orbit",
               "peace",
               "shortage",
+              "story",
               "unrest",
-              "war"
+              "war",
+              "water"
             ]
           },
           "Title": {
@@ -164,6 +172,20 @@
                     "stand",
                     "talk"
                   ]
+                },
+                "Next": {
+                  "type": "string"
+                },
+                "Act": {
+                  "type": "string",
+                  "enum": [
+                    "friend",
+                    "offend",
+                    "agree",
+                    "pact",
+                    "claim",
+                    "clash"
+                  ]
                 }
               },
               "required": [
@@ -172,6 +194,28 @@
               ],
               "additionalProperties": false
             }
+          },
+          "Eras": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          "Id": {
+            "type": "string"
+          },
+          "With": {
+            "type": "string",
+            "enum": [
+              "neighbour",
+              "rival",
+              "friend"
+            ]
+          },
+          "After": {
+            "type": "string"
           }
         },
         "required": [
@@ -209,9 +253,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -221,8 +262,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -249,9 +289,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -261,8 +298,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -289,9 +325,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -301,8 +334,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -329,9 +361,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -341,8 +370,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -369,9 +397,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -381,8 +406,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -409,9 +433,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -421,8 +442,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -449,9 +469,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -461,8 +478,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -489,9 +505,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -501,8 +514,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -529,9 +541,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -541,8 +550,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -569,9 +577,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -581,8 +586,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -609,9 +613,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -621,8 +622,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -649,9 +649,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -661,8 +658,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -689,9 +685,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -701,8 +694,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -729,9 +721,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -741,8 +730,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -769,9 +757,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -781,8 +766,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -809,9 +793,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -821,8 +802,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         },
@@ -849,9 +829,6 @@
             },
             "Debt": {
               "type": "integer"
-            },
-            "Follow": {
-              "type": "integer"
             }
           },
           "required": [
@@ -861,8 +838,7 @@
             "Development",
             "Research",
             "Reserves",
-            "Debt",
-            "Follow"
+            "Debt"
           ],
           "additionalProperties": false
         }
@@ -887,6 +863,26 @@
         "ratify"
       ],
       "additionalProperties": false
+    },
+    "EraChance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "StoryChance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "Grievance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "JobLoss": {
+      "type": "number",
+      "minimum": 0
+    },
+    "OpinionShift": {
+      "type": "number",
+      "minimum": 0
     }
   },
   "required": [
@@ -921,7 +917,12 @@
     "DriftMax",
     "DriftFade",
     "Events",
-    "Policies"
+    "Policies",
+    "EraChance",
+    "StoryChance",
+    "Grievance",
+    "JobLoss",
+    "OpinionShift"
   ],
   "additionalProperties": false
 }

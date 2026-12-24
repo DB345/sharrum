@@ -17,9 +17,13 @@ public sealed class ClimateState
     public double CumulativeGt { get; set; }
     public double Temperature { get; set; }
     public int Stage { get; set; }
+    /// <summary>The day the climate last passed into another stage (0 = never).</summary>
+    public int StageDay { get; set; }
     public int Storms { get; set; }
     public int Floods { get; set; }
     public double Displaced { get; set; }
+    /// <summary>Drowned provinces the climate restoration has given back.</summary>
+    public int Recovered { get; set; }
     public double? TargetYearTemperature { get; set; }
 }
 
@@ -114,10 +118,50 @@ public sealed class ClimateSystem : ISimSystem
         int previous = c.Stage;
         c.Stage = 0;
         while (c.Stage + 1 < stages.Count && c.Temperature >= stages[c.Stage + 1]) c.Stage++;
-        if (previous != c.Stage) Trade.TradeRoutes.Invalidate(sim);
+        if (previous != c.Stage) { Trade.TradeRoutes.Invalidate(sim); c.StageDay = s.Clock.Date.DayNumber; }
         CoastalChanges(sim, stages);
+        Restore(sim);
+        Thaw(sim);
         WeatherEffects.Settle(sim);
         SetFactors(sim);
+    }
+
+    /// <summary>A finished climate restoration cools the planet a little every month and, once a year, gives back the coast it took first.</summary>
+    private static void Restore(Simulation sim)
+    {
+        var s = sim.State;
+        if (!s.Tech.Flags.Contains("restoration")) return;
+        var d = sim.Content.Defines;
+        s.Climate.Cooling += d.GetDouble("climate.restoration_cooling") / 12;
+        if (s.Clock.Date.Month != 1) return;
+        int count = d.GetInt("climate.restoration_provinces");
+        foreach (var x in s.Provinces)
+        {
+            if (count == 0) break;
+            if (!x.Flooded || x.Owner == 0) continue;
+            x.Flooded = false;
+            s.Climate.Recovered++;
+            var capital = s.Province(s.Nation(x.Owner).Capital);
+            if (capital.Owner == x.Owner) ClimateResponse.Transfer(capital, x, 0.02);
+            Cabinet.CabinetSystem.Log(sim, x.Owner, "Climate", $"The sea gives back {sim.Map.Province(x.Id).Name}", "Our people can return and rebuild.", x.Id);
+            count--;
+        }
+    }
+
+    /// <summary>The far north opens as it warms: ports, mines and towns grow where ice was.</summary>
+    private static void Thaw(Simulation sim)
+    {
+        var s = sim.State;
+        if (s.Climate.Stage == 0) return;
+        double k = 1 + s.Climate.Stage * sim.Content.Defines.GetDouble("climate.thaw_growth") / 12;
+        foreach (var p in sim.Map.Provinces)
+        {
+            if (p.Climate is not (Climate.Boreal or Climate.Polar) || p.Lat < 0) continue;
+            var x = s.Province(p.Id);
+            if (x.Owner == 0 || x.Flooded) continue;
+            x.Infrastructure = Math.Min(100, x.Infrastructure * k);
+            x.Industry = Math.Min(100, x.Industry * k);
+        }
     }
 
     private static void CoastalChanges(Simulation sim, IReadOnlyList<double> stages)
@@ -145,7 +189,7 @@ public sealed class ClimateSystem : ISimSystem
 
         var rng = s.Rng.Derive((ulong)s.Clock.Date.DayNumber);
         if (s.Clock.Date.Month != 1 || stages[c.Stage] < d.GetDouble("climate.flood_start")) return;
-        double risk = d.GetDouble("climate.flood_chance");
+        double risk = d.GetDouble("climate.flood_chance") * (1 + c.Temperature - d.GetDouble("climate.flood_start"));
         foreach (var p in sim.Map.Provinces)
         {
             if (!ClimateResponse.Coastal(p)) continue;

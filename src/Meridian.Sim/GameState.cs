@@ -66,6 +66,8 @@ public sealed class GameState
     /// <summary>Technology adoption, world projects and world flags.</summary>
     public Technology.TechWorld Tech { get; set; } = new();
     public EnvironmentModel.ClimateState Climate { get; set; } = new();
+    /// <summary>What each age changes: places in orbit, quarrels over them and the century reviews.</summary>
+    public Ages.AgeWorld Ages { get; set; } = new();
     public EnvironmentModel.CrisisWorld Crises { get; set; } = new();
     /// <summary>Power links, learning curves and fuel use per TWh.</summary>
     public Energy.EnergyWorld Energy { get; set; } = new();

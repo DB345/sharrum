@@ -107,6 +107,10 @@ public sealed class WorldProjectState
     /// <summary>Billions paid in so far.</summary>
     public double Invested { get; set; }
     public int StartDay { get; set; }
+    /// <summary>Billions paid in by member, the members paying extra to lead, and the leader once complete (0 = none).</summary>
+    public SortedDictionary<int, double> Paid { get; set; } = new();
+    public List<int> Pushing { get; set; } = new();
+    public int Leader { get; set; }
     /// <summary>Day number of completion, or 0 while under way.</summary>
     public int CompletedDay { get; set; }
     public bool Completed => CompletedDay != 0;

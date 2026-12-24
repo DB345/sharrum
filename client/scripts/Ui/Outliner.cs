@@ -12,12 +12,16 @@ public partial class Outliner : PanelContainer
     public event Action<int>? ProvinceClicked;
 
     private VBoxContainer _col = null!;
-    private readonly HashSet<string> _collapsed = new();
+    private readonly HashSet<string> _collapsed = new(), _full = new();
+    private const int Shown = 6;
+
+    /// <summary>Wider where the screen has room for it.</summary>
+    public static float WidthFor(float screen) => screen >= 1560 ? 270 : 220;
     private string _signature = "";
 
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(220, 0);
+        CustomMinimumSize = new Vector2(WidthFor(GetViewportRect().Size.X), 0);
         AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold, 10));
         _col = new VBoxContainer();
         _col.AddThemeConstantOverride("separation", 2);
@@ -25,7 +29,7 @@ public partial class Outliner : PanelContainer
         AddChild(scroll);
         scroll.AddChild(_col);
         _col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        Size = new Vector2(220, Math.Max(140, GetViewportRect().Size.Y - 165));
+        Size = new Vector2(WidthFor(GetViewportRect().Size.X), Math.Max(140, GetViewportRect().Size.Y - 165));
     }
 
     public void Update(WorldSnapshot snap)
@@ -58,15 +62,31 @@ public partial class Outliner : PanelContainer
                 _col.AddChild(UiTheme.Caption(new Label { Text = "      None" }));
                 continue;
             }
-            foreach (var e in section.Entries)
+            foreach (var e in _full.Contains(key) ? section.Entries : section.Entries.Take(Shown))
             {
-                var b = new Button { ClipText = true, Text = $"   {e.Label}  ·  {e.Detail}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+                var b = new Button { AutowrapMode = TextServer.AutowrapMode.WordSmart, Text = $"{e.Label}\u00a0\u00a0·  {e.Detail.Replace(" %", "\u00a0%")}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
                 b.AddThemeColorOverride("font_color", UiTheme.Text);
                 b.AddThemeFontSizeOverride("font_size", 14);
                 int target = e.TargetProvince;
                 if (target > 0) b.Pressed += () => ProvinceClicked?.Invoke(target);
                 Tooltips.Attach(b, e.Label + " · " + e.Detail + (target > 0 ? "\nClick to view on the map." : ""));
-                _col.AddChild(b);
+                var inset = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+                inset.AddThemeConstantOverride("margin_left", 10);
+                inset.AddChild(b);
+                _col.AddChild(inset);
+            }
+            if (section.Entries.Length > Shown)
+            {
+                var more = new Button { Text = _full.Contains(key) ? "     Show fewer" : $"     Show all {section.Entries.Length}", ThemeTypeVariation = "GhostButton", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
+                more.AddThemeColorOverride("font_color", UiTheme.Gold);
+                more.AddThemeFontSizeOverride("font_size", 14);
+                more.Pressed += () =>
+                {
+                    if (!_full.Remove(key)) _full.Add(key);
+                    _signature = "";
+                    Update(snap);
+                };
+                _col.AddChild(more);
             }
         }
 

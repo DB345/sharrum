@@ -49,7 +49,7 @@ public sealed class SnapshotBuilder
         _viewer = viewer;
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Ideas.IdeasSystem(), new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
+        _sources = new IPresentationSource[] { new Ideas.IdeasSystem(), new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Ages.AgePresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
             .Concat(sim.Systems.OfType<IPresentationSource>()).DistinctBy(x => x.GetType()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
@@ -126,6 +126,7 @@ public sealed class SnapshotBuilder
             Industry = econChanged || mapChanged || _last?.Industry?.Revision != s.Industry.Revision ? Industry.IndustryDesk.Build(_sim, player) : _last!.Industry,
             Logistics = econChanged || mapChanged || mw.Battles.Count > 0 || _last?.Logistics?.Revision != s.Logistics.Revision ? Logistics.LogisticsDesk.Build(_sim, player) : _last!.Logistics,
             Finance = econChanged || _last?.Finance?.Revision != s.Finance.Revision ? Meridian.Sim.Finance.FinanceDesk.Build(_sim, player) : _last!.Finance,
+            Ages = econChanged || mapChanged || _last?.Ages is null ? Ages.AgeDesk.Build(_sim, player, Ages.AgeDesk.LandNearby(_sim, player)) : _last.Ages,
             Cabinet = Cabinet.Briefing.Build(_sim,player,corpChanged ? null : _last?.Cabinet?.Sites),
             Formation = mapChanged || nations != _last!.Nations || player != _last.PlayerNation
                 ? Politics.FormNationCommand.Option(_sim, player) : _last.Formation,

@@ -637,8 +637,8 @@ public static class MilitaryActions
         }
     }
 
-    /// <summary>Transfers provinces after a war, with aggressive expansion for the taker.</summary>
-    public static void Cede(Simulation sim, int from, int to, IReadOnlyList<int> provinces)
+    /// <summary>Transfers provinces after a war, with aggressive expansion for the taker; <paramref name="agreed"/> is a sale, which nobody resents.</summary>
+    public static void Cede(Simulation sim, int from, int to, IReadOnlyList<int> provinces, bool agreed = false)
     {
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
@@ -667,7 +667,7 @@ public static class MilitaryActions
             if (!pr.Cores.Contains(to)) s.Military.CoreClaims.Add(new CoreClaim { Province = x, Nation = to, Day = Today(s) });
         }
         s.Military.ProvincesCeded += provinces.Count;
-        Brakes.Annexed(s, from, to, provinces);
+        if (!agreed) Brakes.Annexed(s, from, to, provinces);
 
         // Power plants and energy baselines follow the land, by GDP share.
         var fe = fn.Energy;
@@ -690,12 +690,12 @@ public static class MilitaryActions
         string continent = DiplomacyActions.CountryOf(sim, from).Continent;
         foreach (var x in s.Nations)
         {
-            if (!x.Exists || x.Id == to) continue;
+            if (agreed || !x.Exists || x.Id == to) continue;
             double f = x.Id == from || DiplomacyActions.Touching(land, x.Id, from) ? p.AeNeighbour
                 : DiplomacyActions.CountryOf(sim, x.Id).Continent == continent ? p.AeContinent : p.AeFar;
             AddOrMerge(s, x.Id, to, "aggression", -p.AePerShare * share * f, p.AeDecay);
         }
-        tn.Politics.Legitimacy = PoliticsModel.Clamp100(tn.Politics.Legitimacy - p.AeLegitimacy * share);
+        if (!agreed) tn.Politics.Legitimacy = PoliticsModel.Clamp100(tn.Politics.Legitimacy - p.AeLegitimacy * share);
         Trade.TradeModel.Invalidate(sim);
         s.EconomyRevision++;
         MilitaryModel.Touch(s);

@@ -19,6 +19,7 @@ public sealed class TechParams
     public int TechAlertDays, EraAlertDays, ProjectAlertDays;
 
     public int AiInterval, AiProjectStartMinTier, AiProjectJoinMinTier, AiProjectMax;
+    public double ProjectLeadBonus, ProjectLeadInfluence, ProjectPushFactor, AiPushMaxDebt, AiPushRival, AiPushNear;
     public double AiBiasSpread, AiMilitaryBias, AiNeedWeight, AiFocusMin, AiResearchSpread;
     public double AiLicenseMinBehindYears, AiLicenseTreasuryMonths, AiLicenseMaxPriceShare, AiGiftGenerosityMin, AiGiftWealthRatio;
     public double AiProjectTreasuryMonths, AiProjectStartMinGdpShare;
@@ -63,6 +64,8 @@ public sealed class TechParams
         AiProjectJoinMinTier = d.GetInt("ai_tech.project_join_min_tier");
         AiProjectTreasuryMonths = A("project_treasury_months");
         AiProjectMax = d.GetInt("ai_tech.project_max");
+        ProjectLeadBonus = d.GetDouble("ai_tech.project_lead_bonus"); ProjectLeadInfluence = d.GetDouble("ai_tech.project_lead_influence"); ProjectPushFactor = d.GetDouble("ai_tech.project_push_factor");
+        AiPushMaxDebt = d.GetDouble("ai_tech.project_push_max_debt"); AiPushRival = d.GetDouble("ai_tech.project_push_rival"); AiPushNear = d.GetDouble("ai_tech.project_push_near");
         AiProjectStartMinGdpShare = A("project_start_min_gdp_share");
     }
 }

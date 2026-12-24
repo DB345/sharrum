@@ -52,6 +52,8 @@ public class ClimateTests
         var coast = s.Province(sim.Map.Provinces.First(p => p.Coastal && p.Elevation == Elevation.Lowland).Id);
         coast.Infrastructure = 10;
         var routes = TradeRoutes.For(sim);
+        Warm(sim, 1.9);
+        Assert.Equal(0, s.Climate.Floods); // the sea takes land from two degrees
         Warm(sim, 2.51);
         Assert.Equal(3, s.Climate.Stage);
         Assert.InRange(coast.Infrastructure, 1, 9.99);
@@ -60,7 +62,6 @@ public class ClimateTests
         Assert.True(x.HarvestFactor < 1 && x.HeatFactor < 1);
         Assert.True(s.Province(sim.Map.Provinces.First(p => p.Lat > 0 && p.Climate == Climate.Boreal).Id).HarvestFactor > 1);
         Assert.Contains(routes.Cost.Zip(TradeRoutes.For(sim).Cost), pair => pair.First > pair.Second);
-        Assert.Equal(0, s.Climate.Floods);
     }
 
     [Fact]

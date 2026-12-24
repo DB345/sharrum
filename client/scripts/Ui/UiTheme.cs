@@ -10,6 +10,15 @@ namespace Meridian.Client.Ui;
 /// </summary>
 public static class UiTheme
 {
+    /// <summary>Long text in a table takes more lines instead of pushing the panel off the screen.</summary>
+    public static void Fold(Label l)
+    {
+        if (l.Text.Length <= 30 || l.AutowrapMode != TextServer.AutowrapMode.Off) return;
+        l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        l.CustomMinimumSize = new Vector2(l.Text.Length > 60 ? 235 : 180, 0);
+        l.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+    }
+
     public static readonly Color Base = new("071320");
     public static readonly Color Surface = new("102235");
     public static readonly Color Raised = new("193249");

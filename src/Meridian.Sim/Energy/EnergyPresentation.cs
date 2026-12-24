@@ -104,7 +104,7 @@ public sealed class EnergyPresentation : IPresentationSource
             s.Nations.Select(n => on(n) ? n.Energy.Shortfall : 0).Prepend(0).ToImmutableArray(),
             s.Energy.Links.Select(l => new PowerLinkRow(l.A, l.B, l.Gw, l.BuildingGw, l.Sea, l.Flow)).ToImmutableArray(),
             new ClimateReading(c.PowerMt, c.IndustryMt, c.Temperature, stages[c.Stage],
-                c.Stage + 1 < stages.Count ? stages[c.Stage + 1] : null, c.Storms, c.Floods, c.Displaced, c.RemovedMt, c.Cooling, c.Incidents));
+                c.Stage + 1 < stages.Count ? stages[c.Stage + 1] : null, c.Storms, c.Floods, c.Displaced, c.RemovedMt, c.Cooling, c.Incidents, c.Stage));
     }
 
     public static PlayerEnergy? Player(Simulation sim, int nation)

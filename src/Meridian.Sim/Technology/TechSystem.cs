@@ -210,6 +210,18 @@ public sealed class TechAiSystem : ISimSystem
                 TechActions.Leave(sim, nation, inst.Project);
             return;
         }
+        // A large member close to the lead pays extra for it, above all against a rival; it stops when it is safe, beaten or short of money.
+        foreach (var inst in s.Tech.Projects.Where(x => !x.Completed && x.Members.Contains(nation)).ToList())
+        {
+            if (TechActions.PushProblem(sim, nation, inst.Project) is not null) continue;
+            int lead = TechActions.Leading(inst);
+            double mine = inst.Paid.GetValueOrDefault(nation), most = lead > 0 ? inst.Paid[lead] : 0;
+            double second = inst.Members.Where(m => m != nation).Select(m => inst.Paid.GetValueOrDefault(m)).DefaultIfEmpty(0).Max();
+            bool sound = e.DebtRatio < p.AiPushMaxDebt && e.Balance > -0.02 * e.Gdp;
+            bool close = lead != nation && mine >= most * (Trade.TradeActions.AreRivals(s, nation, lead) ? p.AiPushRival : p.AiPushNear);
+            bool push = sound && (close || lead == nation && second > 0.8 * mine);
+            if (push != inst.Pushing.Contains(nation)) TechActions.Push(sim, nation, inst.Project, push);
+        }
         bool healthy = e.Treasury >= p.AiProjectTreasuryMonths * Math.Max(0, e.Expenses) || e.DebtRatio < 0.6;
         if (!healthy || TechActions.MembershipCount(s, nation) >= p.AiProjectMax) return;
         double world = s.Nations.Where(x => x.Exists).Sum(x => x.Economy.Gdp);

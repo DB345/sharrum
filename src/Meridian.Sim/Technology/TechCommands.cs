@@ -178,3 +178,17 @@ public sealed class LeaveProjectCommand : IPlayerCommand
 
     public void Apply(Simulation sim) => TechActions.Leave(sim, Nation, TechCatalog.For(sim.Content).ProjectIndex(Project));
 }
+
+/// <summary>Pays extra into a world project to lead it, or stops doing so. The member that has paid the most leads it when it is finished.</summary>
+[CommandType("project.push")]
+public sealed class PushProjectCommand : IPlayerCommand
+{
+    public int Nation { get; set; }
+    public string Project { get; set; } = "";
+    public bool Enabled { get; set; }
+
+    public string? Validate(Simulation sim)
+        => TechChecks.Nation(sim, Nation) ?? TechChecks.Project(sim, Project, out var p) ?? TechActions.PushProblem(sim, Nation, p);
+
+    public void Apply(Simulation sim) => TechActions.Push(sim, Nation, TechCatalog.For(sim.Content).ProjectIndex(Project), Enabled);
+}

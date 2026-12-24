@@ -218,7 +218,7 @@ public partial class TechPanel : PanelContainer
                     Text = $"{t.Year} {t.Name}",
                     Flat = !target && !available,
                     FocusMode = FocusModeEnum.None,
-                    ClipText = true,
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart, // long names take a second line
                     CustomMinimumSize = new Vector2(ColumnWidth - 4, 0),
                     Alignment = HorizontalAlignment.Left,
                 };

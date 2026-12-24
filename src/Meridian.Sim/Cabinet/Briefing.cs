@@ -25,11 +25,8 @@ public record Briefing(int Day,Section[] Report,DecisionCard? Pending,Dispatch[]
         if (d.Pending is {} c)
         {
             var e=r.Events[c.Index];
-            card=new(c.Id,e.Title,e.Story,CabinetSystem.DateOf(c.Due),e.Options.Select(o=>
-            {
-                var p=r.Policies[o.Policy];
-                return new Response(o.Label,CabinetSystem.Effects(n,p,CabinetSystem.Month(s),r),CabinetSystem.Block(n,p));
-            }).ToArray());
+            card=new(c.Id,e.Title,CabinetSystem.Words(s,e.Story,c.With),CabinetSystem.DateOf(c.Due),e.Options.Select(o=>
+                new Response(CabinetSystem.Words(s,o.Label,c.With),CabinetSystem.Effects(sim,n,o,c.With),CabinetSystem.Block(n,r.Policies[o.Policy]))).ToArray());
         }
         var plans=Ventures.Plans(r);
         var portfolio=s.Cabinet.Projects.Where(k=>k.Sponsor==id).Select(k=>new Portfolio(

@@ -149,7 +149,7 @@ public sealed record PlantInfo(int Index, string Id, string Name, string Color, 
 public sealed record PowerLinkRow(int A, int B, double Gw, double BuildingGw, bool Sea, double Flow);
 
 public sealed record ClimateReading(double PowerMt, double IndustryMt, double Temperature, double Stage, double? NextStage,
-    int Storms, int Floods, double Displaced, double RemovedMt, double Cooling, int Incidents);
+    int Storms, int Floods, double Displaced, double RemovedMt, double Cooling, int Incidents, int Level = 0);
 
 /// <summary>World electricity: plant types, per-nation price index, price and shortfall (index = nation id, entry 0 unused), links.</summary>
 public sealed record EnergyWorldSnapshot(ImmutableArray<PlantInfo> Plants, ImmutableArray<double> PriceIndex, ImmutableArray<double> PricePerMwh,
@@ -271,6 +271,8 @@ public sealed class WorldSnapshot
     /// <summary>Monetary policy, taxes, debt ladder, loans, facility and the reconciled treasury ledger (Alpha 6.6).</summary>
     public Finance.FinanceDesk? Finance { get; init; }
     public Cabinet.Briefing? Cabinet { get; init; }
+    /// <summary>The rules of the age, places in orbit, world projects and past reviews.</summary>
+    public Ages.AgeDesk? Ages { get; init; }
     public required GameDate Date { get; init; }
     public required bool Paused { get; init; }
     public required int Speed { get; init; }

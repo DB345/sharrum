@@ -106,6 +106,8 @@ public sealed class EconomySystem : ISimSystem
         double ka = Pen(Trade.GoodUser.Agriculture), km = Pen(Trade.GoodUser.Manufacturing), ks = Pen(Trade.GoodUser.Services), kt = Pen(Trade.GoodUser.Tech);
         km *= (1 + e.Workforce.HostBoost) * (1 - e.OutputDrag) * e.IndustryOutput * (1 - e.MobilizationDrag) * (1 - e.MonetaryDrag);
         ks *= (1 - e.OutputDrag) * (1 - e.MobilizationDrag) * (1 - e.MonetaryDrag);
+        // Dry taps: fields suffer in full, factories by half.
+        ka *= 1 - n.Age.WaterLoss; km *= 1 - n.Age.WaterLoss / 2;
         double agri = 0, res = 0, manu = 0, serv = 0, tech = 0, young = 0, working = 0, old = 0, devWeighted = 0;
         foreach (var id in ids)
         {

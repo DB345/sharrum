@@ -15,6 +15,7 @@ public partial class Main
         "Western Europe close", "Map modes", "Budget panel", "Speed 5"
     };
     private readonly List<object> _reports = new();
+    private readonly List<(string Scene, double P95)> _slow = new();
     private readonly List<double> _intervals = new();
     private Label _benchLabel = null!;
     private int _sceneIndex = -1, _actionIndex, _gc0, _gc1, _gc2, _peakCalls;
@@ -53,7 +54,7 @@ public partial class Main
         };
         SetZoom(_sceneIndex switch { 4 or 5 => 19f, 1 or 3 or 8 => 6f, _ => 2f });
         if (_sceneIndex == 8) { _runner.Speed = 5; _runner.Paused = false; }
-        _benchLabel.Text = $"  Meridian 6.8.1   •   {_sceneIndex+1}/{Scenes.Length}   {Scenes[_sceneIndex]}   •   Esc exits  ";
+        _benchLabel.Text = $"  Meridian 6.9   •   {_sceneIndex+1}/{Scenes.Length}   {Scenes[_sceneIndex]}   •   Esc exits  ";
         _startStamp = Stopwatch.GetTimestamp();
     }
 
@@ -144,6 +145,7 @@ public partial class Main
         int frames = _intervals.Count;
         var ordered = _intervals.Order().ToArray();
         double P(double percentile) => ordered[(int)Math.Ceiling(frames * percentile)-1];
+        _slow.Add((Scenes[_sceneIndex], P(.95)));
         _reports.Add(new {
             name = Scenes[_sceneIndex], seconds, frames, fps = frames / seconds,
             medianMs = P(.5), p95Ms = P(.95), p99Ms = P(.99), maxMs = ordered[^1],
@@ -157,6 +159,20 @@ public partial class Main
         });
     }
 
+    /// <summary>The result in words. Judged on the slowest twentieth of frames in each scene, which is what feels like stutter.</summary>
+    private string Verdict()
+    {
+        if (_slow.Count == 0) return "";
+        var worst = _slow.MaxBy(x => x.P95);
+        int smooth = _slow.Count(x => x.P95 <= 17.5), fair = _slow.Count(x => x.P95 <= 34);
+        string preset = _quality.GetItemText(_quality.Selected);
+        string slowest = $"Slowest: {worst.Scene}, {1000 / worst.P95:0} frames a second.";
+        if (smooth >= _slow.Count - 1) return $"Smooth at {preset}: 60 frames a second in {smooth} of {_slow.Count} scenes. {slowest}";
+        if (fair == _slow.Count) return $"Playable at {preset}: above 30 frames a second everywhere. {slowest}";
+        return _quality.Selected > 0 ? $"Too slow at {preset}. Choose {_quality.GetItemText(_quality.Selected - 1)} in Game (F10) and run this again. {slowest}"
+            : $"This PC is below what the game needs. {slowest}";
+    }
+
     private void EndBenchmark()
     {
         _benchDone = true;
@@ -166,20 +182,20 @@ public partial class Main
             var timings = _runner.Timings();
             string dir = ProjectSettings.GlobalizePath("user://benchmarks");
             string file = _benchSmoke ? "benchmark-smoke.json" :
-                System.IO.Path.Combine(dir, $"Meridian-6.8.1-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.json");
+                System.IO.Path.Combine(dir, $"Meridian-6.9-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.json");
             if (!_benchSmoke) System.IO.Directory.CreateDirectory(dir);
             var report = new {
-                version = "6.8.1", smoke = _benchSmoke, seed = 1, nation = 183,
+                version = "6.9", smoke = _benchSmoke, seed = 1, nation = 183,
                 display = DisplayServer.GetName(), gpu = RenderingServer.GetVideoAdapterName(),
                 window = DisplayServer.WindowGetSize().ToString(), viewport = GetViewportRect().Size.ToString(),
                 vsync = DisplayServer.WindowGetVsyncMode().ToString(), fpsCap = Engine.MaxFps,
                 preset = _quality.Selected, modelSetting = _models.Selected, cities = _cities.Selected, warEffects = _warFx.Selected, animatedUnits = _map.AnimateUnits,
                 timings.AvgTick, timings.MaxTick, timings.AvgSnapshot, timings.MaxSnapshot,
-                scenarios = _reports
+                verdict = Verdict(), scenarios = _reports
             };
             System.IO.File.WriteAllText(file, JsonSerializer.Serialize(report));
             GD.Print("Benchmark saved to " + file);
-            _benchLabel.Text = "  Benchmark complete   •   F11 opens folder   •   Esc exits  \n  " + file + "  ";
+            _benchLabel.Text = "  " + Verdict() + "  \n  Benchmark complete   •   F11 opens folder   •   Esc exits  \n  " + file + "  ";
             if (_benchSmoke) GetTree().Quit();
         }
         catch (Exception ex)

@@ -423,3 +423,24 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 ## Milestone 3, step 6: alerts (2026-12-24)
 - **Cost in points plus measured GDP loss.** Most alerts have no exact cost, so `alerts.json` gives a judged one.
 - **Standing invitations compete on cost.** Faction demands and concession bids first counted as waiting for an answer and pushed a coup warning out of the top bar.
+
+## Milestone 4: wars worth fighting (2026-12-24)
+- **A war leaves a mood.** Winning adds 12 approval and losing costs 8, fading over about two years. Without it a passive United States beat every active player.
+- **Unanswered decisions cost approval** for human players, up to 20 points. Doing nothing should not be the best strategy.
+- **Puppets, concessions and forced trade can be repudiated,** at a price, so a peace is never the end of the story.
+- **Save format 20.**
+
+## Milestone 5: two centuries that change (2026-12-24)
+- **One rule per age, no new system behind it.** Each rule is a choice with a price and feeds existing numbers (output, approval, legitimacy, causes of war).
+- **Flooding starts at 2 °C instead of 3 °C.** Under the old rule the sea took nothing before 2150 in a normal campaign, so the map never changed.
+- **Climate restoration gives land back slowly,** one province a year. At three a year every drowned coast was back by 2200, and the loss no longer mattered.
+- **Bought land is recognised by everyone.** It was agreed, so it carries no aggression.
+- **The project leader is whoever paid most,** not whoever started it. That makes the end of a project a contest.
+- **Cards wait 17 years before they return.** This guarantees at most three in 50 years.
+- **Save format 21.**
+
+## Milestone 6: a build other people can play (2026-12-24)
+- **Long text wraps instead of being cut.** Lists show six entries and a "Show all" line.
+- **Old saves are tested with real files,** written by rebuilding each old version, not with saves made to look old.
+- **Old samples share one file.** Separate files would add 14 MB to the repository, one file adds 4 MB.
+- **No minimum PC yet.** This machine draws graphics on the processor, so its frame rates mean nothing for a player. F11 now ends with a sentence testers can report.

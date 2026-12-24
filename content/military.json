@@ -806,6 +806,15 @@
       "description": "Their state has collapsed or driven its people abroad. Goal: take the capital and replace the government."
     },
     {
+      "id": "orbit",
+      "name": "Defend our place in orbit",
+      "goal": "orbit_rights",
+      "aggression": 0.7,
+      "legitimacy": 0,
+      "worldOpinion": 0,
+      "description": "They tried to take our place in orbit. Goal: win places in orbit from them."
+    },
+    {
       "id": "council",
       "name": "Enforce Council sanctions",
       "goal": "disarm",
@@ -859,6 +868,11 @@
       "id": "independence",
       "name": "Free the region",
       "description": "The region the war was fought over becomes an independent nation."
+    },
+    {
+      "id": "orbit_rights",
+      "name": "Orbital rights",
+      "description": "They hand over up to two of their places in orbit."
     },
     {
       "id": "reparations",

@@ -1,0 +1,28 @@
+{
+  "$comment": "One new rule per era (docs/AGES.md). regimes: who decides, from the AI Age on; effects use the technology effect format, risk is the yearly chance of a public failure. jobs: monthly job losses per known technology. water: from the Automation Age on; need in cubic metres a head, supply in metres of usable rain by climate. demand: how each good's demand has changed twenty years into the Automation Age. stakes: places in orbit and beyond, each held by one nation. land: buying new land after the sea has taken ours. reviews: years with a century review.",
+  "regimes": [
+    { "id": "ministers", "name": "Ministers decide", "description": "People weigh every decision, as they always have.", "effects": {}, "legitimacy": 0, "approval": 0, "risk": 0 },
+    { "id": "advised", "name": "Algorithms advise", "description": "Models draft budgets and permits, and ministers sign them.", "effects": { "tax_efficiency": 0.01, "output.services": 0.05, "research": 0.03 }, "legitimacy": -3, "approval": 0, "risk": 0.02 },
+    { "id": "delegated", "name": "Algorithms decide", "description": "Most of the state runs without waiting for a minister. It is fast, fair on average and hard to argue with.", "effects": { "tax_efficiency": 0.025, "output.services": 0.12, "output.manufacturing": 0.06, "research": 0.06 }, "legitimacy": -10, "approval": -5, "risk": 0.08 }
+  ],
+  "regimeYears": 5,
+  "failureLegitimacy": 8,
+  "jobs": { "technologies": ["d_general_ai", "i_advanced_robotics", "d_ai_workforce", "i_dark_factories"], "monthly": 0.00025, "settledShare": 0.4, "aiPolicyAt": 0.03 },
+  "demand": { "oil": 0.55, "gas": 0.6, "coal": 0.45, "uranium": 0.6, "rare_earths": 2.2, "lithium": 1.3, "cobalt": 1.2 },
+  "demandYears": 20,
+  "power": { "technology": "e_commercial_fusion", "effects": { "output.manufacturing": 0.12, "output.services": 0.05 } },
+  "water": {
+    "needPerHead": 600, "growth": 0.35, "usable": 0.3, "stageLoss": 0.06, "floor": 0.35,
+    "rain": { "polar": 0.4, "boreal": 0.5, "temperate": 0.8, "subtropical": 0.5, "arid": 0.01, "tropical": 1.5 },
+    "outputLoss": 0.12, "approval": 14, "worksGain": 0.12, "worksCost": 0.006, "worksFusion": 0.5, "worksMax": 6, "worksMonths": 24, "gridGain": 0.25
+  },
+  "stakes": [
+    { "id": "low_orbit", "name": "Low orbit", "count": 12, "description": "Docks, factories and traffic lanes a few hundred kilometres up.", "effects": { "output.services": 0.06 } },
+    { "id": "high_orbit", "name": "High orbit", "count": 8, "description": "The narrow ring where a satellite hangs still over one place.", "effects": { "research": 0.06, "output.tech": 0.04 } },
+    { "id": "moon", "name": "The Moon", "count": 8, "description": "Ice, metals and reactor fuel, and few good landing sites.", "effects": { "extraction": 0.2 } },
+    { "id": "belt", "name": "Asteroids", "count": 6, "description": "Rocks worth more than most mines on Earth.", "effects": { "output.manufacturing": 0.06, "efficiency.rare_earths": 0.08 } }
+  ],
+  "orbit": { "technology": "s_orbital_industry", "cost": 0.004, "limit": 2, "limitPerShare": 20, "contestInfluence": 15, "contestOpinion": -30, "contestYears": 8, "contestChance": 0.6, "termCost": 25, "aiClaim": 0.35, "aiContest": 0.12 },
+  "land": { "stage": 2, "opinion": 15, "price": 6, "maxDensity": 25, "influence": 20, "years": 10, "aiChance": 0.25 },
+  "reviews": [2050, 2100, 2150, 2200]
+}

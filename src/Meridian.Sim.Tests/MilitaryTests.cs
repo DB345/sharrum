@@ -352,8 +352,8 @@ public class MilitaryTests
     {
         var sim = NewSim();
         var s = sim.State;
-        // Only a small nation can be taken whole.
-        int usa = Nation(sim, "USA"), peru = Nation(sim, all ? "ERI" : "PER");
+        // Only a small nation can be taken whole, and one that is not already at war.
+        int usa = Nation(sim, "USA"), peru = Nation(sim, all ? "URY" : "PER");
         Play(sim, usa);
         var w = MilitaryActions.DeclareWar(sim, usa, peru, "none");
         var cap = s.Nation(peru).Capital;

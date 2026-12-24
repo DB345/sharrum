@@ -104,7 +104,10 @@ public partial class Main
         {
             var vp=GetViewportRect().Size;
             var size=new Vector2(Math.Min(Math.Clamp(vp.X*0.60f,960,1110),vp.X-32),Math.Min(850,vp.Y-80));
-            _desk.OffsetLeft=-size.X/2;_desk.OffsetRight=size.X/2;
+            // On a small screen, stand beside the National watch instead of over it.
+            float shift=Math.Min(0,vp.X-Outliner.WidthFor(vp.X)-44-size.X/2-vp.X/2);
+            shift=Math.Max(shift,8-(vp.X-size.X)/2);
+            _desk.OffsetLeft=shift-size.X/2;_desk.OffsetRight=shift+size.X/2;
             _desk.OffsetTop=-size.Y/2;_desk.OffsetBottom=size.Y/2;
         }
         Fit();
@@ -270,8 +273,10 @@ public partial class Main
     {
         if(_snap?.Cabinet==null || _menu.Visible || _busy || _titleOpen || _checkCampaign || _snap.Finished) return;
         if(_screenshotPath is not null && _military.Visible) return; // a picture of the war panel, not of the desk over it
+        if(_startPage!=null){if(_startPage=="Map")CloseDesk();else WorldPage(_startPage);_startPage=null;_needDecision=_needBrief=false;return;}
         if(_needDecision && _snap.Cabinet.Pending!=null) {OpenDesk("Decisions");return;}
         if(_veil.Visible) return;
+        if(_needReview){_needReview=false;WorldPage("Ages");return;}
         if(_needWorld){WorldPage("Supply");return;}
         if(_results.Count>0){_newsId=_results.Dequeue();OpenDesk("History");return;}
         if(_needBrief) OpenDesk("Briefing");

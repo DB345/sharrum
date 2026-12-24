@@ -107,6 +107,8 @@ public sealed class WorkforceSystem : ISimSystem
         var w = e.Workforce;
         if (e.Automation)
             w.Policy = w.Unemployment > Rate(sim, "policy_threshold") ? EmploymentPolicy.Retraining : EmploymentPolicy.None;
+        else if (n.Tech.Era >= Ages.AgeRules.Ai)
+            w.Policy = w.Unemployment > Ages.AgeCatalog.For(sim.Content).Jobs.AiPolicyAt ? EmploymentPolicy.Retraining : w.Unemployment < Rate(sim, "policy_threshold") ? EmploymentPolicy.None : w.Policy;
         var risk = w.Abroad.FirstOrDefault(f => f.Sector != IndustrySector.ConsumerGoods && Rival(n, s.Nation(f.Host)));
         if (risk != null) { Return(sim, n, risk); return; }
         if (s.Clock.Date.Month != n.Id % 12 + 1) return;
@@ -136,6 +138,7 @@ public sealed class WorkforceSystem : ISimSystem
     {
         var s = sim.State;
         double D(string key) => Rate(sim, key);
+        var ages = Ages.AgeCatalog.For(sim.Content);
         foreach (var n in s.Nations)
         {
             var e = n.Economy;
@@ -180,6 +183,7 @@ public sealed class WorkforceSystem : ISimSystem
             var policy = funded ? w.Policy : EmploymentPolicy.None;
             w.Spending = funded ? w.Pending + PolicyCost(sim, n, policy) : 0;
             if (funded) w.Pending = 0;
+            w.Unemployment += Ages.AgeRules.JobLoss(ages, n);
             w.Unemployment *= 1 - D(policy == EmploymentPolicy.Retraining ? "retraining" : "recovery");
             double hardship = w.Unemployment * (policy == EmploymentPolicy.BasicIncome ? 1 - D("income_relief") : 1);
             w.Unrest = hardship * D("unrest") * e.Path.JobUnrest;

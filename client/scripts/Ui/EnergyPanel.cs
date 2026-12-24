@@ -179,6 +179,7 @@ public partial class EnergyPanel : PanelContainer
             l.MouseFilter = MouseFilterEnum.Stop;
             if (tipFn is not null) Tooltips.Attach(l, tipFn); else Tooltips.Attach(l, tip!);
         }
+        UiTheme.Fold(l);
         grid.AddChild(l);
         if (tip is null && tipFn is null) Tooltips.AttachCell(l);
         return l;

@@ -431,6 +431,7 @@
               "disarm",
               "independence",
               "concession",
+              "orbit_rights",
               "protect"
             ]
           },
@@ -471,6 +472,7 @@
               "concession",
               "trade_access",
               "independence",
+              "orbit_rights",
               "reparations",
               "disarm",
               "leave_blocs",
