@@ -91,6 +91,10 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `FigureDetails` builds explanations from immutable snapshots. `CampaignReport` formats the final standings and resolves the narrative catalog. The client renders them without mutating game state. `Main.Campaign` handles preferences, slot selection and switching to a successfully decoded campaign. `SimRunner` owns autosave boundaries, publishes write failures to the client and uses the existing atomic save replacement. The separate multiplayer host owns network state.
 
+## Ambitions
+
+`Ideas/Ambitions.cs` owns the goals in `content/ambitions.json`. `NationAmbitions` saves the current goal, its starting value and target, and past results. `IdeasSystem` advances it monthly. `TechModel.Recompute` applies past rewards. Budget, diplomacy and ministry AI read `Ambitions.AiGoal`. The client shows `PlayerAmbitions` and sends `ChooseAmbitionCommand` or `DropAmbitionCommand`.
+
 ## National identity
 
 `FormNationCommand` compiles the formation catalogue per content database. AI and player commands use the same eligibility check. The viewer’s snapshot carries progress. Formation updates the saved nation and invalidates map presentation caches. `NationalFlags` selects the starting atlas by country and original name, falling back to the saved flag for successor nations.

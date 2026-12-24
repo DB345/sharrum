@@ -1,0 +1,330 @@
+{
+  "$comment": "Goals a nation can pursue for 10-20 years (docs/AMBITIONS.md). change: how the target follows from the figure at the start (to = the amount, add, times). limit: the target goes no further than this. hold: years in a row the target must be kept. effects use the technology effect format. starts: first offers for hand-tuned 1999 starts, by ISO code.",
+  "starts": {
+    "ETH": [
+      "road_to_the_sea",
+      "feed_ourselves",
+      "lead_the_region"
+    ],
+    "IRN": [
+      "find_friends",
+      "trading_nation",
+      "shield_the_border"
+    ],
+    "USA": [
+      "stay_ahead",
+      "clean_power",
+      "care_for_all"
+    ]
+  },
+  "ambitions": [
+    {
+      "id": "close_the_gap",
+      "name": "Close the income gap",
+      "theme": "economy",
+      "why": "Our people earn less than most of the world.",
+      "hint": "Fund development and social needs in the Budget (F) and keep debt low, so that we grow faster than the world.",
+      "goal": "income",
+      "change": "times",
+      "amount": 1.45,
+      "hold": 0,
+      "years": 20,
+      "effects": {
+        "output.manufacturing": 0.02,
+        "output.services": 0.02
+      }
+    },
+    {
+      "id": "build_the_nation",
+      "name": "Build the nation",
+      "theme": "economy",
+      "why": "Roads, factories and schools lag behind the world.",
+      "hint": "Raise development spending in the Budget (F) and order works in the provinces that lag.",
+      "goal": "development",
+      "change": "times",
+      "amount": 1.2,
+      "hold": 0,
+      "years": 20,
+      "effects": {
+        "output.agriculture": 0.02,
+        "output.manufacturing": 0.02
+      }
+    },
+    {
+      "id": "feed_ourselves",
+      "name": "Grow our own food",
+      "theme": "economy",
+      "why": "We depend on foreign harvests to eat.",
+      "hint": "Build agricultural cooperatives (World F2, Build page) in populous provinces, then watch Food in Trade (X).",
+      "goal": "food",
+      "change": "times",
+      "amount": 1.15,
+      "limit": 0.95,
+      "hold": 3,
+      "years": 15,
+      "effects": {
+        "output.agriculture": 0.04,
+        "mortality": 0.03
+      }
+    },
+    {
+      "id": "road_to_the_sea",
+      "name": "A secure sea route",
+      "theme": "world",
+      "why": "We have no coast, so our trade depends on a neighbour's goodwill.",
+      "hint": "Sign a trade agreement (X) and a military access treaty or alliance (H) with a neighbour on the coast, and stay at peace with it.",
+      "goal": "sea_route",
+      "change": "to",
+      "amount": 1,
+      "hold": 5,
+      "years": 15,
+      "effects": {
+        "output.services": 0.03,
+        "output.manufacturing": 0.01
+      }
+    },
+    {
+      "id": "lead_the_region",
+      "name": "Lead a regional bloc",
+      "theme": "world",
+      "why": "A bloc under our lead would give the region one voice.",
+      "hint": "Found a bloc or win the lead of one in Diplomacy (H), then invite nations that think well of us.",
+      "goal": "bloc",
+      "change": "add",
+      "amount": 2,
+      "limit": 6,
+      "hold": 3,
+      "years": 20,
+      "effects": {
+        "output.services": 0.02,
+        "stability": 0.08
+      }
+    },
+    {
+      "id": "sound_money",
+      "name": "Sound finances",
+      "theme": "economy",
+      "why": "Interest eats what we could build with.",
+      "hint": "Run a surplus in the Budget (F): raise taxes or cut spending that does not pay for itself.",
+      "goal": "debt",
+      "change": "times",
+      "amount": 0.7,
+      "limit": 0.5,
+      "hold": 4,
+      "years": 15,
+      "effects": {
+        "tax_efficiency": 0.01,
+        "output.services": 0.01
+      }
+    },
+    {
+      "id": "care_for_all",
+      "name": "Care for every citizen",
+      "theme": "people",
+      "why": "Health, schools and pensions are short of money.",
+      "hint": "Raise social spending in the Budget (F) until needs are fully met, and keep it there.",
+      "goal": "social",
+      "change": "to",
+      "amount": 1,
+      "hold": 5,
+      "years": 15,
+      "effects": {
+        "mortality": 0.04,
+        "stability": 0.08
+      }
+    },
+    {
+      "id": "keep_the_lights_on",
+      "name": "Reliable power",
+      "theme": "economy",
+      "why": "The grid has too little to spare.",
+      "hint": "Order power plants or a link to a neighbour in Energy (N), ahead of rising demand.",
+      "goal": "power",
+      "change": "to",
+      "amount": 1.1,
+      "hold": 5,
+      "years": 15,
+      "effects": {
+        "output.manufacturing": 0.02,
+        "power_demand": -0.02
+      }
+    },
+    {
+      "id": "science_nation",
+      "name": "A nation of science",
+      "theme": "people",
+      "why": "Knowledge could set us apart.",
+      "hint": "Raise the research budget, build a research university and license technologies in Technology (K).",
+      "goal": "science",
+      "change": "add",
+      "amount": 2,
+      "hold": 0,
+      "years": 15,
+      "effects": {
+        "research": 0.04,
+        "output.tech": 0.01
+      }
+    },
+    {
+      "id": "trading_nation",
+      "name": "A nation of traders",
+      "theme": "world",
+      "why": "More open markets would find buyers for what we make.",
+      "hint": "Propose trade agreements in Trade (X) to nations that think well of us.",
+      "goal": "trade",
+      "change": "add",
+      "amount": 4,
+      "hold": 3,
+      "years": 12,
+      "effects": {
+        "output.services": 0.03
+      }
+    },
+    {
+      "id": "years_of_calm",
+      "name": "Years of calm",
+      "theme": "people",
+      "why": "Unrest holds everything else back.",
+      "hint": "Meet social needs, keep factions content in Politics (I) and avoid long wars.",
+      "goal": "stability",
+      "change": "to",
+      "amount": 1.2,
+      "hold": 6,
+      "years": 20,
+      "effects": {
+        "stability": 0.12
+      }
+    },
+    {
+      "id": "shield_the_border",
+      "name": "Hold the border",
+      "theme": "power",
+      "why": "A neighbour's army is stronger than ours.",
+      "hint": "Raise military spending, recruit and train in Military (G) until our army outweighs the strongest neighbour's.",
+      "goal": "defence",
+      "change": "times",
+      "amount": 1.4,
+      "limit": 1.2,
+      "hold": 3,
+      "years": 15,
+      "effects": {
+        "military.quality": 0.05,
+        "stability": 0.04
+      }
+    },
+    {
+      "id": "find_friends",
+      "name": "Reliable friends",
+      "theme": "world",
+      "why": "We face rivals without enough allies.",
+      "hint": "Improve relations with envoys, then propose alliances in Diplomacy (H).",
+      "goal": "allies",
+      "change": "add",
+      "amount": 1,
+      "hold": 3,
+      "years": 15,
+      "effects": {
+        "stability": 0.05,
+        "output.services": 0.01
+      }
+    },
+    {
+      "id": "rise_in_rank",
+      "name": "Rise among the powers",
+      "theme": "power",
+      "why": "The world should take more notice of us.",
+      "hint": "Our place in the Power Ranking follows output, arms, technology, people and influence. Raise the weakest.",
+      "goal": "rank",
+      "change": "times",
+      "amount": 0.95,
+      "hold": 2,
+      "years": 20,
+      "effects": {
+        "research": 0.02,
+        "output.manufacturing": 0.02
+      }
+    },
+    {
+      "id": "stay_ahead",
+      "name": "Stay ahead",
+      "theme": "power",
+      "why": "Others are catching up with the leading power.",
+      "hint": "Grow, research and build influence faster than the second power in the ranking.",
+      "goal": "lead",
+      "change": "times",
+      "amount": 1.1,
+      "hold": 3,
+      "years": 20,
+      "effects": {
+        "research": 0.03,
+        "output.tech": 0.02
+      }
+    },
+    {
+      "id": "bring_them_home",
+      "name": "Reclaim lost land",
+      "theme": "power",
+      "why": "Land we count as ours is in foreign hands.",
+      "hint": "Take a lost province back in war, or by a peace deal, and hold it.",
+      "goal": "reclaim",
+      "change": "add",
+      "amount": -1,
+      "hold": 2,
+      "years": 20,
+      "effects": {
+        "stability": 0.1,
+        "military.quality": 0.02
+      }
+    },
+    {
+      "id": "clean_power",
+      "name": "A clean economy",
+      "theme": "people",
+      "why": "Oil and coal will not last, and the climate is changing.",
+      "hint": "Research clean technologies in Technology (K); subsidies in Energy (N) steer what gets built.",
+      "goal": "transition",
+      "change": "add",
+      "amount": 0.18,
+      "hold": 0,
+      "years": 15,
+      "effects": {
+        "transition": 0.03,
+        "output.tech": 0.02
+      }
+    },
+    {
+      "id": "earn_trust",
+      "name": "Earn the people's trust",
+      "theme": "people",
+      "why": "Few believe this government deserves to rule.",
+      "hint": "Keep promises, meet the agenda in Politics (I) and hold fair elections.",
+      "goal": "legitimacy",
+      "change": "add",
+      "amount": 12,
+      "limit": 70,
+      "hold": 4,
+      "years": 15,
+      "effects": {
+        "stability": 0.08,
+        "tax_efficiency": 0.005
+      }
+    },
+    {
+      "id": "good_neighbours",
+      "name": "Good neighbours",
+      "theme": "world",
+      "why": "A neighbour on our border resents us.",
+      "hint": "Send envoys, sign treaties and drop rivalries in Diplomacy (H).",
+      "goal": "neighbours",
+      "change": "add",
+      "amount": 20,
+      "limit": 10,
+      "hold": 4,
+      "years": 15,
+      "effects": {
+        "output.services": 0.02,
+        "stability": 0.05
+      }
+    }
+  ]
+}

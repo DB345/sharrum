@@ -222,6 +222,10 @@ public partial class Main
                 Open(_politics, TogglePolitics);
                 _politics.ShowTab(key switch { "election" => 2, "demand" or "protest" => 1, "event" => 4, _ => 0 });
                 break;
+            case "ideas": case "ambition":
+                Open(_politics, TogglePolitics);
+                _politics.ShowTab(key == "ambition" ? Ui.PoliticsPanel.AmbitionsTab : alert.Key.StartsWith("ideas_path") ? 6 : 5);
+                break;
             case "movement": case "gap": case "loose": case "offer": case "resolution": case "council":
             case "sanctioned": case "unrecognized": case "bloc": case "dip":
                 Open(_diplomacy, ToggleDiplomacy);

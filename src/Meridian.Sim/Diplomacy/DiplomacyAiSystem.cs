@@ -146,6 +146,8 @@ public sealed class DiplomacyAiSystem : ISimSystem
         var partners = new Dictionary<int, Trade.TradePartner>();
         foreach (var x in n.Trade.Partners) partners.TryAdd(x.Nation, x);
         double total = n.Trade.ExportValue + n.Trade.ImportValue;
+        string goal = Ideas.Ambitions.AiGoal(sim, n);
+        var world = new Ideas.AmbitionWorld(sim);
         foreach (var o in s.Nations)
         {
             if (!o.Exists || o.Id == n.Id || TradeActions.AreRivals(s, n.Id, o.Id)) continue;
@@ -153,7 +155,7 @@ public sealed class DiplomacyAiSystem : ISimSystem
             foreach (int rival in n.Rivals) if (o.Rivals.Contains(rival)) shared++;
             partners.TryGetValue(o.Id, out var tp);
             double trade = tp is null || total <= 0 ? 0 : (tp.Exports + tp.Imports) / total;
-            double score = shared + p.AiEnvoyTradeWeight * trade;
+            double score = shared + p.AiEnvoyTradeWeight * trade + (Ideas.Ambitions.AiCourts(world, n, goal, o.Id) ? 1 : 0);
             if (score <= p.AiEnvoyMinScore) continue;
             if (DiplomacyModel.Opinion(sim, o.Id, n.Id) >= p.AiImproveTargetOpinion) continue;
             wanted.Add((score, o.Id));
@@ -216,6 +218,25 @@ public sealed class DiplomacyAiSystem : ISimSystem
         bool Near(NationState o) => DiplomacyModel.CapitalKm(sim, me, o.Id) <= p.AiAcceptDistanceKm;
         var memo = new Dictionary<int, double>();
         double Op(NationState o) => memo.TryGetValue(o.Id, out var v) ? v : memo[o.Id] = DiplomacyModel.Opinion(sim, me, o.Id);
+
+        string goal = Ideas.Ambitions.AiGoal(sim, n);
+        if (goal == "sea_route")
+        {
+            // Trade terms and passage with a neighbour on the coast.
+            var region = new Ideas.AmbitionWorld(sim);
+            var coast = others.Where(o => Ideas.Ambitions.AiCourts(region, n, goal, o.Id)).ToList();
+            var market = TradeParams.For(sim.Content);
+            foreach (var o in coast)
+                if (!s.IsHuman(o.Id) && !TradeActions.HasAgreement(s.Market, me, o.Id) && TradeActions.AgreementCount(s.Market, me) < TradeActions.MaxAgreements(market, n.Economy)
+                    && TradeActions.Accepts(sim, me, o.Id))
+                {
+                    TradeActions.Sign(s, me, o.Id);
+                    break;
+                }
+            if (TryBest("access", coast.Where(o => TradeActions.HasAgreement(s.Market, me, o.Id)), _ => true)) return;
+        }
+        if (goal == "allies" && DiplomacyModel.TreatyCount(s, "alliance", me) < Math.Min(p.AllianceLimit, p.AiAlliancesMax) && !MilitaryModel.AtWar(s, me)
+            && TryBest("alliance", others.Where(o => Near(o) && !DiplomacyModel.Allied(s, me, o.Id) && !MilitaryModel.AtWar(s, o.Id) && Op(o) >= p.AiAllianceOpinion), _ => true)) return;
 
         if (DiplomacyModel.TreatyCount(s, "alliance", me) < Math.Min(p.AllianceLimit, p.AiAlliancesMax))
         {

@@ -33,11 +33,12 @@ public sealed class EconomyAiSystem : ISimSystem
 
         // A nation in decline reforms: lighter armed forces in peacetime and less debt.
         var reform = sim is null ? (Military: double.PositiveInfinity, DebtCut: 0.0) : Decline.AiReform(sim, sim.State.Nation(nation));
-        double debtTarget = p.AiDebtTarget.At(m) / e.AiThrift - reform.DebtCut;
+        var aim = sim is null ? (Military: 1.0, Research: 1.0, Development: 1.0, Social: false, DebtTarget: double.PositiveInfinity) : Ideas.Ambitions.AiBudget(sim, sim.State.Nation(nation));
+        double debtTarget = Math.Min(p.AiDebtTarget.At(m) / e.AiThrift - reform.DebtCut, aim.DebtTarget);
         // In a debt crisis the AI trims guns and labs before it lets the country default.
         bool crisis = e.DefaultMonthsLeft > 0 || e.DebtRatio > debtTarget + 0.3 || e.Interest > 0.6 * p.DefaultInterestShare * e.Revenue;
-        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(Math.Min(p.SliderMax, reform.Military), e.AiMilitary * b.Military * e.DiplomacyMilitary + b.MilitaryOffset), step);
-        double research = Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research + b.ResearchOffset) * (crisis ? 0.5 : 1);
+        e.Military = Toward(e.Military, crisis ? p.AiMilitaryMin : Math.Min(Math.Min(p.SliderMax, reform.Military), e.AiMilitary * b.Military * e.DiplomacyMilitary * aim.Military + b.MilitaryOffset), step);
+        double research = Math.Max(0, p.ResearchInitial.At(m) * e.AiResearch * b.Research * aim.Research + b.ResearchOffset) * (crisis ? 0.5 : 1);
         if (sim is not null) research = Math.Max(research, Ideas.AutomatedPaths.AiResearchFloor(sim, sim.State.Nation(nation), crisis));
         e.Research = Toward(e.Research, Math.Min(p.SliderMax, research), step);
 
@@ -56,6 +57,7 @@ public sealed class EconomyAiSystem : ISimSystem
         double socialCut = cornered ? p.AiSocialAusterity : crisis ? p.AiSocialCrisis : 1;
         // Even the last lever stops where neglect starts to cost growth and approval.
         double social = Math.Max(e.SocialRequired * (1 - p.NeglectGrace), e.SocialRequired * e.AiSocial * b.Social * socialCut + b.SocialOffset);
+        if (aim.Social && !tighten) social = Math.Max(social, e.SocialRequired);
         e.Social = Toward(e.Social, Math.Min(Math.Min(p.SocialSliderMax, p.SliderMax + e.Path.SocialNeed), social), step);
         sim?.Ai.Record(nation, "Budget", tighten ? "Consolidate" : loosen ? "Invest surplus" : "Hold",
             $"Balance {balanceShare:P1}, debt {e.DebtRatio:P1}, target {debtTarget:P1}", tighten ? repair : growth);
@@ -67,7 +69,7 @@ public sealed class EconomyAiSystem : ISimSystem
         }
         else if (loosen)
         {
-            if (e.Development + p.AiDevStep <= p.AiDevMax + b.DevelopmentOffset) e.Development += p.AiDevStep;
+            if (e.Development + p.AiDevStep <= p.AiDevMax * aim.Development + b.DevelopmentOffset) e.Development += p.AiDevStep;
             else if (e.TaxRate - step >= Math.Max(p.TaxMin, normalTax)) e.TaxRate -= step;
         }
         // Unrest: ease an above-normal tax burden unless the books need repair.

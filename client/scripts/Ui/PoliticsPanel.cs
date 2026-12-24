@@ -30,6 +30,9 @@ public partial class PoliticsPanel : PanelContainer
     private Label _ideasText = null!, _projectText = null!;
     private GridContainer _ideas = null!, _paths = null!;
     private Label _pathText = null!;
+    public const int AmbitionsTab = 7;
+    private Meridian.Sim.Ideas.PlayerAmbitions? _a;
+    private VBoxContainer _ambitions = null!;
     private PoliticsWorldSnapshot? _w;
     private readonly HashSet<string> _planPick = new();
 
@@ -102,6 +105,8 @@ public partial class PoliticsPanel : PanelContainer
         _pathText = Text(path);
         _paths = Grid(path, 5);
         _paths.AddThemeConstantOverride("v_separation", 14);
+
+        _ambitions = Box("Ambitions");
     }
 
     private VBoxContainer Box(string name)
@@ -167,12 +172,14 @@ public partial class PoliticsPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
-        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && _w is not null) return;
+        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && ReferenceEquals(snap.PlayerAmbitions, _a) && _w is not null) return;
         _p = snap.PlayerPolitics;
         _w = snap.PoliticsWorld;
         _i = snap.PlayerIdeas;
-        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths }) Clear(g);
+        _a = snap.PlayerAmbitions;
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths, _ambitions }) Clear(g);
         UpdateIdeas(_i, snap.PlayerNation);
+        UpdateAmbitions(_a);
         if (_w is null) return;
         UpdateWorld(snap, _w);
         if (_p is not { } p)
@@ -344,6 +351,51 @@ public partial class PoliticsPanel : PanelContainer
             if (path.Chosen) Cell(_paths, "chosen", tone);
             else Choice(_paths, "Choose", false, path.Problem, path.Description, () => new Meridian.Sim.Ideas.ChoosePathCommand { Nation = nation, Path = path.Id }).SizeFlagsVertical = SizeFlags.ShrinkCenter;
         }
+    }
+
+    /// <summary>The Ambitions tab: the goal pursued now with its progress, or the goals to choose from, then the record.</summary>
+    private void UpdateAmbitions(Meridian.Sim.Ideas.PlayerAmbitions? x)
+    {
+        if (x is null) { Text(_ambitions).Text = "Choose a nation to set its ambitions."; return; }
+        var good = new Color(0.6f, 0.95f, 0.55f);
+        var dim = new Color(0.7f, 0.7f, 0.7f);
+        void Heading(string text, Color? color = null)
+        {
+            var l = UiTheme.Title(new Label { Text = text });
+            if (color is { } c) l.AddThemeColorOverride("font_color", c);
+            _ambitions.AddChild(l);
+        }
+        int nation = x.Nation;
+        if (x.Current is { } now)
+        {
+            Heading(now.Line.Name);
+            Text(_ambitions).Text = $"{now.Line.Why}\nGoal: {now.Line.Goal}.\nNow: {now.Line.Now}. {now.Held}";
+            _ambitions.AddChild(new ProgressBar { Value = now.Progress * 100, MaxValue = 100, CustomMinimumSize = new Vector2(0, 22) });
+            Text(_ambitions).Text = $"{Meridian.Sim.Ideas.AutomatedPaths.Years(now.MonthsLeft)} left. How: {now.Line.Hint}\nReward: {now.Line.Reward}.";
+            var row = new HBoxContainer();
+            _ambitions.AddChild(row);
+            Choice(row, "Give up", false, null, "Ends this ambition now. It counts as missed. " + x.Stakes, () => new Meridian.Sim.Ideas.DropAmbitionCommand { Nation = nation });
+        }
+        else
+        {
+            Text(_ambitions).Text = "Choose one goal for the years ahead. The offers change each January until you do.";
+            foreach (var o in x.Offers)
+            {
+                string id = o.Id;
+                Heading(o.Name);
+                Text(_ambitions).Text = $"{o.Why}\nGoal: {o.Goal}, within {o.Years} years. Now: {o.Now}.\nHow: {o.Hint}\nReward: {o.Reward}.";
+                var row = new HBoxContainer();
+                _ambitions.AddChild(row);
+                Choice(row, "Pursue", false, null, x.Stakes, () => new Meridian.Sim.Ideas.ChooseAmbitionCommand { Nation = nation, Ambition = id });
+            }
+        }
+        var stakes = Text(_ambitions);
+        stakes.Text = x.Stakes;
+        stakes.AddThemeColorOverride("font_color", dim);
+        if (x.Past.Length == 0) return;
+        _ambitions.AddChild(new Label { Text = "Record:" });
+        foreach (var p in x.Past)
+            Cell(_ambitions, p.Achieved ? $"{p.Date}  {p.Name}: achieved. {p.Reward}" : $"{p.Date}  {p.Name}: missed at {F(p.Progress * 100, "0")}%", p.Achieved ? good : dim);
     }
 
     /// <summary>A cell of running text that wraps instead of widening the table.</summary>

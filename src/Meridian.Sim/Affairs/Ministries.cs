@@ -230,6 +230,15 @@ public sealed partial class Governance
         }
         string project=war?"arsenal":WorksTypes[(t/p.Term+n.Id)%(WorksTypes.Length-2)];
         var partner=sim.State.Corporations.Corporations.FirstOrDefault(c=>c.Home==n.Id);
-        if(partner==null || !Act(project,n.Capital,partner.Id))Act(project,n.Capital);
+        // An ambition for food or science builds its own works, in the most populous province that lacks them.
+        int place=n.Capital;
+        string? wanted=war?null:Ideas.Ambitions.AiGoal(sim,n) switch{"food"=>"food","science"=>"academy",_=>null};
+        if(wanted!=null)
+        {
+            var free=sim.State.Provinces.Where(x=>x.Owner==n.Id && x.Controller==n.Id && Quote(sim,n.Id,wanted,x.Id)?.Reason==null)
+                .OrderByDescending(x=>x.Working).ThenBy(x=>x.Id).FirstOrDefault();
+            if(free!=null){project=wanted;place=free.Id;}
+        }
+        if(partner==null || !Act(project,place,partner.Id))Act(project,place);
     }
 }

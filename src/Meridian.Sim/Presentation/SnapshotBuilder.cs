@@ -49,8 +49,8 @@ public sealed class SnapshotBuilder
         _viewer = viewer;
         _sim = sim;
         _rejectedAlertDays = sim.Content.Defines.GetInt("ui.rejected_command_alert_days");
-        _sources = new IPresentationSource[] { new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new Ideas.IdeasSystem(), new CorePresentation() }
-            .Concat(sim.Systems.OfType<IPresentationSource>()).ToArray();
+        _sources = new IPresentationSource[] { new Ideas.IdeasSystem(), new Economy.EconomyPresentation(), new Trade.TradePresentation(), new Technology.TechPresentation(), new Energy.EnergyPresentation(), new Politics.PoliticsPresentation(), new Diplomacy.DiplomacyPresentation(), new Military.MilitaryPresentation(), new Corporations.CorporationPresentation(), new CorePresentation() }
+            .Concat(sim.Systems.OfType<IPresentationSource>()).DistinctBy(x => x.GetType()).ToArray();
         sim.Events.Subscribe<CommandRejectedEvent>(e => _rejections.Add((sim.State.Clock.Date, e)));
     }
 
@@ -171,6 +171,7 @@ public sealed class SnapshotBuilder
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
             PlayerIdeas = econChanged || mapChanged || _last!.PlayerIdeas is null || player != _last.PlayerNation ? Ideas.PlayerIdeas.Build(_sim, player) : _last.PlayerIdeas,
+            PlayerAmbitions = econChanged || mapChanged || _last!.PlayerAmbitions is null || player != _last.PlayerNation ? Ideas.PlayerAmbitions.Build(_sim, player) : _last.PlayerAmbitions,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).Select(item =>
                 item.Key == "legitimacy" && playerPolitics != null
                     ? item with { Breakdown = playerPolitics.LegitimacyBreakdown } : item).ToImmutableArray(),

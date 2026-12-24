@@ -148,6 +148,7 @@ public static class TechModel
             if (wp.Completed && wp.Members.Contains(n.Id))
                 foreach (var e in cat.Projects[wp.Project].Effects) m.Add(e);
         Ideas.NationalIdeas.AddEffects(Ideas.IdeasCatalog.For(cat.Content), n, m);
+        Ideas.Ambitions.AddEffects(Ideas.AmbitionCatalog.For(cat.Content), n, m);
         nt.Effects = m;
         nt.KnownCount = count;
         nt.Path = Ideas.AutomatedPaths.Active(Ideas.AutomatedPathCatalog.For(cat.Content), n);

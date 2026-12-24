@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "starts",
+    "ambitions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "starts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "ambitions": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "theme",
+          "why",
+          "hint",
+          "goal",
+          "change",
+          "amount",
+          "hold",
+          "years",
+          "effects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "theme": {
+            "enum": [
+              "economy",
+              "people",
+              "world",
+              "power"
+            ]
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "goal": {
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "to",
+              "add",
+              "times"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "limit": { "type": "number" },
+          "hold": {
+            "type": "number",
+            "minimum": 0
+          },
+          "years": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 20
+          },
+          "effects": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

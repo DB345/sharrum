@@ -79,6 +79,20 @@ internal sealed class EconomyReport
         return o;
     }
 
+    /// <summary>Per ambition: times achieved, times missed, nations pursuing it at the end and how far the misses got.</summary>
+    private JsonObject AmbitionTally()
+    {
+        var o = new JsonObject();
+        foreach (var def in Meridian.Sim.Ideas.AmbitionCatalog.For(_sim.Content).All)
+        {
+            var past = _sim.State.Nations.SelectMany(n => n.Ambitions.Past).Where(p => p.Id == def.Id).ToList();
+            int won = past.Count(p => p.Reward > 0);
+            o[def.Id] = new JsonArray(won, past.Count - won, _sim.State.Nations.Count(n => n.Exists && n.Ambitions.Current == def.Id),
+                Math.Round(past.Where(p => p.Reward == 0).Select(p => p.Progress).DefaultIfEmpty().Average(), 2));
+        }
+        return o;
+    }
+
     public JsonObject ToJson(Defines d)
     {
         double tiny = d.GetDouble("sanity.tiny_population");
@@ -133,7 +147,7 @@ internal sealed class EconomyReport
             ["tiersShiftUp"] = new JsonObject { ["pass"] = tierEnd > tierStart, ["meanTierStart"] = tierStart, ["meanTierEnd"] = tierEnd },
             ["bankruptNations"] = bankrupt,
         };
-        return new JsonObject { ["series"] = _series, ["nations"] = nations, ["sanity"] = checks };
+        return new JsonObject { ["series"] = _series, ["nations"] = nations, ["ambitions"] = AmbitionTally(), ["sanity"] = checks };
     }
 
     public string Summary()

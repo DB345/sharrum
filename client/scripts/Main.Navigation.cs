@@ -34,6 +34,7 @@ public partial class Main
         World("Government  /  Cabinet, ministers and legislation","Cabinet");
         Panel("Government  /  Politics, elections and reforms   I",_politics,TogglePolitics);
         World("Government  /  Goals and promises","Goals");
+        Panel("Government  /  National ambition",_politics,TogglePolitics,()=>_politics.ShowTab(PoliticsPanel.AmbitionsTab));
         Desk("Economy  /  Factories, production and industry","Factories");
         World("Economy  /  Build, construction and infrastructure","Build");
         Panel("Economy  /  Employment and workforce",_trade,ToggleTrade,()=>_trade.ShowTab(4));

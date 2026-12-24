@@ -264,7 +264,7 @@ public static class AutomatedPaths
     }
 
     private static string Pct(double v) => (v * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
-    internal static string Years(int months) => months >= 12 ? $"{(months + 11) / 12} year{(months > 12 ? "s" : "")}" : $"{months} month{(months == 1 ? "" : "s")}";
+    public static string Years(int months) => months >= 12 ? $"{(months + 11) / 12} year{(months > 12 ? "s" : "")}" : $"{months} month{(months == 1 ? "" : "s")}";
 
     public static IEnumerable<Alert> Alerts(Simulation sim, NationState n)
     {

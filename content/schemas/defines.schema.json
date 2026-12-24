@@ -52,7 +52,8 @@
     "corporation",
     "ai_corporation",
     "urban",
-    "ideas"
+    "ideas",
+    "ambitions"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -6916,6 +6917,22 @@
         "path_ai_switch_margin": { "type": "number", "minimum": 0, "description": "How much better another path must score before the AI switches." },
         "path_ai_personality": { "type": "number", "minimum": 0, "description": "Weight of a nation's standing thrift, science and social leanings in its choice of path." },
         "path_ai_needs_met": { "type": "number", "minimum": 0, "description": "Added to a path's AI score when the nation meets its needs; a path without needs gets nothing." }
+      }
+    },
+    "ambitions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offers", "repeat_years", "reward_decay", "legitimacy", "influence", "fail_legitimacy", "lead_max_rank", "ai_push"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "offers": { "type": "integer", "minimum": 1, "description": "Ambitions a nation can choose between." },
+        "repeat_years": { "type": "integer", "minimum": 0, "description": "Years before an ambition can be offered again." },
+        "reward_decay": { "type": "number", "minimum": 0, "maximum": 1, "description": "Strength of each further reward relative to the one before." },
+        "legitimacy": { "type": "number", "minimum": 0, "description": "Legitimacy gained by achieving an ambition." },
+        "influence": { "type": "number", "minimum": 0, "description": "Influence gained by achieving an ambition." },
+        "fail_legitimacy": { "type": "number", "minimum": 0, "description": "Legitimacy lost by missing or giving up an ambition." },
+        "lead_max_rank": { "type": "integer", "minimum": 1, "description": "Lowest Power Ranking place that is offered the goal of pulling ahead." },
+        "ai_push": { "type": "number", "minimum": 0, "description": "Share by which an AI raises the spending that serves its ambition." }
       }
     }
   },

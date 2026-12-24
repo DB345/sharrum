@@ -1891,5 +1891,16 @@
     "path_ai_switch_margin": 0.3,
     "path_ai_personality": 1,
     "path_ai_needs_met": 0.2
+  },
+  "ambitions": {
+    "$comment": "Goals of 10-20 years (content/ambitions.json, docs/AMBITIONS.md).",
+    "offers": 3,
+    "repeat_years": 40,
+    "reward_decay": 0.8,
+    "legitimacy": 8,
+    "influence": 40,
+    "fail_legitimacy": 5,
+    "lead_max_rank": 1,
+    "ai_push": 0.2
   }
 }

@@ -112,6 +112,7 @@ public sealed class Simulation
         Industry.IndustrySystem.Initialize(sim);
         Logistics.LogisticsSystem.Initialize(sim);
         Finance.FinanceSystem.Initialize(sim);
+        Ideas.Ambitions.Initialize(sim);
         return sim;
     }
 

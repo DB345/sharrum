@@ -426,7 +426,18 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         if (s.Nations.Count > 0 && s.Nations.All(n => n.Ideas.Set.Length == 0) && s.Nations.Any(n => n.Tech.Known.Length > 0)) NationalIdeas.Initialize(sim);
     }
 
-    public void OnMonth(Simulation sim) => NationalIdeas.Monthly(sim);
+    public void OnMonth(Simulation sim)
+    {
+        NationalIdeas.Monthly(sim);
+        Ambitions.Monthly(sim);
+    }
+
+    public IEnumerable<OutlinerSection> Outliner(PresentationContext ctx)
+    {
+        if (ctx.Nation <= 0 || PlayerAmbitions.Build(ctx.Sim, ctx.Nation) is not { Current: { } c }) yield break;
+        yield return new OutlinerSection("ambition", "Ambition",
+            [new OutlinerEntry($"{(c.Progress * 100).ToString("0", CultureInfo.InvariantCulture)}%", $"{c.Line.Name}, {AutomatedPaths.Years(c.MonthsLeft)} left")]);
+    }
 
     public IEnumerable<Alert> Alerts(PresentationContext ctx)
     {
@@ -435,6 +446,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         var cat = IdeasCatalog.For(ctx.Sim.Content);
         var n = s.Nation(ctx.Nation);
         foreach (var a in AutomatedPaths.Alerts(ctx.Sim, n)) yield return a;
+        foreach (var a in Ambitions.Alerts(ctx.Sim, n)) yield return a;
         if (cat.Set(n.Ideas.Set) is not { } set) yield break;
         int open = NationalIdeas.Unlocked(cat, n);
         for (int t = 0; t < open; t++)

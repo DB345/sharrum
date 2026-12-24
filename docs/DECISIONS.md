@@ -388,3 +388,11 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **climate.degrees_per_gt 0.0006 → 0.00064**, `upheaval_poor` 2.7, `upheaval_rich` 0.85. Campaigns sat close to the lower limits for warming and government changes. The limits are unchanged.
 - **Oil efficiency 0.8% → 0.6% a year.** Oil use flattened from about 2021, so noise put the peak before 2025 in some campaigns. It now peaks in 2028–2037 on seeds 76–85.
 - **sanity.max_population_growth 5 → 6.5.** Ethiopia ends near 330–370 million, which is plausible, and sat on the old limit. Seeds 76–85 pass with either value.
+
+## Milestone 3, step 1: ambitions (2026-12-24)
+- **One goal at a time.** The pass mark asks that a player can always name the next goal, so there is one current ambition, not a list.
+- **The AI plays by the same rules** and must act on its goal. Food and allies first failed for almost everyone because the AI had no way to pursue them.
+- **Rewards are small (mostly 1–4%) and shrink 20% each time.** A larger bonus would compound over 200 years.
+- **Deep hatred is not offered as a goal.** "Good neighbours" needs a worst opinion above −40.
+- **Save format 17.** Older saves load and are offered goals the next month.
+- **Alerts and list entries showed twice** for national ideas, because `IdeasSystem` was registered twice in `SnapshotBuilder`. Sources are now unique by type.
