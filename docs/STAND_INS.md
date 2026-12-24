@@ -23,7 +23,15 @@ The outcome is the average of national power (without unspent influence), income
 | `passive_never_best` | Doing nothing comes first from any start |
 | `no_snowball` | A conqueror multiplies its share of world GDP by more than 4 |
 
-## Results (seeds 1–6, 20 years): all three pass
+## Results after Milestone 5 (seeds 1–3, 20 years): all three pass
+
+| | Passive | Builder | Conqueror | Trader |
+|---|---|---|---|---|
+| United States | 0.91 | 0.95 | 0.93 | **0.96** |
+| Iran | 0.62 | 0.90 | 0.59 | **0.98** |
+| Ethiopia | 0.21 | **0.97** | 0.86 | 0.87 |
+
+## Results after Milestone 3 (seeds 1–6, 20 years): all three pass
 
 | | Passive | Builder | Conqueror | Trader |
 |---|---|---|---|---|
@@ -31,7 +39,7 @@ The outcome is the average of national power (without unspent influence), income
 | Iran | 0.51 | 0.91 | 0.68 | **0.96** |
 | Ethiopia | 0.24 | **0.91** | 0.82 | 0.90 |
 
-## What this shows
+## What this showed after Milestone 3
 
 - **The first check passes narrowly.** It passes for every choice of three of the six seeds. If standing abroad were scored as well, the trader would win from all three starts. It is only reported, because friends already pay through trade, income and safety.
 - **Conquest never pays.** The conqueror comes third or last from every start. It gains 0 to 6 provinces as the United States and up to 7 as Iran, and is then punished by wars the Council approves.

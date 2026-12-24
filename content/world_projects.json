@@ -22,7 +22,7 @@
     { "id": "climate_restoration", "name": "Climate Restoration", "unlock": "e_space_solar", "cost": 10000, "minYears": 20, "contribution": 0.002,
       "effects": { "output.agriculture": 0.1, "stability": 0.1 }, "grants": [], "flag": "restoration",
       "description": "A century of work to undo two centuries of damage. The planet cools a little every year, and the sea gives drowned coasts back." },
-    { "id": "first_starship", "name": "The First Starship", "unlock": "s_fusion_drives", "cost": 15000, "minYears": 25, "contribution": 0.002,
+    { "id": "first_starship", "name": "The First Starship", "unlock": "s_orbital_habitats", "cost": 9000, "minYears": 20, "contribution": 0.002,
       "effects": { "research": 0.3, "stability": 0.1 }, "grants": [], "flag": "starship",
       "description": "A ship whose crew will never come home, built by nations that may not outlive its voyage." }
   ]

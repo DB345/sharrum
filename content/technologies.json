@@ -1361,7 +1361,7 @@
    "requires": [
     "s_orbital_industry"
    ],
-   "effects": {
+   "effects": { "unlock.project.first_starship": 1,
     "output.services": 0.04
    },
    "description": "Rotating stations where millions live."
@@ -1375,7 +1375,7 @@
     "s_orbital_habitats",
     "e_commercial_fusion"
    ],
-   "effects": { "unlock.project.first_starship": 1,
+   "effects": {
     "extraction": 0.2,
     "output.tech": 0.04
    },

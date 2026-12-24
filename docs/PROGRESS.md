@@ -113,15 +113,16 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Causes and terms:** four new causes of war (independence, resources, humanitarian, orbit) and lasting terms such as puppets, demilitarized borders, concessions and freed regions. See [WAR_AIMS.md](WAR_AIMS.md).
 - **Fronts and after-action reports:** armies hold or advance along a front, for the player and the AI, and a finished war explains what decided it. See [FRONTS.md](FRONTS.md).
 - **Balance:** victory lifts a government and defeat hurts it, and a human who ignores cabinet decisions loses approval. Doing nothing is no longer best from any start.
-- **Pass mark: met on five of five campaigns to 2200.** In the last 80 wars no cause passes 60% (highest 51%), and 58–62% end in something beyond money or humiliation (mark: 45%). Save format 20.
+- **Pass mark: met on eight of eight AI campaigns to 2200.** In the last 80 wars no cause passes 60% (highest 51%), and 54–66% end in something beyond money or humiliation (mark: 45%). Save format 20.
 
 ### Milestone 5: two centuries that change
 
 - **Built:** one new rule per age, four late world projects with a race to lead, drowned coasts and Arctic lanes on the map, land purchases, century reviews, 188 decision cards and ten stories. See [AGES.md](AGES.md). Save format 21.
-- **Pass mark, cards:** @CARDS@
+- **Pass mark, cards:** met. Nine campaigns to 2200, played by scripts as the United States, Iran and Brazil, dealt 530–589 cards each. None came up more than 3 times in any 50 years.
 - **Pass mark, priorities:** in 12 years as the United States, 2 of the 36 cards seen from 2150 were also seen from 1999. The alerts differ too: ambitions and faction demands in 1999, war weariness and debt in 2150.
-- **Targets:** output in 2200 is 25–31 times 1999 (target 20–40). @BORDERS@
-- **Known:** the industrial capacity check still fails after about 2120, as it did before Milestone 4. Factories exceed needs by about 80%.
+- **Targets:** output in 2200 is 25–32 times 1999 (target 20–40). Borders are **below target on average**: 5–13% of provinces changed hands (target 10–15%). Results vary with the campaign. Cheaper land in peace deals, and AI attackers that held out for 60% of their goal, made no clear difference, so neither was kept. Only about a quarter of late wars move a border.
+- **Late projects:** all eight now finish before 2200 in most campaigns. In one of the last three the First Starship was still unfinished.
+- **Known:** the industrial capacity check still fails somewhere after 2120, as it did before Milestone 4. Factories exceed needs by about 80%.
 
 ### Milestone 6: a build other people can play
 
