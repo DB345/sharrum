@@ -103,7 +103,7 @@ public partial class Main
         void Fit()
         {
             var vp=GetViewportRect().Size;
-            var size=new Vector2(Math.Min(Math.Clamp(vp.X*0.60f,960,1110),vp.X-32),Math.Min(850,vp.Y-80));
+            var size=new Vector2(Math.Min(Math.Clamp(vp.X*0.60f,960,1110),vp.X-32),Math.Min(850,vp.Y-180));
             // On a small screen, stand beside the National watch instead of over it.
             float shift=Math.Min(0,vp.X-Outliner.WidthFor(vp.X)-44-size.X/2-vp.X/2);
             shift=Math.Max(shift,8-(vp.X-size.X)/2);

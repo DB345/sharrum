@@ -19,10 +19,10 @@ public partial class BudgetPanel : PanelContainer
     public event Action<ICommand>? CommandIssued;
     public event Action? CloseRequested;
 
-    public const int Width = 460;
+    public const int Width = 540;
     private VBoxContainer _body = null!;
     private Label _title = null!, _summary = null!, _lines = null!, _balance = null!, _stability = null!, _strain = null!;
-    private ScrollContainer _expenses = null!;
+    private VBoxContainer _expenses = null!;
     private CheckBox _relief = null!;
     private CrisisView? _crises;
     private CheckBox _auto = null!;
@@ -34,12 +34,20 @@ public partial class BudgetPanel : PanelContainer
     {
         CustomMinimumSize = new Vector2(Width, 0);
         AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
-        _body = new VBoxContainer();
-        _body.AddThemeConstantOverride("separation", 6);
-        AddChild(_body);
-
+        var column = new VBoxContainer();
+        AddChild(column);
         var head = new HBoxContainer();
-        _body.AddChild(head);
+        column.AddChild(head);
+        // Keep the close action fixed and give the whole form one scroll owner.
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        column.AddChild(scroll);
+        _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _body.AddThemeConstantOverride("separation", 6);
+        scroll.AddChild(_body);
         _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         UiTheme.Title(_title);
         head.AddChild(_title);
@@ -60,11 +68,7 @@ public partial class BudgetPanel : PanelContainer
         _body.AddChild(_strain);
         _body.AddChild(new HSeparator());
 
-        _expenses = new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            CustomMinimumSize = new Vector2(0, 128)
-        };
+        _expenses = new VBoxContainer();
         _lines = new Label { MouseFilter = MouseFilterEnum.Pass };
         Tooltips.Attach(_lines, () => _econ is null ? null : new TooltipContent("Last month. Hover the treasury in the top bar for the same breakdown.", _econ.Expenses));
         _expenses.AddChild(_lines);
@@ -72,6 +76,8 @@ public partial class BudgetPanel : PanelContainer
         _balance = new Label();
         Tooltips.Attach(_balance, () => _econ == null ? null : new TooltipContent(null, FigureDetails.Budget(_econ)));
         _body.AddChild(_balance);
+        foreach (var text in new[] { _title, _summary, _stability, _strain, _lines, _balance })
+            text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _body.AddChild(new HSeparator());
 
         foreach (var (key, label) in new[] { ("tax", "Tax rate"), ("military", "Military"), ("development", "Development"), ("research", "Research"), ("social", "Social") })
@@ -215,6 +221,6 @@ public partial class BudgetPanel : PanelContainer
             _auto.ButtonPressed = e.AutoInvest;
             _updating = false;
         }
-        ResetSize();
+
     }
 }

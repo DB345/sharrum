@@ -719,7 +719,7 @@ public partial class Main : Node2D
         {
             if (!p.Visible) continue;
             // A tab that has closed may have left the panel wider than it needs to be.
-            p.Size = new Vector2(p.GetCombinedMinimumSize().X, p.Size.Y);
+            p.Size = new Vector2(p.GetCombinedMinimumSize().X, p == _budget ? _lowerStrip.Position.Y - p.Position.Y - 6 : p.Size.Y);
             float w = p.Size.X;
             bool centred = p == _ledger || p == _tech;
             float x = w <= right - 12

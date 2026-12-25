@@ -58,6 +58,35 @@ public partial class TopBar : PanelContainer
         return rank < 0 ? Priority.Length : rank;
     }
 
+    private int _page;
+    private readonly List<Control> _figures = new();
+    private Label _pageNumber = null!;
+    private Control _strip = null!;
+
+    // A page break can only occur between indicators. Keep the actual controls
+    // (and their dynamic tooltips and click targets) on both sides of the break.
+    private void FitFigures()
+    {
+        if (_figures.Count == 0 || _strip.Size.X <= 0) return;
+        var starts = new List<int> { 0 };
+        float used = 0;
+        for (int i = 0; i < _figures.Count; i++)
+        {
+            float width = _figures[i].GetCombinedMinimumSize().X;
+            if (used > 0 && used + width > _strip.Size.X)
+            {
+                starts.Add(i);
+                used = 0;
+            }
+            used += width + _items.GetThemeConstant("separation");
+        }
+        _page = Math.Clamp(_page, 0, starts.Count - 1);
+        _pageNumber.Text = $"{_page + 1} / {starts.Count}";
+        starts.Add(_figures.Count);
+        for (int i = 0; i < _figures.Count; i++)
+            _figures[i].Visible = i >= starts[_page] && i < starts[_page + 1];
+    }
+
     private string _alertSignature = "";
 
     public override void _Ready()
@@ -154,10 +183,14 @@ public partial class TopBar : PanelContainer
         stack.AddChild(metrics);
         strip.SizeFlagsHorizontal=SizeFlags.ExpandFill;
         metrics.AddChild(strip);
+        _strip = strip;
+        strip.Resized += FitFigures;
+        _pageNumber = UiTheme.Caption(new Label { CustomMinimumSize = new(44,0), HorizontalAlignment = HorizontalAlignment.Center });
         foreach(int direction in new[]{-1,1})
         {
-            var arrow=SmallButton(direction<0?"‹":"›","Scroll national indicators");
-            arrow.Pressed+=()=>strip.ScrollHorizontal+=direction*300;
+            var arrow = SmallButton(direction < 0 ? "‹" : "›", direction < 0 ? "Previous national indicators" : "Next national indicators");
+            if (direction > 0) metrics.AddChild(_pageNumber);
+            arrow.Pressed += () => { _page += direction; FitFigures(); };
             metrics.AddChild(arrow);
         }
         _items = new HBoxContainer();
@@ -177,6 +210,7 @@ public partial class TopBar : PanelContainer
 
     public void Update(WorldSnapshot snap, NationalFlags flags, Func<Alert, bool> isDismissed)
     {
+        if (_snap?.PlayerNation != snap.PlayerNation) _page = 0;
         _snap = snap;
         bool waiting = snap.Cabinet?.Pending != null;
         _cabinet.Disabled = snap.Cabinet == null;
@@ -203,6 +237,7 @@ public partial class TopBar : PanelContainer
 
         foreach (var (key, item) in _itemLabels)
             if (!snap.TopBar.Any(t => t.Key == key)) item.Box.Hide();
+        _figures.Clear();
         int index = 0;
         foreach (var item in snap.TopBar.OrderBy(Rank))
         {
@@ -229,7 +264,7 @@ public partial class TopBar : PanelContainer
                 _items.AddChild(box);
                 _itemLabels[item.Key] = cell = (box, caption, value);
             }
-            cell.Box.Show();
+            _figures.Add(cell.Box);
             cell.Value.AddThemeColorOverride("font_color",item.Key=="treasury"?UiTheme.Gold:UiTheme.Text);
             if (cell.Box.GetIndex() != index) _items.MoveChild(cell.Box, index);
             index++;
@@ -237,6 +272,8 @@ public partial class TopBar : PanelContainer
             cell.Value.Text = item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—");
             cell.Box.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
         }
+
+        Callable.From(FitFigures).CallDeferred();
 
         var visible = snap.Alerts.Where(a => a.Now && !isDismissed(a)).ToList();
         var minor = snap.Alerts.Where(a => !a.Now && !isDismissed(a)).ToList();

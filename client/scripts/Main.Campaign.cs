@@ -226,7 +226,7 @@ public partial class Main
     {
         var v = GetViewportRect().Size;
         _outliner.Position = new(v.X - 232, 82);
-        _outliner.Size = new(220, Math.Max(140, v.Y - 165));
+        _outliner.Size = new(220, Math.Max(140, v.Y - 172));
         _ledger.Position = new((v.X - Ledger.Width) / 2, 80);
         _tech.Position = new(Math.Max(12,(v.X - TechPanel.Width) / 2), 80);
         _ai.Position = new(Math.Max(0,(v.X - 920) / 2), 80);

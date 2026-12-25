@@ -56,14 +56,21 @@ public partial class Main
         var size = GetViewportRect().Size;
         using var proc = System.Diagnostics.Process.GetCurrentProcess();
         GD.Print($"SURVEY {size} frame40_ms={Time.GetTicksMsec()} rss={proc.WorkingSet64}");
+        // With --disable-render-loop only render the settled frames. Benchmarks
+        // always need continuous rendering and are deliberately skipped here.
+        bool stills = OS.GetCmdlineArgs().Contains("--disable-render-loop");
         void Save(string name)
         {
+            if (stills) RenderingServer.ForceDraw();
             using var image = GetViewport().GetTexture().GetImage();
             if(image.SaveJpg($"{output}/{name}.jpg",0.91f)!=Error.Ok) throw new InvalidOperationException(name);
             GD.Print($"VIEW {name}");
             AuditLayout(name);
         }
-        foreach(var mode in new[]{MapMode.Political, MapMode.Terrain})
+        _off.Add("Briefing");
+        CloseDesk();
+        Move(new Vector2(2, 2));
+        foreach (var mode in stills ? Array.Empty<MapMode>() : new[] { MapMode.Political, MapMode.Terrain })
         {
             SetMapMode(mode);
             for(int i=0;i<5;i++) yield return true;
@@ -87,8 +94,13 @@ public partial class Main
             Save("Map-"+mode);
         }
         SetMapMode(MapMode.Political);
-        _off.Add("Briefing");
-        CloseDesk();
+        foreach (var arrow in new[] { "›", "‹" })
+        {
+            var button = Controls(_topBar).OfType<Button>().Single(b => b.Text == arrow);
+            Click(ScreenRect(button).GetCenter());
+            for (int j=0;j<4;j++) yield return true;
+            if (arrow == "›") Save("Indicators-next");
+        }
         foreach(var (panel,toggle) in new (Control,Action)[]{
             (_budget,ToggleBudget),(_trade,ToggleTrade),(_tech,ToggleTech),(_energy,ToggleEnergy),
             (_corporations,ToggleCorporations),(_politics,TogglePolitics),(_military,ToggleMilitary),
@@ -104,6 +116,13 @@ public partial class Main
                 if(panel.Visible && ScreenRect(panel).Intersects(ScreenRect(_outliner)) && _outliner.Visible) GD.Print($"COVERS {panel.GetType().Name} {tabs?.GetTabTitle(i)}");
                 GD.Print($"TAB {panel.GetType().Name} {i} {tabs?.GetTabTitle(i)} {ScreenRect(panel)}");
                 Save(panel.GetType().Name+"-"+i);
+                if (panel == _budget && Controls(panel).OfType<ScrollContainer>().FirstOrDefault() is {} form)
+                {
+                    form.ScrollVertical = (int)form.GetVScrollBar().MaxValue;
+                    for (int j=0;j<3;j++) yield return true;
+                    Save("Budget-end");
+                    form.ScrollVertical = 0;
+                }
             }
             toggle();
         }
@@ -247,7 +266,12 @@ public partial class Main
                 if(need>l.Size.X+2) GD.Print($"CUT {page} | {l.Text.Trim()} | {need-l.Size.X:F0} px");
             }
             if(c is ScrollContainer s && s.GetHScrollBar().Visible && s.HorizontalScrollMode!=ScrollContainer.ScrollMode.Disabled) GD.Print($"SIDEWAYS {page} | {s.GetParent().GetType().Name} {r}");
-            if(c is PanelContainer && c.GetParent() is CanvasLayer && !screen.Encloses(r)) GD.Print($"OFFSCREEN {page} | {c.GetType().Name} {r}");
+            if (c is not PanelContainer || c == _topBar || c == _lowerStrip ||
+                (c.GetParent() is not CanvasLayer && c != _desk)) continue;
+            if (!screen.Encloses(r)) GD.Print($"OFFSCREEN {page} | {c.GetType().Name} {r}");
+            foreach (var bar in new PanelContainer[] { _topBar, _lowerStrip })
+                if (bar.IsVisibleInTree() && r.Intersects(ScreenRect(bar)))
+                    GD.Print($"UNDERBAR {page} | {(bar == _topBar ? "top" : "bottom")} | {c.GetType().Name} {r}");
         }
     }
 
