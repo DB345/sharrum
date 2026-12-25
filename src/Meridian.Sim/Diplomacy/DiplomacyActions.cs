@@ -67,6 +67,8 @@ public static class DiplomacyActions
         SortTreaties(s);
         s.Nation(from).Diplomacy.Influence -= Cost(p, kind);
         s.Diplomacy.TreatiesSigned++;
+        Ideas.NationalDrive.Act(sim, from, x => x.DecisionTreaty);
+        Ideas.NationalDrive.Act(sim, to, x => x.DecisionTreaty);
         if (kind == "alliance") s.Diplomacy.AlliancesSigned++;
         DiplomacyModel.Touch(s);
         s.EconomyRevision++;

@@ -32,6 +32,8 @@
 | Rise among the powers | rank: start × 0.95, held 2 years | 20 | research +2.0%, manufacturing +2.0% |
 | Stay ahead | lead: start × 1.1, held 3 years | 20 | research +3.0%, tech +2.0% |
 | Reclaim lost land | reclaim: start -1, held 2 years | 20 | stability +0.1, army quality +2.0% |
+| A greater nation | land: start +4 provinces | 20 | extraction +3.0%, army quality +2.0% |
+| Masters of the region | puppets: start +1 | 20 | stability +0.05, services +2.0% |
 | A clean economy | transition: start +0.18 | 15 | transition +3.0%, tech +2.0% |
 | Earn the people's trust | legitimacy: start +12 (limit 70), held 4 years | 15 | stability +0.08, tax efficiency +0.5% |
 | Good neighbours | neighbours: start +20 (limit 10), held 4 years | 15 | services +2.0%, stability +0.05 |
@@ -42,5 +44,6 @@ AI nations choose by need and then pursue the goal: they shift budgets, court th
 
 ## Rules for new goals
 
+- The leader's temperament and dream change which goals are offered and chosen ([LEADERS.md](LEADERS.md)).
 - A new kind of goal needs a measure, a need and a value text in `Ambitions.cs`, and an AI action if the AI cannot already affect it.
 - The target must be out of reach on the first day and possible within the time limit.

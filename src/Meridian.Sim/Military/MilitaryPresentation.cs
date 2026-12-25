@@ -480,6 +480,7 @@ namespace Meridian.Sim.Military
             var powers = new double[s.Nations.Count + 1];
             foreach (var a in s.Military.Armies) powers[a.Owner] += MilitaryModel.ArmyPower(sim, a);
             var claims = new HashSet<int>(s.Provinces.Where(p => p.Cores.Contains(player) && p.Owner != player).Select(p => p.Owner));
+            claims.UnionWith(s.Nation(player).Focus.Claims.Select(c => s.Province(c.Province).Owner).Where(o => o > 0));
             var rows = new List<WarTargetRow>();
             foreach (var o in s.Nations)
             {

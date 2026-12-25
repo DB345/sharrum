@@ -387,7 +387,16 @@ public static class MilitaryModel
 
     /// <summary>Provinces the target owns on which we hold a core.</summary>
     public static List<int> Claims(GameState s, int nation, int target)
-        => s.Provinces.Where(p => p.Owner == target && p.Cores.Contains(nation)).Select(p => p.Id).ToList();
+    {
+        var claimed = s.Nation(nation).Focus.Claims;
+        return s.Provinces.Where(p => p.Owner == target && (p.Cores.Contains(nation) || claimed.Count > 0 && claimed.Any(c => c.Province == p.Id))).Select(p => p.Id).ToList();
+    }
+
+    /// <summary>True when the only claim on this target comes from a national focus: no lost homeland and no agency claim.</summary>
+    public static bool OnlyFocusClaim(GameState s, int nation, int target)
+        => s.Nation(nation).Focus.Claims.Any(c => s.Province(c.Province).Owner == target)
+           && s.Nation(nation).Agency.Claims.GetValueOrDefault(target) <= s.Clock.Date.DayNumber
+           && !s.Provinces.Any(p => p.Owner == target && p.Cores.Contains(nation));
 
     /// <summary>The casus belli this nation has against a target, best first (always ends with "none").</summary>
     public static List<string> CasusBelli(Simulation sim, int nation, int target)

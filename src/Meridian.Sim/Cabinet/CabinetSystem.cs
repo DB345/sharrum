@@ -198,6 +198,7 @@ public sealed class CabinetSystem : ISimSystem
         var o = e.Options[choice];
         var p = r.Policies[o.Policy];
         string effects = Effects(sim,n,o,with);
+        if (!expired) Ideas.NationalDrive.Act(sim, n.Id, x => x.DecisionAnswer);
         Meridian.Sim.Finance.Ledger.Post(n.Economy, "Cabinet decisions", (Funds(n,p.Cash)));
         Meridian.Sim.Finance.Ledger.Debt(n.Economy, "Cabinet decisions", Math.Max(0,n.Economy.Debt + Funds(n,p.Debt)) - n.Economy.Debt);
         n.Economy.DevelopmentFund += Funds(n,p.Development);

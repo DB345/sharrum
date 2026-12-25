@@ -178,7 +178,7 @@ public partial class Main
         _formation.Visible = snap.PlayerNation == _overviewId && snap.Formation != null;
         string leadership = "";
         if (snap.PoliticsWorld is { } w && w.Government[r.Nation] >= 0)
-            leadership = $"{w.Governments[w.Government[r.Nation]].Name}   ·   {w.Leader[r.Nation]}\n" +
+            leadership = $"{w.Governments[w.Government[r.Nation]].Name}   ·   {w.Leader[r.Nation]}, {w.Character[r.Nation]}\n" +
                 $"Approval {w.Approval[r.Nation]:N0}%    Legitimacy {w.Legitimacy[r.Nation]:N0}\n\n";
         _overviewText.Text = $"{r.Continent}    ·    Capital {r.Capital}    ·    {r.Provinces} provinces\n\n" +
             leadership + $"Population {People(r.Population)}    ·    GDP {Money(r.Gdp)}\n" +
@@ -209,6 +209,7 @@ public partial class Main
         }
         switch (key)
         {
+            case "plants": OpenDesk("Factories"); break;
             case "corp": Open(_corporations, ToggleCorporations); break;
             case "econ": Open(_budget, ToggleBudget); break;
             case "trade": case "factory": Open(_trade, ToggleTrade); break;
@@ -222,9 +223,9 @@ public partial class Main
                 Open(_politics, TogglePolitics);
                 _politics.ShowTab(key switch { "election" => 2, "demand" or "protest" => 1, "event" => 4, _ => 0 });
                 break;
-            case "ideas": case "ambition":
+            case "ideas": case "ambition": case "focus": case "drive":
                 Open(_politics, TogglePolitics);
-                _politics.ShowTab(key == "ambition" ? Ui.PoliticsPanel.AmbitionsTab : alert.Key.StartsWith("ideas_path") ? 6 : 5);
+                _politics.ShowTab(key is "focus" or "drive" ? Ui.PoliticsPanel.FocusTab : key == "ambition" ? Ui.PoliticsPanel.AmbitionsTab : alert.Key.StartsWith("ideas_path") ? 6 : 5);
                 break;
             case "movement": case "gap": case "loose": case "offer": case "resolution": case "council":
             case "sanctioned": case "unrecognized": case "bloc": case "dip":

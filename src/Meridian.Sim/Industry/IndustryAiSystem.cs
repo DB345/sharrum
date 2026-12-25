@@ -44,6 +44,9 @@ public sealed class IndustryAiSystem : ISimSystem
             var d = cat.Industries[i];
             var l = ni.Lines[i];
             if (l.Required <= 0) continue;
+            // Nothing is worth building where plants already stand idle, unless a war needs them.
+            bool enough = l.Capacity + l.Pipeline + pipeline[i] >= l.Required * (r.Headroom + (d.Good >= 0 ? r.ExportRoom : 0));
+            if (enough && !(war && d.Equipment >= 0 && l.Fill < 0.95)) continue;
             double gap = Math.Max(0, l.Required * r.Headroom - l.Capacity - l.Pipeline - pipeline[i]) / l.Required;
             double strategic = d.Strategic && l.ImportShare > r.DependenceThreshold
                 ? l.ImportShare * (l.Supplier > 0 && n.Rivals.Contains(l.Supplier) ? 1.5 : 1) : 0;
@@ -55,6 +58,28 @@ public sealed class IndustryAiSystem : ISimSystem
             if (score > bestScore) { bestScore = score; best = i; }
         }
         return (best, bestScore);
+    }
+
+    /// <summary>
+    /// Keeps open what the nation cannot do without: strategic industries, and in state-led economies any industry with real customers.
+    /// Industries that are merely too large are left to shrink.
+    /// </summary>
+    private static void Rescue(Simulation sim, IndustryCatalog cat, World.NationState n, NationIndustry ni)
+    {
+        var r = cat.Rules;
+        var e = n.Economy;
+        double room = e.DefaultMonthsLeft == 0 && e.Austerity <= 0 && e.DebtRatio < r.AiDebtLimit && !Departments.Saving(n, Departments.Industry) ? e.Gdp * r.AiRescueShare / 12 : 0;
+        for (int i = 0; i < cat.Count; i++)
+        {
+            var (d, l) = (cat.Industries[i], ni.Lines[i]);
+            bool needed = l.Capacity < l.Required * r.Headroom && (d.Strategic || ni.Policy == IndustrialPolicy.StateLed);
+            double cost = IndustryModel.RescueCost(r, d, l);
+            bool want = needed && cost <= room && (l.Rescue || l.Closing);
+            if (want) room -= cost;
+            if (want == l.Rescue) continue;
+            new IndustryRescueCommand { Nation = n.Id, Industry = d.Id, On = want }.Apply(sim);
+            Departments.Note(sim, n, Departments.Industry, want ? $"Paying to keep {d.Name.ToLowerInvariant()} open." : $"Stopped paying to keep {d.Name.ToLowerInvariant()} open.");
+        }
     }
 
     private static void Review(Simulation sim, IndustryCatalog cat, World.NationState n, NationIndustry ni)
@@ -70,6 +95,7 @@ public sealed class IndustryAiSystem : ISimSystem
         var setPolicy = new IndustryPolicyCommand { Nation = n.Id, Policy = policy };
         if (setPolicy.Validate(sim) == null) setPolicy.Apply(sim);
 
+        Rescue(sim, cat, n, ni);
         var (best, score) = BestNeed(sim, cat, n, ni);
         double thrift = Math.Clamp(1 - 0.5 * e.AiThrift, 0.3, 1.2);
         if (best < 0 || score * thrift < r.AiMinScore) return;

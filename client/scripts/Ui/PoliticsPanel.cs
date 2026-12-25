@@ -119,6 +119,7 @@ public partial class PoliticsPanel : PanelContainer
         _paths.AddThemeConstantOverride("v_separation", 14);
 
         _ambitions = Box("Ambitions");
+        _focus = Box("Focus");
     }
 
     private VBoxContainer Box(string name)
@@ -185,14 +186,16 @@ public partial class PoliticsPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
-        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && ReferenceEquals(snap.PlayerAmbitions, _a) && _w is not null) return;
+        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && ReferenceEquals(snap.PlayerAmbitions, _a) && ReferenceEquals(snap.PlayerFocus, _f) && _w is not null) return;
         _p = snap.PlayerPolitics;
         _w = snap.PoliticsWorld;
         _i = snap.PlayerIdeas;
         _a = snap.PlayerAmbitions;
-        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths, _ambitions }) Clear(g);
+        _f = snap.PlayerFocus;
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths, _ambitions, _focus }) Clear(g);
         UpdateIdeas(_i, snap.PlayerNation);
         UpdateAmbitions(_a);
+        UpdateFocus(_f);
         if (_w is null) return;
         UpdateWorld(snap, _w);
         _metrics.Visible = ApprovalTrend.Visible = _leader.Visible = _migration.Visible = _p != null;
@@ -214,7 +217,8 @@ public partial class PoliticsPanel : PanelContainer
         _legitimacyBar.Value = p.Legitimacy;
         _risk.Text = $"{p.CoupRiskYearly:P1}";
         _leader.Text = $"{p.Leader}, {p.LeaderAge}   ·   Backed by {p.LeaderFaction}";
-        _overview.Text = string.Join("\n", p.Traits.Select(t => $"{t.Name}  ·  {t.Description}").Append(p.GovernmentDescription)) +
+        _overview.Text = (snap.PlayerFocus is { Leader.Length: > 0 } pf ? pf.Leader + "\n" : "") +
+            string.Join("\n", p.Traits.Select(t => $"{t.Name}  ·  {t.Description}").Append(p.GovernmentDescription)) +
             (p.Council is not null ? $"\n{p.Council}" : "");
         _migration.Text = $"Immigrants {p.ImmigrantShare:P1}   ·   Last year {Meridian.Sim.Economy.EconomyPresentation.People(p.Immigrants)} arrived and {Meridian.Sim.Economy.EconomyPresentation.People(p.Emigrants)} left\n" +
             $"Separatism {p.AverageSeparatism:0} average   ·   {p.RebellingProvinces} provinces in open rebellion (B)";

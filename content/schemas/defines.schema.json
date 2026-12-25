@@ -53,7 +53,7 @@
     "ai_corporation",
     "urban",
     "ideas",
-    "departments", "first_year", "stand_ins", "ambitions", "war_aims"
+    "departments", "first_year", "stand_ins", "ambitions", "war_aims", "drive"
   ],
   "properties": {
     "multiplayer_player_limit": { "type": "integer", "minimum": 2, "maximum": 32 },
@@ -7029,6 +7029,35 @@
         "win_score": { "type": "number", "minimum": 0, "maximum": 100 },
         "legitimacy": { "type": "number", "minimum": 0 },
         "influence": { "type": "number", "minimum": 0 }
+      }
+    },
+    "drive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "adjust_rate", "enough", "focus", "ambition", "works", "works_max", "investment", "investment_max", "war", "decisions_max", "decisions_fade", "growth_loss", "stability", "strain", "treaty", "trade_agreement", "answer", "reform", "build", "province_won"],
+      "properties": {
+        "$comment": { "type": "string" },
+        "start": { "type": "number", "minimum": 0, "description": "Drive of every nation when the campaign begins." },
+        "adjust_rate": { "type": "number", "minimum": 0, "description": "Share of the gap to the target that drive closes each month." },
+        "enough": { "type": "number", "minimum": 0, "description": "Drive from which nothing is lost." },
+        "focus": { "type": "number", "minimum": 0, "description": "Points from a national focus under way." },
+        "ambition": { "type": "number", "minimum": 0, "description": "Points from an ambition under way." },
+        "works": { "type": "number", "minimum": 0, "description": "Points per public plant being built." },
+        "works_max": { "type": "number", "minimum": 0, "description": "Most points from public plants." },
+        "investment": { "type": "number", "minimum": 0, "description": "Points per 1% of GDP of development and research budget above the start." },
+        "investment_max": { "type": "number", "minimum": 0, "description": "Most points from investment." },
+        "war": { "type": "number", "minimum": 0, "description": "Points while at war." },
+        "decisions_max": { "type": "number", "minimum": 0, "description": "Most points from recent decisions." },
+        "decisions_fade": { "type": "number", "minimum": 0, "description": "Share of decision points that fades each month." },
+        "growth_loss": { "type": "number", "minimum": 0, "description": "Share of development growth lost with no drive." },
+        "stability": { "type": "number", "minimum": 0, "description": "Stability lost with no drive." },
+        "strain": { "type": "number", "minimum": 0, "description": "Strain with no drive." },
+        "treaty": { "type": "number", "minimum": 0, "description": "Points for a treaty signed." },
+        "trade_agreement": { "type": "number", "minimum": 0, "description": "Points for a trade agreement." },
+        "answer": { "type": "number", "minimum": 0, "description": "Points for a cabinet decision answered in time." },
+        "reform": { "type": "number", "minimum": 0, "description": "Points for a national reform." },
+        "build": { "type": "number", "minimum": 0, "description": "Points for a province development ordered by hand." },
+        "province_won": { "type": "number", "minimum": 0, "description": "Points per province won or bought." }
       }
     },
     "ambitions": {

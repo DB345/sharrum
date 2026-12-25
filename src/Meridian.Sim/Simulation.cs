@@ -114,6 +114,7 @@ public sealed class Simulation
         Logistics.LogisticsSystem.Initialize(sim);
         Finance.FinanceSystem.Initialize(sim);
         Ideas.Ambitions.Initialize(sim);
+        Ideas.NationalDrive.Initialize(sim);
         Ages.AgeSystem.Initialize(sim);
         return sim;
     }

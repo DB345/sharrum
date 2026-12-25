@@ -645,6 +645,7 @@ public static class MilitaryActions
         var ep = EconomyParams.For(sim.Content);
         var fn = s.Nation(from);
         var tn = s.Nation(to);
+        Ideas.NationalDrive.Act(sim, to, x => x.DecisionProvince * provinces.Count);
         double fromGdp = Math.Max(1e-9, fn.Economy.Gdp);
         double moved = provinces.Sum(x => Math.Max(0, s.Province(x).Gdp));
         bool annexed = provinces.Count == s.Provinces.Count(x => x.Owner == from);

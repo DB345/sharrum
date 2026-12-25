@@ -106,3 +106,31 @@ public sealed class IndustryPolicyCommand : IPlayerCommand
         sim.State.EconomyRevision++;
     }
 }
+
+/// <summary>Pays to keep a troubled industry open, or stops paying.</summary>
+[CommandType("industry.rescue")]
+public sealed class IndustryRescueCommand : IPlayerCommand
+{
+    public int Nation { get; set; }
+    public string Industry { get; set; } = "";
+    public bool On { get; set; }
+    public string? Validate(Simulation sim)
+    {
+        var cat = IndustryCatalog.For(sim.Content);
+        int i = cat.IndexOf(Industry);
+        if (i < 0) return "Unknown industry.";
+        if (!sim.State.Industry.Nations.TryGetValue(Nation, out var ni)) return "No industrial base.";
+        var l = ni.Lines[i];
+        if (l.Rescue == On) return On ? "We already pay to keep it open." : "We are not paying for this industry.";
+        if (!On) return null;
+        if (l.Distress <= cat.Rules.RescueEnds) return "It does not need help.";
+        var e = sim.State.Nation(Nation).Economy;
+        return e.DefaultMonthsLeft > 0 ? "No credit while in default." : e.Treasury < IndustryModel.RescueCost(cat.Rules, cat.Industries[i], l) ? "The treasury cannot cover the first month." : null;
+    }
+    public void Apply(Simulation sim)
+    {
+        sim.State.Industry.Nations[Nation].Lines[IndustryCatalog.For(sim.Content).IndexOf(Industry)].Rescue = On;
+        sim.State.Industry.Revision++;
+        sim.State.EconomyRevision++;
+    }
+}

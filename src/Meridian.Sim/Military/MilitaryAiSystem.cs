@@ -478,12 +478,14 @@ public sealed class MilitaryAiSystem : ISimSystem
             // The most justified cause we have. Quiet times (tension above 1) lower the bar, down to weak causes.
             string? cb = null;
             double just = 0;
+            // Land claimed by a national focus is a thinner cause than a homeland lost: it does not outrank an old rivalry.
+            bool thin = MilitaryModel.OnlyFocusClaim(s, n.Id, o.Id);
             foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
             {
                 double j = MilitaryModel.Justification(p, c, op);
                 if (j < p.AiWarJustified / Math.Max(1, tension)) continue;
                 // A justified cause with something concrete to win beats plain rivalry, however bitter.
-                double rank = c is "rival" or "none" ? j : j + 10;
+                double rank = c is "rival" or "none" || c == "claim" && thin ? j : j + 10;
                 if (rank > just) { cb = c; just = rank; }
             }
             if (just > 10) just -= 10;
@@ -492,7 +494,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             // ...and a smaller edge in strength (never less than parity)
             double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
-            double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, "rival" => p.AiWarRivalFactor, _ => p.AiWarAimFactor };
+            double chance = p.AiWarChance * cb switch { "claim" => thin ? Ideas.FocusCatalog.For(sim.Content).Rules.AiClaimWar : p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, "rival" => p.AiWarRivalFactor, _ => p.AiWarAimFactor };
             // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
             chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
             if (Deterrence.Strategy.Gap(s, o)) chance *= sim.Content.Defines.GetDouble("deterrence.ai_gap_factor");
@@ -500,6 +502,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
+            chance *= Leaders.War(sim, n, o.Id);
+            if (Ideas.Ambitions.AiGoal(sim, n) is "land" or "puppets" or "reclaim") chance *= Ideas.FocusCatalog.For(sim.Content).Rules.AiAmbitionWar;
             // Fear of sanctions and coalitions.
             chance *= Brakes.WarRisk(sim, n.Id, just >= p.AiWarJustified);
             var value = sim.Ai.Foreign(n, o, chance);
@@ -676,9 +680,10 @@ public sealed class MilitaryAiSystem : ISimSystem
         // A small neighbour we fully hold can be swallowed; a weak one whose capital we hold can be controlled.
         if (goal is "claim" or "humiliate")
         {
-            bool grasping = PoliticsModel.Traits(PoliticsCatalog.For(sim.Content), s.Nation(winner).Politics).Any(t => t.Id == "hawk");
+            bool grasping = Leaders.Grasping(sim, s.Nation(winner));
             if (grasping && TryAdd(new PeaceTerm { Kind = "annex" })) return terms;
-            TryAdd(new PeaceTerm { Kind = "puppet" });
+            // Land we went to war for is worth more than control over a government.
+            if (w.Goal.Count == 0 || winner != w.AttackerLeader) TryAdd(new PeaceTerm { Kind = "puppet" });
         }
         // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.
         var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller)).Select(x => x.Id).ToList();

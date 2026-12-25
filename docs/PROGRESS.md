@@ -1,5 +1,28 @@
 # Progress
 
+## Alpha 6.9 · Focus and Factories integration · 2026-12-25
+
+The visual branch incorporates `claude/alpha-6.9-base` through `fd83797` (also `4cfa40b` and `d61bd56`) on top of `7980dd2` with a single parent. Use `fd83797` as the upstream comparison point. Claude's base supplies the game changes and save format 23. The integrated `src/` and `content/` trees match that revision exactly.
+
+- **Politics → Focus.** National drive and its target sit alongside the current focus. The progress meter has a time estimate and a percentage. All four branches retain their order, requirements, choices and hover details. Symbols and a key distinguish completed, active and unavailable choices.
+- **Factories.** A meter, status text and hover explanation show distress for the selected industry. Eligible plants show the monthly cost and the existing actions to start or end support. Money uses the same units as Budget.
+- **Interactive checks.** Both client builds compiled cleanly. In Godot 4.4.1 .NET at 1366×768 and 1920×1080, the US started Rearm the nation and stopped it. A separate test save set steel distress to 62% and flagged closures. The probe verified Keep plants open and Stop paying against the resulting snapshots at both sizes. The focus sequence also passed on the version 21 sample at 1366×768.
+- **Layout.** Each new-game survey captured 93 views including all 23 map modes, with no clipping, sideways scroll or bar overlap reports. Checked map tips, icons, legends, political palette and 114 command families. Regenerated the code map.
+- **Campaign.** Seed 1 reached 2050 in the headless observer. A Saint Lucia test copy with 96 debt entries and four projects accepted 12 loans through validated orders. The save round trip preserved the state hash. Both resolutions passed a 95-view survey including the last project and loan rows. The 26 focused tests for industry, drive and focus passed.
+- **Camera.** One sequential comparison at 1366×768 using Mesa llvmpipe software rendering on the same host during the simulation suite. Each stage used 32 wall-clock intervals and fixed 60 Hz input steps. Both runs preserved the cursor anchor. The figures do not establish hardware performance.
+
+| Stage | Claude median / p95 (ms) | Integrated median / p95 (ms) |
+| --- | --- | --- |
+| Pan | 338.1 / 365.9 | 332.5 / 347.1 |
+| Zoom | 388.0 / 428.8 | 380.2 / 407.7 |
+| Settle | 334.3 / 401.9 | 343.4 / 364.5 |
+
+### Playtest checklist
+
+1. At 1366×768, hover a locked focus, choose a permitted one and check its progress after a month.
+2. Follow a closure alert to Factories. Compare the reasons, estimated payment and status before and after supporting an industry.
+3. Load a copy of an older campaign. Check the last factory project and Treasury loan, then pan and zoom on the intended GPU.
+
 ## Alpha 6.9 visual framework · 2026-12-24
 
 Branch `chatgpt/alpha-6.9-visual-framework` starts at `claude/alpha-6.9-base` (`f36be6f`). Only client presentation, documentation and the map-tip checker changed. The simulation, content, orders, networking and save format 21 are unchanged.
@@ -145,12 +168,40 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Tester kit:** message, ten questions and how to judge them. See [TESTERS.md](TESTERS.md).
 - **Open, needs people:** frame rates on ordinary PCs, a minimum PC, and 5–10 outside testers. The pass mark (half start a second session) cannot be measured without them.
 
+### Additions after Milestone 6 (owner's answers, 25 December)
+
+- **Playable speeds:** 1, 2, 4, 8 and 16 days a second. A year at full speed takes about 23 seconds.
+- **Struggling factories:** industries fall into distress and close plants. The player or the AI can pay to keep them open. See [FACTORIES.md](FACTORIES.md).
+- **Leaders with character:** a temperament and a dream steer wars, ambitions and focuses. See [LEADERS.md](LEADERS.md).
+- **National focus tree:** 39 focuses in four branches, with claims on real provinces. See [FOCUSES.md](FOCUSES.md).
+- **National drive:** a nation that does nothing stagnates. Building tall is enough to avoid it. See [DRIVE.md](DRIVE.md).
+- **New nations keep clean books:** they no longer inherit their parent's open treasury entries.
+
+Campaigns to 2200, seeds 1 to 3:
+
+| Check | Result |
+|---|---|
+| World output against 1999 | 30× in all three |
+| Industrial capacity against need | 1.03 to 1.18 (before: up to 2.3) |
+| Wars per decade | 12 to 25 in 58 of 60 decades. **Two exceed the limit of 25:** 35 (seed 1, 2180s) and 28 (seed 3, 2110s) |
+| Wars fought over claims | 34 to 44% |
+| Government changes per decade | 17 to 40, inside the limits |
+| Land held by a nation other than its 1999 owner in 2199 | 3.4 to 4.2%. Conquest is still slower than the 10 to 15% target |
+
 ### Milestone 3: pass mark
 
 - **No scripted strategy wins from all three nations:** met, narrowly.
 - **Play Ethiopia for 10 years without the docs and always name your next goal:** needs a person. See the first playtest item below.
 
 ### Playtest checklist
+
+Additions:
+
+1. Play a year at speed 5 and at speed 3. Are the steps right, or should one be faster?
+2. Open Politics (I) → Focus. Choose "Rearm the nation", then "Rightful borders". Do you understand which land you may now fight for, and from whom?
+3. Play a peaceful nation with "Build tall" focuses only. Does the drive line stay above 40, and does it feel fair?
+4. Give no orders for three years. Is the warning clear about what to do?
+5. Open World (F2) → Factories in a recession. Is it clear why an industry closes and what it costs to keep it open?
 
 Milestones 4 to 6:
 

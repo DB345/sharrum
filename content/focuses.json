@@ -1,0 +1,363 @@
+{
+  "$comment": "National focus tree (docs/FOCUSES.md). A nation works on one focus at a time. requires: all of these first. excludes: taking one closes the other. effects use the technology effect format and are permanent. claims: provinces claimed on a weak or disliked neighbour. goodwill: opinion gained with every land neighbour. repeat: can be done again; its effects do not add up.",
+  "rules": {
+    "claimYears": 20,
+    "claimOpinion": -45,
+    "claimResent": -35,
+    "claimDecay": 1.5,
+    "claimMaxShare": 0.4,
+    "claimPower": 1.2,
+    "goodwillDecay": 1.0,
+    "breadth": 0.87,
+    "aiAmbitionWar": 1.5,
+    "aiClaimWar": 0.6
+  },
+  "branches": [
+    {
+      "id": "power",
+      "name": "Arms and conquest",
+      "focuses": [
+        {
+          "id": "rearm",
+          "name": "Rearm the nation",
+          "requires": [],
+          "years": 3,
+          "why": "New weapons, new barracks and a call to serve.",
+          "effects": {"military.quality": 0.02}
+        },
+        {
+          "id": "war_college",
+          "name": "A modern war college",
+          "requires": ["rearm"],
+          "years": 3,
+          "why": "Officers learn to fight the next war, not the last one.",
+          "effects": {"military.quality": 0.03}
+        },
+        {
+          "id": "arsenal",
+          "name": "Arsenal economy",
+          "requires": ["rearm"],
+          "years": 4,
+          "why": "Factories that can turn from cars to tanks.",
+          "effects": {"output.manufacturing": 0.015}
+        },
+        {
+          "id": "rightful_borders",
+          "name": "Rightful borders",
+          "requires": ["rearm"],
+          "years": 3,
+          "why": "Maps in every classroom show the land that should be ours. Gives claims on a neighbour.",
+          "claims": 3
+        },
+        {
+          "id": "master_the_skies",
+          "name": "Master the skies",
+          "requires": ["war_college"],
+          "years": 4,
+          "why": "Whoever holds the air holds the ground.",
+          "effects": {"military.air": 0.04}
+        },
+        {
+          "id": "road_to_empire",
+          "name": "Road to empire",
+          "requires": ["rightful_borders", "war_college"],
+          "years": 4,
+          "why": "We stop apologising for strength. Gives more claims, and neighbours will fear us.",
+          "effects": {"military.quality": 0.04},
+          "claims": 5,
+          "excludes": ["fortress_nation"],
+          "legitimacy": -4
+        },
+        {
+          "id": "fortress_nation",
+          "name": "Fortress nation",
+          "requires": ["war_college"],
+          "years": 4,
+          "why": "No one will ever march here again.",
+          "effects": {"military.quality": 0.03, "stability": 0.1},
+          "excludes": ["road_to_empire"],
+          "legitimacy": 4
+        },
+        {
+          "id": "spoils_of_war",
+          "name": "Spoils of war",
+          "requires": ["road_to_empire", "arsenal"],
+          "years": 4,
+          "why": "New provinces must pay for the army that won them.",
+          "effects": {"extraction": 0.04, "tax_efficiency": 0.005}
+        },
+        {
+          "id": "one_region_one_flag",
+          "name": "One region, one flag",
+          "requires": ["road_to_empire"],
+          "years": 5,
+          "why": "The whole neighbourhood under one government. Gives many claims.",
+          "effects": {"military.quality": 0.02},
+          "claims": 8
+        },
+        {
+          "id": "press_claims",
+          "name": "Press new claims",
+          "requires": ["road_to_empire"],
+          "years": 5,
+          "why": "There is always another border. Can be repeated.",
+          "claims": 4,
+          "repeat": true
+        },
+        {
+          "id": "standing_guard",
+          "name": "Standing guard",
+          "requires": ["fortress_nation"],
+          "years": 5,
+          "why": "Exercises, reserves and full depots. Can be repeated.",
+          "legitimacy": 5,
+          "repeat": true
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "Build tall",
+      "focuses": [
+        {
+          "id": "national_plan",
+          "name": "A national plan",
+          "requires": [],
+          "years": 3,
+          "why": "Roads, ports and power, in that order.",
+          "effects": {"output.manufacturing": 0.01}
+        },
+        {
+          "id": "open_the_mines",
+          "name": "Open up the land",
+          "requires": ["national_plan"],
+          "years": 3,
+          "why": "Survey everything and use what we find.",
+          "effects": {"extraction": 0.05}
+        },
+        {
+          "id": "machine_age",
+          "name": "New machine age",
+          "requires": ["national_plan"],
+          "years": 4,
+          "why": "Replace old plants before they close by themselves.",
+          "effects": {"output.manufacturing": 0.02}
+        },
+        {
+          "id": "green_fields",
+          "name": "Better farms",
+          "requires": ["national_plan"],
+          "years": 3,
+          "why": "Seed, water and roads to market.",
+          "effects": {"output.agriculture": 0.03}
+        },
+        {
+          "id": "state_champions",
+          "name": "State champions",
+          "requires": ["machine_age"],
+          "years": 4,
+          "why": "A few great firms, backed by the state.",
+          "effects": {"output.manufacturing": 0.025},
+          "excludes": ["open_markets"]
+        },
+        {
+          "id": "open_markets",
+          "name": "Open markets",
+          "requires": ["machine_age"],
+          "years": 4,
+          "why": "Let a thousand firms compete.",
+          "effects": {"output.services": 0.02, "output.tech": 0.01},
+          "excludes": ["state_champions"]
+        },
+        {
+          "id": "honest_taxes",
+          "name": "Honest taxes",
+          "requires": ["national_plan"],
+          "years": 3,
+          "why": "Everyone pays, and everyone sees where it goes.",
+          "effects": {"tax_efficiency": 0.01}
+        },
+        {
+          "id": "great_cities",
+          "name": "Great cities",
+          "requires": ["machine_age", "honest_taxes"],
+          "years": 5,
+          "why": "Dense, fast and worth moving to.",
+          "effects": {"output.services": 0.02}
+        },
+        {
+          "id": "cheap_power",
+          "name": "Cheap power for all",
+          "requires": ["great_cities"],
+          "years": 4,
+          "why": "Every factory and home on a strong grid.",
+          "effects": {"power_demand": -0.02}
+        },
+        {
+          "id": "renewal",
+          "name": "National renewal",
+          "requires": ["great_cities"],
+          "years": 5,
+          "why": "Rebuild what has grown old. Can be repeated.",
+          "legitimacy": 5,
+          "repeat": true
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "name": "People and learning",
+      "focuses": [
+        {"id": "schools_first", "name": "Schools first", "requires": [], "years": 3, "why": "A teacher and a roof for every class.", "effects": {"research": 0.01}},
+        {
+          "id": "clinics",
+          "name": "A clinic in every town",
+          "requires": ["schools_first"],
+          "years": 3,
+          "why": "Fewer funerals, more workers.",
+          "effects": {"mortality": 0.03}
+        },
+        {
+          "id": "social_contract",
+          "name": "A new social contract",
+          "requires": ["schools_first"],
+          "years": 4,
+          "why": "The state promises, and keeps its word.",
+          "effects": {"stability": 0.12},
+          "excludes": ["national_unity"]
+        },
+        {
+          "id": "national_unity",
+          "name": "National unity",
+          "requires": ["schools_first"],
+          "years": 4,
+          "why": "One people, one story.",
+          "effects": {"stability": 0.08, "military.quality": 0.01},
+          "legitimacy": 6,
+          "excludes": ["social_contract"]
+        },
+        {
+          "id": "universities",
+          "name": "Great universities",
+          "requires": ["schools_first"],
+          "years": 4,
+          "why": "The best minds should want to come here.",
+          "effects": {"research": 0.03}
+        },
+        {
+          "id": "silver_years",
+          "name": "Good old age",
+          "requires": ["clinics"],
+          "years": 4,
+          "why": "An ageing nation can still be a strong one.",
+          "effects": {"mortality": 0.03, "stability": 0.05}
+        },
+        {
+          "id": "frontier_science",
+          "name": "Frontier science",
+          "requires": ["universities"],
+          "years": 5,
+          "why": "Laboratories that answer questions nobody has asked yet.",
+          "effects": {"research": 0.04, "output.tech": 0.02}
+        },
+        {
+          "id": "culture",
+          "name": "A golden age of culture",
+          "requires": ["universities"],
+          "years": 4,
+          "why": "Books, films and music the world wants.",
+          "effects": {"output.services": 0.015},
+          "influence": 60
+        },
+        {
+          "id": "civic_pride",
+          "name": "Civic pride",
+          "requires": ["silver_years"],
+          "years": 5,
+          "why": "Festivals, parks and clean streets. Can be repeated.",
+          "legitimacy": 7,
+          "repeat": true
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "name": "Friends and influence",
+      "focuses": [
+        {"id": "new_embassies", "name": "New embassies", "requires": [], "years": 3, "why": "We cannot be heard where we are not present.", "influence": 60},
+        {
+          "id": "trade_missions",
+          "name": "Trade missions",
+          "requires": ["new_embassies"],
+          "years": 3,
+          "why": "Every ambassador is also a salesman.",
+          "effects": {"output.services": 0.01},
+          "influence": 30
+        },
+        {
+          "id": "good_neighbour_policy",
+          "name": "Good neighbour policy",
+          "requires": ["new_embassies"],
+          "years": 3,
+          "why": "Every neighbour thinks better of us.",
+          "goodwill": 20,
+          "influence": 20
+        },
+        {
+          "id": "aid_programme",
+          "name": "Aid programme",
+          "requires": ["good_neighbour_policy"],
+          "years": 4,
+          "why": "Help given is remembered longer than help promised.",
+          "goodwill": 20,
+          "influence": 80,
+          "legitimacy": 2
+        },
+        {
+          "id": "regional_order",
+          "name": "Regional order",
+          "requires": ["good_neighbour_policy"],
+          "years": 4,
+          "why": "Shared rules make shared wealth.",
+          "effects": {"output.services": 0.015, "stability": 0.05},
+          "influence": 50
+        },
+        {
+          "id": "science_exchange",
+          "name": "Science exchange",
+          "requires": ["trade_missions"],
+          "years": 4,
+          "why": "Ideas do not need visas.",
+          "effects": {"research": 0.02}
+        },
+        {
+          "id": "secure_routes",
+          "name": "Secure trade routes",
+          "requires": ["trade_missions"],
+          "years": 4,
+          "why": "Our goods arrive, whatever the weather or the news.",
+          "effects": {"output.manufacturing": 0.01, "tax_efficiency": 0.005}
+        },
+        {
+          "id": "great_power",
+          "name": "A seat among the great",
+          "requires": ["regional_order"],
+          "years": 5,
+          "why": "No decision about our region without us.",
+          "influence": 150,
+          "legitimacy": 5
+        },
+        {
+          "id": "summits",
+          "name": "Host the world",
+          "requires": ["great_power"],
+          "years": 5,
+          "why": "Summits, fairs and games. Can be repeated.",
+          "influence": 60,
+          "goodwill": 8,
+          "repeat": true
+        }
+      ]
+    }
+  ]
+}

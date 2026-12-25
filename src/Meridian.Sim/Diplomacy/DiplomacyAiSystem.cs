@@ -231,6 +231,7 @@ public sealed class DiplomacyAiSystem : ISimSystem
                     && TradeActions.Accepts(sim, me, o.Id))
                 {
                     TradeActions.Sign(s, me, o.Id);
+                    Ideas.NationalDrive.Act(sim, me, x => x.DecisionTrade);
                     break;
                 }
             if (TryBest("access", coast.Where(o => TradeActions.HasAgreement(s.Market, me, o.Id)), _ => true)) return;

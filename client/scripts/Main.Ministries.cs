@@ -63,13 +63,30 @@ public partial class Main
         var selected=d.Industries.FirstOrDefault(x=>x.Id==_plant)??d.Industries.OrderBy(x=>x.Fill).FirstOrDefault();
         if(selected==null) return;
         foreach(var x in d.Industries)
-            Tap(list,$"{x.Name}   {x.Fill:P0}",()=>{_plant=x.Id;OpenDesk("Factories");},$"Demand met • Constraint: {x.Bottleneck}",x==selected);
+            Tap(list,$"{x.Name}   {x.Fill:P0}",()=>{_plant=x.Id;OpenDesk("Factories");},$"Demand met • Constraint: {x.Bottleneck} • Distress {x.Distress:P0}"+(x.Closing?" • Plants closing":""),x==selected);
         var a=selected;
         var box=Sheet(detail,true);
         Copy(box,$"{a.Name}   /   {a.Bottleneck}",20,Parchment,true);
         Copy(box,$"Annual output {NationalMoney(a.Output)}   /   Required {NationalMoney(a.Required)}   /   Capacity {NationalMoney(a.Capacity)}");
         Copy(box,$"Workers {a.Workers:N0}   •   Margin {a.Margin:P1}   •   Public share {a.StateShare:P0}");
         Copy(box,$"Maintenance {NationalMoney(a.Maintenance)}   •   Subsidies {NationalMoney(a.Subsidy)}   •   Expansion {NationalMoney(a.Pipeline)}/yr",14,InkLight);
+        var health=Row(box);
+        var distress=Stack(health,3);
+        distress.SizeFlagsHorizontal=FillDesk;
+        var status=a.Rescue ? "Public support active" : a.Closing ? "Plants are closing" :
+            a.Trouble.Length>0 || a.Distress>0.15 ? "Under pressure" : "Operating normally";
+        var caption=Copy(distress,$"Distress {a.Distress:P0}   •   {status}",14,a.Closing&&!a.Rescue?Copper:Parchment,true);
+        caption.MouseFilter=Control.MouseFilterEnum.Stop;
+        caption.TooltipText=a.Trouble.Length>0 ? "Causes: "+a.Trouble+". Plants close when distress is high." :
+            a.Distress>0 ? "No major source of pressure this month. Past distress can still cause closures." : "This industry pays its way.";
+        UiTheme.Meter(distress).Value=a.Distress*100;
+        if(a.Rescue||a.Closing||a.Distress>0.15)
+        {
+            var support=Stack(health,3);
+            Gate(support,a.Rescue?"Stop paying":"Keep plants open",()=>Issue(new IndustryRescueCommand{Nation=_seat,Industry=a.Id,On=!a.Rescue}),
+                a.Rescue?"End public support. The weakest plants will close.":$"Pay about {NationalMoney(a.RescueCost)} a month until the industry recovers.",a.RescueProblem);
+            Copy(support,$"≈ {NationalMoney(a.RescueCost)}/mo",13,InkLight);
+        }
         var meters=Row(box);
         Measure(meters,"Inputs",a.Inputs.ToString("P0"),"Material availability. Inspect upstream factories and trade.",a.Inputs);
         Measure(meters,"Labour",a.Labor.ToString("P0"),"Available workers relative to requirements.",a.Labor);

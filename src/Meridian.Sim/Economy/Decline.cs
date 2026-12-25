@@ -50,7 +50,7 @@ public sealed class DeclineParams
 }
 
 /// <summary>
-/// Ways for leaders to fall. Ageing, overreach, debt and lost industries put a nation under strain, which builds and fades over years.
+/// Ways for leaders to fall. Ageing, overreach, debt, lost industries and a government without direction put a nation under strain, which builds and fades over years.
 /// Past a limit the nation declines: its infrastructure, industry and skills wear out faster than they are renewed, until strain drops well below
 /// the limit again. Ageing is judged against the world, because every nation ages. Undeveloped nations have little to wear out, so decline is mainly a problem of the leaders.
 /// </summary>
@@ -72,13 +72,14 @@ public static class Decline
     public static double LostIndustry(DeclineParams d, NationEconomy e)
         => e.Gdp > 0 ? Math.Clamp(1 - (e.Manufacturing - (e.Automation ? 0 : e.Workforce.Abroad.Sum(f => f.Value))) / (d.IndustryNorm * e.Gdp), 0, 1) : 0;
 
-    /// <summary>The four pressures as (label, points) lines; strain moves toward their sum.</summary>
+    /// <summary>The pressures as (label, points) lines; strain moves toward their sum.</summary>
     public static (string Label, double Value)[] Pressures(DeclineParams d, NationEconomy e, double worldAge) =>
     [
         ("Older population than the world's", d.Ageing.At(e.Working > 0 && worldAge > 0 ? e.Old / e.Working / worldAge : 0)),
         ("Military overreach", d.Overreach.At(MilitaryBurden(e))),
         ("Public debt", d.Debt.At(e.DebtRatio)),
         ("Lost industries", d.Industry.At(LostIndustry(d, e))),
+        ("No national direction", e.DriveStrain),
     ];
 
     /// <summary>Yearly share of a development level lost to decline: in full from the level where growth is half as fast, and by the square of the level below it.</summary>

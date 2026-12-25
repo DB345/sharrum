@@ -70,6 +70,77 @@ public partial class Main
         _off.Add("Briefing");
         CloseDesk();
         Move(new Vector2(2, 76));
+        // Supply a separate test save with a distressed, eligible industry.
+        if (OS.GetEnvironment("MERIDIAN_FOCUS_CHECK") == "rescue")
+        {
+            _plant = _snap!.Industry!.Industries.First(x => !x.Rescue && (x.Closing || x.Distress > 0.15) && x.RescueProblem == null).Id;
+            OpenDesk("Factories");
+            foreach (string caption in new[] { "Keep plants open", "Stop paying" })
+            {
+                for (int i = 0; i < 8; i++) yield return true;
+                var action = Controls(_deskScroll).OfType<Button>().Single(b => b.IsVisibleInTree() && b.Text == caption && !b.Disabled);
+                _deskScroll.EnsureControlVisible(action);
+                for (int i = 0; i < 4; i++) yield return true;
+                bool expectedSupport = caption == "Keep plants open";
+                Save(expectedSupport ? "Factories-distress" : "Factories-support");
+                var point = ScreenRect(action).GetCenter();
+                Move(point);
+                yield return true;
+                Click(point);
+                ulong deadline = Time.GetTicksMsec() + 15000;
+                while (_snap!.Industry!.Industries.Single(x => x.Id == _plant).Rescue != expectedSupport)
+                {
+                    if (Time.GetTicksMsec() >= deadline) throw new InvalidOperationException("Rescue action failed: " + caption);
+                    yield return true;
+                }
+                Move(new Vector2(2, 76));
+                GD.Print("RESCUE accepted " + caption);
+            }
+            yield break;
+        }
+        // An isolated, paused campaign. Exercise live focus controls through the UI.
+        if (OS.GetEnvironment("MERIDIAN_FOCUS_CHECK") == "1")
+        {
+            TogglePolitics();
+            _politics.ShowTab(Ui.PoliticsPanel.FocusTab);
+            for (int i = 0; i < 8; i++) yield return true;
+            Save("Focus");
+            var scroll = Controls(_politics).OfType<ScrollContainer>().First(c => c.IsVisibleInTree() && c.Name == "Focus");
+            scroll.ScrollVertical = (int)scroll.GetVScrollBar().MaxValue;
+            for (int i = 0; i < 4; i++) yield return true;
+            Save("Focus-end");
+            scroll.ScrollVertical = 0;
+            foreach (string caption in new[] { "Rearm the nation", "Stop" })
+            {
+                for (int i = 0; i < 4; i++) yield return true;
+                var action = Controls(_politics).OfType<Button>().Single(b => b.IsVisibleInTree() && b.Text == caption && !b.Disabled);
+                scroll.EnsureControlVisible(action);
+                for (int i = 0; i < 4; i++) yield return true;
+                var point = ScreenRect(action).GetCenter();
+                Move(point);
+                yield return true;
+                Click(point);
+                bool expectedActive = caption != "Stop";
+                ulong deadline = Time.GetTicksMsec() + 15000;
+                while ((_snap!.PlayerFocus!.Current.Length > 0) != expectedActive && Time.GetTicksMsec() < deadline)
+                    yield return true;
+                if ((_snap!.PlayerFocus!.Current.Length > 0) != expectedActive)
+                    throw new InvalidOperationException("Focus action failed: " + caption);
+                GD.Print("FOCUS accepted " + caption);
+                Move(new Vector2(2, 76));
+                for (int i = 0; i < 6; i++) yield return true;
+                if (expectedActive) Save("Focus-active");
+            }
+            TogglePolitics();
+            OpenDesk("Factories");
+            for (int i = 0; i < 8; i++) yield return true;
+            Save("Factories");
+            _deskScroll.ScrollVertical = (int)_deskScroll.GetVScrollBar().MaxValue;
+            for (int i = 0; i < 4; i++) yield return true;
+            Save("Factories-end");
+            GD.Print("FOCUS complete");
+            yield break;
+        }
         foreach (var mode in stills ? Array.Empty<MapMode>() : new[] { MapMode.Political, MapMode.Terrain })
         {
             SetMapMode(mode);

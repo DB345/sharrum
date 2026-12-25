@@ -82,6 +82,13 @@ public sealed class NationEconomy
     public double DiplomacyOutput { get; set; } = 1;
     /// <summary>Output factor from corporations: investment by courted corporations, less withheld goods, cartels and a poor investment climate.</summary>
     public double CorporateOutput { get; set; } = 1;
+    /// <summary>How far national drive falls short (0 = enough, 1 = adrift), and what that costs (Ideas.NationalDrive).</summary>
+    public double Aimless { get; set; }
+    public double DriveStability { get; set; }
+    public double DriveGrowthLoss { get; set; }
+    public double DriveStrain { get; set; }
+    /// <summary>Stability lost to closing factories.</summary>
+    public double ClosureStability { get; set; }
     /// <summary>Stability from regulating corporations.</summary>
     public double CorporateStability { get; set; }
     /// <summary>Research points multiplier from research agreements and economic unions.</summary>
@@ -347,6 +354,8 @@ public static class EconomyModel
         if (e.FactionStability != 0) lines.Add(("Unhappy factions", e.FactionStability));
         if (e.UnrestStability != 0) lines.Add(("Separatist unrest", e.UnrestStability));
         if (e.CorporateStability != 0) lines.Add(("Corporate regulation", e.CorporateStability));
+        if (e.DriveStability != 0) lines.Add(("No national direction", e.DriveStability));
+        if (e.ClosureStability != 0) lines.Add(("Closing factories", e.ClosureStability));
         if (e.FinanceStability != 0) lines.Add(("Inflation and the business cycle", e.FinanceStability));
         return lines;
     }
@@ -371,5 +380,5 @@ public static class EconomyModel
 
     /// <summary>Yearly development drift (private investment) before each level's own slowdown: faster for poorer and more stable nations.</summary>
     public static double DriftRate(EconomyParams p, NationEconomy e)
-        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * (1 - NeglectGrowthLoss(p, e)) * e.InvestmentClimate;
+        => p.Drift.At(e.Modernization) * (1 + p.DriftCatchup * (1 - e.Modernization)) * Math.Max(0, 1 + p.DriftStability * e.Stability) * e.PoliticsDrift * (1 - e.Workforce.GrowthPenalty) * (1 - NeglectGrowthLoss(p, e)) * (1 - e.DriveGrowthLoss) * e.InvestmentClimate;
 }

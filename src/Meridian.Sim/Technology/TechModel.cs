@@ -150,6 +150,7 @@ public static class TechModel
         Ages.AgeRules.AddEffects(Ages.AgeCatalog.For(cat.Content), s, n, m);
         Ideas.NationalIdeas.AddEffects(Ideas.IdeasCatalog.For(cat.Content), n, m);
         Ideas.Ambitions.AddEffects(Ideas.AmbitionCatalog.For(cat.Content), n, m);
+        Ideas.Focuses.AddEffects(Ideas.FocusCatalog.For(cat.Content), n, m);
         nt.Effects = m;
         nt.KnownCount = count;
         nt.Path = Ideas.AutomatedPaths.Active(Ideas.AutomatedPathCatalog.For(cat.Content), n);

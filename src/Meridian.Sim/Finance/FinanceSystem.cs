@@ -55,6 +55,9 @@ public sealed class FinanceSystem : ISimSystem
         if (e.Debt > 0)
             for (int y = 0; y < years; y++)
                 f.Ladder.Add(new Tranche { Id = w.NextTranche++, Holder = 0, Principal = e.Debt / years, Rate = e.InterestRate, Due = now + 12 * y + 1 + n.Id % 12 });
+        // A new nation starts with a clean book, not with its parent's open entries.
+        e.Ledger.Postings.Clear();
+        e.Ledger.PendingDebt.Clear();
         e.Ledger.Opening = e.Treasury;
         e.Ledger.OpeningDebt = e.Debt;
         e.Ledger.Open = true;

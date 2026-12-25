@@ -147,7 +147,7 @@ public partial class Main
         if (snap.PoliticsWorld is not { } w || nation <= 0 || nation >= w.Government.Length || w.Government[nation] < 0) return "";
         var g = w.Governments[w.Government[nation]];
         double sep = w.Separatism[province - 1];
-        return $"Government: {g.Name}, led by {w.Leader[nation]} (approval {w.Approval[nation]:0}%, legitimacy {w.Legitimacy[nation]:0})\n" +
+        return $"Government: {g.Name}, led by {w.Leader[nation]} ({w.Character[nation]}, approval {w.Approval[nation]:0}%, legitimacy {w.Legitimacy[nation]:0})\n" +
                (sep >= 1 ? $"Separatism: {sep:0}{(sep >= w.RebellionThreshold ? " — in rebellion" : "")}\n" : "");
     }
 

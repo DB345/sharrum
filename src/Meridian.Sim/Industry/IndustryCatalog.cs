@@ -61,6 +61,33 @@ public sealed class IndustryRules
     public double SubsidyPull { get; init; }
     public double StatePrivatePenalty { get; init; }
     public double StateBuildDiscount { get; init; }
+    /// <summary>How much deliberately built capacity a traded good can sell abroad, as a share of home needs.</summary>
+    public double ExportRoom { get; init; }
+    /// <summary>Distress from idle plants, from losses, from a recession, from dear credit and from missing inputs or power.</summary>
+    public double DistressIdle { get; init; }
+    public double DistressLoss { get; init; }
+    public double DistressBreakEven { get; init; }
+    public double DistressSlump { get; init; }
+    public double DistressRecovery { get; init; }
+    public double DistressRates { get; init; }
+    public double DistressRateFrom { get; init; }
+    public double DistressSupply { get; init; }
+    public double DistressSupplySlack { get; init; }
+    /// <summary>Monthly step toward the distress the times call for.</summary>
+    public double DistressAdjust { get; init; }
+    /// <summary>Distress above which plants close, the yearly share closed at full distress, and the share of home needs that always survives.</summary>
+    public double CloseFrom { get; init; }
+    public double CloseRate { get; init; }
+    public double CloseFloor { get; init; }
+    /// <summary>Stability lost per yearly share of industry closed, and the most it can cost.</summary>
+    public double CloseStability { get; init; }
+    public double CloseStabilityMax { get; init; }
+    /// <summary>Yearly cost of keeping an industry open, as a share of its capital at full distress; how much it slows closures; and when it ends.</summary>
+    public double RescueCost { get; init; }
+    public double RescueSlows { get; init; }
+    public double RescueEnds { get; init; }
+    /// <summary>The most an AI pays a year for rescues, as a share of GDP.</summary>
+    public double AiRescueShare { get; init; }
     public double TradeFactorMin { get; init; }
     public double TradeFactorMax { get; init; }
     public double AiTreasuryBuffer { get; init; }

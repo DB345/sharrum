@@ -182,7 +182,7 @@ public sealed record PoliticalEventRow(GameDate Date, int Nation, string Kind, s
 /// separatism per province (index = province id - 1) and recent headlines (newest first).</summary>
 public sealed record PoliticsWorldSnapshot(ImmutableArray<GovernmentInfo> Governments, ImmutableArray<int> Government, ImmutableArray<string> Leader,
     ImmutableArray<double> Approval, ImmutableArray<double> Legitimacy, ImmutableArray<double> Separatism, ImmutableArray<PoliticalEventRow> Events,
-    double RebellionThreshold);
+    double RebellionThreshold, ImmutableArray<string> Character);
 
 /// <summary>A leader trait.</summary>
 public sealed record TraitRow(string Name, string Description);
@@ -322,6 +322,7 @@ public sealed class WorldSnapshot
     public PlayerCorporations? PlayerCorporations { get; init; }
     public Ideas.PlayerIdeas? PlayerIdeas { get; init; }
     public Ideas.PlayerAmbitions? PlayerAmbitions { get; init; }
+    public Ideas.PlayerFocus? PlayerFocus { get; init; }
     /// <summary>The guided first year (empty when never started).</summary>
     public ImmutableArray<Ideas.GuideTask> FirstYear { get; init; } = [];
     public required ImmutableArray<NationSnapshot> Nations { get; init; }

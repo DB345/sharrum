@@ -10,7 +10,8 @@ public sealed record IndustryRow(
     double Capacity, double Required, double Output, double Utilization, double Fill, double Availability,
     double Inputs, double Labor, double Energy, double Infrastructure, double Damage,
     string Bottleneck, double Margin, double StateShare, double ImportShare, int Supplier, double Pipeline,
-    double Workers, double Maintenance, double Subsidy, ImmutableArray<SourceRow> Sources);
+    double Workers, double Maintenance, double Subsidy, ImmutableArray<SourceRow> Sources,
+    double Distress, bool Closing, bool Rescue, double RescueCost, string? RescueProblem, string Trouble);
 
 /// <summary>A plant under construction.</summary>
 public sealed record IndustryProjectRow(int Id, string Industry, double Capacity, double Cost, double Paid, int MonthsLeft, bool Public, int Corporation);
@@ -21,7 +22,7 @@ public sealed record IndustryQuoteRow(string Industry, int Size, double Capacity
 /// <summary>The viewer's industrial economy for the client (immutable).</summary>
 public sealed record IndustryDesk(
     int Nation, long Revision, string Policy, double OutputFactor, double Fill, double BaselineFill,
-    double Employment, double LaborPool, double Wage, double PrivateInvestment, double PublicSpending, double Dividends, double Destroyed,
+    double Employment, double LaborPool, double Wage, double PrivateInvestment, double PublicSpending, double Dividends, double Destroyed, double Closing, double Closed,
     ImmutableArray<IndustryRow> Industries, ImmutableArray<IndustryProjectRow> Projects, ImmutableArray<IndustryQuoteRow> Quotes,
     string AiNeed, double Productivity)
 {
@@ -33,6 +34,7 @@ public sealed record IndustryDesk(
         var goods = Trade.GoodsCatalog.For(sim.Content);
         var e = sim.State.Nation(nation).Economy;
         double productivity = IndustryModel.Productivity(r, e);
+        int cycle = sim.State.Finance.Nations.TryGetValue(nation, out var finance) ? finance.Phase : Finance.Cycle.Expansion;
         var rows = ImmutableArray.CreateBuilder<IndustryRow>(cat.Count);
         var quotes = ImmutableArray.CreateBuilder<IndustryQuoteRow>();
         for (int i = 0; i < cat.Count; i++)
@@ -46,7 +48,9 @@ public sealed record IndustryDesk(
                 IndustryModel.Maintenance(r, d, l), IndustryModel.Subsidy(r, d, l, ni.Policy),
                 d.Goods.Select(g=>new SourceRow("",$"{goods.Goods[g.Good].Id.Replace('_',' ')}   →   {g.Weight:P0}"))
                     .Concat(d.Industries.Select(u=>new SourceRow(cat.Industries[u.Industry].Id,$"{cat.Industries[u.Industry].Name}   →   {u.Weight:P0}")))
-                    .ToImmutableArray()));
+                    .ToImmutableArray(),
+                l.Distress, l.Closing, l.Rescue, IndustryModel.RescueCost(r, d, l), new IndustryRescueCommand { Nation = nation, Industry = d.Id, On = !l.Rescue }.Validate(sim),
+                string.Join(", ", IndustryModel.Troubles(r, d, l, e, cycle).Where(x => x.Value > 0.02).OrderByDescending(x => x.Value).Select(x => $"{x.Cause} {x.Value * 100:0}%"))));
             for (int size = 0; size < r.ProjectSteps.Length; size++)
                 if (IndustryActions.Price(sim, nation, d.Id, size, 0) is { } q)
                     quotes.Add(new IndustryQuoteRow(q.Industry, q.Size, q.Capacity, q.Cost, q.Instalment, q.Months, q.Problem));
@@ -54,7 +58,7 @@ public sealed record IndustryDesk(
         var projects = ni.Projects.Select(p => new IndustryProjectRow(p.Id, cat.Industries[p.Industry].Id, p.Capacity, p.Cost, p.Paid, p.MonthsLeft, p.Public, p.Corporation)).ToImmutableArray();
         var (best, score) = IndustryAiSystem.BestNeed(sim, cat, sim.State.Nation(nation), ni);
         return new IndustryDesk(nation, sim.State.Industry.Revision, ni.Policy.ToString(), e.IndustryOutput, IndustryModel.Fill(cat, ni), ni.BaselineFill,
-            ni.Employment, ni.LaborPool, ni.Wage, ni.PrivateInvestment, ni.PublicSpending, ni.Dividends, ni.Destroyed,
+            ni.Employment, ni.LaborPool, ni.Wage, ni.PrivateInvestment, ni.PublicSpending, ni.Dividends, ni.Destroyed, ni.Closing, ni.Closed,
             rows.MoveToImmutable(), projects, quotes.ToImmutable(), best >= 0 ? $"{cat.Industries[best].Id} ({score:0.00})" : "", productivity);
     }
 }

@@ -1,0 +1,80 @@
+{
+  "$comment": "Who leaders are (docs/LEADERS.md). war multiplies the AI's chance of starting a war. pull weighs what they choose among ambitions and national focuses, by theme. grasping leaders annex beaten neighbours. A dream is what a leader most wants to be remembered for.",
+  "rules": {"dreamPull": 1.8, "dreamLegitimacy": 4, "dreamApproval": 5, "vengefulWar": 1.6, "dreamWar": 1.4},
+  "temperaments": [
+    {
+      "id": "cautious",
+      "name": "Cautious",
+      "war": 0.5,
+      "grasping": false,
+      "pull": {"economy": 1.2, "people": 1.1, "world": 1.0, "power": 0.7},
+      "description": "Avoids risks. Rarely starts a war and prefers to build strength at home."
+    },
+    {
+      "id": "bold",
+      "name": "Bold",
+      "war": 1.5,
+      "grasping": false,
+      "pull": {"economy": 1.0, "people": 0.9, "world": 1.0, "power": 1.4},
+      "description": "Acts first and takes chances. More likely to go to war over a good cause."
+    },
+    {
+      "id": "ruthless",
+      "name": "Ruthless",
+      "war": 1.8,
+      "grasping": true,
+      "pull": {"economy": 1.0, "people": 0.6, "world": 0.8, "power": 1.8},
+      "description": "Wants land and does not care who resents it. Annexes beaten neighbours."
+    },
+    {
+      "id": "patient",
+      "name": "Patient",
+      "war": 0.8,
+      "grasping": false,
+      "pull": {"economy": 1.3, "people": 1.0, "world": 1.1, "power": 0.9},
+      "description": "Plans in decades. Builds the economy before anything else."
+    },
+    {
+      "id": "vengeful",
+      "name": "Vengeful",
+      "war": 1.2,
+      "grasping": false,
+      "pull": {"economy": 0.9, "people": 0.9, "world": 0.8, "power": 1.5},
+      "description": "Never forgets an insult. Far more likely to fight rivals and those who hold our land."
+    },
+    {
+      "id": "idealist",
+      "name": "Idealist",
+      "war": 0.4,
+      "grasping": false,
+      "pull": {"economy": 0.8, "people": 1.6, "world": 1.4, "power": 0.5},
+      "description": "Puts people and principles first. Dislikes war."
+    },
+    {
+      "id": "pragmatic",
+      "name": "Pragmatic",
+      "war": 1.0,
+      "grasping": false,
+      "pull": {"economy": 1.1, "people": 1.0, "world": 1.1, "power": 1.0},
+      "description": "Goes with whatever works."
+    },
+    {
+      "id": "visionary",
+      "name": "Visionary",
+      "war": 0.9,
+      "grasping": false,
+      "pull": {"economy": 1.4, "people": 1.1, "world": 1.1, "power": 0.9},
+      "description": "Dreams of a different future and spends on it."
+    }
+  ],
+  "dreams": [
+    {"id": "empire", "name": "Build an empire", "theme": "power", "text": "wants to leave a larger country than they found"},
+    {"id": "glory", "name": "Restore lost glory", "theme": "power", "text": "wants our army feared again"},
+    {"id": "riches", "name": "Make us rich", "theme": "economy", "text": "wants every family to live better than its parents"},
+    {"id": "workshop", "name": "Workshop of the world", "theme": "economy", "text": "wants our factories in every market"},
+    {"id": "care", "name": "Leave no one behind", "theme": "people", "text": "wants to be remembered by the poor and the sick"},
+    {"id": "learning", "name": "A nation of learning", "theme": "people", "text": "wants the best schools on Earth"},
+    {"id": "peacemaker", "name": "Peacemaker", "theme": "world", "text": "wants a seat at every table and enemies at none"},
+    {"id": "leader", "name": "Voice of the region", "theme": "world", "text": "wants our neighbours to follow our lead"}
+  ]
+}

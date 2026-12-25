@@ -1,8 +1,8 @@
 # Meridian 6.9 visual framework
 
-Use `chatgpt/alpha-6.9-visual-framework` for this review. Its parent is `claude/alpha-6.9-base` at `f36be6f74bb42581432f854bdcf41bd4a3561f3f`. The instructions below for 6.8 are historical. Preserve the simulation boundary and save format 21.
+Review `chatgpt/alpha-6.9-visual-framework`. It began at `f36be6f` and incorporates `claude/alpha-6.9-base` through `fd837979ea98754c6a929e278ed723afcf4b452d` on top of `7980dd2` in a single-parent commit. For the next sync, compare against that upstream revision explicitly. The instructions below for 6.8 are historical.
 
-**Verification is open.** The execution host disconnected during the last group. The map and final fit changes were reconstructed through GitHub. See [progress](PROGRESS.md) for the earlier local checks and the remaining work. Rebuild the tip before relying on the captures.
+**Save format 23** comes from Claude's base, including migrations from 21 and 22. Keep the simulation, commands, network and content identical to that base when editing the presentation. Use a copy of any older playtest save. See [progress](PROGRESS.md) for current checks and remaining coverage.
 
 ## Repeating the checks
 
@@ -17,6 +17,7 @@ MERIDIAN_SESSION=survey MERIDIAN_PLAY_DIR=/tmp/meridian-review \
   -- --nation 183 --world Map --click-probe
 ```
 
+- For Politics → Focus and Factories, add `MERIDIAN_FOCUS_CHECK=1` to the survey environment on a fresh US start. It starts Rearm the nation and stops it, then captures the top and bottom of Factories. Use `MERIDIAN_FOCUS_CHECK=rescue` with `--load PATH` on a disposable campaign with an eligible distressed industry and funds to pay. This clicks Keep plants open and Stop paying, verifying both changes in the snapshot.
 - Add `--load PATH` after the game arguments and set `MERIDIAN_FULL_TABLES=1` to capture the last rows in active production and debt tables. Check the logged loan and project counts. Search the output for `CUT`, `SIDEWAYS`, `COVERS`, `OFFSCREEN` and `UNDERBAR`. Review every mode with the Office closed. Advance a month for the first financial report.
 - Set `MERIDIAN_COLOURS=accessible` for the alternate maps or `MERIDIAN_TRENDS=1` for a six-month observation run. Leave both session and output variables unset for the mouse and hover checks.
 - For timing, remove `--disable-render-loop` and use `MERIDIAN_SESSION=camera` with `--fixed-fps 60` before the argument separator. This fixes input steps while measuring elapsed wall time. Use the same renderer, map, resolution and machine on both builds. Stills deliberately skip timing samples.

@@ -277,7 +277,7 @@ public partial class Main
     {
         if(_snap?.Cabinet==null || _menu.Visible || _busy || _titleOpen || _checkCampaign || _snap.Finished) return;
         if(_screenshotPath is not null && _military.Visible) return; // a picture of the war panel, not of the desk over it
-        if(_startPage!=null){if(_startPage=="Map")CloseDesk();else WorldPage(_startPage);_startPage=null;_needDecision=_needBrief=false;return;}
+        if(_startPage!=null){if(_startPage=="Map")CloseDesk();else if(_startPage is "Factories" or "Readiness")OpenDesk(_startPage);else WorldPage(_startPage);_startPage=null;_needDecision=_needBrief=false;return;}
         if(_needDecision && _snap.Cabinet.Pending!=null) {OpenDesk("Decisions");return;}
         if(_veil.Visible) return;
         if(_needReview){_needReview=false;WorldPage("Ages");return;}

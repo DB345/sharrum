@@ -34,6 +34,10 @@ public sealed class NationIndustry
     public double Dividends { get; set; }
     /// <summary>Capacity destroyed by war since the start (billions of value added per year).</summary>
     public double Destroyed { get; set; }
+    /// <summary>Share of all industry closing a year, smoothed; it unsettles the country.</summary>
+    public double Closing { get; set; }
+    /// <summary>Capacity closed for lack of business since the start (billions of value added per year).</summary>
+    public double Closed { get; set; }
     public int AiNextReview { get; set; }
 }
 
@@ -71,6 +75,11 @@ public sealed class IndustryLine
     public double Power { get; set; } = 1;
     public double Infrastructure { get; set; } = 1;
     public double Damage { get; set; }
+    /// <summary>How hard it is to stay open: 0 (sound) to 1 (ruined). Plants close above rules.closeFrom.</summary>
+    public double Distress { get; set; }
+    /// <summary>Whether plants are closing now, and whether the state pays to keep them open.</summary>
+    public bool Closing { get; set; }
+    public bool Rescue { get; set; }
 }
 
 /// <summary>A plant under construction. Public projects are paid in equal monthly instalments.</summary>
