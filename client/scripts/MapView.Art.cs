@@ -56,6 +56,30 @@ public partial class MapView
 /// (new nations, sectors, terrain and goods) remain data-driven.</summary>
 internal static class MapPalette
 {
+    internal static Color Deterrence(Ui.DeterrenceMark m) => new(m switch
+    {
+        Ui.DeterrenceMark.Program => "8fb6c9",
+        Ui.DeterrenceMark.Minimal => "e2c35a",
+        Ui.DeterrenceMark.Regional => "e88a3c",
+        Ui.DeterrenceMark.Strategic => "d2453f",
+        Ui.DeterrenceMark.Gap => "b05bd6",
+        _ => "46525a",
+    });
+
+    internal static readonly Color[] Sequential = { new("182853"), new("226296"), new("4ca5b1"), new("fbe18c") };
+    internal static readonly Color[] Diverging = { new("ad4710"), new("f1a653"), new("f6edcf"), new("7dbcdf"), new("225098") };
+    internal static readonly Color[] Relations = { new("797a82"), new("2a84ce"), new("c54a05"), new("ffa83f"),
+        new("78e6f0"), new("ae7acb"), new("dbb8a4"), new("fbec60") };
+    internal static readonly Color Extreme = new("c44387");
+
+    // Redistribute red/green contrast to blue and lightness at mesh rebuild time.
+    internal static Color Accessible(Color ink)
+    {
+        float d = ink.R - ink.G;
+        return new Color(Mathf.Clamp(ink.R + .16f*d, 0, 1), Mathf.Clamp(ink.G + .35f*d, 0, 1),
+            Mathf.Clamp(ink.B - .72f*d, 0, 1), ink.A);
+    }
+
     internal static readonly Color Tile = new("ba6751"), Sandstone = new("d4ab7d"), Slate = new("738296");
     internal static readonly Color FreightCab = new("d9c691"), FreightCar = new("948274");
     internal static Color Flame(float heat) => new(1f, 0.5f + 0.4f * heat, 0.15f, 0.95f * heat);

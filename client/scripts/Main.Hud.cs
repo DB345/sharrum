@@ -183,10 +183,11 @@ public partial class Main
         var group = new ButtonGroup();
         foreach (var (mm, key) in ModeKeys)
         {
-            var b = new Button { Text = ShortName(mm), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "ModeButton" };
+            var b = new Button { IconAlignment = HorizontalAlignment.Center, CustomMinimumSize = new(36, 30), ToggleMode = true, ButtonGroup = group, FocusMode = Control.FocusModeEnum.None, ThemeTypeVariation = "ModeButton" };
+            DepartmentIcons.MapIcon(b, mm);
             var mode = mm;
             b.Pressed += () => SetMapMode(mode);
-            Tooltips.Attach(b, $"{mm} map mode ({key})" + (mm switch
+            string hint = mm switch
             {
                 MapMode.Risk => "\nClimate exposure. Hover a province for overlapping hazards and current effects.",
                 MapMode.Economy => "\nGDP per person, log scale.",
@@ -212,17 +213,31 @@ public partial class Main
                 MapMode.Intelligence => "\nOur spy networks: teal threads being built (pulsing: the current focus), green eyes on finished networks. Orange: our claims; red: nations that caught our agents; violet: disrupted nuclear command; fists: insurgents and separatists. Covert operations flash on their target. Orders are in Diplomacy (H).",
                 MapMode.Supply => "\nHow many units each province feeds before armies there suffer attrition (our view; each owner's own when observing). Striped provinces are occupied (stripes in the occupier's colour, every map mode).",
                 _ => "",
-            }));
-            if(mm is MapMode.Economy or MapMode.Government or MapMode.Supply)
-                modes.AddChild(new VSeparator{MouseFilter=Control.MouseFilterEnum.Ignore});
+            };
+            Tooltips.Attach(b, () => $"{mm} map mode ({key})" + ModeHint(mode, hint));
+            string? heading = mm switch
+            {
+                MapMode.Political => "Atlas",
+                MapMode.Economy => "Economy",
+                MapMode.Government => "Politics",
+                MapMode.Supply => "Security",
+                _ => null
+            };
+            if (heading != null)
+            {
+                if (mm != MapMode.Political) modes.AddChild(new VSeparator { MouseFilter = Control.MouseFilterEnum.Ignore });
+                modes.AddChild(UiTheme.Caption(new Label { Text = $"  {heading}  " }));
+            }
             modes.AddChild(b);
             _modeButtons[mm] = b;
         }
         _modeButtons[_map.Mode].ButtonPressed = true;
-        _legend = new Label { Visible = false, Position = new Vector2(12, vp.Y - 96) };
-        _legend.AddThemeStyleboxOverride("normal", Ui.UiTheme.Box(new Color(Ui.UiTheme.Surface, 0.92f), Ui.UiTheme.Line, 6, 1, 10, 5));
-        _legend.AddThemeFontSizeOverride("font_size", Ui.UiTheme.SmallFontSize);
+        _legend = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _legend.AddThemeStyleboxOverride("panel", UiTheme.Box(new Color(UiTheme.Base, 0.94f), UiTheme.Line, 5, 1, 10, 6));
+        _legendRow = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _legend.AddChild(_legendRow);
         layer.AddChild(_legend);
+        layer.MoveChild(_legend, _outliner.GetIndex());
 
 
         _footer = new HBoxContainer { Position = new Vector2(12, vp.Y - 77) };

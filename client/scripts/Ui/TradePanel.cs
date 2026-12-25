@@ -29,14 +29,6 @@ public partial class TradePanel : PanelContainer
 
     private static string Money(double bn) => EconomyPresentation.Money(bn);
     private static string Pct(double v) => v.ToString("P0", CultureInfo.InvariantCulture);
-    /// <summary>Price per unit in millions, with enough digits for cheap goods.</summary>
-    private static string UnitPrice(double bn)
-    {
-        double m = bn * 1000;
-        string f = m >= 100 ? "N0" : m >= 10 ? "N1" : m >= 1 ? "N2" : "N3";
-        return m >= 1000 ? Money(bn) + "/u" : "$" + m.ToString(f, CultureInfo.InvariantCulture) + " m/u";
-    }
-
     private static string Units(double u) => u >= 100 ? u.ToString("N0", CultureInfo.InvariantCulture) : u.ToString("N1", CultureInfo.InvariantCulture);
 
     public override void _Ready()
@@ -141,14 +133,14 @@ public partial class TradePanel : PanelContainer
         {
             int first = _market.GetChildCount();
             Cell(_market, g.Name + (g.Strategic ? " ★" : ""), new Color(g.Color).Lightened(0.35f), g.Strategic ? "Strategic: depending on a rival for it is a vulnerability." : null);
-            Cell(_market, UnitPrice(g.Price));
+            Cell(_market, Tooltips.UnitPrice(g.Price));
             Cell(_market, (g.PriceIndex * 100).ToString("N0", CultureInfo.InvariantCulture), g.PriceIndex > 1.2 ? bad : g.PriceIndex < 0.85 ? good : null,
                 "Price index, 1999 = 100. Prices move toward the level where world supply meets demand.");
             Cell(_market, Units(g.Supply));
             Cell(_market, Units(g.Demand));
             Cell(_market, Units(g.Traded));
             Cell(_market, g.NationsShort > 0 ? $"{g.NationsShort} nations" : "-", g.NationsShort > 0 ? bad : null);
-            Tooltips.ExplainRow(_market, first, FigureDetails.Market(g), $"Price {UnitPrice(g.Price)}   ·   1999 {UnitPrice(g.BasePrice)}\nPrice index {g.PriceIndex * 100:N2}   ·   {g.NationsShort} nations short");
+            Tooltips.ExplainRow(_market, first, FigureDetails.Market(g), $"Price {Tooltips.UnitPrice(g.Price)}   ·   1999 {Tooltips.UnitPrice(g.BasePrice)}\nPrice index {g.PriceIndex * 100:N2}   ·   {g.NationsShort} nations short");
         }
 
         // Chokepoints.

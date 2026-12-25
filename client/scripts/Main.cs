@@ -44,7 +44,8 @@ public partial class Main : Node2D
     private PoliticsPanel _politics = null!;
     private DiplomacyPanel _diplomacy = null!;
     private MilitaryPanel _military = null!;
-    private Label _legend = null!;
+    private PanelContainer _legend = null!;
+    private VBoxContainer _legendRow = null!;
     private VBoxContainer _investBox = null!;
     private PanelContainer _provincePanel = null!;
     private Label _conditions = null!;
@@ -401,14 +402,6 @@ public partial class Main : Node2D
 
     // ------------------------------------------------------------------ UI
 
-    private static string ShortName(MapMode m) => m switch
-    {
-        MapMode.Continents => "Cont.", MapMode.Development => "Dev.", MapMode.Population => "Pop.", MapMode.Resources => "Res.",
-        MapMode.Technology => "Tech", MapMode.Government => "Gov.", MapMode.Separatism => "Separ.", MapMode.Elevation => "Elev.", MapMode.Relations => "Rel.", MapMode.Opinion => "Opin.", MapMode.Corporate => "Corp.",
-        MapMode.Deterrence => "Deter.", MapMode.Intelligence => "Intel",
-        _ => m.ToString(),
-    };
-
     private void SetMapMode(MapMode mode)
     {
         // pressing O again while in resources mode steps through the goods
@@ -421,20 +414,6 @@ public partial class Main : Node2D
             if (b.GetParent().GetParent() is ScrollContainer strip) strip.EnsureControlVisible(b);
         }
         UpdateLegend();
-    }
-
-    private void UpdateLegend()
-    {
-        _legend.Visible = _map.Mode is MapMode.Resources or MapMode.Blocs or MapMode.Risk or MapMode.Deterrence or MapMode.Intelligence;
-        _legend.Text = _map.Mode == MapMode.Risk
-            ? "Pink  hurricane    Purple  storm    Blue  flood    Brown  drought    Teal  walls    Red  coast    Orange / yellow  heat"
-            : _map.Mode == MapMode.Intelligence
-            ? "Teal  network building    Green  network ready    Orange  our claim    Red  caught our agents    Violet  command disrupted    Fist  movement"
-            : _map.Mode == MapMode.Deterrence
-            ? "Grey-blue ring  program    Gold disc  tier I    Orange diamond  tier II    Red trefoil  tier III    Violet triangle  gap"
-            : _map.Mode == MapMode.Blocs ? BlocLegend() : _map.ResourceLegend;
-        _legend.ResetSize();
-        _legend.Position = new Vector2(12, GetViewportRect().Size.Y - 92 - _legend.GetCombinedMinimumSize().Y);
     }
 
     private static readonly (MapMode Mode, string Key)[] ModeKeys =
@@ -622,14 +601,6 @@ public partial class Main : Node2D
         }
     }
 
-    private string BlocLegend()
-    {
-        if (_snap?.DiplomacyWorld is not { } w) return "";
-        string kind = _map.BlocKind switch { 0 => "alliance", 1 => "economic", _ => "regional" };
-        return _map.BlocKindName + " (press again for the next kind):\n" +
-               string.Join("\n", w.Blocs.Where(b => b.Kind == kind).OrderByDescending(b => b.Members.Length).Take(8).Select(b => $"  {b.Name} ({b.Members.Length})"));
-    }
-
     private void ToggleLedger()
     {
         _ledger.Visible = !_ledger.Visible;
@@ -641,6 +612,7 @@ public partial class Main : Node2D
     {
         if (!force && ReferenceEquals(snap, _snap)) return;
         if (force) _moveKey=default;
+        bool refreshKey = _map.Mode == MapMode.Blocs && !ReferenceEquals(_snap?.DiplomacyWorld, snap.DiplomacyWorld);
         _snap = snap;
         _map.Update(snap);
         ApplyLivery(snap);
@@ -667,7 +639,7 @@ public partial class Main : Node2D
             _trade.Update(snap);
             _map.ShowRoutes(snap.PlayerTrade);
         }
-        if (_map.Mode is MapMode.Resources or MapMode.Blocs) UpdateLegend();
+        if (refreshKey || force) UpdateLegend();
         if (_selected != 0) RefreshProvincePanel();
         if (_runner.Error is { } err)
         {
@@ -719,7 +691,7 @@ public partial class Main : Node2D
         {
             if (!p.Visible) continue;
             // A tab that has closed may have left the panel wider than it needs to be.
-            p.Size = new Vector2(p.GetCombinedMinimumSize().X, p == _budget ? _lowerStrip.Position.Y - p.Position.Y - 6 : p.Size.Y);
+            p.Size = new Vector2(p.GetCombinedMinimumSize().X, p == _budget ? _lowerStrip.Position.Y - p.Position.Y - 6 : p.GetCombinedMinimumSize().Y);
             float w = p.Size.X;
             bool centred = p == _ledger || p == _tech;
             float x = w <= right - 12

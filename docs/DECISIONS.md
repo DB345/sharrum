@@ -2,6 +2,12 @@
 
 Record every design or technical choice here: date, decision, reason. Do not relitigate entries without the owner's approval.
 
+## Client visual framework · 2026-12-24
+
+- Keep indicators and their explanations together on pages, keep Budget's close action fixed and scroll the complete form. The 1366×768 map retains room for National watch.
+- Preserve existing mode shortcuts and use one icon per mode. Put the key behind interactive panels. Allow alternate colours locally and retain explanations, status marks and numbers. Omit a country label when there is insufficient interior space.
+- Use observed values for Treasury and approval trends. Prior monthly approval is unavailable from a loaded campaign. Start with the first observation and tell the player when a second point will appear.
+
 ## Owner decisions (2026-12-11)
 - **Setting:** real-world map, real countries under **fictional names**; no real leaders, companies or flags.
 - **Dates:** 1 Jan 1999 → 1 Jan 2200.

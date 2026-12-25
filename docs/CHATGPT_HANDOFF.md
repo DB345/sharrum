@@ -1,3 +1,31 @@
+# Meridian 6.9 visual framework
+
+Use `chatgpt/alpha-6.9-visual-framework` for this review. Its parent is `claude/alpha-6.9-base` at `f36be6f74bb42581432f854bdcf41bd4a3561f3f`. The instructions below for 6.8 are historical. Preserve the simulation boundary and save format 21.
+
+**Verification is open.** The execution host disconnected during the last group. The map and final fit changes were reconstructed through GitHub. See [progress](PROGRESS.md) for the earlier local checks and the remaining work. Rebuild the tip before relying on the captures.
+
+## Repeating the checks
+
+Build the normal .NET 8 client and then a Debug build with the survey enabled. Run Godot 4.4.1 .NET at 1366×768 and 1920×1080. Use a separate writable directory per run.
+
+```sh
+dotnet build client/Meridian.Client.csproj -m:1
+dotnet build client/Meridian.Client.csproj -m:1 -p:MeridianUiTests=true
+mkdir -p /tmp/meridian-review
+MERIDIAN_SESSION=survey MERIDIAN_PLAY_DIR=/tmp/meridian-review \
+  godot --path client --resolution 1366x768 --disable-render-loop --audio-driver Dummy \
+  -- --nation 183 --world Map --click-probe
+```
+
+- Add `--load PATH` after the game arguments and set `MERIDIAN_FULL_TABLES=1` to capture the last rows in active production and debt tables. Check the logged loan and project counts. Search the output for `CUT`, `SIDEWAYS`, `COVERS`, `OFFSCREEN` and `UNDERBAR`. Review every mode with the Office closed. Advance a month for the first financial report.
+- Set `MERIDIAN_COLOURS=accessible` for the alternate maps or `MERIDIAN_TRENDS=1` for a six-month observation run. Leave both session and output variables unset for the mouse and hover checks.
+- For timing, remove `--disable-render-loop` and use `MERIDIAN_SESSION=camera` with `--fixed-fps 60` before the argument separator. This fixes input steps while measuring elapsed wall time. Use the same renderer, map, resolution and machine on both builds. Stills deliberately skip timing samples.
+- Run `bash scripts/test.sh -c Release -m:1`, `python3 scripts/check_map_tips.py`, `python3 scripts/check_political_palette.py`, `python3 scripts/command_inventory.py --check` and `python3 scripts/codemap.py`.
+
+Wait for outside testing before age or world-project art, a filled century-review map, final coastal, Arctic or front art and new ship or aircraft models.
+
+---
+
 # Meridian 6.8 integration handoff
 
 Use `chatgpt/alpha-6.8-integration` for this preview. [Build 69be27a3](https://github.com/DB345/sharrum/commit/69be27a38031e0a7904e845f2354262d73641c7e) combines the 6.7.5 camera through ca0d7aed with the 6.8 simulation through 2fc1c390 and the migration from save format 12. Review [integration checks](PROGRESS.md) and [Claude’s change log](CLAUDE_6_8_PROGRESS.md) before continuing. Check for newer branch tips first.

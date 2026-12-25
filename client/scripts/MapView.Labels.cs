@@ -19,9 +19,9 @@ public partial class MapView
 
     private partial class LabelLayer(MapView map) : Node2D
     {
-        private const float LineGap = 1.0f, CapHeight = 0.74f, Margin = 0.18f, EndMargin = 0.4f;
+        private const float LineGap = 1.0f, CapHeight = 0.74f, Margin = 0.29f, EndMargin = 0.53f;
         private readonly List<Vector2> _capitals = new();
-        private readonly List<(LabelFit Fit, bool Show)> _labels = new();
+        private readonly List<LabelFit> _labels = new();
         private readonly List<(Ui.DeterrenceMark Mark, Vector2 Pos)> _marks = new();
         private readonly Dictionary<int, (long Key, LabelFit? Fit)> _cache = new();
         private readonly Dictionary<char, float> _advance = new();
@@ -56,7 +56,7 @@ public partial class MapView
             foreach (var p in m.Provinces)
             {
                 int o = map.OwnerOf(p.Id);
-                if (o == 0) continue;
+                if (o == 0 || map.IsDrowned(p.Id)) continue;
                 if (!groups.TryGetValue(o, out var l)) groups[o] = l = new();
                 l.Add(p);
             }
@@ -77,9 +77,13 @@ public partial class MapView
                 if (!_cache.TryGetValue(owner, out var c) || c.Key != key)
                     _cache[owner] = c = (key, Fit(name, near));
                 if (c.Fit is not { } fit) continue;
-                _labels.Add((fit, ps.Count >= minProvinces));
+                if (!marked && ps.Count >= minProvinces) _labels.Add(fit);
                 if (marked) _marks.Add((mark, fit.Pos));
             }
+            // Stable priority only needs to be established when territory changes.
+            var sorted = _labels.OrderByDescending(l => l.Size).ToArray();
+            _labels.Clear();
+            _labels.AddRange(sorted);
             QueueRedraw();
         }
 
@@ -106,7 +110,7 @@ public partial class MapView
                     var p = queue.Dequeue();
                     block.Add(p);
                     foreach (var q in p.Neighbors.Concat(p.Straits))
-                        if (map.OwnerOf(q) == owner && seen.Add(q)) queue.Enqueue(m.Province(q));
+                        if (map.OwnerOf(q) == owner && !map.IsDrowned(q) && seen.Add(q)) queue.Enqueue(m.Province(q));
                 }
                 double area = block.Sum(p => (double)p.AreaKm2);
                 if (area > bestArea) { bestArea = area; best = block; }
@@ -203,7 +207,7 @@ public partial class MapView
 
         private float BlockHeight(string[] lines, float size) => (CapHeight + LineGap * (lines.Length - 1)) * size;
 
-        /// <summary>Does a label of this size, angle, bend and spacing stay inside the land (allowing a sliver for jagged coasts)?</summary>
+        /// <summary>Does a label of this size, angle, bend and spacing stay inside the padded land mask?</summary>
         private bool Fits(Mask k, Vector2 c, float angle, float bend, string[] lines, float size, float track)
         {
             float text = lines.Max(l => Width(l, size, track));
@@ -213,17 +217,12 @@ public partial class MapView
             var u = Vector2.FromAngle(angle);
             var v = new Vector2(-u.Y, u.X);
             int nx = Math.Clamp((int)Mathf.Ceil(w / k.Cell) + 1, 3, 30), ny = Math.Clamp((int)Mathf.Ceil(h / k.Cell) + 1, 2, 7);
-            // The letters themselves must stay on land (one stray sample allowed for jagged coasts); only the margin around
-            // them may graze the edge. That keeps neighbouring names from touching across a shared border.
-            int inner = 0, outer = 0, allowedOuter = (nx * ny) / 40;
-            float halfText = text / 2, halfH = BlockHeight(lines, size) / 2;
+            // Require the padded text block to stay on the same mainland.
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++)
                 {
                     float along = (i / (float)(nx - 1) - 0.5f) * w, across = (j / (float)(ny - 1) - 0.5f) * h;
-                    if (k.Inside(Along(c, u, v, curve, along, across))) continue;
-                    if (Mathf.Abs(along) <= halfText && Mathf.Abs(across) <= halfH) { if (++inner > 1) return false; }
-                    else if (++outer > allowedOuter) return false;
+                    if (!k.Inside(Along(c, u, v, curve, along, across))) return false;
                 }
             return true;
         }
@@ -395,7 +394,7 @@ public partial class MapView
                 }
             }
             var occupied = new List<(Rect2 Box, Vector2[] Shape)>();
-            float shift = 0;
+            float period = map._geo.Width * z;
             if (map.Mode == MapMode.Deterrence)
             {
                 // Icons keep a fixed screen size and are never culled, so small armed states stay visible.
@@ -407,7 +406,6 @@ public partial class MapView
                     occupied.Add((box, new[] { box.Position, box.Position + new Vector2(22, 0), box.End, box.Position + new Vector2(0, 22) }));
                 }
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-                shift = 20;
             }
             // Names fade out as the player zooms in to province level and are gone past label_max_zoom.
             float fadeFrom = map.DefFloat("client.map.label_fade_zoom"), fadeTo = map.DefFloat("client.map.label_max_zoom");
@@ -418,28 +416,43 @@ public partial class MapView
             maxPx = Mathf.Min(maxPx, 30f);
             var font = Font;
             var outline = new Color(MapPalette.LabelsBlue8, 0.93f * fade);
-            foreach (var (fit, show) in _labels.Where(l => l.Show).OrderByDescending(l => l.Fit.Size))
+            foreach (var fit in _labels)
             {
                 float fs = fit.Size * z;
                 if (fs < minPx) continue; // waits for the player to zoom in rather than spilling over the border
                 fs = Mathf.Min(fs, maxPx);
-                int px = Mathf.RoundToInt(fs);
+                int px = Mathf.FloorToInt(fs);
+                fs = px;
                 var u = Vector2.FromAngle(fit.Angle);
                 var v = new Vector2(-u.Y, u.X);
                 float w = fit.Lines.Max(l => Width(l, fs, fit.Track)), h = BlockHeight(fit.Lines, fs);
                 float curve = w > 0 ? fit.Bend / w : 0;
-                var centre = fit.Pos * z + new Vector2(0, shift);
+                var centre = fit.Pos * z;
                 // The label's true outline (following its tilt and curve), so a slanted name doesn't claim a whole square.
                 var shape = new Vector2[14];
                 for (int i = 0; i <= 6; i++)
                 {
-                    float along = (i / 6f - 0.5f) * (w + 8);
-                    shape[i] = centre + Along(Vector2.Zero, u, v, curve, along, -h / 2 - 1);
-                    shape[13 - i] = centre + Along(Vector2.Zero, u, v, curve, along, h / 2 + 1);
+                    float along = (i / 6f - 0.5f) * (w + 10);
+                    shape[i] = centre + Along(Vector2.Zero, u, v, curve, along, -h / 2 - 3);
+                    shape[13 - i] = centre + Along(Vector2.Zero, u, v, curve, along, h / 2 + 3);
                 }
                 var bounds = new Rect2(shape[0], Vector2.Zero);
                 foreach (var q in shape) bounds = bounds.Expand(q);
-                if (occupied.Exists(o => o.Box.Intersects(bounds) && Geometry2D.IntersectPolygons(o.Shape, shape).Count > 0)) continue;
+                // Test the nearest wrapped copy at the date line. Only allocate a
+                // translated outline for rectangles that actually overlap.
+                bool blocked = false;
+                foreach (var (box, polygon) in occupied)
+                {
+                    float dx = box.GetCenter().X - bounds.GetCenter().X;
+                    float wrap = dx > period * .5f ? period : dx < -period * .5f ? -period : 0;
+                    var offset = new Vector2(wrap, 0);
+                    if (!box.Intersects(new Rect2(bounds.Position + offset, bounds.Size))) continue;
+                    var candidate = wrap == 0 ? shape : shape.Select(p => p + offset).ToArray();
+                    if (Geometry2D.IntersectPolygons(polygon, candidate).Count == 0) continue;
+                    blocked = true;
+                    break;
+                }
+                if (blocked) continue;
                 occupied.Add((bounds, shape));
                 // Keep collision priorities global so panning cannot change
                 // which label wins. Only submit visible glyphs to Godot.
@@ -448,7 +461,7 @@ public partial class MapView
                 // Large names are lightly translucent so the land and borders read through them.
                 var ink = new Color(MapPalette.Lettering, Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
                 int ol = Mathf.Max(2, px / 9);
-                var origin = fit.Pos + new Vector2(0, shift / z);
+                var origin = fit.Pos;
                 // Letter by letter along the curve: each sits on the arc, turned to its tangent.
                 for (int pass = 0; pass < 2; pass++)
                     for (int li = 0; li < fit.Lines.Length; li++)

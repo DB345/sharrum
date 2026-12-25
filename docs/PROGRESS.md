@@ -1,5 +1,17 @@
 # Progress
 
+## Alpha 6.9 visual framework · 2026-12-24
+
+Branch `chatgpt/alpha-6.9-visual-framework` starts at `claude/alpha-6.9-base` (`f36be6f`). Only client presentation, documentation and the map-tip checker changed. The simulation, content, orders, networking and save format 21 are unchanged.
+
+- **Fit and inspection** (`ad87af8`). Budget scrolls under a fixed heading, indicators page between complete items and the survey closes the Office before map captures. It reports panels overlapping either HUD bar.
+- **Shared UI** (`4643692`). UiTheme and MapPalette own fixed colours. Shared headings, close buttons, tab styling and numeric cells cover the Office and panels. Budget and Politics have metric cards, meters and 12-month observation windows. Decisions and Fronts explain the next step on an empty page.
+- **Map and final fit.** The 23 shortcuts have grouped icons, hover explanations and keys. F10 → Display & sound → Map colours offers a blue and gold alternative. The label fitter tests padded outlines against land and checks the adjacent world copy at the date line. Large stacks of aircraft counters stay near their base. No new models or deferred late-game art.
+- **Local evidence before interruption.** The ordinary and instrumented client compiled with zero warnings and errors. The new-game surveys at 1366×768 and 1920×1080 and the populated 1366×768 survey had no bar, clipping or sideways-scroll warnings. The 1366×768 probe reached 700/700 visible button targets across ten states, 21/21 provinces, 3/3 units and 23/23 map tips. The stacked Close button and both pan gestures passed. Captured six months of Treasury and approval observations and all 23 alternate-colour modes.
+- **Campaign data.** Ran seed 1 through 1 January 2151. The US had 72 debt entries, ten construction projects and no bilateral loans. On a separate test copy, issued 12 validated lending orders from the US to willing borrowers. Save/load preserved state hash `59f5f25b39fd6b123d2c2962cfd63d34`. Confirmed the final Budget expense, Treasury loans and factory rows at 1366×768 and the February report's abbreviated money values.
+- **Verification still required.** The execution host disconnected during the final runs. This third group was reconstructed from the second commit and the work log. Map entries match statically across shortcuts, icons, keys, button tips and province tips. Repeat the build and full tests against this commit. Recheck both viewport sizes with new and populated games, especially the 1920×1080 late-game survey, label fit and Ledger comparison tabs. The original checks used Mesa llvmpipe software rendering. No matched before/after timing result survived. Do not infer a speed improvement.
+- **Source index.** Ran `python3 scripts/codemap.py` locally before the disconnect and regenerated the affected entries from the restored sources with the same rules. Re-run the Python generator when verifying the restored tree.
+
 ## Alpha 6.9 base (Milestone 1 of the owner's improvement plan)
 
 Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8 plus two client-only commits).

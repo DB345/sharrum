@@ -712,16 +712,22 @@ public partial class MapView
             if (!models && !mw.AirWings.IsDefault && me > 0)
             {
                 // Our air wings: an aircraft above their base (or army) with the squadron count.
-                var slot = new Dictionary<int, int>();
+                var slot = new Dictionary<int, (int Count, int Next)>();
+                foreach (var wing in mw.AirWings)
+                    if (wing.Owner == me && wing.Size != 0)
+                        slot[wing.Location] = (slot.GetValueOrDefault(wing.Location).Count + 1, 0);
                 float P = map.DefFloat("client.air_marker_px");
                 var col = map.DefColor("client.army_own_color");
                 foreach (var w in mw.AirWings)
                 {
                     if (w.Owner != me || w.Size == 0) continue;
-                    slot.TryGetValue(w.Location, out int k);
-                    slot[w.Location] = k + 1;
+                    var (count, k) = slot[w.Location];
+                    slot[w.Location] = (count, k + 1);
                     var pos = map.ProvinceCentre(w.Location);
-                    var badge=pos+new Vector2(k*46,-P*2.8f)/z;
+                    // Do not let a single airbase cover a continent. Keep the hit test at the drawn centre.
+                    var offset = count <= 3 ? new Vector2(k * 46, -P * 2.8f)
+                        : new Vector2(57 + 46 * (k % 3), 28 * (k / 3 - ((count - 1) / 3) * .5f));
+                    var badge = pos + offset / z;
                     if (!map.InWorldView(view,badge)) continue;
                     Chip(badge,w.Size,w.Strength,col,w.Id==SelectedWing,false,false,"air/"+w.Role,w.Owner,w.Mission is not ("none" or ""),model:false);
                     _airTargets.Add((w.Id,badge));

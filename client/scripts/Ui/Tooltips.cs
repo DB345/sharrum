@@ -222,5 +222,13 @@ public partial class Tooltips : CanvasLayer
         grid.AddChild(v);
     }
 
+    /// <summary>Price per unit in millions, with enough digits for cheap goods.</summary>
+    internal static string UnitPrice(double bn)
+    {
+        double m = bn * 1000;
+        string f = m >= 100 ? "N0" : m >= 10 ? "N1" : m >= 1 ? "N2" : "N3";
+        return m >= 1000 ? Meridian.Sim.Economy.EconomyPresentation.Money(bn) + "/u" : "$" + m.ToString(f, CultureInfo.InvariantCulture) + " m/u";
+    }
+
     public static string Format(double v, string format) => v.ToString(format, CultureInfo.InvariantCulture);
 }

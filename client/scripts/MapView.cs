@@ -94,6 +94,22 @@ public partial class MapView : Node2D
     public float DefFloat(string key) => (float)_defs.GetDouble(key);
     private Color SeaColor() => DefColor("client.map.sea_color");
 
+    internal bool AccessibleColours { get; private set; }
+
+    internal void UseAccessibleColours(bool enabled)
+    {
+        if (AccessibleColours == enabled) return;
+        AccessibleColours = enabled;
+        Refresh();
+    }
+
+    internal Color Category(Color ink) => AccessibleColours ? MapPalette.Accessible(ink) : ink;
+
+    internal Color RelationInk(int index) => AccessibleColours ? MapPalette.Relations[index]
+        : new Color(_defs.GetStringList("client.relation_colors")[index]);
+
+    internal Color ExceptionInk(string kind) => AccessibleColours ? MapPalette.Extreme : DefColor($"client.{kind}_color");
+
     public void SetMode(MapMode mode)
     {
         Mode = mode;
@@ -199,8 +215,15 @@ public partial class MapView : Node2D
     public void CycleBlocKind() { BlocKind = (BlocKind + 1) % 3; Refresh(); }
 
     /// <summary>Colour from a 4-stop gradient in defines, at position t (0..1).</summary>
-    private Color Gradient(string key, double t)
+    internal Color Gradient(string key, double t)
     {
+        if (AccessibleColours)
+        {
+            var palette = key is "client.opinion_colors" or "client.air_colors" ? MapPalette.Diverging : MapPalette.Sequential;
+            double position = System.Math.Clamp(t, 0, 1) * (palette.Length - 1);
+            int index = System.Math.Min((int)position, palette.Length - 2);
+            return palette[index].Lerp(palette[index + 1], (float)(position - index));
+        }
         var stops = _defs.GetStringList(key);
         t = System.Math.Clamp(t, 0, 1) * (stops.Count - 1);
         int i = System.Math.Min((int)t, stops.Count - 2);

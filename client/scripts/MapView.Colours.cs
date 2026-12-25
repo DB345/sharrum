@@ -15,6 +15,14 @@ public partial class MapView
 {
     public Color ProvinceColor(int provinceId)
     {
+        var ink = ProvinceInk(provinceId);
+        return Mode is MapMode.Terrain or MapMode.Climate or MapMode.Elevation or MapMode.Risk or
+            MapMode.Resources or MapMode.Blocs or MapMode.Government or MapMode.Corporate or
+            MapMode.Regions or MapMode.Continents ? Category(ink) : ink;
+    }
+
+    private Color ProvinceInk(int provinceId)
+    {
         var p = _mapData.Province(provinceId);
         switch (Mode)
         {
@@ -67,7 +75,7 @@ public partial class MapView
                 int holder = OwnerOf(provinceId);
                 var ew = _snap.EnergyWorld;
                 if (holder == 0 || ew is null || ew.PriceIndex[holder] <= 0) return Colors.Gray;
-                if (ew.Shortfall[holder] > 0.01) return DefColor("client.power_blackout_color");
+                if (ew.Shortfall[holder] > 0.01) return ExceptionInk("power_blackout");
                 // Price relative to the nation's own 1999 price: green cheaper, red dearer.
                 return Gradient("client.power_colors", LogPosition("client.power_range", ew.PriceIndex[holder]));
             }
@@ -98,14 +106,14 @@ public partial class MapView
                 var pw = _snap.PoliticsWorld;
                 if (OwnerOf(provinceId) == 0 || pw is null) return Colors.Gray;
                 double sep = pw.Separatism[provinceId - 1];
-                return sep >= pw.RebellionThreshold ? DefColor("client.separatism_rebellion_color") : Gradient("client.separatism_colors", sep / pw.RebellionThreshold);
+                return sep >= pw.RebellionThreshold ? ExceptionInk("separatism_rebellion") : Gradient("client.separatism_colors", sep / pw.RebellionThreshold);
             }
             case MapMode.Opinion:
             {
                 int holder = OwnerOf(provinceId);
                 var dw = _snap.DiplomacyWorld;
                 if (holder == 0 || dw is null || _snap.PlayerNation == 0) return Colors.Gray;
-                if (holder == _snap.PlayerNation) return new Color(_defs.GetStringList("client.relation_colors")[7]);
+                if (holder == _snap.PlayerNation) return RelationInk(7);
                 // how they see us, -200..+200
                 return Gradient("client.opinion_colors", (dw.OpinionOfPlayer[holder] + 200) / 400);
             }
@@ -114,7 +122,7 @@ public partial class MapView
                 int holder = OwnerOf(provinceId);
                 var dw = _snap.DiplomacyWorld;
                 if (holder == 0 || dw is null) return Colors.Gray;
-                var c = new Color(_defs.GetStringList("client.relation_colors")[dw.Relation[holder]]);
+                var c = RelationInk(dw.Relation[holder]);
                 return dw.Unrecognized[holder] || dw.Sanctioned[holder] ? c.Darkened(0.45f) : c;
             }
             case MapMode.Blocs:

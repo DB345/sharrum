@@ -143,7 +143,7 @@ public partial class Ledger : PanelContainer
             item.SetText(0, r.Name);
             item.SetText(1, Meridian.Sim.Economy.EconomyPresentation.People(r.Population));
             item.SetText(2, Meridian.Sim.Economy.EconomyPresentation.Money(r.Gdp));
-            item.SetText(3, r.GdpPerCapita.ToString("N0") + " $");
+            item.SetText(3, "$" + r.GdpPerCapita.ToString("N0", System.Globalization.CultureInfo.InvariantCulture));
             item.SetText(4, r.TierName);
             item.SetText(5, r.Stability.ToString("+0.00;-0.00;0.00"));
             item.SetText(6, r.Rating);
@@ -175,7 +175,7 @@ public partial class Ledger : PanelContainer
         if (_page == 2 && snap.Market is { } market)
             foreach (var g in market.Goods)
                 rows.Add((0, [g.Name, g.PriceIndex * 100, g.Supply, g.Demand, g.Traded, g.Unmet, g.NationsShort],
-                    $"Price {g.Price:G4} bn per unit • 1999 base {g.BasePrice:G4} • annual volumes\n{Tooltips.Describe(FigureDetails.Market(g))}"));
+                    $"Price {Tooltips.UnitPrice(g.Price)} • 1999 base {Tooltips.UnitPrice(g.BasePrice)} • annual volumes\n{Tooltips.Describe(FigureDetails.Market(g))}"));
         if (_page == 3 && snap.DiplomacyWorld is { } diplomacy)
             foreach (var b in diplomacy.Blocs)
                 rows.Add((_capitals.GetValueOrDefault(b.Leader), [b.Name, b.Kind, b.LeaderName, b.Members.Length,
@@ -192,7 +192,7 @@ public partial class Ledger : PanelContainer
                 string text = cell is double v ? _page == 1 ? Money(v) : v.ToString("N2") : cell.ToString()!;
                 item.SetText(i, text);
                 item.SetTooltipText(i, text + "\n" + row.Tip);
-                if (cell is int or double) item.SetTextAlignment(i, HorizontalAlignment.Center);
+                if (cell is int or double) item.SetTextAlignment(i, HorizontalAlignment.Right);
             }
         }
     }

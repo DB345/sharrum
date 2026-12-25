@@ -19,15 +19,7 @@ public static class DeterrenceIcons
         _ => DeterrenceMark.None,
     };
 
-    public static Color Colour(DeterrenceMark m) => new(m switch
-    {
-        DeterrenceMark.Program => "8fb6c9",
-        DeterrenceMark.Minimal => "e2c35a",
-        DeterrenceMark.Regional => "e88a3c",
-        DeterrenceMark.Strategic => "d2453f",
-        DeterrenceMark.Gap => "b05bd6",
-        _ => "46525a",
-    });
+    public static Color Colour(DeterrenceMark m) => MapPalette.Deterrence(m);
 
     public static string Title(DeterrenceMark m) => m switch
     {

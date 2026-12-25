@@ -207,7 +207,7 @@ public static class UiTheme
 
     internal static Label Heading(HBoxContainer row, string text = "")
     {
-        var title = Title(new Label { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        var title = Title(new Label { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new(260,0),
             AutowrapMode = TextServer.AutowrapMode.WordSmart });
         row.AddChild(title);
         return title;
