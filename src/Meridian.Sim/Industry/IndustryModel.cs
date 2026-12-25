@@ -131,11 +131,31 @@ public static class IndustryModel
         return (capacity, cost);
     }
 
+    /// <summary>Deliberately built capacity of a traded good that can find buyers abroad.</summary>
+    public static double Exports(IndustryRules r, IndustryDef d, IndustryLine l) => d.Good >= 0 ? Math.Min(l.Directed, r.ExportRoom * l.Required) : 0;
+
+    /// <summary>Capacity with no use at home or abroad, beyond the normal headroom.</summary>
+    public static double Idle(IndustryRules r, IndustryDef d, IndustryLine l) => Math.Max(0, l.Capacity - l.Required * r.Headroom - Exports(r, d, l));
+
+    /// <summary>What makes it hard for an industry to stay open. Distress moves toward the sum.</summary>
+    public static (string Cause, double Value)[] Troubles(IndustryRules r, IndustryDef d, IndustryLine l, NationEconomy e, bool recession) =>
+    [
+        ("idle plants", l.Capacity > 0 ? r.DistressIdle * Idle(r, d, l) / l.Capacity : 0),
+        ("losses", r.DistressLoss * Math.Max(0, r.DistressBreakEven - l.Margin)),
+        ("recession", recession ? r.DistressSlump : 0),
+        ("dear credit", Math.Min(0.4, r.DistressRates * Math.Max(0, e.InterestRate + e.RateShift - r.DistressRateFrom))),
+        ("missing inputs, workers or power", r.DistressSupply * (1 - Math.Min(1, l.Availability + 0.15))),
+    ];
+
+    /// <summary>Monthly cost of keeping a troubled industry open.</summary>
+    public static double RescueCost(IndustryRules r, IndustryDef d, IndustryLine l) => r.RescueCost * l.Capacity * d.CapitalPerBn * l.Distress / 12;
+
     /// <summary>Monthly private capital committed to an industry, before the build delay.</summary>
     public static double PrivateCommitment(IndustryRules r, IndustryDef d, IndustryLine l, NationState n, IndustrialPolicy policy)
     {
         var e = n.Economy;
-        double gap = l.Required * r.Headroom - (l.Capacity - l.Directed) - l.Pipeline;
+        // Plants built on purpose count too, except those that sell abroad: owners do not build what already stands idle.
+        double gap = l.Required * r.Headroom - (l.Capacity - Exports(r, d, l)) - l.Pipeline;
         if (gap <= 0 || l.Margin <= 0 || e.DefaultMonthsLeft > 0) return 0;
         double rate = r.PrivateRate * Math.Clamp(1 + r.PrivateStability * e.Stability, 0.1, 2.5);
         rate /= 1 + r.PrivateRateSensitivity * Math.Max(0, e.InterestRate + e.RateShift - 0.05);

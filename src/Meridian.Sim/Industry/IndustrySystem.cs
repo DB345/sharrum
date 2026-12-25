@@ -180,6 +180,8 @@ public sealed class IndustrySystem : ISimSystem
         var e = n.Economy;
         var state = sim.State;
         bool austerity = e.Austerity > 0 || e.DefaultMonthsLeft > 0;
+        bool recession = state.Finance.Nations.TryGetValue(n.Id, out var finance) && finance.Phase == Finance.Cycle.Recession;
+        double closed = 0, total = ni.Lines.Sum(l => l.Capacity);
         double spending = 0, dividends = 0, privateInvestment = 0;
         for (int i = 0; i < cat.Count; i++)
         {
@@ -192,6 +194,8 @@ public sealed class IndustrySystem : ISimSystem
             l.Capacity *= kept;
             l.Directed *= kept;
             privateInvestment += l.Capacity * (1 - l.StateShare) * r.Depreciation / 12 * d.CapitalPerBn * (l.Margin > 0 ? 1 : r.UnprofitableReplacement);
+            if (l.Rescue && !austerity) spending += IndustryModel.RescueCost(r, d, l);
+            closed += Close(sim, r, d, l, n, recession, austerity);
             // Private capital matures over the build time; new commitments join the pipeline.
             double matured = l.Pipeline / Math.Max(1, d.BuildMonths);
             l.Pipeline -= matured;
@@ -226,9 +230,40 @@ public sealed class IndustrySystem : ISimSystem
             ni.Lines[p.Industry].Directed += p.Capacity;
             CabinetSystem.Log(sim, n.Id, "Industry", "Plant complete", $"{cat.Industries[p.Industry].Name}: +${p.Capacity:N2}bn capacity.");
         }
+        ni.Closed += closed;
+        ni.Closing += ((total > 0 ? 12 * closed / total : 0) - ni.Closing) / 12;
+        e.ClosureStability = -Math.Min(r.CloseStabilityMax, r.CloseStability * ni.Closing);
         ni.PublicSpending = spending;
         ni.Dividends = dividends;
         ni.PrivateInvestment = privateInvestment;
+    }
+
+    /// <summary>
+    /// Plants that cannot pay their way close: distress follows idle capacity, losses, recession, dear credit and missing supplies, and above a limit
+    /// a share of the industry shuts each year. A rescue nearly stops it. Returns the capacity closed this month.
+    /// </summary>
+    private static double Close(Simulation sim, IndustryRules r, IndustryDef d, IndustryLine l, NationState n, bool recession, bool austerity)
+    {
+        var troubles = IndustryModel.Troubles(r, d, l, n.Economy, recession);
+        l.Distress += (Math.Clamp(troubles.Sum(t => t.Value), 0, 1) - l.Distress) * r.DistressAdjust;
+        bool human = sim.State.IsHuman(n.Id);
+        if (l.Rescue && l.Distress < r.RescueEnds)
+        {
+            l.Rescue = false;
+            if (human) CabinetSystem.Log(sim, n.Id, "Industry", $"{d.Name}: rescue over", "The industry pays its own way again.");
+        }
+        double severity = Math.Clamp((l.Distress - r.CloseFrom) / Math.Max(1e-9, 1 - r.CloseFrom), 0, 1);
+        double loss = Math.Min(l.Capacity * r.CloseRate * severity / 12, Math.Max(0, l.Capacity - r.CloseFloor * l.Required));
+        if (l.Rescue && !austerity) loss *= r.RescueSlows;
+        bool was = l.Closing;
+        l.Closing = loss > 0;
+        if (l.Closing && !was && human && !l.Rescue)
+            CabinetSystem.Log(sim, n.Id, "Industry", $"{d.Name} are closing plants",
+                $"Main cause: {troubles.MaxBy(t => t.Value).Cause}. Keep them open with public money in Factories (F2), or let the weakest go.");
+        if (loss <= 0) return 0;
+        l.Directed *= 1 - loss / l.Capacity;
+        l.Capacity -= loss;
+        return loss;
     }
 
     public static void AddCapacity(IndustryLine l, double capacity, bool state)

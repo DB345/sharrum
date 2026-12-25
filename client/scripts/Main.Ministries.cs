@@ -62,13 +62,19 @@ public partial class Main
         var selected=d.Industries.FirstOrDefault(x=>x.Id==_plant)??d.Industries.OrderBy(x=>x.Fill).FirstOrDefault();
         if(selected==null) return;
         foreach(var x in d.Industries)
-            Tap(list,$"{x.Name}   {x.Fill:P0}",()=>{_plant=x.Id;OpenDesk("Factories");},$"Demand met • Constraint: {x.Bottleneck}",x==selected);
+            Tap(list,$"{x.Name}   {x.Fill:P0}",()=>{_plant=x.Id;OpenDesk("Factories");},$"Demand met • Constraint: {x.Bottleneck} • Distress {x.Distress:P0}"+(x.Closing?" • Plants closing":""),x==selected);
         var a=selected;
         var box=Sheet(detail,true);
         Copy(box,$"{a.Name}   /   {a.Bottleneck}",20,Parchment,true);
         Copy(box,$"Annual output ${a.Output:N2}bn   /   Required ${a.Required:N2}bn   /   Capacity ${a.Capacity:N2}bn");
         Copy(box,$"Workers {a.Workers:N0}   •   Margin {a.Margin:P1}   •   Public share {a.StateShare:P0}");
         Copy(box,$"Maintenance ${a.Maintenance:N3}bn   •   Subsidies ${a.Subsidy:N3}bn   •   Expansion ${a.Pipeline:N2}bn/yr",14,InkLight);
+        var health=Row(box);
+        Measure(health,"Distress",a.Distress.ToString("P0"),a.Trouble==""?"This industry pays its way.":"Causes: "+a.Trouble+". Plants close when distress is high.",a.Distress);
+        if(a.Closing&&!a.Rescue) Copy(health,"Plants are closing",14,InkLight);
+        if(a.Rescue||a.Closing||a.Distress>0.15)
+            Gate(health,a.Rescue?"Stop paying":"Keep plants open",()=>Issue(new IndustryRescueCommand{Nation=_seat,Industry=a.Id,On=!a.Rescue}),
+                a.Rescue?"End public support. The weakest plants will close.":$"Pay about ${a.RescueCost:N3}bn a month until the industry recovers.",a.RescueProblem);
         var meters=Row(box);
         Measure(meters,"Inputs",a.Inputs.ToString("P0"),"Material availability. Inspect upstream factories and trade.",a.Inputs);
         Measure(meters,"Labour",a.Labor.ToString("P0"),"Available workers relative to requirements.",a.Labor);

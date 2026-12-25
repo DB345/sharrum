@@ -444,3 +444,9 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Old saves are tested with real files,** written by rebuilding each old version, not with saves made to look old.
 - **Old samples share one file.** Separate files would add 14 MB to the repository, one file adds 4 MB.
 - **No minimum PC yet.** This machine draws graphics on the processor, so its frame rates mean nothing for a player. F11 now ends with a sentence testers can report.
+
+## Alpha 6.9 additions: playable speeds and struggling factories (2026-12-25)
+- **Speeds are 1, 2, 4, 8 and 16 days a second** (were 1, 3, 8, 20 and 120). The owner found the fast ones unplayable. A year at full speed takes about 23 seconds. Headless runs are not affected.
+- **Factories close when they cannot pay their way** ([FACTORIES.md](FACTORIES.md)). The world had 80% more industry than it needed after 2120, because investors ignored plants the state had built.
+- **Closures stop at 60% of home needs,** so a bad decade cannot erase an industry for good.
+- **Save format 22.**

@@ -233,4 +233,81 @@ public class IndustryTests
         Assert.NotEmpty(desk.Quotes);
         Assert.Null(IndustryDesk.Build(sim, 0));
     }
+
+    private static void Months(Simulation sim, int months)
+    {
+        var system = new IndustrySystem();
+        for (int i = 0; i < months; i++) system.OnMonth(sim);
+    }
+
+    [Fact]
+    public void SoundFactoriesStayOpenAndIdleOnesClose()
+    {
+        var sim = Game(Germany);
+        var idle = Restore(sim);
+        Line(idle, Germany, "vehicles").Capacity *= 4;
+        double need = Line(idle, Germany, "vehicles").Required;
+        Months(sim, 36);
+        Months(idle, 36);
+        Assert.True(Line(sim, Germany, "vehicles").Distress < IndustryCatalog.For(sim.Content).Rules.CloseFrom);
+        Assert.True(sim.State.Industry.Nations[Germany].Closed < 0.02 * sim.State.Industry.Nations[Germany].Lines.Sum(l => l.Capacity));
+        Assert.True(Line(idle, Germany, "vehicles").Closing);
+        Assert.True(idle.State.Industry.Nations[Germany].Closed > 0);
+        Assert.True(idle.State.Nation(Germany).Economy.ClosureStability < 0);
+        // Closures end with the surplus: what the country needs survives.
+        Months(idle, 120);
+        Assert.InRange(Line(idle, Germany, "vehicles").Capacity, 0.6 * need, 3 * need);
+    }
+
+    [Fact]
+    public void ARecessionAndDearCreditPutFactoriesUnderStrain()
+    {
+        var sim = Game(Germany);
+        var cat = IndustryCatalog.For(sim.Content);
+        var l = Line(sim, Germany, "steel");
+        var e = sim.State.Nation(Germany).Economy;
+        double Sum(bool recession) => IndustryModel.Troubles(cat.Rules, cat.Industries[cat.IndexOf("steel")], l, e, recession).Sum(t => t.Value);
+        double calm = Sum(false), slump = Sum(true);
+        e.InterestRate = 0.2;
+        Assert.True(slump > calm);
+        Assert.True(Sum(true) > slump);
+    }
+
+    [Fact]
+    public void ARescueCostsMoneyAndSlowsClosures()
+    {
+        var a = Game(Germany);
+        Line(a, Germany, "vehicles").Capacity *= 4;
+        var cmd = new IndustryRescueCommand { Nation = Germany, Industry = "vehicles", On = true };
+        Assert.NotNull(cmd.Validate(a)); // a sound industry needs no help
+        Months(a, 24);
+        var b = Restore(a);
+        a.State.Nation(Germany).Economy.Treasury = b.State.Nation(Germany).Economy.Treasury = 1000;
+        Assert.Null(cmd.Validate(b));
+        cmd.Apply(b);
+        Assert.True(Line(Restore(b), Germany, "vehicles").Rescue);
+        Months(a, 12);
+        Months(b, 12);
+        Assert.True(Line(b, Germany, "vehicles").Capacity > 1.05 * Line(a, Germany, "vehicles").Capacity);
+        Assert.True(b.State.Industry.Nations[Germany].PublicSpending > a.State.Industry.Nations[Germany].PublicSpending);
+    }
+
+    [Fact]
+    public void TheAiSavesWhatItNeedsAndLetsSurplusGo()
+    {
+        var sim = Game();
+        var chips = Line(sim, Germany, "semiconductors");
+        var cars = Line(sim, Germany, "vehicles");
+        chips.Capacity = 0.8 * chips.Required;
+        cars.Capacity = 5 * cars.Required;
+        foreach (var l in new[] { chips, cars }) { l.Distress = 0.5; l.Closing = true; }
+        sim.State.Nation(Germany).Economy.Treasury = 1000;
+        for (int i = 0; i < 12 && !chips.Rescue; i++)
+        {
+            sim.State.Industry.Nations[Germany].AiNextReview = i; // find the month of its review
+            new IndustryAiSystem().OnMonth(sim);
+        }
+        Assert.True(chips.Rescue);
+        Assert.False(cars.Rescue);
+    }
 }

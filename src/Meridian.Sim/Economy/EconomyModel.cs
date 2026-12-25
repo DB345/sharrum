@@ -82,6 +82,8 @@ public sealed class NationEconomy
     public double DiplomacyOutput { get; set; } = 1;
     /// <summary>Output factor from corporations: investment by courted corporations, less withheld goods, cartels and a poor investment climate.</summary>
     public double CorporateOutput { get; set; } = 1;
+    /// <summary>Stability lost to closing factories.</summary>
+    public double ClosureStability { get; set; }
     /// <summary>Stability from regulating corporations.</summary>
     public double CorporateStability { get; set; }
     /// <summary>Research points multiplier from research agreements and economic unions.</summary>
@@ -347,6 +349,7 @@ public static class EconomyModel
         if (e.FactionStability != 0) lines.Add(("Unhappy factions", e.FactionStability));
         if (e.UnrestStability != 0) lines.Add(("Separatist unrest", e.UnrestStability));
         if (e.CorporateStability != 0) lines.Add(("Corporate regulation", e.CorporateStability));
+        if (e.ClosureStability != 0) lines.Add(("Closing factories", e.ClosureStability));
         if (e.FinanceStability != 0) lines.Add(("Inflation and the business cycle", e.FinanceStability));
         return lines;
     }
