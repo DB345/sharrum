@@ -61,28 +61,23 @@ public partial class MilitaryPanel : PanelContainer
     public int SelectedArmy => _army;
 
     private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
-    private static readonly Color Gold = new(1f, 0.85f, 0.45f);
-    private static readonly Color Good = new(0.6f, 0.95f, 0.55f);
-    private static readonly Color Bad = new(1f, 0.55f, 0.45f);
-    private static readonly Color Dim = new(0.6f, 0.6f, 0.6f);
+    private static readonly Color Gold = UiTheme.Gold;
+    private static readonly Color Good = UiTheme.Green;
+    private static readonly Color Bad = UiTheme.Red;
+    private static readonly Color Dim = UiTheme.Faint;
 
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Red));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (G)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "G", () => CloseRequested?.Invoke());
         _summary = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 24, 0) };
         body.AddChild(_summary);
         var home = new HBoxContainer();
@@ -463,7 +458,7 @@ public partial class MilitaryPanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.9f, 0.8f, 0.75f));
+        foreach (var n in names) Cell(grid, n, UiTheme.MilitaryOrange82);
     }
 
     private Button Action(Node parent, string text, string? problem, string tip, Func<ICommand> command)

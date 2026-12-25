@@ -23,6 +23,10 @@ public partial class PoliticsPanel : PanelContainer
     private static readonly string[] MediaNames = { "Free press", "Guided", "State-controlled" };
     private static readonly string[] ImmigrationNames = { "Open", "Restricted", "Closed" };
     private Label _title = null!, _summary = null!, _overview = null!, _elections = null!, _world = null!;
+    internal readonly Trend ApprovalTrend = new();
+    private HBoxContainer _metrics = null!;
+    private Label _approval = null!, _legitimacy = null!, _risk = null!, _leader = null!, _migration = null!;
+    private ProgressBar _approvalBar = null!, _legitimacyBar = null!;
     private TabContainer _tabs = null!;
     private GridContainer _agenda = null!, _factions = null!, _votes = null!, _govs = null!, _models = null!, _media = null!, _immigration = null!, _plan = null!, _worldGovs = null!;
     private PlayerPolitics? _p;
@@ -49,13 +53,8 @@ public partial class PoliticsPanel : PanelContainer
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (I)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "I", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(Tooltips.Describe(_p.CoupBreakdown), _p.ApprovalBreakdown));
         body.AddChild(_summary);
@@ -64,7 +63,20 @@ public partial class PoliticsPanel : PanelContainer
         body.AddChild(_tabs);
 
         var ov = Box("Overview");
-        _overview = Text(ov);
+        _metrics = new HBoxContainer();
+        ov.AddChild(_metrics);
+        _approval = UiTheme.Metric(_metrics, "Public approval");
+        _legitimacy = UiTheme.Metric(_metrics, "Legitimacy");
+        _risk = UiTheme.Metric(_metrics, "Coup risk / year");
+        _approvalBar = UiTheme.Meter(_approval.GetParent());
+        _legitimacyBar = UiTheme.Meter(_legitimacy.GetParent());
+        Tooltips.Attach(_approval, () => _p == null ? null : new TooltipContent(null, _p.ApprovalBreakdown));
+        Tooltips.Attach(_legitimacy, () => _p == null ? null : new TooltipContent(null, _p.LegitimacyBreakdown));
+        Tooltips.Attach(_risk, () => _p == null ? null : new TooltipContent(null, _p.CoupBreakdown));
+        ApprovalTrend.Configure(ov, "Approval", value => $"{value:0}%");
+        _leader = UiTheme.Title(Text(ov));
+        _overview = UiTheme.Caption(Text(ov));
+        _migration = UiTheme.Caption(Text(ov));
         Tooltips.Attach(_overview, () => _p == null ? null : new TooltipContent(null, _p.LegitimacyBreakdown));
         ov.AddChild(new Label { Text = "Agenda (met goals raise legitimacy, approval and stability; missed ones cost them):" });
         _agenda = Grid(ov, 4);
@@ -157,7 +169,7 @@ public partial class PoliticsPanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var n in names) Cell(grid, n, UiTheme.CorporationNavy82);
     }
 
     private Button Choice(Node parent, string text, bool current, string? problem, string tip, Func<ICommand> command)
@@ -169,7 +181,7 @@ public partial class PoliticsPanel : PanelContainer
         return b;
     }
 
-    private static Color Mood(double sat) => sat < 25 ? new Color(1f, 0.45f, 0.4f) : sat < 40 ? new Color(1f, 0.75f, 0.4f) : sat > 65 ? new Color(0.6f, 0.95f, 0.55f) : new Color(0.9f, 0.9f, 0.9f);
+    private static Color Mood(double sat) => sat < 25 ? UiTheme.DiplomacyRed70 : sat < 40 ? UiTheme.PoliticsOchre70 : sat > 65 ? UiTheme.Green : UiTheme.DiplomacyGrey90;
 
     public void Update(WorldSnapshot snap)
     {
@@ -183,6 +195,7 @@ public partial class PoliticsPanel : PanelContainer
         UpdateAmbitions(_a);
         if (_w is null) return;
         UpdateWorld(snap, _w);
+        _metrics.Visible = ApprovalTrend.Visible = _leader.Visible = _migration.Visible = _p != null;
         if (_p is not { } p)
         {
             _title.Text = "POLITICS";
@@ -193,23 +206,24 @@ public partial class PoliticsPanel : PanelContainer
         }
         var me = snap.Nation(p.Nation);
         _title.Text = $"POLITICS — {me.Name}";
-        _summary.Text = $"{p.Government}, {p.EconomicModel.ToLowerInvariant()} economy   Approval {F(p.Approval, "0")}% (hover)   Legitimacy {F(p.Legitimacy, "0")}   " +
-                        $"Coup risk {F(p.CoupRiskYearly * 100, "0.0")}%/yr" + (p.RevolutionMonths > 0 ? $"   REVOLUTIONARY MOOD {p.RevolutionMonths}/{p.RevolutionMonthsNeeded}" : "");
-
-        string traits = string.Join(", ", p.Traits.Select(t => t.Name));
-        _overview.Text = $"Leader: {p.Leader}, {p.LeaderAge}, backed by the {p.LeaderFaction.ToLowerInvariant()}" + (traits.Length > 0 ? $" — {traits}" : "") + ".\n" +
-                         string.Join("\n", p.Traits.Select(t => $"  {t.Name}: {t.Description}")) + "\n" +
-                         $"{p.GovernmentDescription}\n" +
-                         $"Legitimacy target {F(p.LegitimacyBreakdown.Total, "0")}: " + string.Join(", ", p.LegitimacyBreakdown.Lines.Select(l => $"{l.Label} {F(Math.Round(l.Value), "+0;-0;0")}")) + ".\n" +
-                         $"Immigrants {F(p.ImmigrantShare * 100, "0.0")}% of the people; last year {F(p.Immigrants / 1e3, "N0")}k arrived and {F(p.Emigrants / 1e3, "N0")}k left.\n" +
-                         $"Separatism: average {F(p.AverageSeparatism, "0")}, {p.RebellingProvinces} provinces in open rebellion (map mode B)." +
-                         (p.Council is not null ? $"\n{p.Council}" : "");
+        _summary.Text = $"{p.Government}   ·   {p.EconomicModel} economy" +
+            (p.RevolutionMonths > 0 ? $"   ·   REVOLUTIONARY MOOD {p.RevolutionMonths}/{p.RevolutionMonthsNeeded}" : "");
+        _approval.Text = $"{p.Approval:0}%";
+        _approvalBar.Value = p.Approval;
+        _legitimacy.Text = $"{p.Legitimacy:0}   →   {p.LegitimacyBreakdown.Total:0} target";
+        _legitimacyBar.Value = p.Legitimacy;
+        _risk.Text = $"{p.CoupRiskYearly:P1}";
+        _leader.Text = $"{p.Leader}, {p.LeaderAge}   ·   Backed by {p.LeaderFaction}";
+        _overview.Text = string.Join("\n", p.Traits.Select(t => $"{t.Name}  ·  {t.Description}").Append(p.GovernmentDescription)) +
+            (p.Council is not null ? $"\n{p.Council}" : "");
+        _migration.Text = $"Immigrants {p.ImmigrantShare:P1}   ·   Last year {Meridian.Sim.Economy.EconomyPresentation.People(p.Immigrants)} arrived and {Meridian.Sim.Economy.EconomyPresentation.People(p.Emigrants)} left\n" +
+            $"Separatism {p.AverageSeparatism:0} average   ·   {p.RebellingProvinces} provinces in open rebellion (B)";
         Header(_agenda, "Goal", "Progress", "Due", "");
         if (p.Agenda.Length == 0) Cell(_agenda, "No goals right now.");
         foreach (var a in p.Agenda)
         {
             Cell(_agenda, a.Name, null, a.Description);
-            Cell(_agenda, Pct(a.Progress), a.Progress >= 1 ? new Color(0.6f, 0.95f, 0.55f) : null);
+            Cell(_agenda, Pct(a.Progress), a.Progress >= 1 ? UiTheme.Green : null);
             Cell(_agenda, a.Deadline.ToString());
             Cell(_agenda, "");
         }
@@ -222,7 +236,7 @@ public partial class PoliticsPanel : PanelContainer
             Cell(_factions, f.Name + (f.Elite ? " (elite)" : ""), new Color(f.Color).Lightened(0.3f));
             Cell(_factions, F(f.Influence, "0"), tipFn: () => new TooltipContent(null, influence));
             Cell(_factions, F(f.Satisfaction, "0"), Mood(f.Satisfaction), null, () => new TooltipContent(null, fr.SatisfactionBreakdown));
-            Cell(_factions, f.Demand ?? "-", f.Demand is null ? null : new Color(1f, 0.8f, 0.45f));
+            Cell(_factions, f.Demand ?? "-", f.Demand is null ? null : UiTheme.Amber);
             Cell(_factions, f.Demand is null ? "" : f.DemandDeadline.ToString());
             Cell(_factions, f.Party);
             Cell(_factions, f.Ruling ? "governing" : f.Partner ? "coalition" : "");
@@ -323,7 +337,7 @@ public partial class PoliticsPanel : PanelContainer
         _ideasText.Text = $"{x.SetName.ToUpperInvariant()}\nHeritage — {x.Heritage.Name}: {x.Heritage.Effects}." +
                           (x.Legacy is { } l ? $"\nLegacy — {l.Name}: {l.Effects} (kept from the nation we formed from)." : "") +
                           $"\nTechnologies gained this campaign: {x.Gained}.";
-        var dim = new Color(0.6f, 0.6f, 0.6f);
+        var dim = UiTheme.Faint;
         foreach (var t in x.Tiers)
         {
             Cell(_ideas, $"Tier {t.Tier + 1} ({t.UnlockTechs} techs)", t.Unlocked ? null : dim);
@@ -332,11 +346,11 @@ public partial class PoliticsPanel : PanelContainer
                 var opt = t.Options[o];
                 int tier = t.Tier, option = o;
                 if (t.Chosen >= 0 || !t.Unlocked)
-                    Cell(_ideas, opt.Active ? $"[{opt.Name}]" : opt.Name, opt.Active ? new Color(0.6f, 0.95f, 0.55f) : dim, opt.Effects);
+                    Cell(_ideas, opt.Active ? $"[{opt.Name}]" : opt.Name, opt.Active ? UiTheme.Green : dim, opt.Effects);
                 else
                     Choice(_ideas, opt.Name, false, t.Problem, opt.Effects + ". Permanent.", () => new Meridian.Sim.Ideas.ChooseReformCommand { Nation = nation, Tier = tier, Option = option });
             }
-            Cell(_ideas, t.Chosen >= 0 ? "adopted" : t.Unlocked ? "CHOOSE" : "locked", t.Chosen < 0 && t.Unlocked ? new Color(1f, 0.85f, 0.4f) : dim);
+            Cell(_ideas, t.Chosen >= 0 ? "adopted" : t.Unlocked ? "CHOOSE" : "locked", t.Chosen < 0 && t.Unlocked ? UiTheme.PoliticsGold70 : dim);
         }
         _projectText.Text = $"National project — {x.ProjectName}: {x.ProjectGoal}. Reward: {x.ProjectReward.Effects}.\n" +
                             (x.ProjectDone ? "COMPLETE: the reward is permanent." : x.ProjectStarted ? $"Progress {F(x.ProjectProgress * 100, "0")}%." : "Begins once all three reforms are adopted.");
@@ -344,7 +358,7 @@ public partial class PoliticsPanel : PanelContainer
         Header(_paths, "Path", "Gains", "Costs", "Needs", "");
         foreach (var path in x.Paths.Paths)
         {
-            var tone = path.Chosen ? new Color(0.6f, 0.95f, 0.55f) : x.Paths.Reached ? (Color?)null : dim;
+            var tone = path.Chosen ? UiTheme.Green : x.Paths.Reached ? (Color?)null : dim;
             Cell(_paths, path.Name, tone, path.Description);
             Wrapped(_paths, path.Gains, tone);
             Wrapped(_paths, path.Costs, tone);
@@ -358,8 +372,8 @@ public partial class PoliticsPanel : PanelContainer
     private void UpdateAmbitions(Meridian.Sim.Ideas.PlayerAmbitions? x)
     {
         if (x is null) { Text(_ambitions).Text = "Choose a nation to set its ambitions."; return; }
-        var good = new Color(0.6f, 0.95f, 0.55f);
-        var dim = new Color(0.7f, 0.7f, 0.7f);
+        var good = UiTheme.Green;
+        var dim = UiTheme.PoliticsGrey70;
         void Heading(string text, Color? color = null)
         {
             var l = UiTheme.Title(new Label { Text = text });

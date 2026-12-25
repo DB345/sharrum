@@ -460,14 +460,14 @@ public partial class MapView : Node2D
             float w = map.DefFloat("client.map.highlight_px") / map.Zoom;
             if (Nation > 0)
             {
-                Outline(Nation, new Color("251809cc"), w * 3, true);
-                Outline(Nation, new Color("ffdc7b"), w * 1.55f, true);
+                Outline(Nation, MapPalette.MapViewOchre9, w * 3, true);
+                Outline(Nation, MapPalette.MapViewGold74, w * 1.55f, true);
             }
             if (Hovered != 0 && Hovered != Selected) Outline(Hovered, map.DefColor("client.map.hover_color"), w);
             if (Selected != 0)
             {
-                Outline(Selected, new Color("231b10b0"), w * 2.6f);
-                Outline(Selected, new Color("ffda77"), w * 1.3f);
+                Outline(Selected, MapPalette.MapViewOchre10, w * 2.6f);
+                Outline(Selected, MapPalette.MapViewGold73, w * 1.3f);
             }
         }
 

@@ -168,14 +168,14 @@ public partial class MapView
                 _grouping=grouping;
             }
             bool political=map.Mode==MapMode.Political;
-            _province.SetShaderParameter("ink",Atlas ? new Color("17253670") : map.DefColor("client.map.province_border_color"));
+            _province.SetShaderParameter("ink",Atlas ? MapPalette.BordersBlue15 : map.DefColor("client.map.province_border_color"));
             _province.SetShaderParameter("width_px",Atlas ? .8f : map.DefFloat("client.map.province_border_px"));
-            _coast.SetShaderParameter("ink",Atlas ? new Color("97cbcd29") : map.DefColor("client.map.coast_color"));
-            _coast.SetShaderParameter("rule",new Color("f0dbb6a4"));
+            _coast.SetShaderParameter("ink",Atlas ? MapPalette.BordersIce70 : map.DefColor("client.map.coast_color"));
+            _coast.SetShaderParameter("rule",MapPalette.BordersGold83);
             _coast.SetShaderParameter("width_px",Atlas ? 3f : map.DefFloat("client.map.coast_px"));
             _coast.SetShaderParameter("core_px",Atlas ? 1.15f : 0f);
-            _country.SetShaderParameter("ink",Atlas ? new Color(political?"081420f5":"091926cf") : map.DefColor("client.map.country_border_color"));
-            _country.SetShaderParameter("rule",new Color(political?"fff3d6ff":"faeac9df"));
+            _country.SetShaderParameter("ink",Atlas ? (political?MapPalette.BordersBlue8:MapPalette.BordersBlue9) : map.DefColor("client.map.country_border_color"));
+            _country.SetShaderParameter("rule",(political?MapPalette.BordersGold92:MapPalette.BordersGold88));
             _country.SetShaderParameter("contrast",Atlas);
             ScaleLines();
         }

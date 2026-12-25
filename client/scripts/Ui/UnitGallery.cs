@@ -36,7 +36,7 @@ public partial class UnitGallery : Control
             var label = new Label { Text = kind.Replace("air/cas","Close air support").Replace("air/","Air · ")
                 .Replace("sea/","Sea · ").Replace("_"," ").ToUpperInvariant(), HorizontalAlignment = HorizontalAlignment.Center,
                 Position = origin + new Vector2(0,cell.Y-33), Size = new Vector2(cell.X,26) };
-            label.AddThemeColorOverride("font_color",new Color("eed8ad"));
+            label.AddThemeColorOverride("font_color",MapPalette.UnitGalleryGold81);
             AddChild(label);
         }
     }
@@ -47,17 +47,17 @@ public partial class UnitGallery : Control
     {
         if (Page == "pieces")
         {
-            DrawRect(new Rect2(Vector2.Zero,Size),new Color("0b1622"));
+            DrawRect(new Rect2(Vector2.Zero,Size),MapPalette.UnitGalleryBlue9);
             for (int i=0;i<16;i++)
-                DrawRect(new Rect2(new Vector2(i%4,i/4)*Size/4,Size/4).Grow(-2),new Color(i<6?"25322e":i<11?"263744":"142d42"));
+                DrawRect(new Rect2(new Vector2(i%4,i/4)*Size/4,Size/4).Grow(-2),(i<6?MapPalette.UnitGalleryCyan17:i<11?MapPalette.UnitGalleryBlue21:MapPalette.UnitGalleryBlue17));
             return;
         }
         if (Page == "supply") { DrawSupply(); return; }
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("2f3a2b"));
+        DrawRect(new Rect2(Vector2.Zero, Size), MapPalette.UnitGalleryGreen20);
         float t = Time.GetTicksMsec() / 1000f;
         var font = ThemeDB.FallbackFont;
-        var body = new Color("4b5236");
-        var side = new Color("ffd23f");
+        var body = MapPalette.UnitGalleryLime27;
+        var side = MapPalette.UnitGalleryGold62;
         const float S = 2.6f;
         for (int p = 0; p < 3; p++)
         {
@@ -90,14 +90,14 @@ public partial class UnitGallery : Control
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             DrawString(font, new Vector2(at.X - 20, 470), Air[i], HorizontalAlignment.Left, -1, 13, Colors.White);
         }
-        DrawRect(new Rect2(0, 500, Size.X, Size.Y - 500), new Color("1b3550"));
+        DrawRect(new Rect2(0, 500, Size.X, Size.Y - 500), MapPalette.UnitGalleryBlue21S50);
         // a staged battle: attackers on the left facing right, defenders on the right facing left, bursts between
         var field = new Rect2(1040, 520, 240, 200);
-        DrawRect(field, new Color("6d5a45"));
+        DrawRect(field, MapPalette.UnitGalleryOchre35);
         var mid = field.GetCenter() + new Vector2(0, 10);
         DrawSetTransform(mid, 0, Vector2.One);
         UnitModels.BattleBursts(this, t, 70, 2258);
-        foreach (var (dx, face, type, col) in new[] { (-70f, 1, "infantry", side), (70f, -1, "armor", new Color("ff5a4a")) })
+        foreach (var (dx, face, type, col) in new[] { (-70f, 1, "infantry", side), (70f, -1, "armor", MapPalette.UnitGalleryRed65) })
         {
             DrawSetTransform(mid + new Vector2(dx, 12), 0, new Vector2(1.6f, 1.6f));
             UnitModels.Shadow(this, 15);
@@ -108,7 +108,7 @@ public partial class UnitGallery : Control
         DrawString(font, field.Position + new Vector2(8, 18), "battle", HorizontalAlignment.Left, -1, 13, Colors.White);
         // trails: soldiers and a tank on the march, with their marks behind and their route ahead
         var march = new Rect2(1140, 20, 140, 470);
-        DrawRect(march, new Color("6f7a52"));
+        DrawRect(march, MapPalette.UnitGalleryLime40);
         foreach (var (y, type, tracks) in new[] { (140f, "infantry", false), (330f, "armor", true) })
         {
             var at = new Vector2(1225, y);
@@ -134,17 +134,17 @@ public partial class UnitGallery : Control
     {
         float t = Time.GetTicksMsec() / 1000f;
         var font = ThemeDB.FallbackFont;
-        var side = new Color("ffd23f");
-        var body = new Color("4b5236");
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("2f3a2b"));
-        DrawRect(new Rect2(0, 260, Size.X, 200), new Color("1b3550"));
+        var side = MapPalette.UnitGalleryGold62;
+        var body = MapPalette.UnitGalleryLime27;
+        DrawRect(new Rect2(Vector2.Zero, Size), MapPalette.UnitGalleryGreen20);
+        DrawRect(new Rect2(0, 260, Size.X, 200), MapPalette.UnitGalleryBlue21S50);
         const float Z = 0.5f; // drawn as if at zoom 0.5: twice the map size
         // depot → front by road, then a sea crossing, then a raided road to the army
         var pts = new[] { new Vector2(80, 120), new Vector2(300, 90), new Vector2(520, 150), new Vector2(560, 300), new Vector2(820, 400), new Vector2(880, 560), new Vector2(1100, 600) };
         bool[] sea = { false, false, true, true, true, false };
         bool[] raided = { false, false, false, true, false, true };
         for (int i = 0; i < pts.Length - 1; i++) UnitModels.SupplyLeg(this, pts[i], pts[i + 1], sea[i], raided[i], t, i * 7, side, Z);
-        DrawCircle(pts[0], 10, new Color("8a6a3e"));
+        DrawCircle(pts[0], 10, MapPalette.RuinsOchre39);
         DrawString(font, pts[0] + new Vector2(-20, -18), "depot", HorizontalAlignment.Left, -1, 14, Colors.White);
         DrawSetTransform(pts[^1] + new Vector2(0, 16), 0, new Vector2(2, 2));
         UnitModels.Shadow(this, 15);

@@ -57,10 +57,10 @@ public partial class MapView
                 for (int i=0;i<cars;i++)
                 {
                     float x = -i*5;
-                    DrawRect(new Rect2(x-2.4f,-1,4.9f,3.2f),new Color("0c1823",fade*0.82f));
-                    DrawRect(new Rect2(x-2,-1,4,1.8f),new Color(i==0?"d9c691":"948274",fade));
+                    DrawRect(new Rect2(x-2.4f,-1,4.9f,3.2f),new Color(MapPalette.FreightBlue9,fade*0.82f));
+                    DrawRect(new Rect2(x-2,-1,4,1.8f),new Color(i==0 ? MapPalette.FreightCab : MapPalette.FreightCar,fade));
                 }
-                DrawCircle(new(2.3f,0),1.1f,new Color("ffe1a6",fade));
+                DrawCircle(new(2.3f,0),1.1f,new Color(MapPalette.FreightGold83,fade));
             }
             DrawSetTransform(Vector2.Zero,0,Vector2.One);
         }

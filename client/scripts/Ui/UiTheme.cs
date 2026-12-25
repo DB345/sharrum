@@ -13,6 +13,8 @@ public static class UiTheme
     /// <summary>Long text in a table takes more lines instead of pushing the panel off the screen.</summary>
     public static void Fold(Label l)
     {
+        if (l.Text.Length > 0 && (char.IsDigit(l.Text[0]) || "$+−-≈".Contains(l.Text[0])))
+            l.HorizontalAlignment = HorizontalAlignment.Right;
         if (l.Text.Length <= 30 || l.AutowrapMode != TextServer.AutowrapMode.Off) return;
         l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         l.CustomMinimumSize = new Vector2(l.Text.Length > 60 ? 235 : 180, 0);
@@ -24,14 +26,98 @@ public static class UiTheme
     public static readonly Color Raised = new("193249");
     public static readonly Color RaisedHover = new("294358");
     public static readonly Color Line = new("304961");
-    public static readonly Color Text = new("edf1f3");
+    public static readonly Color Text = new("f6efdd");
     public static readonly Color Muted = new("a3b5c2");
     public static readonly Color Faint = new("8797a9");
-    public static readonly Color Gold = new("f2c778");
+    public static readonly Color Gold = new("e4be75");
     public static readonly Color Blue = new("5ea8e0");
     public static readonly Color Green = new("6cc58a");
     public static readonly Color Red = new("e0675c");
     public static readonly Color Amber = new("e3a14a");
+
+    internal static readonly Color Action = new("1d364b");
+    internal static readonly Color ActionHover = new("31526d");
+    internal static readonly Color AgesBlue25 = new("24405a");
+    internal static readonly Color AgesBlue29 = new("3a4a5a");
+    internal static readonly Color AgesBlue9 = new("0a1826");
+    internal static readonly Color AiOverlayBlue68 = new("91b4ca");
+    internal static readonly Color AiOverlayGold71 = new("f4cf76");
+    internal static readonly Color AiOverlayIce72 = new("93dcd4");
+    internal static readonly Color AtlasBlue21 = new("21384aef");
+    internal static readonly Color AtlasBlue40 = new("416889");
+    internal static readonly Color AtlasBlue7 = new("06111ff5");
+    internal static readonly Color AtlasBlue8 = new("07142100");
+    internal static readonly Color AtlasBlue9 = new("091524");
+    internal static readonly Color TitleVeil = new("091523a8");
+    internal static readonly Color TitleButton = new("091623cc");
+    internal static readonly Color AtlasBlue9S70 = new("071528ed");
+    internal static readonly Color AtlasGold51 = new("ac94586b");
+    internal static readonly Color BattlesBlue51 = new("438cc2");
+    internal static readonly Color BattlesBlue76 = new("88cafe");
+    internal static readonly Color BattlesOrange59 = new("ce805e");
+    internal static readonly Color BattlesOrange73 = new("f4a180");
+    internal static readonly Color Card = new("122539");
+    internal static readonly Color CardAccent = new("1d3446");
+    internal static readonly Color CardHighlight = new("d9b473");
+    internal static readonly Color CardLine = new("28445b");
+    internal static readonly Color Copper = new("ffa279");
+    internal static readonly Color CorporationNavy82 = new(0.75f, 0.8f, 0.9f);
+    internal static readonly Color CorporationWhite100Alpha70 = new(1, 1, 1, 0.7f);
+    internal static readonly Color DeskBlue12 = new("101f2f");
+    internal static readonly Color DeskBlue22 = new("263b4c");
+    internal static readonly Color DeskBlue25 = new("2a4353");
+    internal static readonly Color DeskBlue31 = new("355269");
+    internal static readonly Color DeskGold89 = new("fff1c6");
+    internal static readonly Color DeskOchre59 = new("d6a459");
+    internal static readonly Color DiplomacyBlue78 = new(0.55f, 0.8f, 1f);
+    internal static readonly Color DiplomacyGrey90 = new(0.9f, 0.9f, 0.9f);
+    internal static readonly Color DiplomacyOchre75 = new(1f, 0.75f, 0.5f);
+    internal static readonly Color DiplomacyOchre75S100 = new(1f, 0.7f, 0.5f);
+    internal static readonly Color DiplomacyOrange70 = new(1, 0.5f, 0.4f);
+    internal static readonly Color DiplomacyOrange75 = new(1f, 0.6f, 0.5f);
+    internal static readonly Color DiplomacyRed70 = new(1f, 0.45f, 0.4f);
+    internal static readonly Color EnergyAzure80 = new(0.65f, 0.87f, 0.95f);
+    internal static readonly Color FlagViewBlack0Alpha40 = new(0, 0, 0, 0.4f);
+    internal static readonly Color FlagViewBlack0Alpha60 = new(0, 0, 0, 0.6f);
+    internal static readonly Color HarbourBlue12 = new("0c2233");
+    internal static readonly Color HarbourBlue36 = new("376581");
+    internal static readonly Color HarbourGold83 = new("ffe6aa");
+    internal static readonly Color HarbourOchre69 = new("ffaf62");
+    internal static readonly Color HarbourOchre74 = new("f1c787");
+    internal static readonly Color HarbourOrange41 = new("904e41");
+    internal static readonly Color HudAzure77 = new("9fd3ea");
+    internal static readonly Color HudRed70 = new(1, 0.4f, 0.4f);
+    internal static readonly Color LedgerWhite100Alpha60 = new(1, 1, 1, 0.6f);
+    internal static readonly Color MilitaryOrange82 = new(0.9f, 0.8f, 0.75f);
+    internal static readonly Color MinistriesBlue22 = new("23374b");
+    internal static readonly Color MinistriesBlue77 = new("8ac5fe");
+    internal static readonly Color MinistriesBlue8 = new("081421");
+    internal static readonly Color Office = new("091727fc");
+    internal static readonly Color Parchment = new("f4d89a");
+    internal static readonly Color PerfOverlayBlue8Alpha82 = new(0.04f, 0.07f, 0.12f, 0.82f);
+    internal static readonly Color PerfOverlayGold62 = new("ffd23f");
+    internal static readonly Color PerfOverlayMint75 = new("9be59b");
+    internal static readonly Color PerfOverlayRed68 = new("ff6a5a");
+    internal static readonly Color PoliticsGold70 = new(1f, 0.85f, 0.4f);
+    internal static readonly Color PoliticsGrey70 = new(0.7f, 0.7f, 0.7f);
+    internal static readonly Color PoliticsOchre70 = new(1f, 0.75f, 0.4f);
+    internal static readonly Color Positive = new("74ddbf");
+    internal static readonly Color Primary = new("654822");
+    internal static readonly Color PrimaryHover = new("815c2e");
+    internal static readonly Color Scrim = new("030b1438");
+    internal static readonly Color Secondary = new("b2c6d6");
+    internal static readonly Color TechBlue80 = new(0.6f, 0.85f, 1f);
+    internal static readonly Color TechGrey52 = new(0.5f, 0.5f, 0.55f);
+    internal static readonly Color TechMint70 = new(0.55f, 0.85f, 0.55f);
+    internal static readonly Color TechOchre70 = new("edb877");
+    internal static readonly Color TooltipsMint70 = new(0.55f, 0.9f, 0.5f);
+    internal static readonly Color TopBarBlue48 = new(0.25f, 0.45f, 0.7f);
+    internal static readonly Color TopBarGold45 = new(0.8f, 0.55f, 0.1f);
+    internal static readonly Color TopBarJade40 = new(0.2f, 0.6f, 0.3f);
+    internal static readonly Color TopBarRed44 = new(0.75f, 0.15f, 0.12f);
+    internal static readonly Color TopBarWhite100Alpha45 = new(1, 1, 1, 0.45f);
+    internal static readonly Color TradeOrange72 = new(1f, 0.65f, 0.45f);
+    internal static readonly Color TutorialGold68 = new(1f, 0.84f, 0.35f);
 
     public const int FontSize = 15;
     public const int SmallFontSize = 13;
@@ -117,6 +203,70 @@ public static class UiTheme
     {
         b.ThemeTypeVariation = "GhostButton";
         return b;
+    }
+
+    internal static Label Heading(HBoxContainer row, string text = "")
+    {
+        var title = Title(new Label { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        row.AddChild(title);
+        return title;
+    }
+
+    internal static Button Close(HBoxContainer row, string key, System.Action action)
+    {
+        var button = CloseButton(new Button { Text = key == "Esc" ? "Close   ×" : $"Close ({key})",
+            FocusMode = Control.FocusModeEnum.None });
+        button.Pressed += action;
+        Tooltips.Attach(button, $"Return to the map ({key})");
+        row.AddChild(button);
+        return button;
+    }
+
+    internal static void Tab(Button button, bool selected)
+    {
+        button.AddThemeStyleboxOverride("normal", button.GetThemeStylebox(selected ? "tab_selected" : "tab_unselected", "TabBar"));
+        button.AddThemeStyleboxOverride("hover", button.GetThemeStylebox(selected ? "tab_selected" : "tab_hovered", "TabBar"));
+        button.AddThemeColorOverride("font_color", selected ? Gold : Muted);
+    }
+
+    internal static VBoxContainer CardBody(Node parent)
+    {
+        var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Pass };
+        panel.AddThemeStyleboxOverride("panel", Box(Card, CardLine, 5, 1, 10, 7));
+        parent.AddChild(panel);
+        var body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        panel.AddChild(body);
+        return body;
+    }
+
+    internal static ProgressBar Meter(Node parent)
+    {
+        var meter = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new(0, 5),
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        meter.AddThemeStyleboxOverride("background", Box(Line, null, 2, 0, 0, 0));
+        meter.AddThemeStyleboxOverride("fill", Box(Gold, null, 2, 0, 0, 0));
+        parent.AddChild(meter);
+        return meter;
+    }
+
+    internal static Label Metric(Node parent, string label)
+    {
+        var card = CardBody(parent);
+        card.AddChild(Caption(new Label { Text = label }));
+        var value = Title(new Label { HorizontalAlignment = HorizontalAlignment.Right });
+        card.AddChild(value);
+        return value;
+    }
+
+    internal static Label Empty(Node parent, string heading, string message)
+    {
+        var card = CardBody(parent);
+        card.AddChild(Title(new Label { Text = heading }));
+        var help = new Label { Text = message, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        card.AddChild(help);
+        return help;
     }
 
     public static void SetLivery(Color ink)
@@ -246,7 +396,7 @@ public static class UiTheme
             t.SetStylebox("tabbar_background", type, tabBg);
             t.SetColor("font_unselected_color", type, Muted);
             t.SetColor("font_hovered_color", type, Text);
-            t.SetColor("font_selected_color", type, Colors.White);
+            t.SetColor("font_selected_color", type, Gold);
             t.SetColor("font_disabled_color", type, Faint);
         }
         t.SetStylebox("panel", "TabContainer", new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0), ContentMarginTop = 8 });

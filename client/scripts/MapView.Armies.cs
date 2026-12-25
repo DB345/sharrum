@@ -203,9 +203,9 @@ public partial class MapView
             string text = "+" + (n - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10);
             var box = new Rect2(corner - new Vector2(0, 7), new Vector2(w.X + 8, 14));
-            DrawRect(box.Grow(1), new Color("0b1425"));
-            DrawRect(box, new Color("e9d9a6"));
-            DrawString(font, box.Position + new Vector2(4, 11), text, HorizontalAlignment.Left, -1, 10, new Color("16212a"));
+            DrawRect(box.Grow(1), MapPalette.ArmiesNavy9);
+            DrawRect(box, MapPalette.ArmiesGold78);
+            DrawString(font, box.Position + new Vector2(4, 11), text, HorizontalAlignment.Left, -1, 10, MapPalette.ArmiesBlue13);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
 
@@ -259,7 +259,7 @@ public partial class MapView
         private void Badge(Vector2 center, float radius, Color fill, Color edge, bool selected)
         {
             var box = new Rect2(center - new Vector2(radius, 12), new Vector2(radius * 2, 24));
-            DrawRect(box.Grow(1.5f), new Color("0b1425cc"));
+            DrawRect(box.Grow(1.5f), MapPalette.ArmiesNavy9S54);
             DrawRect(box, fill);
             DrawRect(box, selected ? Colors.White : edge, false, selected ? 2.2f : 1.2f);
         }
@@ -364,16 +364,16 @@ public partial class MapView
             }
             float t = now + seed * 3.7f;
             float width = Mathf.Clamp(38f + (map.Zoom - 3f) * 2.5f, 38f, 54f);
-            var tint = dress == ContractorBody ? new Color("a0a8b3") : Colors.White;
-            if (sky == UnitModels.Sky.Snow) tint *= new Color(1.16f, 1.2f, 1.35f);
-            if (sky == UnitModels.Sky.Rain) tint *= new Color("c3ccdc");
+            var tint = dress == ContractorBody ? MapPalette.ArmiesGrey66 : Colors.White;
+            if (sky == UnitModels.Sky.Snow) tint *= MapPalette.ArmiesGrey125;
+            if (sky == UnitModels.Sky.Rain) tint *= MapPalette.ArmiesNavy81;
             // The shared rig already applies body weight and barrel recoil. Keep
             // effects in phase with its clock, without shifting the whole sprite.
             UnitModels.PieceEffects(this, pose, pose==UnitModels.Pose.Firing ? now : t, side, sky, map.ShowWarEffects);
             float rise = pose == UnitModels.Pose.Idle && map.AnimateUnits &&
                 (kind is "infantry" or "special_forces") ? 0.26f*Mathf.Sin(t*2.43f) : 0;
             var rect = new Rect2(-width/2, 6 - width*0.75f - rise, width, width*0.75f+rise);
-            DrawTextureRect(texture, new Rect2(rect.Position + new Vector2(0.85f,1.1f),rect.Size),false,new Color("090d19a8"));
+            DrawTextureRect(texture, new Rect2(rect.Position + new Vector2(0.85f,1.1f),rect.Size),false,MapPalette.ArmiesNavy7);
             DrawTextureRect(texture, rect, false, tint);
         }
 
@@ -412,7 +412,7 @@ public partial class MapView
         }
 
         /// <summary>The count tag under a model: number, strength bar, and outlines for selection and battle.</summary>
-        private static readonly Color ContractorBody = new("2a2c2e");
+        private static readonly Color ContractorBody = MapPalette.ArmiesGrey17;
 
         /// <summary>Corporate contractors: a black-and-gold PMC tag under the marker (a shield when on guard duty).</summary>
         private void ContractorTag(Vector2 pos, Vector2 offset, bool guard)
@@ -423,8 +423,8 @@ public partial class MapView
             var w = font.GetStringSize(text, HorizontalAlignment.Left, -1, 9);
             float extra = guard ? 9 : 0;
             var box = new Rect2(offset.X - (w.X + extra) / 2 - 3, offset.Y - 6, w.X + extra + 6, 12);
-            var gold = new Color("d8b45a");
-            DrawRect(box, new Color("111214ee"));
+            var gold = MapPalette.ArmiesGold60;
+            DrawRect(box, MapPalette.ArmiesGrey7);
             DrawRect(box, gold, false, 1f);
             DrawString(font, new Vector2(box.Position.X + 3, offset.Y + 3.5f), text, HorizontalAlignment.Left, -1, 9, gold);
             if (guard)
@@ -441,21 +441,21 @@ public partial class MapView
         {
             var font=Ui.UiTheme.Bold ?? ThemeDB.FallbackFont;
             DrawSetTransform(pos,0,Vector2.One/map.Zoom);
-            var rim=selected?new Color("ffe1a1"):battle?new Color("ff7758"):col.Lerp(Colors.White,0.27f);
+            var rim=selected?MapPalette.ArmiesGold82:battle?MapPalette.ArmiesOrange67S100:col.Lerp(Colors.White,0.27f);
             if(model && (selected || battle))
                 for(int j=0;j<4;j++)
                 {
                     float arc=j*Mathf.Pi*0.5f+0.2f;
-                    DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,new Color("081422b0"),4,true);
+                    DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,MapPalette.ArmiesBlue8,4,true);
                     DrawArc(Vector2.Zero,26,arc,arc+1.17f,14,rim,2,true);
                 }
             if(!model || !map.ModelsOnly)
             {
                 float y=model?15:-11;
                 var box=new Rect2(-21,y,42,21);
-                var white=new Color("f2eee0");
-                DrawRect(box.Grow(1.5f),new Color("020914ba"));
-                DrawRect(box,new Color("081728f8"));
+                var white=MapPalette.ArmiesGold91;
+                DrawRect(box.Grow(1.5f),MapPalette.ArmiesBlue4);
+                DrawRect(box,MapPalette.ArmiesBlue9);
                 DrawRect(box,rim,false,selected||battle?2:1);
                 DrawRect(new Rect2(-20,y+1,4,15),owner>0?map.PoliticalInk(owner):col);
                 Vector2 c=new(-8,y+8.5f);
@@ -483,15 +483,15 @@ public partial class MapView
                 DrawString(font,new Vector2(0,y+13),text,HorizontalAlignment.Center,19,count>=100?10:12,white);
                 void Meter(float dy,double fraction,Color ink)
                 {
-                    DrawRect(new Rect2(-20,y+dy,40,2),new Color("394251"));
+                    DrawRect(new Rect2(-20,y+dy,40,2),MapPalette.ArmiesBlue27);
                     DrawRect(new Rect2(-20,y+dy,40*Mathf.Clamp((float)fraction,0,1),2),ink);
                 }
-                Meter(16,strength,strength<0.4?new Color("f78864"):new Color("72dbad"));
-                if(morale>=0)Meter(19,morale,new Color("71bcff"));
+                Meter(16,strength,strength<0.4?MapPalette.ArmiesOrange68:MapPalette.ArmiesTeal65);
+                if(morale>=0)Meter(19,morale,MapPalette.ArmiesBlue72);
                 if(moving||retreating)
                 {
                     int d=retreating?-1:1;
-                    var tone=retreating?new Color("ff926b"):white;
+                    var tone=retreating?MapPalette.ArmiesOrange71:white;
                     DrawLine(new(22*d,y+4),new(26*d,y+8),tone,2,true);
                     DrawLine(new(26*d,y+8),new(22*d,y+12),tone,2,true);
                 }
@@ -554,21 +554,21 @@ public partial class MapView
                     if(economic ? industry!=null : logistics!=null)
                     {
                         float coverage=(float)(economic?industry!.Fill:logistics!.Sustainability);
-                        var tint=new Color(coverage<0.75f?"ffae75":"78ddbe");
+                        var tint=(coverage<0.75f?MapPalette.ArmiesOchre73:MapPalette.ArmiesCyan67);
                         string heading=economic?"NATIONAL INDUSTRY":"NATIONAL SUPPLY";
                         string reading=economic?$"{coverage:P0} filled   •   {industry!.Projects.Length} projects":$"{coverage:P0} sustain   •   {logistics!.LevelName}";
                         float width=Mathf.Max(184,font.GetStringSize(reading,HorizontalAlignment.Left,-1,13).X+28);
                         DrawSetTransform(centre,0,Vector2.One/z);
                         var panel=new Rect2(-width-114,-133,width,58);
                         labelSpace = new Rect2(centre + panel.Position/z, panel.Size/z).Grow(44f/z);
-                        DrawLine(new(-14,-14),new(-114,-84),new Color("081322"),4,true);
+                        DrawLine(new(-14,-14),new(-114,-84),MapPalette.ArmiesBlue8S62,4,true);
                         DrawLine(new(-14,-14),new(-114,-84),tint,1,true);
-                        DrawRect(panel,new Color("091728f2"));
-                        DrawRect(panel,new Color("526577"),false,1);
+                        DrawRect(panel,MapPalette.ArmiesBlue10);
+                        DrawRect(panel,MapPalette.ArmiesBlue39,false,1);
                         DrawString(font,panel.Position+new Vector2(12,18),heading+"   /   F4",HorizontalAlignment.Left,-1,11,tint);
-                        DrawString(font,panel.Position+new Vector2(12,37),reading,HorizontalAlignment.Left,-1,13,new Color("f4e8ce"));
+                        DrawString(font,panel.Position+new Vector2(12,37),reading,HorizontalAlignment.Left,-1,13,MapPalette.ArmiesGold88);
                         var track=new Rect2(panel.Position+new Vector2(12,46),new Vector2(width-24,4));
-                        DrawRect(track,new Color("354859"));
+                        DrawRect(track,MapPalette.ArmiesBlue28);
                         DrawRect(new Rect2(track.Position,new Vector2(track.Size.X*Mathf.Clamp(coverage,0,1),4)),tint);
                         DrawSetTransform(Vector2.Zero,0,Vector2.One);
                     }
@@ -581,9 +581,9 @@ public partial class MapView
                 {
                     var focusPoint=map.ProvinceCentre(incident.Place);
                     float pulse=(float)(_motionTime % 2.4 / 2.4);
-                    Color alert=new(incident.Easing?"66d3b7":incident.Closed?"ff8257":"ffce80");
+                    Color alert=(incident.Easing?MapPalette.ArmiesCyan61:incident.Closed?MapPalette.ArmiesOrange67:MapPalette.ArmiesOchre75);
                     DrawArc(focusPoint,(22+17*pulse)/z,0,Mathf.Tau,48,new Color(alert,1-pulse),2/z,true);
-                    DrawArc(focusPoint,22/z,0,Mathf.Tau,48,new Color("09131d"),4/z,true);
+                    DrawArc(focusPoint,22/z,0,Mathf.Tau,48,MapPalette.ArmiesBlue7,4/z,true);
                     DrawArc(focusPoint,22/z,0,Mathf.Tau,48,alert,1.6f/z,true);
                     foreach(int sign in new[]{1,-1})
                         DrawLine(focusPoint+new Vector2(sign*18,0)/z,focusPoint+new Vector2(sign*29,0)/z,alert,3/z,true);
@@ -596,12 +596,12 @@ public partial class MapView
                         DrawSetTransform(focusPoint,0,Vector2.One/z);
                         var plaque=new Rect2(new Vector2(48,-71),new Vector2(width,46));
                         DrawLine(new(16,-16),new(48,-48),alert,1.5f,true);
-                        DrawRect(new Rect2(plaque.Position+new Vector2(1,3),plaque.Size),new Color("04101a80"));
-                        DrawRect(plaque,new Color("08192bf4"));
+                        DrawRect(new Rect2(plaque.Position+new Vector2(1,3),plaque.Size),MapPalette.ArmiesBlue6);
+                        DrawRect(plaque,MapPalette.ArmiesBlue10S69);
                         DrawRect(plaque,new Color(alert,.52f),false,1);
                         DrawRect(new Rect2(48,-71,3,46),alert);
                         DrawString(font,new(62,-52),title,HorizontalAlignment.Left,-1,12,alert);
-                        DrawString(font,new(62,-35),change,HorizontalAlignment.Left,-1,12,new Color("f5e8c7"));
+                        DrawString(font,new(62,-35),change,HorizontalAlignment.Left,-1,12,MapPalette.ArmiesGold87);
                         DrawSetTransform(Vector2.Zero,0,Vector2.One);
                     }
                 }
@@ -609,7 +609,7 @@ public partial class MapView
                 foreach(int objective in desk.Command.Objectives)
                 {
                     var point=map.ProvinceCentre(objective);
-                    var tint=new Color("8debd1");
+                    var tint=MapPalette.ArmiesCyan74;
                     if(last.HasValue)
                         DrawDashedLine(last.Value,map.Near(last.Value,point),tint,1.8f/z,8/z);
                     DrawArc(point,15/z,0,Mathf.Tau,32,tint,2/z,true);
@@ -632,7 +632,7 @@ public partial class MapView
                 foreach (var b in mw.Battles)
                 {
                     var c = map.ProvinceCentre(b.Province);
-                    DrawCircle(c, px * 2.2f, new Color(1f, 0.15f, 0.1f, 0.35f));
+                    DrawCircle(c, px * 2.2f, MapPalette.ArmiesRed55Alpha35);
                 }
             if (!mw.Conflicts.IsDefault)
             {
@@ -699,7 +699,7 @@ public partial class MapView
                     continue;
                 }
                 Chip(pos,f.Ships,f.Strength,col,f.Id==SelectedFleet,false,f.Retreating,"sea/"+f.Lead,f.Owner,f.Next>0,model:false);
-                if(f.Carriers)DrawCircle(pos+new Vector2(18,-11)/z,3/z,new Color("ffce71"));
+                if(f.Carriers)DrawCircle(pos+new Vector2(18,-11)/z,3/z,MapPalette.ArmiesGold72);
                 StackBadge(pos,_fleetStackSize.GetValueOrDefault(f.Id,1),new Vector2(15,-13));
             }
             var placed = Positions(mw).ToList(); // Also reserve ground markers before laying out airbases.
@@ -777,7 +777,7 @@ public partial class MapView
             float z = map.Zoom;
             float unit = map.DefFloat("client.unit_model_px") / 30f;
             float s = unit * 0.85f / z;
-            var outline = new Color(0.06f, 0.08f, 0.1f, 0.85f);
+            var outline = MapPalette.ArmiesBlue8Alpha85;
             var slot = new Dictionary<int, int>();
             // parked wings at one base nest into a single apron with a "+N" badge
             var parked = new Dictionary<int, int>();
@@ -814,17 +814,17 @@ public partial class MapView
                     }
                     occupied!.Add(apron);
                     if (w.Owner == me) _airTargets.Add((w.Id,apron));
-                    DrawLine(basePos,apron,new Color("0a141fb6"),2.8f/z,true);
-                    DrawLine(basePos,apron,new Color("dbd7beac"),1.0f/z,true);
+                    DrawLine(basePos,apron,MapPalette.ArmiesBlue8S51,2.8f/z,true);
+                    DrawLine(basePos,apron,MapPalette.ArmiesGold80,1.0f/z,true);
                     DrawSetTransform(apron, -0.35f, Vector2.One / z);
                     var landing = new Rect2(-26, -17, 52, 34);
-                    DrawRect(landing.Grow(1.4f), new Color("08121acb"));
-                    DrawRect(landing, new Color("273947ec"));
+                    DrawRect(landing.Grow(1.4f), MapPalette.ArmiesBlue7S53);
+                    DrawRect(landing, MapPalette.ArmiesBlue22);
                     DrawRect(landing,col.Lerp(Colors.White,0.35f),false,1,true);
                     for (int lane=-1;lane<=1;lane+=2)
                         for (int j=-2;j<=2;j++)
-                            DrawLine(new(lane*20,j*4),new(lane*24,j*4),new Color("ecdbb391"),1.5f);
-                    DrawLine(new(-22, 0), new(22, 0), new Color("c3c6ba65"), 1f);
+                            DrawLine(new(lane*20,j*4),new(lane*24,j*4),MapPalette.ArmiesGold81,1.5f);
+                    DrawLine(new(-22, 0), new(22, 0), MapPalette.ArmiesGrey75, 1f);
                     DrawSetTransform(apron + new Vector2(2, 2) / z, -0.58f, new Vector2(s, s));
                     UnitModels.Aircraft(this, w.Role, now, false, col, shadow: true, model: plane);
                     DrawSetTransform(apron, -0.58f, new Vector2(s, s));
@@ -860,7 +860,7 @@ public partial class MapView
                         for (int j = 0; j < 10; j++)
                         {
                             trail[j] = At(a - dir * j * 0.07f) + lift;
-                            colours[j] = new Color(1, 1, 1, 0.45f * (1 - j / 10f));
+                            colours[j] = new Color(MapPalette.ArmiesWhite100, 0.45f * (1 - j / 10f));
                         }
                         DrawPolylineColors(trail, colours, 1.4f / z);
                     }

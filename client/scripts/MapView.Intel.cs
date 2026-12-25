@@ -29,23 +29,23 @@ public partial class MapView
         int holder = OwnerOf(provinceId);
         var im = _snap.IntelMap;
         _drawnIntel = im;
-        var dim = new Color("1f262c");
+        var dim = MapPalette.IntelBlue15;
         if (holder == 0) return Colors.Gray.Darkened(0.5f);
         var muted = PoliticalInk(holder).Lerp(dim, 0.8f);
         if (im is null || im.Nation == 0)
-            return im is not null && im.Disrupted.Contains(holder) ? new Color("7b4fb0") : muted;
-        if (holder == im.Nation) return im.Defense ? new Color("2f5f9a") : new Color("27466b");
+            return im is not null && im.Disrupted.Contains(holder) ? MapPalette.IntelViolet50 : muted;
+        if (holder == im.Nation) return im.Defense ? MapPalette.IntelBlue39 : MapPalette.IntelBlue29;
         int months = holder < im.Network.Length ? im.Network[holder] : 0;
         Color c = muted;
         if (months > 0)
         {
             float k = Mathf.Clamp(months / (float)System.Math.Max(1, im.Required), 0, 1);
-            c = muted.Lerp(k >= 1 ? new Color("2fae6e") : new Color("2a8c8c"), 0.35f + 0.55f * k);
+            c = muted.Lerp(k >= 1 ? MapPalette.IntelTeal43 : MapPalette.IntelIce36, 0.35f + 0.55f * k);
         }
-        if (holder == im.Focus) c = c.Lerp(new Color("47e0d0"), 0.45f);
-        if (im.Claims.Contains(holder)) c = c.Lerp(new Color("d9902f"), 0.45f);
-        if (im.ClaimedBy.Contains(holder)) c = c.Lerp(new Color("c8402f"), 0.55f);
-        if (im.Disrupted.Contains(holder)) c = c.Lerp(new Color("7b4fb0"), 0.5f);
+        if (holder == im.Focus) c = c.Lerp(MapPalette.IntelIce58, 0.45f);
+        if (im.Claims.Contains(holder)) c = c.Lerp(MapPalette.IntelOchre52, 0.45f);
+        if (im.ClaimedBy.Contains(holder)) c = c.Lerp(MapPalette.IntelRed48, 0.55f);
+        if (im.Disrupted.Contains(holder)) c = c.Lerp(MapPalette.IntelViolet50, 0.5f);
         return c;
     }
 
@@ -63,11 +63,11 @@ public partial class MapView
                 if (_ops >= 0 && im.Operations > _ops && im.LastTarget > 0 && map._snap.Nation(im.LastTarget).Capital > 0)
                 {
                     bool exposed = im.Report.Contains("exposed"), ok = im.Report.Contains("succeeded");
-                    Flash(map.ProvinceCentre(map._snap.Nation(im.LastTarget).Capital), ok ? new Color("4be08a") : new Color("e0b24b"),
-                        (ok ? "success" : "failed") + (exposed ? ", exposed" : ""), exposed ? new Color("ff4a3a") : (Color?)null);
+                    Flash(map.ProvinceCentre(map._snap.Nation(im.LastTarget).Capital), ok ? MapPalette.IntelTeal59 : MapPalette.IntelGold59,
+                        (ok ? "success" : "failed") + (exposed ? ", exposed" : ""), exposed ? MapPalette.IntelRed61 : (Color?)null);
                 }
                 if (_claimedBy >= 0 && im.ClaimedBy.Length > _claimedBy && map._snap.Nation(im.Nation).Capital > 0)
-                    Flash(map.ProvinceCentre(map._snap.Nation(im.Nation).Capital), new Color("ff4a3a"), "foreign agents exposed", null);
+                    Flash(map.ProvinceCentre(map._snap.Nation(im.Nation).Capital), MapPalette.IntelRed61, "foreign agents exposed", null);
                 _ops = im.Operations;
                 _claimedBy = im.ClaimedBy.Length;
             }
@@ -87,7 +87,7 @@ public partial class MapView
         /// <summary>Preview (--intel-flash PROVINCE): an operation flash that repeats.</summary>
         public void Preview(int province)
         {
-            Flash(map.ProvinceCentre(province), new Color("4be08a"), "success, exposed", new Color("ff4a3a"));
+            Flash(map.ProvinceCentre(province), MapPalette.IntelTeal59, "success, exposed", MapPalette.IntelRed61);
             GetTree().CreateTimer(4.2).Timeout += () => Preview(province);
         }
 
@@ -131,7 +131,7 @@ public partial class MapView
                 if (f.Text.Length > 0)
                 {
                     var w = font.GetStringSize(f.Text, HorizontalAlignment.Left, -1, 13);
-                    DrawString(font, new Vector2(-w.X / 2 + 1, -24 - 18 * k + 1), f.Text, HorizontalAlignment.Left, -1, 13, new Color(0, 0, 0, 0.8f * (1 - k)));
+                    DrawString(font, new Vector2(-w.X / 2 + 1, -24 - 18 * k + 1), f.Text, HorizontalAlignment.Left, -1, 13, new Color(MapPalette.IntelBlack0, 0.8f * (1 - k)));
                     DrawString(font, new Vector2(-w.X / 2, -24 - 18 * k), f.Text, HorizontalAlignment.Left, -1, 13, new Color(f.Col, 1 - k));
                 }
             }
@@ -143,7 +143,7 @@ public partial class MapView
         {
             var mid = (a + b) / 2 + (b - a).Orthogonal() * 0.18f;
             Vector2 At(float t) => a.Lerp(mid, t).Lerp(mid.Lerp(b, t), t);
-            var col = done ? new Color("4be08a") : focus ? new Color("47e0d0") : new Color("6fa7a0");
+            var col = done ? MapPalette.IntelTeal59 : focus ? MapPalette.IntelIce58 : MapPalette.IntelIce55;
             const int N = 40;
             for (int i = 0; i < N; i += 2)
             {
@@ -155,7 +155,7 @@ public partial class MapView
                 for (int k = 0; k < 3; k++)
                 {
                     float t = (now * 0.35f + k / 3f) % 1f;
-                    DrawCircle(At(t), 3.2f / z, new Color("b8fff5"));
+                    DrawCircle(At(t), 3.2f / z, MapPalette.IntelCyan86);
                 }
         }
 
@@ -167,12 +167,12 @@ public partial class MapView
             var lid = new List<Vector2>();
             for (int i = 0; i <= 16; i++) { float t = i / 16f * Mathf.Pi; lid.Add(new Vector2(-9 * Mathf.Cos(t), -5 * blink * Mathf.Sin(t))); }
             for (int i = 0; i <= 16; i++) { float t = i / 16f * Mathf.Pi; lid.Add(new Vector2(9 * Mathf.Cos(t), 5 * blink * Mathf.Sin(t))); }
-            DrawColoredPolygon(lid.ToArray(), new Color(0.05f, 0.08f, 0.08f, 0.9f));
-            DrawPolyline(lid.Append(lid[0]).ToArray(), new Color("4be08a"), 1.4f);
+            DrawColoredPolygon(lid.ToArray(), MapPalette.IntelIce6Alpha90);
+            DrawPolyline(lid.Append(lid[0]).ToArray(), MapPalette.IntelTeal59, 1.4f);
             if (blink > 0.5f)
             {
-                DrawCircle(Vector2.Zero, 3.4f, new Color("4be08a"));
-                DrawCircle(Vector2.Zero, 1.5f, new Color(0.02f, 0.05f, 0.04f));
+                DrawCircle(Vector2.Zero, 3.4f, MapPalette.IntelTeal59);
+                DrawCircle(Vector2.Zero, 1.5f, MapPalette.IntelCyan4);
             }
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
@@ -182,9 +182,9 @@ public partial class MapView
         {
             DrawSetTransform(at + new Vector2(0, -18) / z, 0, Vector2.One / z);
             var s = new[] { new Vector2(-8, -9), new(8, -9), new(8, 0), new(0, 9), new(-8, 0) };
-            DrawColoredPolygon(s, new Color("2f5f9a"));
-            DrawPolyline(s.Append(s[0]).ToArray(), new Color("9cc6ff"), 1.5f);
-            DrawLine(new(0, -6), new(0, 6), new Color("9cc6ff"), 1.2f);
+            DrawColoredPolygon(s, MapPalette.IntelBlue39);
+            DrawPolyline(s.Append(s[0]).ToArray(), MapPalette.IntelBlue81, 1.5f);
+            DrawLine(new(0, -6), new(0, 6), MapPalette.IntelBlue81, 1.2f);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
 
@@ -192,11 +192,11 @@ public partial class MapView
         private void Fist(Vector2 at, MovementMark m, float z, Font font)
         {
             DrawSetTransform(at, 0, Vector2.One / z);
-            var red = m.Kind == "Separatists" ? new Color("d9902f") : new Color("c8402f");
-            DrawCircle(Vector2.Zero, 10, new Color(0.06f, 0.06f, 0.06f, 0.85f));
+            var red = m.Kind == "Separatists" ? MapPalette.IntelOchre52 : MapPalette.IntelRed48;
+            DrawCircle(Vector2.Zero, 10, MapPalette.IntelGrey6Alpha85);
             DrawArc(Vector2.Zero, 10, 0, Mathf.Tau, 24, red, 1.6f);
             DrawRect(new Rect2(-4.5f, -4, 9, 6), red);
-            for (int i = 0; i < 3; i++) DrawLine(new(-2.2f + i * 2.2f, -4), new(-2.2f + i * 2.2f, -1), new Color(0.06f, 0.06f, 0.06f), 0.8f);
+            for (int i = 0; i < 3; i++) DrawLine(new(-2.2f + i * 2.2f, -4), new(-2.2f + i * 2.2f, -1), MapPalette.IntelGrey6, 0.8f);
             DrawRect(new Rect2(-3, 2, 6, 5), red);
             string text = m.Units.ToString(System.Globalization.CultureInfo.InvariantCulture);
             DrawString(font, new Vector2(11, 5), text, HorizontalAlignment.Left, -1, 11, red);
@@ -208,7 +208,7 @@ public partial class MapView
         {
             DrawSetTransform(at, 0, Vector2.One / z);
             float a = 0.6f + 0.4f * Mathf.Sin(now * 9);
-            var v = new Color("b27bff", a);
+            var v = new Color(MapPalette.IntelViolet74, a);
             for (int i = 0; i < 4; i++) DrawArc(Vector2.Zero, 14, i * Mathf.Pi / 2 + 0.25f, i * Mathf.Pi / 2 + 1.25f, 8, v, 2f);
             DrawLine(new(-5, -5), new(5, 5), v, 1.6f);
             DrawLine(new(5, -5), new(-5, 5), v, 1.6f);

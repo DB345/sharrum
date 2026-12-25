@@ -58,7 +58,7 @@ public partial class Main
         GD.Print($"SURVEY {size} frame40_ms={Time.GetTicksMsec()} rss={proc.WorkingSet64}");
         // With --disable-render-loop only render the settled frames. Benchmarks
         // always need continuous rendering and are deliberately skipped here.
-        bool stills = OS.GetCmdlineArgs().Contains("--disable-render-loop");
+        bool stills = !RenderingServer.RenderLoopEnabled;
         void Save(string name)
         {
             if (stills) RenderingServer.ForceDraw();
@@ -152,6 +152,12 @@ public partial class Main
         OpenMenu();
         for(int j=0;j<6;j++)yield return true;
         Save("Menu");
+        if (Controls(_menu).OfType<TabContainer>().FirstOrDefault() is {} settings)
+        {
+            settings.CurrentTab = 1;
+            for (int i = 0; i < 5; i++) yield return true;
+            Save("Menu-display");
+        }
         GD.Print("SURVEY complete");
     }
 
@@ -864,7 +870,7 @@ public partial class Main
             {
                 foreach(var f in Hit($"{plant.Name}   {plant.Fill:P0}")) yield return f;
                 var quote=d.Quotes.First(q=>q.Industry==plant.Id && q.Problem==null);
-                foreach(var f in Hit($"Build +${quote.Capacity:N2}bn")) yield return f;
+                foreach(var f in Hit($"Build +{NationalMoney(quote.Capacity)}")) yield return f;
                 for(int i=0;i<100 && _snap.Industry!.Projects.Length==d.Projects.Length;i++) yield return true;
                 Check(_snap.Industry!.Projects.Any(p=>p.Public && p.Industry==plant.Id),"Fund equipment plant");
             }

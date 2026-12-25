@@ -61,13 +61,13 @@ public partial class Main
             Figure(row,"Water we have",a.Water.ToString("P0"),a.Water<.9?Copper:Teal,"Share of what our people and factories need.");
             Figure(row,"Farm output lost",a.WaterLoss.ToString("P1"),a.WaterLoss>.01?Copper:Teal);
             Figure(row,"Water works",$"{a.Works} of {a.WorksMax}");
-            Order(row,a.Building>0?$"{a.Building} months left":$"Build   ·   ${a.WorksPrice:N0}bn",()=>Issue(new BuildWaterCommand{Nation=_seat}),a.WorksProblem);
+            Order(row,a.Building>0?$"{a.Building} months left":$"Build   ·   {NationalMoney(a.WorksPrice)}",()=>Issue(new BuildWaterCommand{Nation=_seat}),a.WorksProblem);
             Ribbon(card,a.Water,a.Water<.9?Copper:Teal);
         }
 
         if(a.Stakes.Length>0)
         {
-            Copy(_page,$"ORBIT     /     We hold {a.Held} of the {a.Limit} places our economy can run     /     ${a.OrbitPrice:N0}bn each",15,Parchment,true);
+            Copy(_page,$"ORBIT     /     We hold {a.Held} of the {a.Limit} places our economy can run     /     {NationalMoney(a.OrbitPrice)} each",15,Parchment,true);
             foreach(var k in a.Stakes)
             {
                 var card=Sheet(_page,k.Ours>0);
@@ -95,7 +95,7 @@ public partial class Main
             foreach(var x in a.Land)
             {
                 var row=Row(Sheet(_page));
-                Copy(row,$"Buy {x.Name} from {x.Seller}    ·    ${x.Price:N1}bn",15);
+                Copy(row,$"Buy {x.Name} from {x.Seller}    ·    {NationalMoney(x.Price)}",15);
                 Tap(row,"Locate",()=>LocateWorld(x.Province));
                 Order(row,"Buy",()=>Issue(new BuyLandCommand{Nation=_seat,Province=x.Province}),x.Problem);
             }
@@ -166,7 +166,7 @@ public partial class ReviewMap : Control
         if(at.Length==0) return;
         float x0=at.Min(p=>p.X),x1=at.Max(p=>p.X),y0=at.Min(p=>p.Y),y1=at.Max(p=>p.Y);
         _dots=at.Select((p,i)=>(new Vector2((p.X-x0)/Math.Max(1,x1-x0),(p.Y-y0)/Math.Max(1,y1-y0)),
-            owners[i]>0?new Color(colour(owners[i])).Lightened(.12f):new Color("3a4a5a"))).ToArray();
+            owners[i]>0?new Color(colour(owners[i])).Lightened(.12f):UiTheme.AgesBlue29)).ToArray();
         _aspect=(x1-x0)/Math.Max(1,y1-y0);
         QueueRedraw();
     }
@@ -174,7 +174,7 @@ public partial class ReviewMap : Control
 
     public override void _Draw()
     {
-        DrawStyleBox(UiTheme.Box(new Color("0a1826"),new Color("24405a"),6,1,0,0),new Rect2(Vector2.Zero,Size));
+        DrawStyleBox(UiTheme.Box(UiTheme.AgesBlue9,UiTheme.AgesBlue25,6,1,0,0),new Rect2(Vector2.Zero,Size));
         var box=Size-new Vector2(24,20);
         if(box.X<=0 || box.Y<=0) return;
         var size=box.X/box.Y>_aspect?new Vector2(box.Y*_aspect,box.Y):new Vector2(box.X,box.X/_aspect);

@@ -8,7 +8,7 @@ namespace Meridian.Client;
 /// <summary>How the warming redraws the map: drowned coasts turn to water, and lanes open across the Arctic.</summary>
 public partial class MapView
 {
-    private static readonly Color Drowned = new("16455f");
+    private static readonly Color Drowned = MapPalette.Drowned;
     private ArcticLayer _arctic = null!;
 
     private void BuildSea()
@@ -59,7 +59,7 @@ public partial class MapView
                 }
             }
             float px = 1 / map.Zoom;
-            var tone = new Color("9fe4ff", Mathf.Min(0.75f, 0.22f + 0.13f * _stage));
+            var tone = new Color(MapPalette.SeaAzure81, Mathf.Min(0.75f, 0.22f + 0.13f * _stage));
             foreach (var (a, b) in _lanes) DrawDashedLine(a, b, tone, (1f + 0.35f * _stage) * px, 7 * px);
         }
     }

@@ -72,6 +72,6 @@ public partial class MapView
         _landSight = land;
         _seaSight = sea;
         SetBatches(_mist, _geo.Provinces.Where(p => !land.Contains(p.Id))
-            .Concat(_geo.SeaZones.Where(z => !sea.Contains(z.Id))), _ => new Color("101e364f"));
+            .Concat(_geo.SeaZones.Where(z => !sea.Contains(z.Id))), _ => MapPalette.SightNavy14);
     }
 }

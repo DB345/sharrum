@@ -43,9 +43,7 @@ public partial class Ledger : PanelContainer
         AddChild(col);
         var head = new HBoxContainer();
         col.AddChild(head);
-        var title = new Label { Text = "LEDGER", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(title);
-        head.AddChild(title);
+        UiTheme.Heading(head, "LEDGER");
         var group = new ButtonGroup();
         foreach (string name in new[] { "Nations", "Corporations", "Resources", "Blocs" })
         {
@@ -59,11 +57,10 @@ public partial class Ledger : PanelContainer
                 Rebuild();
             };
             head.AddChild(tab);
+            UiTheme.Tab(tab, tab.ButtonPressed);
+            tab.Toggled += on => UiTheme.Tab(tab, on);
         }
-        var close = new Button { Text = "Close (L)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        UiTheme.Close(head, "L", () => CloseRequested?.Invoke());
 
         _tree = new Tree
         {
@@ -85,7 +82,7 @@ public partial class Ledger : PanelContainer
             if (_tree.GetSelected()?.GetMetadata(0).AsInt32() is int cap and > 0) { Hide(); ProvinceClicked?.Invoke(cap); }
         };
         col.AddChild(_tree);
-        col.AddChild(new Label { Text = "Click to sort. Double-click a nation, company or bloc for its capital. Resource prices use 1999 = 100.", Modulate = new Color(1, 1, 1, 0.6f) });
+        col.AddChild(new Label { Text = "Click to sort. Double-click a nation, company or bloc for its capital. Resource prices use 1999 = 100.", Modulate = UiTheme.LedgerWhite100Alpha60 });
     }
 
     public void Update(WorldSnapshot snap)
@@ -163,7 +160,7 @@ public partial class Ledger : PanelContainer
                 item.SetTooltipText(i, $"{r.Name}   ·   {Columns[i]}   {item.GetText(i)}\n{Tooltips.Describe(breakdown)}");
             }
             if (r.Nation == _player)
-                for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, new Color(1f, 0.85f, 0.45f));
+                for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, UiTheme.Gold);
         }
     }
 

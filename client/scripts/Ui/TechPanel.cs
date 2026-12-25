@@ -39,25 +39,20 @@ public partial class TechPanel : PanelContainer
     private static string Pct(double v) => v.ToString("P0", CultureInfo.InvariantCulture);
     private static string N(double v, string f = "N0") => v.ToString(f, CultureInfo.InvariantCulture);
 
-    private static readonly Color Known = new(0.55f, 0.85f, 0.55f), Target = new(1f, 0.85f, 0.4f), Locked = new(0.5f, 0.5f, 0.55f);
+    private static readonly Color Known = UiTheme.TechMint70, Target = UiTheme.PoliticsGold70, Locked = UiTheme.TechGrey52;
 
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Blue));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title, new Color(0.6f, 0.8f, 1f));
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (K)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "K", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.Points));
         body.AddChild(_summary);
@@ -201,7 +196,7 @@ public partial class TechPanel : PanelContainer
                     {
                         var next=remaining.OrderBy(i=>tree.Techs[i].Requires.Count(j=>!p.Known[j])).First();
                         var needs=tree.Techs[next].Requires.Where(j=>!p.Known[j]).Select(j=>tree.Techs[j].Name).ToArray();
-                        var info=Cell(col,needs.Length>0?"Prerequisites needed":"Awaiting a target",new Color("edb877"));
+                        var info=Cell(col,needs.Length>0?"Prerequisites needed":"Awaiting a target",UiTheme.TechOchre70);
                         info.MouseFilter=MouseFilterEnum.Stop;
                         Tooltips.Attach(info,tree.Techs[next].Name+"  ·  "+(needs.Length==0?"Select a project below.":"Research "+string.Join(", ",needs)+" first."));
                     }
@@ -226,7 +221,7 @@ public partial class TechPanel : PanelContainer
                 var c = known ? Known : target ? Target : available ? Colors.White : Locked;
                 btn.AddThemeColorOverride("font_color", c);
                 btn.AddThemeColorOverride("font_hover_color", c.Lightened(0.3f));
-                if (ti == _selected) btn.AddThemeColorOverride("font_color", new Color(0.6f, 0.85f, 1f));
+                if (ti == _selected) btn.AddThemeColorOverride("font_color", UiTheme.TechBlue80);
                 int index = ti;
                 btn.Pressed += () => { _selected = index; BuildDetails(tree, _p); BuildColumns(tree, _p); };
                 Tooltips.Attach(btn, () => new TooltipContent(TechText(tree, t, _p), _p?.Options.FirstOrDefault(o => o.Tech == index)?.CostBreakdown));
@@ -321,7 +316,7 @@ public partial class TechPanel : PanelContainer
         Clear(_projects);
         if (_w is null) return;
         foreach (var h in new[] { "Project", "Status", "Progress", "Members", "Cost", "Benefits", "" })
-            Cell(_projects, h, new Color(0.75f, 0.8f, 0.9f));
+            Cell(_projects, h, UiTheme.CorporationNavy82);
         int nation = _p?.Nation ?? 0;
         foreach (var row in _w.Projects)
         {
@@ -361,7 +356,7 @@ public partial class TechPanel : PanelContainer
     {
         Clear(_history);
         if (p is null) return;
-        foreach (var h in new[] { "Date", "Technology", "How" }) Cell(_history, h, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var h in new[] { "Date", "Technology", "How" }) Cell(_history, h, UiTheme.CorporationNavy82);
         foreach (var e in p.Recent)
         {
             Cell(_history, e.Date.ToString());

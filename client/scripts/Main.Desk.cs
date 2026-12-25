@@ -27,7 +27,7 @@ public partial class Main
     private readonly List<(string Date,Alert Note)> _journal=new();
     private HashSet<string> _lastNotices=new();
     private readonly HashSet<string> _off=new();
-    private static readonly Color Parchment=new("f4d89a"), InkLight=new("b2c6d6"), Teal=new("74ddbf");
+    private static readonly Color Parchment=UiTheme.Parchment, InkLight=UiTheme.Secondary, Teal=UiTheme.Positive;
     private const Control.SizeFlags FillDesk=Control.SizeFlags.ExpandFill;
     private bool Enabled(string name)=>!_off.Contains(name);
 
@@ -60,9 +60,9 @@ public partial class Main
         var button=new Button {Text=text,FocusMode=Control.FocusModeEnum.None,TooltipText=tip,
             SizeFlagsVertical=Control.SizeFlags.ShrinkCenter,CustomMinimumSize=new Vector2(0,34)};
         button.AddThemeFontSizeOverride("font_size",14);
-        button.AddThemeStyleboxOverride("normal",UiTheme.Box(new Color(gold?"654822":"1d364b"),new Color(gold?"d6a459":"355269"),5,1,12,6));
-        button.AddThemeStyleboxOverride("hover",UiTheme.Box(new Color(gold?"815c2e":"31526d"),Parchment,5,1,12,6));
-        if(gold) button.AddThemeColorOverride("font_color",new Color("fff1c6"));
+        button.AddThemeStyleboxOverride("normal",UiTheme.Box((gold?UiTheme.Primary:UiTheme.Action),(gold?UiTheme.DeskOchre59:UiTheme.DeskBlue31),5,1,12,6));
+        button.AddThemeStyleboxOverride("hover",UiTheme.Box((gold?UiTheme.PrimaryHover:UiTheme.ActionHover),Parchment,5,1,12,6));
+        if(gold) button.AddThemeColorOverride("font_color",UiTheme.DeskGold89);
         button.Pressed+=action;
         host.AddChild(button);
         return button;
@@ -70,7 +70,7 @@ public partial class Main
     private static VBoxContainer Sheet(Node host,bool accent=false)
     {
         var frame=new PanelContainer { SizeFlagsHorizontal=FillDesk };
-        var box=UiTheme.Box(new Color(accent?"1d3446":"122539"),new Color(accent?"d9b473":"28445b"),6,1,15,10);
+        var box=UiTheme.Box((accent?UiTheme.CardAccent:UiTheme.Card),(accent?UiTheme.CardHighlight:UiTheme.CardLine),6,1,15,10);
         box.BorderWidthLeft=accent?4:1;
         frame.AddThemeStyleboxOverride("panel",box);
         host.AddChild(frame);
@@ -94,7 +94,7 @@ public partial class Main
             "World news","Crisis pause","Contact pause","Economy","Military","Politics","Industry","Diplomacy","Technology"})
             if (_prefs.GetValue("desk",k,k=="Monthly pause"?0:1).AsInt32()==0) _off.Add(k);
         ConfigureDeskClock();
-        _veil=new ColorRect {Color=new Color("030b1438"),Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
+        _veil=new ColorRect {Color=UiTheme.Scrim,Visible=false,MouseFilter=Control.MouseFilterEnum.Stop};
         layer.AddChild(_veil);
         _veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _desk=new PanelContainer();
@@ -118,9 +118,9 @@ public partial class Main
         banner.AddChild(_deskFlag);
         var headings=Stack(banner,2);
         Copy(headings,"M E R I D I A N     /     NATIONAL  OFFICE",12,Parchment,true);
-        _folio=Copy(headings,"",21,null,true);
+        _folio=UiTheme.Title(Copy(headings,""));
         Tap(banner,"Find",()=>_directory.PopupCentered(),"Search departments and map modes (Ctrl+K)");
-        Tap(banner,"Close   ×",CloseDesk,"Return to the map (Esc)");
+        UiTheme.Close(banner,"Esc",CloseDesk);
         var nav=Row(col,6);
         foreach(var t in new[]{"Briefing","World","Decisions","Investments","Battles","History","Settings"})
         {
@@ -155,14 +155,13 @@ public partial class Main
         var nation=snap.Nation(snap.PlayerNation);
         _flags.Show(_deskFlag,nation);
         var surface=UiTheme.Window(_map.PoliticalInk(nation.Id).Lerp(Parchment,0.6f),20);
-        surface.BgColor=new Color("091727fc");
+        surface.BgColor=UiTheme.Office;
         _desk.AddThemeStyleboxOverride("panel",surface);
         _folio.Text=$"{nation.Name}   /   {snap.Date}" + (_link!=null?"    ·    Multiplayer":snap.Paused?"    ·    Paused":"");
         foreach(var (key,button) in _tabsDesk)
         {
             button.Text=key+(key=="World" && snap.Strategy?.Crises.Any(x=>!x.Easing)==true || key=="Decisions" && office.Pending!=null?"  •":"");
-            button.AddThemeColorOverride("font_color",key==tab?Parchment:InkLight);
-            button.AddThemeStyleboxOverride("normal",UiTheme.Box(new Color(key==tab?"2a4353":"101f2f"),key==tab?Parchment:new Color("263b4c"),4,1,7,5));
+            UiTheme.Tab(button, key == tab);
         }
         Wipe(_page);
         switch(tab)
@@ -198,6 +197,8 @@ public partial class Main
             ResetWorld();
             if (switching && hosted) _parkedLocal = (_seat, _accounts.ToArray());
             _accounts.Clear();
+            _politics.ApprovalTrend.ClearHistory();
+            _budget.CashTrend.ClearHistory();
             if (switching && !hosted && _parkedLocal is {} local)
             {
                 if (local.Nation == s.PlayerNation) _accounts.AddRange(local.Months);
@@ -213,6 +214,9 @@ public partial class Main
             _seenNews=d.News.LastOrDefault()?.Id??0;
         }
         TrackAccounts();
+        int month = s.Date.Year * 12 + s.Date.Month - 1;
+        if (s.PlayerPolitics is {} politics) _politics.ApprovalTrend.Observe(month, politics.Approval);
+        if (s.PlayerEconomy is {} economy) _budget.CashTrend.Observe(month, economy.Treasury);
         var versions=(s.Industry?.Revision,s.Logistics?.Revision,s.Finance?.Revision);
         if(_deskVersions!=versions && (_tab is "Factories" or "Readiness" or "Treasury"))
         {
@@ -282,6 +286,30 @@ public partial class Main
         if(_needBrief) OpenDesk("Briefing");
     }
 
+    // The cabinet supplies historical text, not a copy of its raw monthly figures.
+    // Only convert explicit currency fields. Keep unrelated text and unknown formats intact.
+    private static string NationalMoney(double amount, bool signed = false)
+    {
+        string sign = signed && amount > 0 ? "+" : "";
+        if (Math.Abs(amount) is > 0 and < 0.001)
+            return sign + (amount < 0 ? "-" : "") + "$" + (Math.Abs(amount)*1e9).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        return sign + Meridian.Sim.Economy.EconomyPresentation.Money(amount);
+    }
+
+    private static string ReportText(string section, string text)
+    {
+        if (section != "Economy") return text;
+        return System.Text.RegularExpressions.Regex.Replace(text,
+            @"\b(Revenue|Spending|Net|GDP|Debt|Cash) ([-+0-9,.]+) \(([-+0-9.]+)\)", match =>
+            {
+                var culture = System.Globalization.CultureInfo.InvariantCulture;
+                if (!double.TryParse(match.Groups[2].Value, System.Globalization.NumberStyles.Number, culture, out var value) ||
+                    !double.TryParse(match.Groups[3].Value, System.Globalization.NumberStyles.Number, culture, out var change))
+                    return match.Value;
+                return $"{match.Groups[1].Value} {NationalMoney(value)} ({NationalMoney(change, true)})";
+            });
+    }
+
     private void ShowReport(Briefing d)
     {
         if(d.Pending!=null) Tap(_page,"Decision waiting   /   "+d.Pending.Title,()=>OpenDesk("Decisions"),gold:true);
@@ -297,15 +325,15 @@ public partial class Main
             Notices(_page,null);
             return;
         }
-        Copy(_page,$"MONTHLY BRIEFING     /     {GameDate.FromDayNumber(d.Day)}      ·      Money in $bn      ·      Changes in parentheses",14,Parchment,true);
+        Copy(_page,$"MONTHLY BRIEFING     /     {GameDate.FromDayNumber(d.Day)}      ·      Changes in parentheses",14,Parchment,true);
         foreach(var section in d.Report.Where(x=>Enabled(x.Name)))
         {
             var row=Row(Sheet(_page),16);
             var key=Tap(row,section.Name,()=>OpenSection(section.Name),"Open "+section.Name);
             key.CustomMinimumSize=new Vector2(125,36);
             var detail=Stack(row,3);
-            Copy(detail,section.Line,15,null,true);
-            Copy(detail,section.Detail,14,InkLight);
+            Copy(detail,ReportText(section.Name, section.Line),15,null,true);
+            Copy(detail,ReportText(section.Name, section.Detail),14,InkLight);
             Notices(detail,section.Name);
         }
         if (!d.Report.Any(x=>Enabled(x.Name))) Copy(_page,"All sections hidden. Choose sections in Settings.");
@@ -339,9 +367,11 @@ public partial class Main
     {
         if (d.Pending is not {} c)
         {
-            Copy(_page,"No decisions waiting",23,Teal,true);
-            Copy(_page,"New questions arrive as national conditions change. Earlier decisions and their effects appear in History.",16,InkLight);
-            Tap(_page,"Review history",()=>OpenDesk("History"));
+            var empty = UiTheme.Empty(_page, "No decisions waiting",
+                "Your cabinet will bring new choices here as conditions change. Review earlier decisions and their effects in History.");
+            var actions = Row(empty.GetParent());
+            Tap(actions,"Review history",()=>OpenDesk("History"));
+            Tap(actions,"Return to map",CloseDesk);
             return;
         }
         var lead=Sheet(_page,true);

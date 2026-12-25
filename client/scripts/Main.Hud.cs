@@ -86,7 +86,7 @@ public partial class Main
         col.AddChild(_prospect);
         _cityStage = Stage(col);
         _conditions = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _conditions.AddThemeColorOverride("font_color", new Color("9fd3ea"));
+        _conditions.AddThemeColorOverride("font_color", UiTheme.HudAzure77);
         Tooltips.Attach(_conditions, "Estimated local conditions. F7 toggles weather on the map and in 3D studies. Wet ground can remain after rainfall.");
         col.AddChild(_conditions);
         _provinceBody = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
@@ -228,7 +228,7 @@ public partial class Main
         _footer = new HBoxContainer { Position = new Vector2(12, vp.Y - 77) };
         _footer.AddThemeConstantOverride("separation", 6);
         layer.AddChild(_footer);
-        _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = new Color(1, 0.4f, 0.4f) };
+        _errorLabel = new Label { Visible = false, Position = new Vector2(12, 100), Modulate = UiTheme.HudRed70 };
         layer.AddChild(_errorLabel);
         BuildCampaignMenu(layer);
         GetTree().AutoAcceptQuit = false;

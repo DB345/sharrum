@@ -376,7 +376,7 @@ public partial class MapView
             var markers = _drawnView.Grow(12f/z);
             if (map.Mode == MapMode.Political && z >= 1.4f)
             {
-                var ink = new Color("132232");
+                var ink = MapPalette.LabelsBlue14;
                 if (z >= 2.4f)
                     foreach (var city in Cities)
                     {
@@ -384,13 +384,13 @@ public partial class MapView
                         if (!map.InWorldView(markers,point)) continue;
                         if (_capitals.Exists(c => c.DistanceSquaredTo(point) * z * z < 100)) continue;
                         DrawCircle(point, 3.3f / z, ink);
-                        DrawCircle(point, 2f / z, new Color("ffefd3"));
+                        DrawCircle(point, 2f / z, MapPalette.LabelsGold91);
                     }
                 foreach (var point in _capitals)
                 {
                     if (!map.InWorldView(markers,point)) continue;
                     DrawCircle(point, 5.5f / z, ink);
-                    DrawCircle(point, 4.2f / z, new Color("ffd27a"));
+                    DrawCircle(point, 4.2f / z, MapPalette.LabelsGold74);
                     DrawCircle(point, 2.5f / z, ink);
                 }
             }
@@ -417,7 +417,7 @@ public partial class MapView
             float minPx = map.DefFloat("client.map.label_min_px"), maxPx = map.DefFloat("client.map.label_max_px");
             maxPx = Mathf.Min(maxPx, 30f);
             var font = Font;
-            var outline = new Color(0.05f, 0.07f, 0.1f, 0.93f * fade);
+            var outline = new Color(MapPalette.LabelsBlue8, 0.93f * fade);
             foreach (var (fit, show) in _labels.Where(l => l.Show).OrderByDescending(l => l.Fit.Size))
             {
                 float fs = fit.Size * z;
@@ -446,7 +446,7 @@ public partial class MapView
                 var margin = (Mathf.Max(bounds.Size.X, bounds.Size.Y) * .5f + 8f) / z;
                 if (!map.InWorldView(_drawnView.Grow(margin), bounds.GetCenter()/z)) continue;
                 // Large names are lightly translucent so the land and borders read through them.
-                var ink = new Color("fff5df", Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
+                var ink = new Color(MapPalette.Lettering, Mathf.Lerp(1f, 0.82f, Mathf.Clamp((fs - 18) / 20, 0, 1)) * fade);
                 int ol = Mathf.Max(2, px / 9);
                 var origin = fit.Pos + new Vector2(0, shift / z);
                 // Letter by letter along the curve: each sits on the arc, turned to its tangent.

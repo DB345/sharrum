@@ -232,7 +232,7 @@ public partial class TopBar : PanelContainer
         _date.Text = new DateTime(snap.Date.Year,snap.Date.Month,snap.Date.Day).ToString("dd MMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
         _pause.Text = snap.Finished ? "End" : snap.Paused ? "Play" : "Pause";
         _speedPips.Text = new string('●', snap.Speed) + new string('○', 5 - snap.Speed);
-        _speedPips.Modulate = snap.Paused ? new Color(1, 1, 1, 0.45f) : Colors.White;
+        _speedPips.Modulate = snap.Paused ? UiTheme.TopBarWhite100Alpha45 : Colors.White;
         if (_session != null) Network(_session);
 
         foreach (var (key, item) in _itemLabels)
@@ -270,7 +270,7 @@ public partial class TopBar : PanelContainer
             index++;
             cell.Caption.Text = item.Label;
             cell.Value.Text = item.Text ?? (item.Value is { } v ? Tooltips.Format(v, item.Format) : "—");
-            cell.Box.Modulate = item.Value is null ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            cell.Box.Modulate = item.Value is null ? UiTheme.TopBarWhite100Alpha45 : Colors.White;
         }
 
         Callable.From(FitFigures).CallDeferred();
@@ -298,10 +298,10 @@ public partial class TopBar : PanelContainer
         var b = new Button { Text = a.Severity switch { AlertSeverity.Danger => "!!", AlertSeverity.Warning => "!", AlertSeverity.Opportunity => "+", _ => "i" }, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(26, 26), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var color = a.Severity switch
         {
-            AlertSeverity.Danger => new Color(0.75f, 0.15f, 0.12f),
-            AlertSeverity.Warning => new Color(0.8f, 0.55f, 0.1f),
-            AlertSeverity.Opportunity => new Color(0.2f, 0.6f, 0.3f),
-            _ => new Color(0.25f, 0.45f, 0.7f),
+            AlertSeverity.Danger => UiTheme.TopBarRed44,
+            AlertSeverity.Warning => UiTheme.TopBarGold45,
+            AlertSeverity.Opportunity => UiTheme.TopBarJade40,
+            _ => UiTheme.TopBarBlue48,
         };
         b.AddThemeStyleboxOverride("normal", UiTheme.Box(color.Darkened(0.1f), color.Lightened(0.25f), 12, 1, 6, 2));
         b.AddThemeStyleboxOverride("hover", UiTheme.Box(color.Lightened(0.15f), color.Lightened(0.4f), 12, 1, 6, 2));

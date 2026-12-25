@@ -19,7 +19,7 @@ public partial class PerfOverlay : PanelContainer
     {
         _day = currentDayNumber;
         MouseFilter = MouseFilterEnum.Ignore;
-        var style = new StyleBoxFlat { BgColor = new Color(0.04f, 0.07f, 0.12f, 0.82f), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
+        var style = new StyleBoxFlat { BgColor = UiTheme.PerfOverlayBlue8Alpha82, ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
         style.SetCornerRadiusAll(4);
         AddThemeStyleboxOverride("panel", style);
         _text.AddThemeFontSizeOverride("font_size", 12);
@@ -41,7 +41,7 @@ public partial class PerfOverlay : PanelContainer
         double mem = Performance.GetMonitor(Performance.Monitor.MemoryStatic) / (1024 * 1024);
         _text.Text = $"FPS {fps:0}   frame {1000 / Math.Max(fps, 1):0.0} ms (worst {_worstFrame * 1000:0})   cpu {cpu:0.0} ms\n" +
                      $"sim {_daysPerSecond:0} days/s   draw calls {calls:0}   memory {mem:0} MB";
-        _text.AddThemeColorOverride("font_color", fps >= 50 ? new Color("9be59b") : fps >= 30 ? new Color("ffd23f") : new Color("ff6a5a"));
+        _text.AddThemeColorOverride("font_color", fps >= 50 ? UiTheme.PerfOverlayMint75 : fps >= 30 ? UiTheme.PerfOverlayGold62 : UiTheme.PerfOverlayRed68);
         _acc = 0;
         _worstFrame = 0;
     }

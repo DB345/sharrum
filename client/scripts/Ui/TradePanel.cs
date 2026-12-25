@@ -42,20 +42,15 @@ public partial class TradePanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Green));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (X)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "X", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _t is null ? null : new TooltipContent(null, _t.TradeEffect));
         body.AddChild(_summary);
@@ -64,7 +59,7 @@ public partial class TradePanel : PanelContainer
         body.AddChild(_tabs);
         _market = Tab("World market", 7, out _);
         _goods = Tab("Our goods", 9, out var goodsBox);
-        _goodsNote = new Label { Modulate = new Color(1, 1, 1, 0.7f), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
+        _goodsNote = new Label { Modulate = UiTheme.CorporationWhite100Alpha70, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
         goodsBox.AddChild(_goodsNote);
         goodsBox.MoveChild(_goodsNote, 0);
         _partners = Tab("Agreements", 6, out var agreeBox);
@@ -117,7 +112,7 @@ public partial class TradePanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var n in names) Cell(grid, n, UiTheme.CorporationNavy82);
     }
 
     private Button SmallButton(Node grid, string text, bool enabled, string tip, Func<ICommand> command)
@@ -136,8 +131,8 @@ public partial class TradePanel : PanelContainer
         _t = snap.PlayerTrade;
         UpdateWorkforce(snap.Workforce);
         if (_m is null) return;
-        var bad = new Color(1f, 0.5f, 0.45f);
-        var good = new Color(0.6f, 0.95f, 0.55f);
+        var bad = UiTheme.Red;
+        var good = UiTheme.Green;
 
         // World market.
         Clear(_market);
@@ -261,7 +256,7 @@ public partial class TradePanel : PanelContainer
     {
         Clear(_work);
         if (w == null) { Cell(_work, "Choose a nation to manage production."); return; }
-        var warning = new Color(1f, 0.65f, 0.45f);
+        var warning = UiTheme.TradeOrange72;
         string mode = w.Automated ? "Automated production" : "Conventional production";
         Cell(_work, $"{mode}     Unemployment {w.Unemployment:P1}     Labor {w.Labor:+0.0;-0.0;0}     Stability {-w.Unrest:+0.0;-0.0;0}",
             tip: "Unemployment caused by automation. Labor and stability show the monthly target effects.");

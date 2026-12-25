@@ -21,7 +21,7 @@ public partial class Main
             var offer=Sheet(_page,true);
             var plan=office.Plans[o.Mode];
             Copy(offer,$"{_snap!.Nation(o.Sponsor).Name}   /   {o.Site.Company}   ·   {o.Site.Place}   ·   {o.Site.Resource}",16,null,true);
-            Copy(offer,$"{plan.Name}   ·   Host receives ${o.Site.Bid*(1+plan.Cash):N3}bn   ·   Export priority {plan.Priority:P0}   ·   Reply by {CabinetSystem.DateOf(o.Due)}",14,InkLight);
+            Copy(offer,$"{plan.Name}   ·   Host receives {NationalMoney(o.Site.Bid*(1+plan.Cash))}   ·   Export priority {plan.Priority:P0}   ·   Reply by {CabinetSystem.DateOf(o.Due)}",14,InkLight);
             if(o.Site.Host==_seat)
             {
                 var row=Row(offer);
@@ -34,7 +34,7 @@ public partial class Main
         {
             var c=Sheet(_page);
             Copy(c,p.Place+"   /   "+p.Company,16,null,true);
-            Copy(c,$"{p.Mode}   ·   Paid ${p.Paid:0.###}bn   ·   Earned ${p.Earned:0.####}bn   ·   Priority imports {p.Shipped:0.###} units   ·   Ends {p.Ends}",14,Teal);
+            Copy(c,$"{p.Mode}   ·   Paid {NationalMoney(p.Paid)}   ·   Earned {NationalMoney(p.Earned)}   ·   Priority imports {p.Shipped:0.###} units   ·   Ends {p.Ends}",14,Teal);
         }
         Copy(_page,"Sponsor an eligible home or friendly company. The host keeps its domestic supply. Your share of exportable output gets first call when there is demand and an open trade route.",15,InkLight);
         var filter=Row(_page);
@@ -53,7 +53,7 @@ public partial class Main
                 var line=Row(Sheet(choices));
                 var col=Stack(line,3);
                 Copy(col,$"{x.Country}    /    {x.Place}   ·   {x.Resource}",16,null,true);
-                Copy(col,$"{x.Company}   ·   {x.Output:N2} units/year   ·   Firm bid ${x.Bid:0.####}bn",14,InkLight);
+                Copy(col,$"{x.Company}   ·   {x.Output:N2} units/year   ·   Firm bid {NationalMoney(x.Bid)}",14,InkLight);
                 Tap(line,"Review bid",()=>BidDetail(office,x),"Compare terms and benefits",true);
             }
             if(sites.Count==0) Copy(choices,"No eligible open deposits. Existing concessions cannot be reassigned. Try another host or court a company in the relevant sector.");
@@ -73,14 +73,14 @@ public partial class Main
         var c=Sheet(_page,true);
         Copy(c,$"{site.Country.ToUpperInvariant()}    /    {site.Company}    /    {d.Years} YEARS",14,Parchment,true);
         Copy(c,$"{site.Place}   ·   {site.Resource}",24,null,true);
-        Copy(c,$"Current capacity {site.Output:N2} units / year. The firm pays the host ${site.Bid:0.####}bn if awarded. Public funding also goes to the host to expand the site.",15,InkLight);
+        Copy(c,$"Current capacity {site.Output:N2} units / year. The firm pays the host {NationalMoney(site.Bid)} if awarded. Public funding also goes to the host to expand the site.",15,InkLight);
         foreach(var (t,i) in d.Plans.Select((t,i)=>(t,i)))
         {
             var line=Row(Sheet(_page));
             var col=Stack(line);
             double cost=t.Cash*site.Bid;
-            Copy(col,$"{t.Name}    /    {(t.Cash>0?$"${cost:0.####}bn":$"{t.Influence} influence")}",17,null,true);
-            Copy(col,$"{t.Profit:P0} of company concession income (≈ ${t.Profit*site.Earnings:0.####}bn/yr now)   ·   {t.Priority:P0} priority supply",14,InkLight);
+            Copy(col,$"{t.Name}    /    {(t.Cash>0?$"{NationalMoney(cost)}":$"{t.Influence} influence")}",17,null,true);
+            Copy(col,$"{t.Profit:P0} of company concession income (≈ {NationalMoney(t.Profit*site.Earnings)}/yr now)   ·   {t.Priority:P0} priority supply",14,InkLight);
             Copy(col,(site.Score*t.Boost>=site.Best?"Competitive":"Below leading bid")+"   ·   Host opinion "+t.Opinion.ToString("+0;-0;0")+
                 (t.Influence>0?" even if rejected":" on award"),14,site.Score*t.Boost>=site.Best?Teal:UiTheme.Amber);
             var btn=Tap(line,"Submit "+(i+1),()=>{

@@ -57,7 +57,7 @@ public partial class MapView
                 if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2) continue;
                 if (!map.InWorldView(view,a) && !map.InWorldView(view,b)) continue;
                 if (f.Returning) (a, b) = (b, a);
-                var col = f.Returning ? new Color("8fe09a") : f.Abroad ? new Color("f2b45a") : new Color("e8e4da");
+                var col = f.Returning ? MapPalette.RuinsJade72 : f.Abroad ? MapPalette.RuinsOchre65 : MapPalette.RuinsGold88;
                 Stream(a, b, f.People, col, now, f.From * 7 + f.To, z);
                 if (!f.Returning) camps[f.To] = camps.GetValueOrDefault(f.To) + f.People;
             }
@@ -68,7 +68,7 @@ public partial class MapView
                 var a = map.ProvinceCentre(f.From);
                 if (Mathf.Abs(a.X - b.X) > map._geo.Width / 2 || !map.InWorldView(view,b)) continue;
                 var at = a.Lerp(b, 0.5f);
-                Stream(a, at, f.People, new Color("f28a5a"), now, f.From * 3 + f.To, z);
+                Stream(a, at, f.People, MapPalette.RuinsOrange65, now, f.From * 3 + f.To, z);
                 DrawSetTransform(at, (b - a).Angle() + Mathf.Pi / 2, Vector2.One * K / z);
                 Barrier();
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -88,36 +88,36 @@ public partial class MapView
         private void Rubble(float damage, int seed)
         {
             int n = Mathf.Clamp(1 + (int)(damage * 8), 1, 5);
-            DrawCircle(new Vector2(0, 1), 9 + n * 2, new Color(0.12f, 0.1f, 0.09f, 0.35f));
+            DrawCircle(new Vector2(0, 1), 9 + n * 2, MapPalette.RuinsOrange10Alpha35);
             for (int k = 0; k < n; k++)
             {
                 uint h = (uint)(seed * 2654435761u + (uint)k * 40503u);
                 float x = -8 + k * 5 + (h % 5) - 2, hgt = 6 + (h >> 4) % 7;
-                var wall = new Color(0.45f, 0.43f, 0.41f).Darkened(((h >> 8) % 30) / 100f);
+                var wall = MapPalette.RuinsGrey43.Darkened(((h >> 8) % 30) / 100f);
                 var top = new[] { new Vector2(x, 0), new(x, -hgt), new(x + 1.5f, -hgt + 2.5f), new(x + 3, -hgt - 1), new(x + 4.5f, -hgt + 3), new(x + 4.5f, 0) };
                 DrawColoredPolygon(top, wall);
-                DrawPolyline(top, new Color(0.08f, 0.07f, 0.06f, 0.9f), 0.7f);
-                DrawRect(new Rect2(x + 1, -hgt + 4, 1.2f, 1.2f), new Color(0.1f, 0.1f, 0.1f));
+                DrawPolyline(top, MapPalette.RuinsOchre7Alpha90, 0.7f);
+                DrawRect(new Rect2(x + 1, -hgt + 4, 1.2f, 1.2f), MapPalette.RuinsGrey10);
             }
-            for (int k = 0; k < 4; k++) DrawCircle(new Vector2(-9 + k * 6, 1), 1.6f, new Color(0.5f, 0.47f, 0.43f));
+            for (int k = 0; k < 4; k++) DrawCircle(new Vector2(-9 + k * 6, 1), 1.6f, MapPalette.RuinsGrey46);
         }
 
         /// <summary>A tower crane over scaffolding, its hook swinging.</summary>
         private void Crane(float now, int seed)
         {
-            var yellow = new Color("e0b030");
-            for (int k = 0; k < 3; k++) DrawLine(new Vector2(10, -k * 4), new Vector2(18, -k * 4), new Color(0.75f, 0.6f, 0.4f), 0.8f);
-            DrawLine(new Vector2(10, 0), new Vector2(10, -10), new Color(0.75f, 0.6f, 0.4f), 0.8f);
-            DrawLine(new Vector2(18, 0), new Vector2(18, -10), new Color(0.75f, 0.6f, 0.4f), 0.8f);
+            var yellow = MapPalette.RuinsGold53;
+            for (int k = 0; k < 3; k++) DrawLine(new Vector2(10, -k * 4), new Vector2(18, -k * 4), MapPalette.RuinsOchre57, 0.8f);
+            DrawLine(new Vector2(10, 0), new Vector2(10, -10), MapPalette.RuinsOchre57, 0.8f);
+            DrawLine(new Vector2(18, 0), new Vector2(18, -10), MapPalette.RuinsOchre57, 0.8f);
             DrawLine(new Vector2(22, 0), new Vector2(22, -26), yellow, 1.6f);
             float swing = Mathf.Sin(now * 0.8f + seed) * 0.25f;
             var jibEnd = new Vector2(22, -26) + new Vector2(-16, 0).Rotated(swing);
             DrawLine(new Vector2(22, -26), jibEnd, yellow, 1.3f);
             DrawLine(new Vector2(22, -26), new Vector2(27, -26), yellow, 1.3f);
-            DrawRect(new Rect2(26, -27.5f, 3, 3), new Color(0.3f, 0.3f, 0.3f));
+            DrawRect(new Rect2(26, -27.5f, 3, 3), MapPalette.RuinsGrey30);
             float drop = 8 + 5 * Mathf.Sin(now * 1.3f + seed);
-            DrawLine(jibEnd, jibEnd + new Vector2(0, drop), new Color(0.2f, 0.2f, 0.2f), 0.6f);
-            DrawRect(new Rect2(jibEnd + new Vector2(-2, drop), new Vector2(4, 2.5f)), new Color(0.55f, 0.5f, 0.45f));
+            DrawLine(jibEnd, jibEnd + new Vector2(0, drop), MapPalette.RuinsGrey20, 0.6f);
+            DrawRect(new Rect2(jibEnd + new Vector2(-2, drop), new Vector2(4, 2.5f)), MapPalette.RuinsGrey50);
         }
 
         /// <summary>Walkers (one per ~25k people, up to 8) strung along a gentle arc from a to b, with a faint path.</summary>
@@ -140,7 +140,7 @@ public partial class MapView
                 DrawLine(new Vector2(0, -3), new Vector2(1.2f * step, 0), col.Darkened(0.4f), 0.9f);
                 DrawLine(new Vector2(0, -3), new Vector2(0, -6.5f), col, 1.6f);
                 DrawCircle(new Vector2(0, -7.8f), 1.2f, col);
-                DrawRect(new Rect2(-2.8f, -6.8f, 1.8f, 2.2f), new Color("8a6a3e"));
+                DrawRect(new Rect2(-2.8f, -6.8f, 1.8f, 2.2f), MapPalette.RuinsOchre39);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             }
         }
@@ -148,10 +148,10 @@ public partial class MapView
         /// <summary>A closed border: a striped barrier across the path.</summary>
         private void Barrier()
         {
-            DrawRect(new Rect2(-11, -2, 22, 4), new Color(0.95f, 0.95f, 0.95f));
-            for (int k = 0; k < 4; k++) DrawRect(new Rect2(-11 + k * 6, -2, 3, 4), new Color("d23a2a"));
-            DrawRect(new Rect2(-12, -2, 1.5f, 7), new Color(0.3f, 0.3f, 0.3f));
-            DrawRect(new Rect2(10.5f, -2, 1.5f, 7), new Color(0.3f, 0.3f, 0.3f));
+            DrawRect(new Rect2(-11, -2, 22, 4), MapPalette.RuinsGrey95);
+            for (int k = 0; k < 4; k++) DrawRect(new Rect2(-11 + k * 6, -2, 3, 4), MapPalette.RuinsRed49);
+            DrawRect(new Rect2(-12, -2, 1.5f, 7), MapPalette.RuinsGrey30);
+            DrawRect(new Rect2(10.5f, -2, 1.5f, 7), MapPalette.RuinsGrey30);
         }
 
         /// <summary>A refugee camp: rows of tents with the number sheltering.</summary>
@@ -161,13 +161,13 @@ public partial class MapView
             for (int k = 0; k < tents; k++)
             {
                 var o = new Vector2((k % 3) * 7, (k / 3) * 5);
-                DrawColoredPolygon(new[] { o + new Vector2(-3, 0), o + new Vector2(0, -4.5f), o + new Vector2(3, 0) }, new Color("d8d2c0"));
-                DrawLine(o + new Vector2(0, -4.5f), o, new Color(0.4f, 0.38f, 0.33f), 0.6f);
+                DrawColoredPolygon(new[] { o + new Vector2(-3, 0), o + new Vector2(0, -4.5f), o + new Vector2(3, 0) }, MapPalette.RuinsGold80);
+                DrawLine(o + new Vector2(0, -4.5f), o, MapPalette.RuinsGrey36, 0.6f);
             }
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             string text = people >= 1e6 ? (people / 1e6).ToString("0.0", inv) + "M" : (people / 1000).ToString("0", inv) + "k";
-            DrawString(font, new Vector2(-1, 15), text, HorizontalAlignment.Left, -1, 10, new Color(0, 0, 0, 0.85f));
-            DrawString(font, new Vector2(-2, 14), text, HorizontalAlignment.Left, -1, 10, new Color("fff2cf"));
+            DrawString(font, new Vector2(-1, 15), text, HorizontalAlignment.Left, -1, 10, MapPalette.RuinsBlack0Alpha85);
+            DrawString(font, new Vector2(-2, 14), text, HorizontalAlignment.Left, -1, 10, MapPalette.RuinsGold91);
         }
     }
 }

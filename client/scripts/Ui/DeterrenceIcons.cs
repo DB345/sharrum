@@ -53,7 +53,7 @@ public static class DeterrenceIcons
     public static void Draw(CanvasItem ci, Vector2 c, float r, DeterrenceMark m)
     {
         if (m == DeterrenceMark.None) return;
-        var ink = new Color("101820");
+        var ink = MapPalette.DeterrenceIconsBlue9;
         var col = Colour(m);
         float w = Mathf.Max(1f, r * 0.16f);
         switch (m)

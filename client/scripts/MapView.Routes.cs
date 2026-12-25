@@ -68,7 +68,7 @@ public partial class MapView
                     while (offset < distance)
                     {
                         var at=segs[j]+leg*(offset/distance);
-                        DrawCircle(at,3.5f/map.Zoom,new Color("112334c4"));
+                        DrawCircle(at,3.5f/map.Zoom,MapPalette.RoutesBlue14);
                         DrawCircle(at,2.1f/map.Zoom,c.Lightened(0.32f));
                         offset+=step;
                     }
