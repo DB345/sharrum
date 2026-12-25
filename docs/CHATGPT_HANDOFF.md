@@ -4,6 +4,8 @@ Review `chatgpt/alpha-6.9-visual-framework`. It began at `f36be6f` and incorpora
 
 **Save format 23** comes from Claude's base, including migrations from 21 and 22. Keep the simulation, commands, network and content identical to that base when editing the presentation. Use a copy of any older playtest save. See [progress](PROGRESS.md) for current checks and remaining coverage.
 
+**Verified at `28a2176`.** The normal and survey builds compiled without warnings or errors. All 549 tests passed. The 1999, 2050 and 2151 checks used seed 1 and separate copies of populated saves for loan and construction orders. Timing was measured on Mesa llvmpipe. Measure on a physical GPU before drawing performance conclusions.
+
 ## Repeating the checks
 
 Build the normal .NET 8 client and then a Debug build with the survey enabled. Run Godot 4.4.1 .NET at 1366×768 and 1920×1080. Use a separate writable directory per run.
