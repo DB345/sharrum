@@ -31,6 +31,7 @@ public sealed class AmbitionCatalog
     {
         "income", "development", "food", "sea_route", "bloc", "debt", "social", "power", "science", "trade", "stability", "defence",
         "allies", "rank", "lead", "reclaim", "transition", "legitimacy", "neighbours",
+        "land", "puppets",
     };
 
     public IReadOnlyList<AmbitionDef> All { get; }
@@ -221,6 +222,8 @@ public static class Ambitions
                 return rival > 0 ? (w.Ranks.FirstOrDefault(r => r.Nation == n.Id)?.Score ?? 0) / rival : 1;
             }
             case "reclaim": return s.Provinces.Count(p => p.Owner != n.Id && p.Owner > 0 && p.Cores.Contains(n.Id));
+            case "land": return s.Provinces.Count(p => p.Owner == n.Id);
+            case "puppets": return s.Military.Settlements.Count(x => x.Kind == "puppet" && x.To == n.Id);
             case "transition": return TechModel.Transition(n.Tech);
             case "legitimacy": return n.Politics.Legitimacy;
             case "neighbours": return w.LandNeighbours(n.Id).Select(o => DiplomacyModel.Opinion(w.Sim, o, n.Id)).DefaultIfEmpty(100).Min();
@@ -274,6 +277,9 @@ public static class Ambitions
             "rank" => 0.45,
             "lead" => w.Ranks.Take(w.Catalog.LeadMaxRank).Any(r => r.Nation == n.Id) ? 0.85 : 0,
             "reclaim" => LostLand(s, n.Id).Any(o => w.Power(o) < 0.8 * w.Power(n.Id)) ? 0.7 : 0.1,
+            // Only the strong dream of more land, and only next to the weak.
+            "land" => land.Any(o => w.Power(o) < 0.7 * w.Power(n.Id) && !DiplomacyModel.Allied(s, n.Id, o)) ? 0.35 : 0,
+            "puppets" => land.Any(o => w.Power(o) < 0.4 * w.Power(n.Id) && !DiplomacyModel.Allied(s, n.Id, o)) ? 0.3 : 0,
             "transition" => target > 1 ? 0 : 0.5 * e.Modernization,
             "legitimacy" => 0.2 + (target - v) / 100,
             "neighbours" => land.Count == 0 || v < -40 ? 0 : 0.25 + (target - v) / 150, // hatred this deep is not mended in a term
@@ -281,6 +287,9 @@ public static class Ambitions
         };
         return Math.Clamp(need, 0, 1);
     }
+
+    /// <summary>Need as the leader sees it: their character and dream pull some goals forward.</summary>
+    public static double Wanted(AmbitionWorld w, NationState n, AmbitionDef a) => Need(w, n, a) * Politics.Leaders.Pull(w.Sim, n, a.Theme);
 
     /// <summary>Owners of provinces the nation counts as its own.</summary>
     private static IEnumerable<int> LostLand(GameState s, int nation)
@@ -310,7 +319,7 @@ public static class Ambitions
         if (past.Count == 0 && n.StartCountry > 0)
             foreach (var id in cat.Start(w.Sim.Map.Country(n.StartCountry).RealRef))
                 if (cat.Get(id) is { } a && picks.Count < cat.Offers && Need(w, n, a) > 0) picks.Add(a);
-        var ranked = cat.All.Where(a => Rested(a) && !picks.Contains(a)).Select(a => (Def: a, Need: Need(w, n, a))).Where(x => x.Need > 0)
+        var ranked = cat.All.Where(a => Rested(a) && !picks.Contains(a)).Select(a => (Def: a, Need: Wanted(w, n, a))).Where(x => x.Need > 0)
             .OrderByDescending(x => x.Need).ThenBy(x => x.Def.Index).Select(x => x.Def).ToList();
         foreach (var a in ranked) if (picks.Count < cat.Offers && picks.All(p => p.Theme != a.Theme)) picks.Add(a);
         foreach (var a in ranked) if (picks.Count < cat.Offers && !picks.Contains(a)) picks.Add(a);
@@ -390,6 +399,7 @@ public static class Ambitions
             a.Achieved++;
             n.Politics.Legitimacy = Math.Min(100, n.Politics.Legitimacy + cat.Legitimacy);
             n.Diplomacy.Influence += cat.Influence;
+            Politics.Leaders.Fulfil(w.Sim, n, def.Theme);
             NationalIdeas.Refresh(w.Sim, n);
             Cabinet.CabinetSystem.Log(w.Sim, n.Id, "Politics", $"Ambition achieved: {def.Name}",
                 $"Permanent reward: {PlayerIdeas.Describe(w.Sim, def.Effects, a.Past[^1].Reward)}. Legitimacy +{cat.Legitimacy:0}, influence +{cat.Influence:0}. Choose the next one in Politics (I), Ambitions tab.");
@@ -420,7 +430,7 @@ public static class Ambitions
         AmbitionDef? best = null;
         double top = 0;
         foreach (var def in a.Offers.Select(w.Catalog.Get))
-            if (Need(w, n, def!) is var need && need > top) (best, top) = (def, need);
+            if (Wanted(w, n, def!) is var need && need > top) (best, top) = (def, need);
         if (best is null) return;
         Choose(w, n, best.Id);
         w.Sim.Ai.Record(n.Id, "Ambition", best.Name, best.Why, new Utility(top));
@@ -438,7 +448,7 @@ public static class Ambitions
         double push = 1 + AmbitionCatalog.For(sim.Content).AiPush;
         return AiGoal(sim, n) switch
         {
-            "defence" or "reclaim" => (push, 1, 1, false, double.PositiveInfinity),
+            "defence" or "reclaim" or "land" or "puppets" => (push, 1, 1, false, double.PositiveInfinity),
             "science" or "transition" or "lead" => (1, push, 1, false, double.PositiveInfinity),
             "income" or "development" or "food" => (1, 1, push, false, double.PositiveInfinity),
             "rank" => (1, push, push, false, double.PositiveInfinity),
@@ -487,6 +497,8 @@ public static class Ambitions
             "rank" => "rank " + F("0"),
             "lead" => F("0.00") + "× the next power",
             "reclaim" => F("0") + " lost provinces",
+            "land" => F("0") + " provinces",
+            "puppets" => F("0") + (Math.Round(v) == 1 ? " puppet state" : " puppet states"),
             "transition" => F("P0") + " of the way",
             "legitimacy" => F("0"),
             "neighbours" => "lowest opinion " + F("+0;-0;0"),
@@ -503,6 +515,7 @@ public static class Ambitions
             "sea_route" => "Hold ", "bloc" => "Lead a bloc of ", "debt" => "Bring debt down to ", "social" => "Fund ",
             "power" => "Bring power supply to ", "science" => "Reach ", "trade" => "Have ", "stability" => "Reach stability of ",
             "defence" => "Field an army ", "allies" => "Have ", "rank" => "Climb to ", "lead" => "Grow our power to ",
+            "land" => "Hold ", "puppets" => "Control ",
             "reclaim" => "Be down to ", "transition" => "Take the energy transition ", "legitimacy" => "Reach legitimacy of ",
             "neighbours" => "Win over every land neighbour: ", _ => "Reach ",
         };

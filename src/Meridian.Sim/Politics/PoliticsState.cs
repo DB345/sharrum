@@ -10,6 +10,9 @@ public sealed class LeaderState
     /// <summary>The faction that put them in power (-1 = none).</summary>
     public int Faction { get; set; } = -1;
     public int StartDay { get; set; }
+    /// <summary>Character and dream (leaders.json order, -1 = not given yet).</summary>
+    public int Temperament { get; set; } = -1;
+    public int Dream { get; set; } = -1;
     /// <summary>Election wins (democracies).</summary>
     public int Terms { get; set; }
 }

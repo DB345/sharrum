@@ -325,6 +325,38 @@
         "output.services": 0.02,
         "stability": 0.05
       }
+    },
+    {
+      "id": "greater_nation",
+      "name": "A greater nation",
+      "theme": "power",
+      "why": "A weaker neighbour holds land we could use.",
+      "hint": "Take claims in the Focus tab (I), then win the war and ask for the provinces, or buy land in Diplomacy (H).",
+      "goal": "land",
+      "change": "add",
+      "amount": 4,
+      "hold": 0,
+      "years": 20,
+      "effects": {
+        "extraction": 0.03,
+        "military.quality": 0.02
+      }
+    },
+    {
+      "id": "masters_of_the_region",
+      "name": "Masters of the region",
+      "theme": "power",
+      "why": "Our neighbours are weak and look to us.",
+      "hint": "Win a war and hold the enemy capital, then demand a puppet government.",
+      "goal": "puppets",
+      "change": "add",
+      "amount": 1,
+      "hold": 0,
+      "years": 20,
+      "effects": {
+        "stability": 0.05,
+        "output.services": 0.02
+      }
     }
   ]
 }

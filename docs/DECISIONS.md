@@ -450,3 +450,10 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Factories close when they cannot pay their way** ([FACTORIES.md](FACTORIES.md)). The world had 80% more industry than it needed after 2120, because investors ignored plants the state had built.
 - **Closures stop at 60% of home needs,** so a bad decade cannot erase an industry for good.
 - **Save format 22.**
+
+## Alpha 6.9 additions: leaders and national focuses (2026-12-25)
+- **Leaders get a temperament and a dream,** on top of the old traits. Traits say what a leader does to the country. Temperament says how they act.
+- **Conquest focuses give claims on real provinces.** Most wars had no land goal, which is why few borders moved.
+- **Claims are kept apart from core provinces.** A core lasts for ever and feeds separatism, a claim lapses.
+- **Focuses cost time, not money.** What a nation gives up is the other focuses it could have done.
+- **Save format 23.**

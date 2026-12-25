@@ -126,7 +126,8 @@ public sealed class PoliticsPresentation : IPresentationSource
             s.Nations.Select(n => n.Exists ? n.Politics.Legitimacy : 0).Prepend(0).ToImmutableArray(),
             s.Provinces.Select(x => x.Separatism).ToImmutableArray(),
             s.Politics.Events.AsEnumerable().Reverse().Select(e => new PoliticalEventRow(Date(e.Day), e.Nation, e.Kind, CampaignReport.Narrative(sim.Content, e.Kind, e.Text))).ToImmutableArray(),
-            p.SepRebellionThreshold);
+            p.SepRebellionThreshold,
+            s.Nations.Select(n => n.Exists && Leaders.Temperament(LeaderCatalog.For(sim.Content), n.Politics.Leader) is { } t ? t.Name.ToLowerInvariant() : "").Prepend("").ToImmutableArray());
     }
 
     public static PlayerPolitics? Player(Simulation sim, int nation)

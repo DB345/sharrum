@@ -430,6 +430,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
     {
         NationalIdeas.Monthly(sim);
         Ambitions.Monthly(sim);
+        Focuses.Monthly(sim);
         FirstYear.Monthly(sim);
     }
 
@@ -453,6 +454,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         var n = s.Nation(ctx.Nation);
         foreach (var a in AutomatedPaths.Alerts(ctx.Sim, n)) yield return a;
         foreach (var a in Ambitions.Alerts(ctx.Sim, n)) yield return a;
+        foreach (var a in Focuses.Alerts(ctx.Sim, n)) yield return a;
         if (cat.Set(n.Ideas.Set) is not { } set) yield break;
         int open = NationalIdeas.Unlocked(cat, n);
         for (int t = 0; t < open; t++)

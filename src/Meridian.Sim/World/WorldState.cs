@@ -88,6 +88,8 @@ public sealed class NationState
     public Ideas.NationIdeas Ideas { get; set; } = new();
     /// <summary>The nation's 10 to 20 year goal, the goals on offer and the rewards of past ones.</summary>
     public Ideas.NationAmbitions Ambitions { get; set; } = new();
+    /// <summary>The national focus: long efforts taken one at a time, and the land it claims.</summary>
+    public Ideas.NationFocus Focus { get; set; } = new();
     public Ages.NationAge Age { get; set; } = new();
     public Affairs.NationDepartments Departments { get; set; } = new();
     public Ideas.FirstYearState FirstYear { get; set; } = new();

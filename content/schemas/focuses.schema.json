@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "focuses.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rules",
+    "branches"
+  ],
+  "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claimYears",
+        "claimOpinion",
+        "claimResent",
+        "claimDecay",
+        "claimMaxShare",
+        "claimPower",
+        "goodwillDecay",
+        "breadth",
+        "aiAmbitionWar"
+      ],
+      "properties": {
+        "claimYears": {
+          "type": "number"
+        },
+        "claimOpinion": {
+          "type": "number"
+        },
+        "claimResent": {
+          "type": "number"
+        },
+        "claimDecay": {
+          "type": "number"
+        },
+        "claimMaxShare": {
+          "type": "number"
+        },
+        "claimPower": {
+          "type": "number"
+        },
+        "goodwillDecay": {
+          "type": "number"
+        },
+        "breadth": {
+          "type": "number"
+        },
+        "aiAmbitionWar": {
+          "type": "number"
+        }
+      }
+    },
+    "branches": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "focuses"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "economy",
+              "people",
+              "world",
+              "power"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "focuses": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "requires",
+                "years",
+                "why"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z_]+$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "requires": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z_]+$"
+                  }
+                },
+                "excludes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z_]+$"
+                  }
+                },
+                "years": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "why": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "effects": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "claims": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "influence": {
+                  "type": "number"
+                },
+                "legitimacy": {
+                  "type": "number"
+                },
+                "goodwill": {
+                  "type": "number"
+                },
+                "repeat": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

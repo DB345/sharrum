@@ -500,6 +500,8 @@ public sealed class MilitaryAiSystem : ISimSystem
             if (overseas) chance *= p.AiNavalOverseasFactor;
             if (hawk) chance *= p.AiWarHawkFactor;
             if (dove) chance /= p.AiWarHawkFactor;
+            chance *= Leaders.War(sim, n, o.Id);
+            if (Ideas.Ambitions.AiGoal(sim, n) is "land" or "puppets" or "reclaim") chance *= Ideas.FocusCatalog.For(sim.Content).Rules.AiAmbitionWar;
             // Fear of sanctions and coalitions.
             chance *= Brakes.WarRisk(sim, n.Id, just >= p.AiWarJustified);
             var value = sim.Ai.Foreign(n, o, chance);
@@ -676,9 +678,10 @@ public sealed class MilitaryAiSystem : ISimSystem
         // A small neighbour we fully hold can be swallowed; a weak one whose capital we hold can be controlled.
         if (goal is "claim" or "humiliate")
         {
-            bool grasping = PoliticsModel.Traits(PoliticsCatalog.For(sim.Content), s.Nation(winner).Politics).Any(t => t.Id == "hawk");
+            bool grasping = Leaders.Grasping(sim, s.Nation(winner));
             if (grasping && TryAdd(new PeaceTerm { Kind = "annex" })) return terms;
-            TryAdd(new PeaceTerm { Kind = "puppet" });
+            // Land we went to war for is worth more than control over a government.
+            if (w.Goal.Count == 0 || winner != w.AttackerLeader) TryAdd(new PeaceTerm { Kind = "puppet" });
         }
         // Provinces: held by our side, owned by the loser, touching land we own (or will own), most valuable first.
         var held = s.Provinces.Where(x => x.Owner == loser && mySide.Contains(x.Controller)).Select(x => x.Id).ToList();

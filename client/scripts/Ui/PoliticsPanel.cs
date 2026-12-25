@@ -107,6 +107,7 @@ public partial class PoliticsPanel : PanelContainer
         _paths.AddThemeConstantOverride("v_separation", 14);
 
         _ambitions = Box("Ambitions");
+        _focus = Box("Focus");
     }
 
     private VBoxContainer Box(string name)
@@ -173,14 +174,16 @@ public partial class PoliticsPanel : PanelContainer
 
     public void Update(WorldSnapshot snap)
     {
-        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && ReferenceEquals(snap.PlayerAmbitions, _a) && _w is not null) return;
+        if (ReferenceEquals(snap.PlayerPolitics, _p) && ReferenceEquals(snap.PoliticsWorld, _w) && ReferenceEquals(snap.PlayerIdeas, _i) && ReferenceEquals(snap.PlayerAmbitions, _a) && ReferenceEquals(snap.PlayerFocus, _f) && _w is not null) return;
         _p = snap.PlayerPolitics;
         _w = snap.PoliticsWorld;
         _i = snap.PlayerIdeas;
         _a = snap.PlayerAmbitions;
-        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths, _ambitions }) Clear(g);
+        _f = snap.PlayerFocus;
+        foreach (var g in new Node[] { _agenda, _factions, _votes, _govs, _models, _media, _immigration, _plan, _worldGovs, _ideas, _paths, _ambitions, _focus }) Clear(g);
         UpdateIdeas(_i, snap.PlayerNation);
         UpdateAmbitions(_a);
+        UpdateFocus(_f);
         if (_w is null) return;
         UpdateWorld(snap, _w);
         if (_p is not { } p)
@@ -198,6 +201,7 @@ public partial class PoliticsPanel : PanelContainer
 
         string traits = string.Join(", ", p.Traits.Select(t => t.Name));
         _overview.Text = $"Leader: {p.Leader}, {p.LeaderAge}, backed by the {p.LeaderFaction.ToLowerInvariant()}" + (traits.Length > 0 ? $" — {traits}" : "") + ".\n" +
+                         (snap.PlayerFocus is { Leader.Length: > 0 } pf ? pf.Leader + "\n" : "") +
                          string.Join("\n", p.Traits.Select(t => $"  {t.Name}: {t.Description}")) + "\n" +
                          $"{p.GovernmentDescription}\n" +
                          $"Legitimacy target {F(p.LegitimacyBreakdown.Total, "0")}: " + string.Join(", ", p.LegitimacyBreakdown.Lines.Select(l => $"{l.Label} {F(Math.Round(l.Value), "+0;-0;0")}")) + ".\n" +

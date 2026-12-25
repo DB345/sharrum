@@ -16,7 +16,7 @@ public static class SaveGame
     public const string Format = "meridian-save";
 
     /// <summary>Bump when the shape of <see cref="GameState"/> changes, and add a migration from the previous version.</summary>
-    public const int CurrentVersion = 22;
+    public const int CurrentVersion = 23;
 
     /// <summary>Migrations keyed by the version they upgrade FROM. Each edits the "state" JSON in place.</summary>
     public static readonly IReadOnlyDictionary<int, Action<JsonObject>> Migrations = new Dictionary<int, Action<JsonObject>>
@@ -44,6 +44,7 @@ public static class SaveGame
         [18] = _ => { }, // No guided first year is running.
         [19] = _ => { }, // No lasting war settlements, fronts or war analysis yet.
         [20] = _ => { }, // No age rules, stories or century reviews yet.
+        [22] = _ => { }, // No focus is under way. Leaders get a character at the next monthly pulse.
         [21] = _ => { }, // Every industry starts sound. Distress builds from present conditions.
     };
 

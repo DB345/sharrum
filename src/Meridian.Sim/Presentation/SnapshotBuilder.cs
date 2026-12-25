@@ -173,6 +173,7 @@ public sealed class SnapshotBuilder
             CorporationsWorld = corporationsWorld,
             PlayerCorporations = playerCorporations,
             PlayerIdeas = econChanged || mapChanged || _last!.PlayerIdeas is null || player != _last.PlayerNation ? Ideas.PlayerIdeas.Build(_sim, player) : _last.PlayerIdeas,
+            PlayerFocus = econChanged || mapChanged || _last!.PlayerFocus is null || player != _last.PlayerNation ? Ideas.PlayerFocus.Build(_sim, player) : _last.PlayerFocus,
             PlayerAmbitions = econChanged || mapChanged || _last!.PlayerAmbitions is null || player != _last.PlayerNation ? Ideas.PlayerAmbitions.Build(_sim, player) : _last.PlayerAmbitions,
             TopBar = _sources.SelectMany(src => src.TopBar(ctx)).Select(item =>
                 item.Key == "legitimacy" && playerPolitics != null

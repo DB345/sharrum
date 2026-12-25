@@ -80,6 +80,7 @@
     {"match": "ideas_path", "topic": "Politics", "cost": 40},
     {"match": "ideas_path_risk", "topic": "Politics", "cost": 35},
     {"match": "ambition_choose", "topic": "Politics", "cost": 28},
+    {"match": "focus_choose", "topic": "Politics", "cost": 28},
     {"match": "ambition_late", "topic": "Politics", "cost": 26},
     {"match": "weather:", "topic": "Economy", "cost": 8},
     {"match": "crisis:", "topic": "Economy", "cost": 30},

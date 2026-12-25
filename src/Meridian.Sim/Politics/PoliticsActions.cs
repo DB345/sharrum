@@ -55,6 +55,7 @@ public static class PoliticsActions
             StartDay = Today(sim.State),
             Terms = 1,
         };
+        Leaders.Shape(sim, np.Leader, rng);
         SetAgenda(sim, n);
     }
 
