@@ -15,6 +15,14 @@ public partial class PoliticsPanel
     {
         if (x is null) { Text(_focus).Text = "Choose a nation to set its focus."; return; }
         int nation = x.Nation;
+        bool low = x.Drive < x.DriveEnough;
+        var drive = Text(_focus);
+        drive.Text = $"National drive {x.Drive:0} (moving toward {x.DriveSources.Total:0}). " + (low
+            ? $"Below {x.DriveEnough:0} the nation stagnates: slower growth, less stability, more strain. Building at home is enough to stop it."
+            : "The country is going somewhere.");
+        if (low) drive.AddThemeColorOverride("font_color", new Color(1f, 0.6f, 0.45f));
+        drive.MouseFilter = MouseFilterEnum.Stop;
+        Tooltips.Attach(drive, () => new TooltipContent("Focuses, ambitions, public plants, investment, decisions and wars all give drive. None is required.", x.DriveSources));
         if (x.Current.Length > 0)
         {
             var title = UiTheme.Title(new Label { Text = $"{x.Current}   ({AutomatedPaths.Years(x.MonthsLeft)} left)" });

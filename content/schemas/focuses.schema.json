@@ -23,7 +23,8 @@
         "claimPower",
         "goodwillDecay",
         "breadth",
-        "aiAmbitionWar"
+        "aiAmbitionWar",
+        "aiClaimWar"
       ],
       "properties": {
         "claimYears": {
@@ -51,6 +52,9 @@
           "type": "number"
         },
         "aiAmbitionWar": {
+          "type": "number"
+        },
+        "aiClaimWar": {
           "type": "number"
         }
       }

@@ -7,8 +7,8 @@ Four scripted players each lead the United States, Iran and Ethiopia. They use o
 | Player | What it does |
 |---|---|
 | Passive | Nothing at all, not even answering peace offers |
-| Builder | Triples development spending, cuts the army, hands energy and industry to ministers |
-| Conqueror | Saves up, builds an army and attacks the weakest land neighbour, with or without a cause |
+| Builder | Works on "Build tall" focuses, triples development spending, cuts the army, hands energy and industry to ministers |
+| Conqueror | Works on conquest focuses, saves up, builds an army and attacks the weakest land neighbour, with or without a cause |
 | Trader | Signs trade agreements and treaties with the largest economies, sends envoys |
 
 Run them with `dotnet run --project src/Meridian.Headless -c Release -- --stand-ins 1 2 3 --years 20`. Add `--enforce` to fail on a failed check. The observer workflow runs this for every release tag and manual run.
@@ -22,6 +22,18 @@ The outcome is the average of national power (without unspent influence), income
 | `no_single_best` | One strategy comes first from all three starts by at least 0.02 |
 | `passive_never_best` | Doing nothing comes first from any start |
 | `no_snowball` | A conqueror multiplies its share of world GDP by more than 4 |
+
+## Results with national drive (seeds 1–3, 20 years): all three pass
+
+| | Passive | Builder | Conqueror | Trader |
+|---|---|---|---|---|
+| United States | 0.71 | **0.97** | 0.95 | 0.96 |
+| Iran | 0.58 | 0.91 | 0.53 | **0.97** |
+| Ethiopia | 0.20 | **0.97** | 0.82 | 0.91 |
+
+The first check is close: on seed 3 alone the builder wins from all three starts.
+
+A passive United States now falls clearly behind. Building tall is as good as any strategy. Attacking without cause as Iran still fails.
 
 ## Results after Milestone 5 (seeds 1–3, 20 years): all three pass
 

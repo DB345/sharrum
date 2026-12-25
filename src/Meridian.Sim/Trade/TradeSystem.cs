@@ -117,6 +117,7 @@ public sealed class TradeAiSystem : ISimSystem
             Departments.Note(sim, s.Nation(nation), Departments.Trade, $"Ended our agreement with {s.Nation(weakest).Name} to make room for a better one.");
         }
         TradeActions.Sign(s, nation, best);
+        Ideas.NationalDrive.Act(sim, nation, x => x.DecisionTrade);
         Departments.Note(sim, s.Nation(nation), Departments.Trade, $"Signed a trade agreement with {s.Nation(best).Name} for {GoodsCatalog.For(sim.Content).Goods[good].Name}.");
         sim.Ai.Record(nation, "Trade", $"Sign with {s.Nation(best).Name}",
             $"Available supply of {GoodsCatalog.For(sim.Content).Goods[good].Name} after distance and concentration costs", new(bestScore));

@@ -68,9 +68,11 @@ public sealed class IndustryRules
     public double DistressLoss { get; init; }
     public double DistressBreakEven { get; init; }
     public double DistressSlump { get; init; }
+    public double DistressRecovery { get; init; }
     public double DistressRates { get; init; }
     public double DistressRateFrom { get; init; }
     public double DistressSupply { get; init; }
+    public double DistressSupplySlack { get; init; }
     /// <summary>Monthly step toward the distress the times call for.</summary>
     public double DistressAdjust { get; init; }
     /// <summary>Distress above which plants close, the yearly share closed at full distress, and the share of home needs that always survives.</summary>

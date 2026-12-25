@@ -34,7 +34,7 @@ public sealed record IndustryDesk(
         var goods = Trade.GoodsCatalog.For(sim.Content);
         var e = sim.State.Nation(nation).Economy;
         double productivity = IndustryModel.Productivity(r, e);
-        bool recession = sim.State.Finance.Nations.TryGetValue(nation, out var finance) && finance.Phase == Finance.Cycle.Recession;
+        int cycle = sim.State.Finance.Nations.TryGetValue(nation, out var finance) ? finance.Phase : Finance.Cycle.Expansion;
         var rows = ImmutableArray.CreateBuilder<IndustryRow>(cat.Count);
         var quotes = ImmutableArray.CreateBuilder<IndustryQuoteRow>();
         for (int i = 0; i < cat.Count; i++)
@@ -50,7 +50,7 @@ public sealed record IndustryDesk(
                     .Concat(d.Industries.Select(u=>new SourceRow(cat.Industries[u.Industry].Id,$"{cat.Industries[u.Industry].Name}   →   {u.Weight:P0}")))
                     .ToImmutableArray(),
                 l.Distress, l.Closing, l.Rescue, IndustryModel.RescueCost(r, d, l), new IndustryRescueCommand { Nation = nation, Industry = d.Id, On = !l.Rescue }.Validate(sim),
-                string.Join(", ", IndustryModel.Troubles(r, d, l, e, recession).Where(x => x.Value > 0.02).OrderByDescending(x => x.Value).Select(x => $"{x.Cause} {x.Value * 100:0}%"))));
+                string.Join(", ", IndustryModel.Troubles(r, d, l, e, cycle).Where(x => x.Value > 0.02).OrderByDescending(x => x.Value).Select(x => $"{x.Cause} {x.Value * 100:0}%"))));
             for (int size = 0; size < r.ProjectSteps.Length; size++)
                 if (IndustryActions.Price(sim, nation, d.Id, size, 0) is { } q)
                     quotes.Add(new IndustryQuoteRow(q.Industry, q.Size, q.Capacity, q.Cost, q.Instalment, q.Months, q.Problem));

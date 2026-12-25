@@ -96,7 +96,7 @@ public class DeclineTests
         sim.State.PlayerNation = n.Id;
         Burden(n);
         var view = EconomyPresentation.Player(sim, n.Id);
-        Assert.Equal(4, view!.StrainBreakdown.Lines.Length);
+        Assert.Equal(5, view!.StrainBreakdown.Lines.Length);
         for (int i = 0; i < 300; i++) Decline.Monthly(sim, n, 0.2);
         Assert.True(EconomyPresentation.Player(sim, n.Id)!.Declining);
         Assert.Contains("debt", Decline.Causes(DeclineParams.For(sim.Content), n.Economy, 0.2));

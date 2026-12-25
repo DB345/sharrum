@@ -252,6 +252,7 @@ public class IndustryTests
         Assert.True(Line(sim, Germany, "vehicles").Distress < IndustryCatalog.For(sim.Content).Rules.CloseFrom);
         Assert.True(sim.State.Industry.Nations[Germany].Closed < 0.02 * sim.State.Industry.Nations[Germany].Lines.Sum(l => l.Capacity));
         Assert.True(Line(idle, Germany, "vehicles").Closing);
+        Assert.Contains(new IndustrySystem().Alerts(new Presentation.PresentationContext(idle, Germany, 0, 0)), a => a.Key == "plants_closing" && a.Description.Contains("vehicle"));
         Assert.True(idle.State.Industry.Nations[Germany].Closed > 0);
         Assert.True(idle.State.Nation(Germany).Economy.ClosureStability < 0);
         // Closures end with the surplus: what the country needs survives.
@@ -266,7 +267,7 @@ public class IndustryTests
         var cat = IndustryCatalog.For(sim.Content);
         var l = Line(sim, Germany, "steel");
         var e = sim.State.Nation(Germany).Economy;
-        double Sum(bool recession) => IndustryModel.Troubles(cat.Rules, cat.Industries[cat.IndexOf("steel")], l, e, recession).Sum(t => t.Value);
+        double Sum(bool recession) => IndustryModel.Troubles(cat.Rules, cat.Industries[cat.IndexOf("steel")], l, e, recession ? Finance.Cycle.Recession : Finance.Cycle.Expansion).Sum(t => t.Value);
         double calm = Sum(false), slump = Sum(true);
         e.InterestRate = 0.2;
         Assert.True(slump > calm);

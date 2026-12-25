@@ -109,6 +109,14 @@ public sealed class StandIns
             Try(new Cabinet.Answer { Nation = _n.Id, Id = card.Id, Choice = Cabinet.CabinetSystem.Prefer(_s, _n, rules, card.Index) });
         if (d.Month is 1 or 7) Budget();
         if (_n.Ambitions.Current == "" && _n.Ambitions.Offers.Count > 0) Try(new ChooseAmbitionCommand { Nation = _n.Id, Ambition = _n.Ambitions.Offers[0] });
+        if (_n.Focus.Current == "")
+        {
+            // Own branch first, then whatever is open.
+            string theme = _strategy switch { "builder" => "economy", "conqueror" => "power", _ => "world" };
+            var cat = FocusCatalog.For(_sim.Content);
+            foreach (var f in cat.All.OrderBy(f => f.Theme == theme && !f.Repeat ? 0 : f.Repeat ? 2 : 1).ThenBy(f => f.Index).ToList())
+                if (_n.Focus.Current == "") Try(new ChooseFocusCommand { Nation = _n.Id, Focus = f.Id });
+        }
         for (int t = 0; t < _n.Ideas.Reforms.Length; t++)
             if (_n.Ideas.Reforms[t] < 0) Try(new ChooseReformCommand { Nation = _n.Id, Tier = t, Option = _strategy == "conqueror" ? 1 : 0 });
         switch (_strategy)

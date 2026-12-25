@@ -260,6 +260,7 @@ public static class NationalIdeas
     public static void Choose(Simulation sim, NationState n, int tier, int option)
     {
         n.Ideas.Reforms[tier] = option;
+        NationalDrive.Act(sim, n.Id, p => p.DecisionReform);
         if (n.Ideas.Reforms.All(r => r >= 0) && !n.Ideas.ProjectStarted) StartProject(sim, n);
         Refresh(sim, n);
     }
@@ -368,6 +369,7 @@ public static class NationalIdeas
             double a = Score(sim, cat, tech, n, cat.Reforms[set.Reforms[t][0]]), b = Score(sim, cat, tech, n, cat.Reforms[set.Reforms[t][1]]);
             n.Ideas.Reforms[t] = b > a ? 1 : 0;
             changed = true;
+            NationalDrive.Act(sim, n.Id, p => p.DecisionReform);
         }
         if (!changed) return;
         if (n.Ideas.Reforms.All(r => r >= 0) && !n.Ideas.ProjectStarted) StartProject(sim, n);
@@ -424,6 +426,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         // (A new game runs this before the technology setup, with no techs yet: NewGame gives the sets itself afterwards.)
         var s = sim.State;
         if (s.Nations.Count > 0 && s.Nations.All(n => n.Ideas.Set.Length == 0) && s.Nations.Any(n => n.Tech.Known.Length > 0)) NationalIdeas.Initialize(sim);
+        NationalDrive.Initialize(sim); // saves from before drive
     }
 
     public void OnMonth(Simulation sim)
@@ -431,6 +434,7 @@ public sealed class IdeasSystem : ISimSystem, IPresentationSource
         NationalIdeas.Monthly(sim);
         Ambitions.Monthly(sim);
         Focuses.Monthly(sim);
+        NationalDrive.Monthly(sim);
         FirstYear.Monthly(sim);
     }
 

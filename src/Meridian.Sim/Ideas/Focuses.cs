@@ -22,7 +22,7 @@ public sealed record FocusBranch(string Id, string Name, ImmutableArray<FocusDef
 public sealed class FocusCatalog
 {
     public sealed record RulesJson(int ClaimYears, double ClaimOpinion, double ClaimResent, double ClaimDecay, double ClaimMaxShare, double ClaimPower, double GoodwillDecay,
-        double Breadth, double AiAmbitionWar);
+        double Breadth, double AiAmbitionWar, double AiClaimWar);
     private sealed record Row(string Id, string Name, string[] Requires, string[]? Excludes, int Years, string Why, Dictionary<string, double>? Effects,
         int? Claims, double? Influence, double? Legitimacy, double? Goodwill, bool? Repeat);
     private sealed record BranchJson(string Id, string Name, Row[] Focuses);
@@ -41,7 +41,7 @@ public sealed class FocusCatalog
         const string file = "focuses.json";
         if (!content.Documents.TryGetValue(file, out var doc))
         {
-            (Rules, Branches, All) = (new(0, 0, 0, 0, 0, 0, 0, 1, 1), [], []);
+            (Rules, Branches, All) = (new(0, 0, 0, 0, 0, 0, 0, 1, 1, 1), [], []);
             return;
         }
         var f = doc.Deserialize<FileJson>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -299,6 +299,12 @@ public static class Focuses
 
     public static IEnumerable<Alert> Alerts(Simulation sim, NationState n)
     {
+        if (n.Economy.Aimless >= 0.25)
+        {
+            var e = n.Economy;
+            yield return new Alert("drive_low", AlertSeverity.Warning, "The nation is stagnating",
+                $"The government has no direction: development grows {e.DriveGrowthLoss * 100:0}% more slowly, stability {e.DriveStability:0.0}, strain +{e.DriveStrain:0}. Set a focus and an ambition, build plants, invest or make decisions (I, Focus tab).", TargetNation: n.Id);
+        }
         var cat = FocusCatalog.For(sim.Content);
         if (cat.All.Count > 0 && n.Focus.Current.Length == 0)
             yield return new Alert("focus_choose", AlertSeverity.Opportunity, "Choose a national focus", "The nation has no focus. Choose one in Politics (I), Focus tab.", TargetNation: n.Id);
@@ -339,7 +345,7 @@ public sealed record FocusRow(string Id, string Name, string Why, string Gains, 
 public sealed record FocusColumn(string Id, string Name, ImmutableArray<FocusRow> Rows);
 
 /// <summary>The focus tree, the leader's wishes and our claims, for the player's nation.</summary>
-public sealed record PlayerFocus(int Nation, string Current, double Progress, int MonthsLeft, ImmutableArray<FocusColumn> Columns, string Leader, string Claims)
+public sealed record PlayerFocus(int Nation, string Current, double Progress, int MonthsLeft, ImmutableArray<FocusColumn> Columns, string Leader, string Claims, double Drive, double DriveEnough, Breakdown DriveSources)
 {
     public static PlayerFocus? Build(Simulation sim, int nation)
     {
@@ -353,9 +359,11 @@ public sealed record PlayerFocus(int Nation, string Current, double Progress, in
         var columns = cat.Branches.Select(b => new FocusColumn(b.Id, b.Name, b.Focuses.Select(d => new FocusRow(d.Id, d.Name, d.Why, Focuses.Gains(sim, d), d.Years,
             f.Done.Contains(d.Id), d == now, Focuses.Problem(cat, n, d) ?? (d.Claims > 0 && target == 0 ? "No neighbour we could claim land from." : null),
             string.Join(", ", d.Excludes.Select(x => cat.Get(x)!.Name)), d.Repeat)).ToImmutableArray())).ToImmutableArray();
+        var sources = NationalDrive.Sources(sim, n);
         var claims = f.Claims.GroupBy(c => s.Province(c.Province).Owner).Where(g => g.Key > 0).OrderBy(g => g.Key).Select(g => $"{g.Count()} of {s.Nation(g.Key).Name} until {GameDate.FromDayNumber(g.Max(c => c.UntilDay)).Year}");
         return new PlayerFocus(nation, now?.Name ?? "", now is null ? 0 : f.Months / (12.0 * now.Years), now is null ? 0 : 12 * now.Years - f.Months, columns,
-            LeaderText(sim, n), string.Join(", ", claims));
+            LeaderText(sim, n), string.Join(", ", claims), Math.Max(0, n.Drive.Value), DriveParams.For(sim.Content).Enough,
+            new Breakdown("Drive is moving toward", Math.Min(100, sources.Sum(x => x.Value)), "0", sources.Where(x => x.Value > 0).Select(x => new BreakdownLine(x.Label, x.Value)).ToImmutableArray()));
     }
 
     public static string LeaderText(Simulation sim, NationState n)

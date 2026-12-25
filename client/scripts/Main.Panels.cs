@@ -209,6 +209,7 @@ public partial class Main
         }
         switch (key)
         {
+            case "plants": OpenDesk("Factories"); break;
             case "corp": Open(_corporations, ToggleCorporations); break;
             case "econ": Open(_budget, ToggleBudget); break;
             case "trade": case "factory": Open(_trade, ToggleTrade); break;
@@ -222,9 +223,9 @@ public partial class Main
                 Open(_politics, TogglePolitics);
                 _politics.ShowTab(key switch { "election" => 2, "demand" or "protest" => 1, "event" => 4, _ => 0 });
                 break;
-            case "ideas": case "ambition": case "focus":
+            case "ideas": case "ambition": case "focus": case "drive":
                 Open(_politics, TogglePolitics);
-                _politics.ShowTab(alert.Key.StartsWith("focus_") ? Ui.PoliticsPanel.FocusTab : key == "ambition" ? Ui.PoliticsPanel.AmbitionsTab : alert.Key.StartsWith("ideas_path") ? 6 : 5);
+                _politics.ShowTab(key is "focus" or "drive" ? Ui.PoliticsPanel.FocusTab : key == "ambition" ? Ui.PoliticsPanel.AmbitionsTab : alert.Key.StartsWith("ideas_path") ? 6 : 5);
                 break;
             case "movement": case "gap": case "loose": case "offer": case "resolution": case "council":
             case "sanctioned": case "unrecognized": case "bloc": case "dip":

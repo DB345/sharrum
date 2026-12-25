@@ -99,6 +99,7 @@ public sealed class InvestCommand : IPlayerCommand
         e.DevelopmentFund -= fromFund;
         Meridian.Sim.Finance.Ledger.Post(e, "Development purchases", -(cost - fromFund));
         EconomyModel.SetLevel(s, Track, EconomyModel.Level(s, Track) + 1);
+        Ideas.NationalDrive.Act(sim, Nation, x => x.DecisionBuild);
         double before = s.Gdp;
         var output = EconomyModel.Output(p, def, s, e);
         s.Gdp = output.Total + output.Agriculture * (s.Harvest(e.CropLoss) - 1);

@@ -56,7 +56,7 @@ public partial class BudgetPanel : PanelContainer
         Tooltips.Attach(_stability, () => _econ is null ? null : new TooltipContent(null, _econ.StabilityBreakdown));
         _body.AddChild(_stability);
         _strain = new Label { MouseFilter = MouseFilterEnum.Stop };
-        Tooltips.Attach(_strain, () => _econ is null ? null : new TooltipContent("Ageing, military overreach, debt and lost industries build strain over years. In decline, infrastructure, industry and skills wear out faster than we renew them.", _econ.StrainBreakdown));
+        Tooltips.Attach(_strain, () => _econ is null ? null : new TooltipContent("Ageing, military overreach, debt, lost industries and a government without direction build strain over years. In decline, infrastructure, industry and skills wear out faster than we renew them.", _econ.StrainBreakdown));
         _body.AddChild(_strain);
         _body.AddChild(new HSeparator());
 

@@ -114,8 +114,10 @@ public class EconomyTests
     {
         var sim = NewSim();
         var rich = sim.State.Nations.Where(n => n.Economy.Modernization > 0.9).ToList();
-        double before = rich.Average(n => n.Economy.Old / n.Economy.Population);
+        var before0 = rich.ToDictionary(n => n.Id, n => n.Economy.Old / n.Economy.Population);
         StepMonths(sim, 240);
+        rich.RemoveAll(n => !n.Exists); // a small nation may have been annexed
+        double before = rich.Average(n => before0[n.Id]);
         double after = rich.Average(n => n.Economy.Old / n.Economy.Population);
         Assert.True(after > before, $"old share {before:P1} -> {after:P1}");
     }

@@ -478,12 +478,14 @@ public sealed class MilitaryAiSystem : ISimSystem
             // The most justified cause we have. Quiet times (tension above 1) lower the bar, down to weak causes.
             string? cb = null;
             double just = 0;
+            // Land claimed by a national focus is a thinner cause than a homeland lost: it does not outrank an old rivalry.
+            bool thin = MilitaryModel.OnlyFocusClaim(s, n.Id, o.Id);
             foreach (var c in MilitaryModel.CasusBelli(sim, n.Id, o.Id))
             {
                 double j = MilitaryModel.Justification(p, c, op);
                 if (j < p.AiWarJustified / Math.Max(1, tension)) continue;
                 // A justified cause with something concrete to win beats plain rivalry, however bitter.
-                double rank = c is "rival" or "none" ? j : j + 10;
+                double rank = c is "rival" or "none" || c == "claim" && thin ? j : j + 10;
                 if (rank > just) { cb = c; just = rank; }
             }
             if (just > 10) just -= 10;
@@ -492,7 +494,7 @@ public sealed class MilitaryAiSystem : ISimSystem
             // ...and a smaller edge in strength (never less than parity)
             double ratio = Math.Max(1, p.AiWarPowerRatio / Math.Sqrt(Math.Max(1, tension)));
             if (ours < ratio * Math.Max(theirs, 0.01)) continue;
-            double chance = p.AiWarChance * cb switch { "claim" => p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, "rival" => p.AiWarRivalFactor, _ => p.AiWarAimFactor };
+            double chance = p.AiWarChance * cb switch { "claim" => thin ? Ideas.FocusCatalog.For(sim.Content).Rules.AiClaimWar : p.AiWarClaimFactor, "council" => p.AiWarCouncilFactor, "none" => p.AiWarNoCauseFactor, "rival" => p.AiWarRivalFactor, _ => p.AiWarAimFactor };
             // A justified war can always be declared: a world already at war only slows it, down to a floor. Weak causes need quiet times.
             chance *= just >= p.AiWarJustified ? Math.Max(tension, p.AiWarJustifiedMinTension) : tension;
             if (Deterrence.Strategy.Gap(s, o)) chance *= sim.Content.Defines.GetDouble("deterrence.ai_gap_factor");

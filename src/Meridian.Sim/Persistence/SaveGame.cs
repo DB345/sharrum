@@ -44,8 +44,8 @@ public static class SaveGame
         [18] = _ => { }, // No guided first year is running.
         [19] = _ => { }, // No lasting war settlements, fronts or war analysis yet.
         [20] = _ => { }, // No age rules, stories or century reviews yet.
-        [22] = _ => { }, // No focus is under way. Leaders get a character at the next monthly pulse.
         [21] = _ => { }, // Every industry starts sound. Distress builds from present conditions.
+        [22] = _ => { }, // No focus is under way. Leaders get a character at the next monthly pulse, and drive starts at its usual level.
     };
 
     private static void MergeBonds(JsonObject state)

@@ -1,7 +1,7 @@
 {
   "$comment": "National focus tree (docs/FOCUSES.md). A nation works on one focus at a time. requires: all of these first. excludes: taking one closes the other. effects use the technology effect format and are permanent. claims: provinces claimed on a weak or disliked neighbour. goodwill: opinion gained with every land neighbour. repeat: can be done again; its effects do not add up.",
   "rules": {
-    "claimYears": 25,
+    "claimYears": 20,
     "claimOpinion": -45,
     "claimResent": -35,
     "claimDecay": 1.5,
@@ -9,7 +9,8 @@
     "claimPower": 1.2,
     "goodwillDecay": 1.0,
     "breadth": 0.87,
-    "aiAmbitionWar": 1.5
+    "aiAmbitionWar": 1.5,
+    "aiClaimWar": 0.6
   },
   "branches": [
     {

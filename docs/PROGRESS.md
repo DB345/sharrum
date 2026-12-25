@@ -133,12 +133,40 @@ Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8
 - **Tester kit:** message, ten questions and how to judge them. See [TESTERS.md](TESTERS.md).
 - **Open, needs people:** frame rates on ordinary PCs, a minimum PC, and 5–10 outside testers. The pass mark (half start a second session) cannot be measured without them.
 
+### Additions after Milestone 6 (owner's answers, 25 December)
+
+- **Playable speeds:** 1, 2, 4, 8 and 16 days a second. A year at full speed takes about 23 seconds.
+- **Struggling factories:** industries fall into distress and close plants. The player or the AI can pay to keep them open. See [FACTORIES.md](FACTORIES.md).
+- **Leaders with character:** a temperament and a dream steer wars, ambitions and focuses. See [LEADERS.md](LEADERS.md).
+- **National focus tree:** 39 focuses in four branches, with claims on real provinces. See [FOCUSES.md](FOCUSES.md).
+- **National drive:** a nation that does nothing stagnates. Building tall is enough to avoid it. See [DRIVE.md](DRIVE.md).
+- **New nations keep clean books:** they no longer inherit their parent's open treasury entries.
+
+Campaigns to 2200, seeds 1 to 3:
+
+| Check | Result |
+|---|---|
+| World output against 1999 | 30× in all three |
+| Industrial capacity against need | 1.03 to 1.18 (before: up to 2.3) |
+| Wars per decade | 12 to 25 in 58 of 60 decades. **Two exceed the limit of 25:** 35 (seed 1, 2180s) and 28 (seed 3, 2110s) |
+| Wars fought over claims | 34 to 44% |
+| Government changes per decade | 17 to 40, inside the limits |
+| Land held by a nation other than its 1999 owner in 2199 | 3.4 to 4.2%. Conquest is still slower than the 10 to 15% target |
+
 ### Milestone 3: pass mark
 
 - **No scripted strategy wins from all three nations:** met, narrowly.
 - **Play Ethiopia for 10 years without the docs and always name your next goal:** needs a person. See the first playtest item below.
 
 ### Playtest checklist
+
+Additions:
+
+1. Play a year at speed 5 and at speed 3. Are the steps right, or should one be faster?
+2. Open Politics (I) → Focus. Choose "Rearm the nation", then "Rightful borders". Do you understand which land you may now fight for, and from whom?
+3. Play a peaceful nation with "Build tall" focuses only. Does the drive line stay above 40, and does it feel fair?
+4. Give no orders for three years. Is the warning clear about what to do?
+5. Open World (F2) → Factories in a recession. Is it clear why an industry closes and what it costs to keep it open?
 
 Milestones 4 to 6:
 

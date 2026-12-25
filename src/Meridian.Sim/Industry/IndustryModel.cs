@@ -138,13 +138,13 @@ public static class IndustryModel
     public static double Idle(IndustryRules r, IndustryDef d, IndustryLine l) => Math.Max(0, l.Capacity - l.Required * r.Headroom - Exports(r, d, l));
 
     /// <summary>What makes it hard for an industry to stay open. Distress moves toward the sum.</summary>
-    public static (string Cause, double Value)[] Troubles(IndustryRules r, IndustryDef d, IndustryLine l, NationEconomy e, bool recession) =>
+    public static (string Cause, double Value)[] Troubles(IndustryRules r, IndustryDef d, IndustryLine l, NationEconomy e, int cycle) =>
     [
         ("idle plants", l.Capacity > 0 ? r.DistressIdle * Idle(r, d, l) / l.Capacity : 0),
         ("losses", r.DistressLoss * Math.Max(0, r.DistressBreakEven - l.Margin)),
-        ("recession", recession ? r.DistressSlump : 0),
+        ("recession", cycle == Finance.Cycle.Recession ? r.DistressSlump : cycle == Finance.Cycle.Recovery ? r.DistressRecovery : 0),
         ("dear credit", Math.Min(0.4, r.DistressRates * Math.Max(0, e.InterestRate + e.RateShift - r.DistressRateFrom))),
-        ("missing inputs, workers or power", r.DistressSupply * (1 - Math.Min(1, l.Availability + 0.15))),
+        ("missing inputs, workers or power", r.DistressSupply * Math.Max(0, 1 - l.Availability - r.DistressSupplySlack)),
     ];
 
     /// <summary>Monthly cost of keeping a troubled industry open.</summary>

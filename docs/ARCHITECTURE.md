@@ -95,6 +95,10 @@ The Godot client routes commands through Main.Issue to the local runner or Campa
 
 `Ideas/Ambitions.cs` owns the goals in `content/ambitions.json`. `NationAmbitions` saves the current goal, its starting value and target, and past results. `IdeasSystem` advances it monthly. `TechModel.Recompute` applies past rewards. Budget, diplomacy and ministry AI read `Ambitions.AiGoal`. The client shows `PlayerAmbitions` and sends `ChooseAmbitionCommand` or `DropAmbitionCommand`.
 
+## Leaders, focuses and drive
+
+`Politics/Leaders.cs` (`content/leaders.json`) gives each `LeaderState` a temperament and a dream. `Leaders.Pull` weighs ambitions and focuses, `Leaders.War` the AI's chance of war. `Ideas/Focuses.cs` (`content/focuses.json`) owns the focus tree: `NationFocus` saves the current focus, what is done and `LandClaim`s, which `MilitaryModel.Claims` treats like cores. `Ideas/NationalDrive.cs` (`defines.json`, `drive`) sums what a government does into `DriveState` and writes growth, stability and strain costs to `NationEconomy`. Call `NationalDrive.Act` from a new kind of decision. All three run monthly in `IdeasSystem`.
+
 `Content/RecommendedStarts.cs` reads `content/starts.json` for the nation picker.
 
 ## Ages

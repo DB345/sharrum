@@ -449,6 +449,7 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Speeds are 1, 2, 4, 8 and 16 days a second** (were 1, 3, 8, 20 and 120). The owner found the fast ones unplayable. A year at full speed takes about 23 seconds. Headless runs are not affected.
 - **Factories close when they cannot pay their way** ([FACTORIES.md](FACTORIES.md)). The world had 80% more industry than it needed after 2120, because investors ignored plants the state had built.
 - **Closures stop at 60% of home needs,** so a bad decade cannot erase an industry for good.
+- **Distress reacts to thin margins, dear credit, recovery and shortages,** not only deep slumps. The first version closed almost nothing in 50 years.
 - **Save format 22.**
 
 ## Alpha 6.9 additions: leaders and national focuses (2026-12-25)
@@ -456,4 +457,12 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Conquest focuses give claims on real provinces.** Most wars had no land goal, which is why few borders moved.
 - **Claims are kept apart from core provinces.** A core lasts for ever and feeds separatism, a claim lapses.
 - **Focuses cost time, not money.** What a nation gives up is the other focuses it could have done.
+- **The AI treats a focus claim as a thinner cause than lost homeland.** Otherwise claims caused up to 69% of late wars and crowded out old rivalries.
+- **The brake on wars reaches further:** AI war chance now keeps falling past 20 wars in a decade (`war_tension_min` 0.05, `war_justified_min_tension` 0.06). The limit of 25 stays. Two of 60 decades still pass it.
 - **Save format 23.**
+
+## Alpha 6.9 additions: a price for doing nothing (2026-12-25)
+- **Every nation needs drive** ([DRIVE.md](DRIVE.md)). The owner asked for passive play to be punished, but not a refusal to expand, so building at home counts as much as war.
+- **Only spending above the starting budget counts,** or an untouched budget would look like effort.
+- **Drive reuses growth, stability and strain** instead of a separate penalty, so decline and its warnings work as before.
+- **Save format 23,** shared with leaders and focuses.

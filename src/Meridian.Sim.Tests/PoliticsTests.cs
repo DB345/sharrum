@@ -102,6 +102,7 @@ public class PoliticsTests
         var ids = owned.Where(p => sim.Map.RegionOf(sim.Map.Province(p.Id)).Id == region).Select(p => p.Id).Take(6).ToList();
         int count = sim.State.Nations.Count;
         double gdp = parent.Economy.Gdp;
+        Finance.Ledger.Post(parent.Economy, "War reconstruction", -0.5); // the parent's open entries are not the child's
 
         var child = NationFactory.Secede(sim, parent, ids, sim.State.Rng);
 
@@ -119,7 +120,10 @@ public class PoliticsTests
         Assert.Contains(sim.State.Politics.Events, e => e.Kind == "independence" && e.Nation == child.Id);
         Assert.DoesNotContain(sim.Map.Countries, c => c.Name == child.Name);
 
-        StepMonths(sim, 3);
+        StepMonths(sim, 1);
+        Assert.Equal(0, child.Economy.Ledger.Unexplained);
+        Assert.Equal(0, parent.Economy.Ledger.Unexplained);
+        StepMonths(sim, 2);
         Assert.True(child.Exists && child.Economy.Gdp > 0 && double.IsFinite(child.Economy.Gdp));
         Assert.True(child.Trade.Production.Length > 0);
 

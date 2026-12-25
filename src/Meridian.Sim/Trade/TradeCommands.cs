@@ -37,7 +37,11 @@ public sealed class ProposeAgreementCommand : IPlayerCommand
         return $"{other} declines (score {score.ToString("0.00", CultureInfo.InvariantCulture)}: {why}).";
     }
 
-    public void Apply(Simulation sim) => TradeActions.Sign(sim.State, Nation, Target);
+    public void Apply(Simulation sim)
+    {
+        TradeActions.Sign(sim.State, Nation, Target);
+        Ideas.NationalDrive.Act(sim, Nation, x => x.DecisionTrade);
+    }
 }
 
 /// <summary>Ends a trade agreement.</summary>
