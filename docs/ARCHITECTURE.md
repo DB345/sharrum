@@ -10,6 +10,13 @@ A short map of how the code fits together. Read this instead of exploring the so
 - **`content/`**: JSON data plus `defines.json` (every tunable number). Each file has a schema in `content/schemas/`. `ContentLoader` validates everything at load.
 - **`tools/`**: `MapBuilder` (Python, Natural Earth → provinces) and `ContentForge` (names, colours, flags).
 
+## Alpha 6.9 client presentation
+
+- `Ui/UiTheme.cs` owns interface ink, typography, headings, close actions, tabs, numeric cells, cards and meters. `MapPalette` in `MapView.Art.cs` owns fixed map and unit colours. Definitions, national affiliation and snapshots still supply data-dependent colours.
+- `Main.Hud.cs` builds the map strip from `ModeKeys` and `DepartmentIcons`. `Main.Legend.cs` reads the same map scales and categorical colours as the renderer. F10 stores the colour preference in local settings. A palette switch refreshes the map without a per-frame filter.
+- `TopBar.FitFigures` paginates measured controls. Budget scrolls as one form below a fixed heading. `Main.ClickProbe.cs` audits the Office and top-level windows against both actual bar rectangles.
+- `Main.Desk.cs` feeds `Ui/Trend.cs` monthly observations for the current seat. The 12-month window replaces values within a month, skips connections across gaps and resets on a seat change or rewind. No trend history is added to saves. The Office economy report arrives as formatted text. `ReportText` converts its known monetary fields and leaves other units alone.
+
 ## The core (`src/Meridian.Sim/Core`)
 `Clock` (daily tick, month and year pulses, hourly sub-steps), `Rng` (the only randomness, seeded xoshiro256**), `EventBus` (transient events, flushed within the tick), `EntityId`/`IdAllocator` (stable IDs per kind) and `GameDate`. `Persistence/SaveGame` writes gzip JSON, and `StateHasher` produces the hash that the determinism and save/load tests compare.
 

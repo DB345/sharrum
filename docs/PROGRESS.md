@@ -1,5 +1,48 @@
 # Progress
 
+## Alpha 6.9 release · 2026-12-29
+
+Claude's simulation and ChatGPT's visual framework are combined on `claude/alpha-6.9-base` and `main`. The merge takes ChatGPT's tree (`a2f9ca4`), whose `src/` and `content/` equal `fd83797`.
+
+- All 549 tests pass. The speed test now warms up snapshots as well as ticks, because it timed first-call compilation. Its limits are unchanged.
+- The Focus tab, Factories page and world map fit at 1366×768.
+
+## Alpha 6.9 · Focus and Factories integration · 2026-12-25
+
+The visual branch incorporates `claude/alpha-6.9-base` through `fd83797` (also `4cfa40b` and `d61bd56`) on top of `7980dd2` with a single parent. Use `fd83797` as the upstream comparison point. Claude's base supplies the game changes and save format 23. The integrated `src/` and `content/` trees match that revision exactly.
+
+- **Politics → Focus.** National drive and its target sit alongside the current focus. The progress meter has a time estimate and a percentage. All four branches retain their order, requirements, choices and hover details. Symbols and a key distinguish completed, active and unavailable choices.
+- **Factories.** A meter, status text and hover explanation show distress for the selected industry. Eligible plants show the monthly cost and the existing actions to start or end support. Money uses the same units as Budget.
+- **Interactive checks.** Both client builds compiled cleanly. In Godot 4.4.1 .NET at 1366×768 and 1920×1080, the US started Rearm the nation and stopped it. A separate test save set steel distress to 62% and flagged closures. The probe verified Keep plants open and Stop paying against the resulting snapshots at both sizes. The focus sequence also passed on the version 21 sample at 1366×768.
+- **Layout.** Each new-game survey captured 93 views including all 23 map modes, with no clipping, sideways scroll or bar overlap reports. Checked map tips, icons, legends, political palette and 114 command families. Regenerated the code map.
+- **Campaign.** Seed 1 reached 2050 in the headless observer. A Saint Lucia test copy with 96 debt entries and four projects accepted 12 loans through validated orders. The save round trip preserved the state hash. Both resolutions passed a 95-view survey including the last project and loan rows. The unchanged observer save continued to 1 January 2151. The US test copy had 81 debt entries, 12 validated loans and a full construction queue of four projects. Reload preserved state hash `a54130067823e4232dbf2bcbc3a99c85`. Both 2151 surveys finished all 95 views without layout warnings.
+- **Regression tests.** All 549 Release tests passed in complementary groups of 26 and 523, including legacy saves, determinism, speed and the 60-year debt limit. No tests were skipped.
+- **Camera.** One sequential comparison at 1366×768 using Mesa llvmpipe software rendering on the same host during the simulation suite. Each stage used 32 wall-clock intervals and fixed 60 Hz input steps. Both runs preserved the cursor anchor. The figures do not establish hardware performance.
+
+| Stage | Claude median / p95 (ms) | Integrated median / p95 (ms) |
+| --- | --- | --- |
+| Pan | 338.1 / 365.9 | 332.5 / 347.1 |
+| Zoom | 388.0 / 428.8 | 380.2 / 407.7 |
+| Settle | 334.3 / 401.9 | 343.4 / 364.5 |
+
+### Playtest checklist
+
+1. At 1366×768, hover a locked focus, choose a permitted one and check its progress after a month.
+2. Follow a closure alert to Factories. Compare the reasons, estimated payment and status before and after supporting an industry.
+3. Load a copy of an older campaign. Check the last factory project and Treasury loan, then pan and zoom on the intended GPU.
+
+## Alpha 6.9 visual framework · 2026-12-24
+
+Branch `chatgpt/alpha-6.9-visual-framework` starts at `claude/alpha-6.9-base` (`f36be6f`). Only client presentation, documentation and the map-tip checker changed. The simulation, content, orders, networking and save format 21 are unchanged.
+
+- **Fit and inspection** (`ad87af8`). Budget scrolls under a fixed heading, indicators page between complete items and the survey closes the Office before map captures. It reports panels overlapping either HUD bar.
+- **Shared UI** (`4643692`). UiTheme and MapPalette own fixed colours. Shared headings, close buttons, tab styling and numeric cells cover the Office and panels. Budget and Politics have metric cards, meters and 12-month observation windows. Decisions and Fronts explain the next step on an empty page.
+- **Map and final fit.** The 23 shortcuts have grouped icons, hover explanations and keys. F10 → Display & sound → Map colours offers a blue and gold alternative. The label fitter tests padded outlines against land and checks the adjacent world copy at the date line. Large stacks of aircraft counters stay near their base. No new models or deferred late-game art.
+- **Local evidence before interruption.** The ordinary and instrumented client compiled with zero warnings and errors. The new-game surveys at 1366×768 and 1920×1080 and the populated 1366×768 survey had no bar, clipping or sideways-scroll warnings. The 1366×768 probe reached 700/700 visible button targets across ten states, 21/21 provinces, 3/3 units and 23/23 map tips. The stacked Close button and both pan gestures passed. Captured six months of Treasury and approval observations and all 23 alternate-colour modes.
+- **Campaign data.** Ran seed 1 through 1 January 2151. The US had 72 debt entries, ten construction projects and no bilateral loans. On a separate test copy, issued 12 validated lending orders from the US to willing borrowers. Save/load preserved state hash `59f5f25b39fd6b123d2c2962cfd63d34`. Confirmed the final Budget expense, Treasury loans and factory rows at 1366×768 and the February report's abbreviated money values.
+- **Verification still required.** The execution host disconnected during the final runs. This third group was reconstructed from the second commit and the work log. Map entries match statically across shortcuts, icons, keys, button tips and province tips. Repeat the build and full tests against this commit. Recheck both viewport sizes with new and populated games, especially the 1920×1080 late-game survey, label fit and Ledger comparison tabs. The original checks used Mesa llvmpipe software rendering. No matched before/after timing result survived. Do not infer a speed improvement.
+- **Source index.** Ran `python3 scripts/codemap.py` locally before the disconnect and regenerated the affected entries from the restored sources with the same rules. Re-run the Python generator when verifying the restored tree.
+
 ## Alpha 6.9 base (Milestone 1 of the owner's improvement plan)
 
 Branch `claude/alpha-6.9-base`, from `chatgpt/alpha-6.8.1-benchmarks` (Alpha 6.8 plus two client-only commits).

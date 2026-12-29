@@ -1,3 +1,4 @@
+using Meridian.Client.Ui;
 using System.Collections.Generic;
 using Godot;
 using Meridian.Sim.Map;
@@ -28,7 +29,7 @@ public partial class FlagView : Control
             var size = new Vector2(Size.X, Size.X / 1.5f);
             var target = new Rect2((Size - size) / 2, size);
             DrawTextureRectRegion(_atlas, target, _source);
-            DrawRect(target.Grow(-0.5f), new Color(0, 0, 0, 0.4f), false, 1);
+            DrawRect(target.Grow(-0.5f), UiTheme.FlagViewBlack0Alpha40, false, 1);
             return;
         }
         if (_flag is null || _flag.Colors.Count < 2) return;
@@ -76,7 +77,7 @@ public partial class FlagView : Control
                 DrawRect(new Rect2(0, 0, w, h), c0); DrawRect(new Rect2(0, h * 0.25f, w, h * 0.5f), c1); break;
         }
         DrawEmblem(_flag.Emblem, emblemAt, emblemR, new Color(_flag.EmblemColor));
-        DrawRect(new Rect2(0, 0, w, h), new Color(0, 0, 0, 0.6f), false, 1f);
+        DrawRect(new Rect2(0, 0, w, h), UiTheme.FlagViewBlack0Alpha60, false, 1f);
     }
 
     private void DrawEmblem(string emblem, Vector2 c, float r, Color col)

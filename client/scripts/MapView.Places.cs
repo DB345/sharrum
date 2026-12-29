@@ -168,11 +168,11 @@ public partial class MapView
         {
             int count = scale >= 12 ? 15 : scale >= 4 ? 11 : scale >= 1 ? 7 : 3;
             if (!detailed) count = System.Math.Min(count, 6);
-            var tile = new Color(style is LandmarkStyle.Columns or LandmarkStyle.Pagoda ? "ba6751" :
-                style == LandmarkStyle.Minarets ? "d4ab7d" : "738296");
-            var stone = new Color(style == LandmarkStyle.Minarets ? "efcc94" : "ded3bf");
-            var blue = new Color("7097ac");
-            var lamp = new Color("ffdb93",Mathf.Clamp(light*1.6f,0,1));
+            var tile = style is LandmarkStyle.Columns or LandmarkStyle.Pagoda ? MapPalette.Tile :
+                style == LandmarkStyle.Minarets ? MapPalette.Sandstone : MapPalette.Slate;
+            var stone = (style == LandmarkStyle.Minarets ? MapPalette.PlacesOchre76 : MapPalette.PlacesGold81);
+            var blue = MapPalette.PlacesAzure56;
+            var lamp = new Color(MapPalette.PlacesGold79,Mathf.Clamp(light*1.6f,0,1));
             float fade = (1-.55f*damage)*(1-.65f*dark);
             int columns = count > 7 ? 4 : 3;
             int rows = (count + columns - 1) / columns;
@@ -194,7 +194,7 @@ public partial class MapView
                 var side = new Vector2(2.4f,-2.1f);
                 var up = new Vector2(0,-h);
                 var top = origin+up;
-                DrawLine(origin,origin+new Vector2(h*.54f+3,h*.32f),new Color("08101d72"),w,true);
+                DrawLine(origin,origin+new Vector2(h*.54f+3,h*.32f),MapPalette.PlacesBlue7,w,true);
                 DrawColoredPolygon([origin,origin+front,top+front,top],face.Darkened(.12f));
                 DrawColoredPolygon([origin+front,origin+front+side,top+front+side,top+front],face.Darkened(.52f));
                 DrawColoredPolygon([top,top+front,top+front+side,top+side],roof);
@@ -202,7 +202,7 @@ public partial class MapView
                     DrawLine(top+side*.52f,top+front+side*.52f,roof.Lightened(.22f),.83f,true);
                 if (works)
                 {
-                    DrawLine(top+side,top+side+new Vector2(0,-7),new Color("9e5642"),1.75f);
+                    DrawLine(top+side,top+side+new Vector2(0,-7),MapPalette.PlacesOrange44,1.75f);
                     DrawLine(top+side+new Vector2(0,-5),top+side+new Vector2(0,-6),stone,1.75f);
                 }
                 if (!detailed) continue;
@@ -211,7 +211,7 @@ public partial class MapView
                 for(int floor=2;floor<h-1;floor+=3)
                 {
                     var start=origin+new Vector2(.55f,-floor);
-                    DrawLine(start,start+front*.72f,light>.01f && (hash+floor)%5!=0 ? lamp : new Color("263446a8"),.86f);
+                    DrawLine(start,start+front*.72f,light>.01f && (hash+floor)%5!=0 ? lamp : MapPalette.PlacesBlue21,.86f);
                 }
             }
         }
@@ -219,52 +219,52 @@ public partial class MapView
         /// <summary>Piers oriented along the local coastline with a warehouse and gantry.</summary>
         private void Port(int seed)
         {
-            var quay = new Color("8c8f91");
-            DrawRect(new Rect2(-8,-8,6,16),new Color("475461"));
+            var quay = MapPalette.PlacesGrey56;
+            DrawRect(new Rect2(-8,-8,6,16),MapPalette.PlacesBlue33);
             for(int i=0;i<4;i++)
-                DrawRect(new Rect2(-7,i*3.6f-7,4.6f,2.6f),new Color((i+seed)%2==0?"b96146":"b5c7ca"));
+                DrawRect(new Rect2(-7,i*3.6f-7,4.6f,2.6f),((i+seed)%2==0?MapPalette.PlacesOrange50:MapPalette.PlacesAzure75));
             DrawRect(new Rect2(-3, -9, 5, 18), quay);
             for (int i = -1; i <= 1; i++) DrawRect(new Rect2(1, i * 6 - 1, 13, 2.4f), quay);
-            DrawRect(new Rect2(4, -5.5f, 9, 2.6f), new Color("4f5a63"));
-            if (seed % 2 == 0) DrawRect(new Rect2(3, 3.4f, 7, 2.4f), new Color("6f5a4a"));
+            DrawRect(new Rect2(4, -5.5f, 9, 2.6f), MapPalette.PlacesGrey35S11);
+            if (seed % 2 == 0) DrawRect(new Rect2(3, 3.4f, 7, 2.4f), MapPalette.PlacesOchre36);
             // crane: mast and jib
-            DrawLine(new(-1, -9), new(-1, -16), new Color("d9a640"), 1.4f);
-            DrawLine(new(-1, -16), new(9, -14), new Color("d9a640"), 1.2f);
-            DrawLine(new(7, -14.3f), new(7, -9), new Color(0.2f, 0.2f, 0.2f, 0.8f), 0.5f);
+            DrawLine(new(-1, -9), new(-1, -16), MapPalette.PlacesGold55, 1.4f);
+            DrawLine(new(-1, -16), new(9, -14), MapPalette.PlacesGold55, 1.2f);
+            DrawLine(new(7, -14.3f), new(7, -9), MapPalette.PlacesGrey20Alpha80, 0.5f);
         }
 
         /// <summary>A runway with a centre line, threshold bars and a small taxiway.</summary>
         private void Runway()
         {
-            DrawRect(new Rect2(-30, -4, 60, 8), new Color(0.22f, 0.23f, 0.24f, 0.9f));
-            for (float x = -22; x < 22; x += 6) DrawLine(new(x, 0), new(x + 3, 0), new Color(1, 1, 1, 0.75f), 0.8f);
+            DrawRect(new Rect2(-30, -4, 60, 8), MapPalette.PlacesGrey23Alpha90);
+            for (float x = -22; x < 22; x += 6) DrawLine(new(x, 0), new(x + 3, 0), MapPalette.PlacesWhite100Alpha75, 0.8f);
             foreach (float x in new[] { -28f, 26f })
-                for (int i = -1; i <= 1; i++) DrawLine(new(x, i * 2f), new(x + 2, i * 2f), new Color(1, 1, 1, 0.7f), 0.8f);
-            DrawLine(new(10, 4), new(14, 11), new Color(0.22f, 0.23f, 0.24f, 0.9f), 3f);
+                for (int i = -1; i <= 1; i++) DrawLine(new(x, i * 2f), new(x + 2, i * 2f), MapPalette.FxWhite100Alpha70, 0.8f);
+            DrawLine(new(10, 4), new(14, 11), MapPalette.PlacesGrey23Alpha90, 3f);
         }
 
         /// <summary>A capital's landmark standing on y = 0, about 24 px tall; windows glow at night.</summary>
         private void Landmark(LandmarkStyle style, bool night)
         {
-            var stone = new Color("e4dccb");
-            var shade = new Color("b9ae98");
-            var roof = new Color("6f8a8f");
-            var glow = night ? new Color(1f, 0.8f, 0.45f) : new Color("5a5f66");
-            DrawColoredPolygon(new Vector2[] { new(-12, 1), new(12, 1), new(10, 3), new(-10, 3) }, new Color(0, 0, 0, 0.25f));
-            DrawRect(new Rect2(-10,-1,20,2),new Color("615e5b"));
+            var stone = MapPalette.PlacesGold85;
+            var shade = MapPalette.PlacesGold66;
+            var roof = MapPalette.PlacesGrey50;
+            var glow = night ? MapPalette.PlacesGold72 : MapPalette.PlacesGrey38;
+            DrawColoredPolygon(new Vector2[] { new(-12, 1), new(12, 1), new(10, 3), new(-10, 3) }, MapPalette.PlacesBlack0Alpha25);
+            DrawRect(new Rect2(-10,-1,20,2),MapPalette.PlacesGrey37);
             DrawRect(new Rect2(-12,1,24,1.4f),stone);
-            DrawRect(new Rect2(-10,-5,20,4),new Color("454448"));
+            DrawRect(new Rect2(-10,-5,20,4),MapPalette.PlacesGrey27);
             switch (style)
             {
                 case LandmarkStyle.Spire: // a long gothic hall with a clock tower
                     DrawRect(new Rect2(-11, -8, 16, 8), shade);
                     for (int i = 0; i < 5; i++) DrawRect(new Rect2(-10 + i * 3, -6, 1.2f, 3), glow);
                     DrawRect(new Rect2(5, -18, 5, 18), stone);
-                    DrawCircle(new(7.5f, -14), 1.5f, new Color("f3efe2"));
+                    DrawCircle(new(7.5f, -14), 1.5f, MapPalette.PlacesGold92);
                     DrawColoredPolygon(new Vector2[] { new(4.5f, -18), new(10.5f, -18), new(7.5f, -26) }, roof);
                     break;
                 case LandmarkStyle.Columns: // a portico with columns under a dome
-                    DrawRect(new Rect2(-10,-11,20,10),new Color(night?"765838":"615b52"));
+                    DrawRect(new Rect2(-10,-11,20,10),(night?MapPalette.PlacesOchre34:MapPalette.PlacesGrey35));
                     DrawRect(new Rect2(-11, -2, 22, 2), shade);
                     for (int i = 0; i < 6; i++) DrawRect(new Rect2(-10 + i * 4, -11, 1.6f, 9), stone);
                     DrawColoredPolygon(new Vector2[] { new(-12, -11), new(12, -11), new(0, -15) }, shade);
@@ -276,13 +276,13 @@ public partial class MapView
                     break;
                 case LandmarkStyle.Minarets: // a great dome between two slim minarets
                     DrawRect(new Rect2(-8, -8, 16, 8), stone);
-                    DrawCircle(new(0, -9), 6.5f, new Color("4f8f9a"));
+                    DrawCircle(new(0, -9), 6.5f, MapPalette.PlacesAzure46);
                     DrawRect(new Rect2(-8, -9, 16, 2), stone);
-                    DrawLine(new(0, -15.5f), new(0, -18), new Color("d9b45a"), 0.8f);
+                    DrawLine(new(0, -15.5f), new(0, -18), MapPalette.PlacesGold60, 0.8f);
                     foreach (float x in new[] { -11f, 11f })
                     {
                         DrawRect(new Rect2(x - 1, -21, 2, 21), stone);
-                        DrawColoredPolygon(new Vector2[] { new(x - 1.4f, -21), new(x + 1.4f, -21), new(x, -25) }, new Color("4f8f9a"));
+                        DrawColoredPolygon(new Vector2[] { new(x - 1.4f, -21), new(x + 1.4f, -21), new(x, -25) }, MapPalette.PlacesAzure46);
                     }
                     DrawRect(new Rect2(-1.5f, -5, 3, 5), glow);
                     break;
@@ -290,27 +290,27 @@ public partial class MapView
                     for (int i = 0; i < 4; i++)
                     {
                         float w = 10 - i * 2, y = -i * 6;
-                        DrawRect(new Rect2(-w * 0.6f, y - 5, w * 1.2f, 5), new Color("b4553f"));
-                        DrawColoredPolygon(new Vector2[] { new(-w - 1, y - 4), new(w + 1, y - 4), new(w - 2, y - 6.5f), new(-w + 2, y - 6.5f) }, new Color("3d4a44"));
+                        DrawRect(new Rect2(-w * 0.6f, y - 5, w * 1.2f, 5), MapPalette.PlacesOrange48);
+                        DrawColoredPolygon(new Vector2[] { new(-w - 1, y - 4), new(w + 1, y - 4), new(w - 2, y - 6.5f), new(-w + 2, y - 6.5f) }, MapPalette.PlacesGrey26);
                         DrawRect(new Rect2(-1, y - 3.5f, 2, 2), glow);
                     }
-                    DrawLine(new(0, -24), new(0, -28), new Color("d9b45a"), 0.9f);
+                    DrawLine(new(0, -24), new(0, -28), MapPalette.PlacesGold60, 0.9f);
                     break;
                 case LandmarkStyle.Capitol: // white wings and a tall dome
-                    DrawRect(new Rect2(-13, -6, 26, 6), new Color("f1efe8"));
+                    DrawRect(new Rect2(-13, -6, 26, 6), MapPalette.PlacesGold93);
                     for (int i = 0; i < 8; i++) DrawRect(new Rect2(-12 + i * 3.2f, -4.5f, 1.2f, 3), glow);
-                    DrawRect(new Rect2(-4, -12, 8, 6), new Color("f1efe8"));
-                    DrawCircle(new(0, -13), 4.5f, new Color("f7f5ef"));
-                    DrawRect(new Rect2(-4.5f, -13, 9, 1.5f), new Color("f1efe8"));
-                    DrawLine(new(0, -17.5f), new(0, -21), new Color("f1efe8"), 1f);
+                    DrawRect(new Rect2(-4, -12, 8, 6), MapPalette.PlacesGold93);
+                    DrawCircle(new(0, -13), 4.5f, MapPalette.PlacesGold95);
+                    DrawRect(new Rect2(-4.5f, -13, 9, 1.5f), MapPalette.PlacesGold93);
+                    DrawLine(new(0, -17.5f), new(0, -21), MapPalette.PlacesGold93, 1f);
                     break;
                 default: // a modern broadcast tower beside a glass block
-                    DrawRect(new Rect2(-11, -12, 9, 12), new Color("6d8796"));
+                    DrawRect(new Rect2(-11, -12, 9, 12), MapPalette.PlacesAzure51);
                     for (int i = 0; i < 4; i++) DrawLine(new(-11, -10 + i * 3), new(-2, -10 + i * 3), glow, 0.6f);
                     DrawColoredPolygon(new Vector2[] { new(2, 0), new(8, 0), new(5.5f, -20), new(4.5f, -20) }, stone);
                     DrawCircle(new(5, -16), 2.6f, shade);
-                    DrawLine(new(5, -20), new(5, -27), new Color("d6d1c4"), 0.8f);
-                    DrawCircle(new(5, -27), 0.8f, night ? new Color(1, 0.2f, 0.2f) : new Color("d6d1c4"));
+                    DrawLine(new(5, -20), new(5, -27), MapPalette.PlacesGold80, 0.8f);
+                    DrawCircle(new(5, -27), 0.8f, night ? MapPalette.PlacesRed60 : MapPalette.PlacesGold80);
                     break;
             }
         }

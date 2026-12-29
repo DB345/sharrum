@@ -35,22 +35,17 @@ public partial class CorporationPanel : PanelContainer
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Amber));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
+        _title = UiTheme.Heading(head);
         var invest=new Button{Text="Foreign investment"};
         invest.Pressed+=()=>InvestmentRequested?.Invoke();
         head.AddChild(invest);
-        var close = new Button { Text = "Close (;)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        UiTheme.Close(head, ";", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 30, 0) };
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.Lobby));
         body.AddChild(_summary);
@@ -80,7 +75,7 @@ public partial class CorporationPanel : PanelContainer
 
     private static Label Note(VBoxContainer box)
     {
-        var l = new Label { Modulate = new Color(1, 1, 1, 0.7f), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
+        var l = new Label { Modulate = UiTheme.CorporationWhite100Alpha70, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
         box.AddChild(l);
         box.MoveChild(l, 0);
         return l;
@@ -118,7 +113,7 @@ public partial class CorporationPanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var n in names) Cell(grid, n, UiTheme.CorporationNavy82);
     }
 
     private void SmallButton(Node parent, string text, string? problem, string tip, Func<ICommand> command)
@@ -137,8 +132,8 @@ public partial class CorporationPanel : PanelContainer
         Clear(_corps); Clear(_security); Clear(_offers); Clear(_held); Clear(_world); Clear(_events);
         if (_w is null) return;
         var w = _w;
-        var bad = new Color(1f, 0.5f, 0.45f);
-        var good = new Color(0.6f, 0.95f, 0.55f);
+        var bad = UiTheme.Red;
+        var good = UiTheme.Green;
         string Name(int id) => w.Corporations.FirstOrDefault(c => c.Id == id)?.Name ?? "?";
         Color SectorColor(int sector) => new Color(w.Sectors[sector].Color).Lightened(0.3f);
         string Nation(int id) => id > 0 && id <= snap.Nations.Length ? snap.Nation(id).Name : "-";

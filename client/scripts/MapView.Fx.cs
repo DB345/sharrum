@@ -118,22 +118,22 @@ public partial class MapView
             if (t < 0.5f)
             {
                 float f = t / 0.5f;
-                DrawCircle(Vector2.Zero, 20 + f * 70, new Color(1, 1, 0.95f, 0.9f * (1 - f)));
+                DrawCircle(Vector2.Zero, 20 + f * 70, new Color(MapPalette.FxOlive98, 0.9f * (1 - f)));
             }
             // shock ring racing outward
             if (t < 2.5f)
             {
                 float f = t / 2.5f;
-                DrawArc(Vector2.Zero, 10 + f * 120, 0, Mathf.Tau, 48, new Color(1, 0.95f, 0.85f, 0.7f * (1 - f)), 3f * (1 - f) + 1);
+                DrawArc(Vector2.Zero, 10 + f * 120, 0, Mathf.Tau, 48, new Color(MapPalette.FxGold92, 0.7f * (1 - f)), 3f * (1 - f) + 1);
             }
             float rise = Mathf.Min(t / 3f, 1);
             float h = 18 + rise * 62;
             var stemTop = new Vector2(0, -h);
-            var dark = new Color(0.36f, 0.31f, 0.28f, 0.9f * fade);
-            var mid = new Color(0.58f, 0.51f, 0.45f, 0.9f * fade);
-            var lit = new Color(0.86f, 0.8f, 0.72f, 0.85f * fade);
+            var dark = new Color(MapPalette.FxGrey32, 0.9f * fade);
+            var mid = new Color(MapPalette.FxGrey52, 0.9f * fade);
+            var lit = new Color(MapPalette.FxOchre79, 0.85f * fade);
             float heat = Mathf.Max(0, 1 - t / 3.5f);
-            var hot = new Color(1f, 0.5f + 0.4f * heat, 0.15f, 0.95f * heat);
+            var hot = MapPalette.Flame(heat);
             // stem: a column of puffs narrowing upward, darker on the shadow side
             for (int i = 0; i < 9; i++)
             {
@@ -147,7 +147,7 @@ public partial class MapView
             for (int i = 0; i < 12; i++)
             {
                 float a = i / 12f * Mathf.Tau;
-                DrawCircle(new Vector2(Mathf.Cos(a) * (8 + surge * 34), Mathf.Sin(a) * (3 + surge * 10)), 5 + surge * 4, mid * new Color(1, 1, 1, 0.7f));
+                DrawCircle(new Vector2(Mathf.Cos(a) * (8 + surge * 34), Mathf.Sin(a) * (3 + surge * 10)), 5 + surge * 4, mid * MapPalette.FxWhite100Alpha70);
             }
             // cap: dark underside, billows, a sunlit top and the hot core showing through at first
             float cap = 14 + rise * 22;
@@ -176,19 +176,19 @@ public partial class MapView
                 for (int i = 1; i < 12; i++)
                 {
                     float x = Mathf.Max(0, f - i * 0.03f);
-                    DrawLine(Arc(x), Arc(Mathf.Max(0, x - 0.03f)), new Color(0.9f, 0.9f, 0.9f, 0.5f * (1 - i / 12f)), 2f);
+                    DrawLine(Arc(x), Arc(Mathf.Max(0, x - 0.03f)), new Color(MapPalette.FxGrey90, 0.5f * (1 - i / 12f)), 2f);
                 }
-                DrawCircle(head, 2.2f, new Color(1, 0.8f, 0.4f));
+                DrawCircle(head, 2.2f, MapPalette.FxGold70);
                 return;
             }
             float e = (t - 1.1f) / 1.9f;
             if (e < 0.25f)
             {
                 float f = e / 0.25f;
-                DrawCircle(Vector2.Zero, 6 + f * 18, new Color(1f, 0.6f, 0.2f, 0.85f * (1 - f)));
-                DrawCircle(Vector2.Zero, 4 + f * 9, new Color(1f, 0.95f, 0.7f, 1 - f));
+                DrawCircle(Vector2.Zero, 6 + f * 18, new Color(MapPalette.FxOchre60, 0.85f * (1 - f)));
+                DrawCircle(Vector2.Zero, 4 + f * 9, new Color(MapPalette.FxGold85, 1 - f));
             }
-            DrawCircle(new Vector2(e * 6, -e * 26), 6 + e * 10, new Color(0.25f, 0.23f, 0.22f, 0.6f * (1 - e)));
+            DrawCircle(new Vector2(e * 6, -e * 26), 6 + e * 10, new Color(MapPalette.FxGrey24, 0.6f * (1 - e)));
         }
     }
 }

@@ -17,7 +17,7 @@ public partial class Main
     private int _worldRevision=-1,_wireSeen;
     private string _section="Supply",_aid="none";
     private readonly HashSet<int> _group=new();
-    private static readonly Color Copper=new("ffa279");
+    private static readonly Color Copper=UiTheme.Copper;
     private void ResetWorld()
     {
         _worldRevision=-1;_wireSeen=0;
@@ -54,7 +54,7 @@ public partial class Main
         var gauge=new ProgressBar{MaxValue=1,Value=Math.Clamp(value,0,1),ShowPercentage=false,
             CustomMinimumSize=new(0,6),SizeFlagsHorizontal=FillDesk,MouseFilter=Control.MouseFilterEnum.Ignore};
         gauge.AddThemeStyleboxOverride("fill",UiTheme.Box(color,color,3,0,0,0));
-        gauge.AddThemeStyleboxOverride("background",UiTheme.Box(new Color("081421"),new Color("081421"),3,0,0,0));
+        gauge.AddThemeStyleboxOverride("background",UiTheme.Box(UiTheme.MinistriesBlue8,UiTheme.MinistriesBlue8,3,0,0,0));
         parent.AddChild(gauge);
     }
     private static void Figure(Node parent,string name,string value,Color? tone=null,string? tip=null)
@@ -148,7 +148,7 @@ public partial class Main
         }
         Copy(_page,"Supply and prices update at the monthly clearing. A cutoff restricts exports. A closed passage also changes shipping routes.",14,InkLight);
         var oil=Row(Sheet(_page));
-        Copy(oil,$"Strategic oil stocks    /    {d.Finance.OilMonths:N2} months    ·    Next invoice ${d.Finance.StockInvoice:N3}bn",15,Teal,true);
+        Copy(oil,$"Strategic oil stocks    /    {d.Finance.OilMonths:N2} months    ·    Next invoice {NationalMoney(d.Finance.StockInvoice)}",15,Teal,true);
         Tap(oil,"Manage stocks",()=>WorldPage("Treasury"));
         Copy(_page,"WATCHLIST     /     Possible disruptions",15,Parchment,true);
         foreach(var x in d.Risks.Where(x=>!d.Crises.Any(a=>a.Title==x.Title)).OrderByDescending(x=>x.Origin==_seat))
@@ -178,7 +178,7 @@ public partial class Main
             var caption=Stack(line,2);
             Copy(caption,q.Title,16,null,true);
             Copy(caption,q.Detail,14,InkLight);
-            string cost=q.Influence>0?$"{q.Influence:0.#} influence":q.Cost>0?$"${q.Cost:N3}bn":"";
+            string cost=q.Influence>0?$"{q.Influence:0.#} influence":q.Cost>0?$"{NationalMoney(q.Cost)}":"";
             if(q.Reason!=null)Copy(caption,q.Reason,13,Copper);
             bool works=Governance.WorksTypes.Contains(key);
             string order=works?"Build":Governance.Promises.Contains(key)?"Pledge":Governance.Ministers.Contains(key)?"Appoint":Governance.Bills.Contains(key)?"Propose":"Apply";
@@ -226,20 +226,20 @@ public partial class Main
     {
         var f=d.Finance;
         var tile=Sheet(_page,true);
-        Copy(tile,"National accounts    /    $bn",21,Parchment,true);
+        Copy(tile,"National accounts",21,Parchment,true);
         var row=Row(tile);
-        Figure(row,"Treasury",f.Treasury.ToString("N2"));
-        Figure(row,"Budget / mo",f.Balance.ToString("+0.00;-0.00;0.00"),f.Balance<0?Copper:Teal);
-        Figure(row,"Cash Δ / mo",f.Flow.ToString("+0.00;-0.00;0.00"),InkLight,"Includes one-time movements at the last monthly review.");
+        Figure(row,"Treasury",NationalMoney(f.Treasury));
+        Figure(row,"Budget / mo",NationalMoney(f.Balance,true),f.Balance<0?Copper:Teal);
+        Figure(row,"Cash Δ / mo",NationalMoney(f.Flow,true),InkLight,"Includes one-time movements at the last monthly review.");
         Figure(row,"Interest",f.Interest.ToString("P2"));
         Figure(row,"Inflation",f.Price.ToString("P2"),null,"Smoothed pressure from fuel, gas, food and the central bank.");
         Figure(row,"Currency",f.Exchange.ToString("N3"),InkLight,"Relative index. Price pressure and debt weaken it and raise borrowing costs.");
-        Copy(tile,$"Programme costs ${f.Costs:N3}    /    Additional taxes ${f.Levy:N3}    /    Bonds ${f.Bonds:N3}"+(f.Bonds>0?" due "+PrintDate(f.Due):""),14);
+        Copy(tile,$"Programme costs {NationalMoney(f.Costs)}    /    Additional taxes {NationalMoney(f.Levy)}    /    Bonds {NationalMoney(f.Bonds)}"+(f.Bonds>0?" due "+PrintDate(f.Due):""),14);
         Copy(tile,"Tax    "+(f.Tax==0?"Uniform":f.Tax>0?"Corporate":"Progressive")+"     /     Rates    "+(f.Rate==0?"Neutral":f.Rate>0?"Tight":"Loose")+"     /     New settings apply at the next monthly review.",14,InkLight);
         var editors=Row(tile);
         Tap(editors,"Budget",()=>OpenSection("Economy"),"Edit the total tax rate and monthly spending.");
         Tap(editors,"Treasury",()=>OpenDesk("Treasury"),"Review debt, rates, tax mix and credit.");
-        Copy(tile,$"Oil reserve {f.OilMonths:N2} months    /    Next supply invoice ${f.StockInvoice:N3}bn",14,Teal);
+        Copy(tile,$"Oil reserve {f.OilMonths:N2} months    /    Next supply invoice {NationalMoney(f.StockInvoice)}",14,Teal);
         MeasureRows(d,"refill","bonds","loosen","neutral","tighten","corporate","progressive","flat");
     }
     private void ShowTargets(Folio d)
@@ -288,10 +288,10 @@ public partial class Main
         firm.Select(Math.Max(0,firm.GetItemIndex(d.Investor)));
         firm.ItemSelected+=index=>{Issue(new Assess{Nation=_seat,Site=d.Site,Investor=firm.GetItemId((int)index)});};
         var stats=Row(tile);
-        Figure(stats,"Treasury",$"${d.Finance.Treasury:N2}bn");
+        Figure(stats,"Treasury",$"{NationalMoney(d.Finance.Treasury)}");
         Figure(stats,"Jobs",d.Finance.Jobs.ToString("N0"));
-        Figure(stats,"Payroll est.",$"${d.Finance.Payroll:N3}bn");
-        Figure(stats,"Partner fees / mo",$"${d.Finance.Dividends:N3}bn");
+        Figure(stats,"Payroll est.",$"{NationalMoney(d.Finance.Payroll)}");
+        Figure(stats,"Partner fees / mo",$"{NationalMoney(d.Finance.Dividends)}");
         foreach(var x in d.Projects.OrderByDescending(x=>x.Completion))
         {
             var row=Row(Sheet(_page));
@@ -308,7 +308,7 @@ public partial class Main
         var s=_snap!;var r=d.Rules;
         string Country(int id)=>s.Nation(id).Name;
         string Describe(Package x)=>Country(x.From)+" → "+Country(x.To)+"    /    "+x.Kind.Replace('_',' ')+"    ·    "+
-            (x.Support=="none"?"No transfer":x.Support+$" ${x.Amount:N3}bn")+"    ·    "+PrintDate(x.End);
+            (x.Support=="none"?"No transfer":x.Support+$" {NationalMoney(x.Amount)}")+"    ·    "+PrintDate(x.End);
         foreach(var x in d.Offers)
         {
             var row=Row(Sheet(_page,true));
@@ -319,7 +319,7 @@ public partial class Main
         }
         var card=Sheet(_page,true);
         Copy(card,"Bilateral negotiations",21,Parchment,true);
-        Copy(card,$"Treasury ${d.Finance.Treasury:N2}bn     /     {d.Influence:N1} influence     /     A loan matures after {r.Months} months at a total premium of {r.Spread:P1}.",14,InkLight);
+        Copy(card,$"Treasury {NationalMoney(d.Finance.Treasury)}     /     {d.Influence:N1} influence     /     A loan matures after {r.Months} months at a total premium of {r.Spread:P1}.",14,InkLight);
         var pick=Row(card);
         int foreign=_selected>0?s.ProvinceOwner[_selected-1]:0;
         var select=new OptionButton{SizeFlagsHorizontal=FillDesk,FocusMode=Control.FocusModeEnum.None,ClipText=true};
@@ -340,7 +340,7 @@ public partial class Main
         {
             var options=d.Options.Where(x=>x.Package.Support==_aid).ToArray();
             var info=options.First();
-            Copy(card,Country(d.Other)+(info.Human?"    ·    Human response required":$"    ·    Acceptance {info.Package.Score:N1}    /    {r.Benchmark:N0} needed")+$"    ·    Transfer ${info.Package.Amount:N3}bn",15,Teal,true);
+            Copy(card,Country(d.Other)+(info.Human?"    ·    Human response required":$"    ·    Acceptance {info.Package.Score:N1}    /    {r.Benchmark:N0} needed")+$"    ·    Transfer {NationalMoney(info.Package.Amount)}",15,Teal,true);
             Copy(card,"Signing now commits the funds. A human partner must approve before funds change hands.",14,InkLight);
             foreach(var option in options)
             {

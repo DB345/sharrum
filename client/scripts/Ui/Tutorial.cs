@@ -126,8 +126,8 @@ public partial class Tutorial : PanelContainer
             if (Rect is not { } r) return;
             float t = Time.GetTicksMsec() / 1000f;
             float pulse = 0.5f + 0.5f * Mathf.Sin(t * 5);
-            DrawRect(r.Grow(4 + 3 * pulse), new Color(1f, 0.84f, 0.35f, 0.4f + 0.5f * pulse), false, 2.5f);
-            DrawRect(r.Grow(9 + 3 * pulse), new Color(1f, 0.84f, 0.35f, 0.15f * pulse), false, 4f);
+            DrawRect(r.Grow(4 + 3 * pulse), new Color(UiTheme.TutorialGold68, 0.4f + 0.5f * pulse), false, 2.5f);
+            DrawRect(r.Grow(9 + 3 * pulse), new Color(UiTheme.TutorialGold68, 0.15f * pulse), false, 4f);
         }
     }
 }

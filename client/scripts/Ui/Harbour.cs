@@ -17,7 +17,7 @@ public partial class Harbour : Control
     {
         float w=Size.X,h=Size.Y;
         if(w<8||h<8)return;
-        Color ink=new("0c2233"),dusk=new(Emergency?"904e41":"376581"),glow=new(Emergency?"ffaf62":"f1c787");
+        Color ink=UiTheme.HarbourBlue12,dusk=(Emergency?UiTheme.HarbourOrange41:UiTheme.HarbourBlue36),glow=(Emergency?UiTheme.HarbourOchre69:UiTheme.HarbourOchre74);
         float y=h*.68f;
         void Line(float x,float a,float x2,float b,Color color,float width=1)=>DrawLine(new(x,a),new(x2,b),color,width,true);
         void Rect(float x,float a,float width,float height,Color color)=>DrawRect(new Rect2(x,a,width,height),color);
@@ -29,7 +29,7 @@ public partial class Harbour : Control
         }
         float cx=w*.73f;
         for(int i=6;i>0;i--) DrawCircle(new(cx,y-18),16+i*8,new Color(glow,.033f));
-        DrawCircle(new(cx,y-18),17,new Color("ffe6aa"));
+        DrawCircle(new(cx,y-18),17,UiTheme.HarbourGold83);
         for(int i=0;i<24;i++)
         {
             float x=(i*109+_time*(1+i%3))%(w+90)-90;

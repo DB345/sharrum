@@ -21,11 +21,11 @@ public partial class Main
 
     private void ApplyLivery(WorldSnapshot snap)
     {
-        Color ink = snap.PlayerNation > 0 ? _map.PoliticalInk(snap.PlayerNation) : new Color("416889");
+        Color ink = snap.PlayerNation > 0 ? _map.PoliticalInk(snap.PlayerNation) : UiTheme.AtlasBlue40;
         if (_lastInk == ink) return;
         _lastInk = ink;
         var accent = ink.Lerp(UiTheme.Gold, 0.67f);
-        var surface = new Color("091524").Lerp(ink.Darkened(0.65f), 0.34f);
+        var surface = UiTheme.AtlasBlue9.Lerp(ink.Darkened(0.65f), 0.34f);
         foreach (var strip in new PanelContainer[] { _topBar, _lowerStrip })
         {
             var style = UiTheme.Strip(strip == _topBar);
@@ -62,7 +62,7 @@ public partial class Main
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             Texture = new GradientTexture2D { Gradient = new Gradient {
-                Colors = new[] { new Color("06111ff5"), new Color("091523a8"), new Color("07142100") },
+                Colors = new[] { UiTheme.AtlasBlue7, UiTheme.TitleVeil, UiTheme.AtlasBlue8 },
                 Offsets = new float[] { 0, 0.32f, 1 } } }
         };
         layer.AddChild(shade);
@@ -71,7 +71,7 @@ public partial class Main
         shade.AddChild(surface);
         surface.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var hover = new Label { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        hover.AddThemeStyleboxOverride("normal", UiTheme.Box(new Color("071528ed"),UiTheme.Gold,3,1,5));
+        hover.AddThemeStyleboxOverride("normal", UiTheme.Box(UiTheme.AtlasBlue9S70,UiTheme.Gold,3,1,5));
         surface.AddChild(hover);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.AddChild(center);
@@ -96,8 +96,8 @@ public partial class Main
         {
             var b = new Button { Text = name, CustomMinimumSize = new Vector2(0,44) };
             b.Alignment = HorizontalAlignment.Left;
-            b.AddThemeStyleboxOverride("normal", UiTheme.Box(new Color("091623cc"), new Color("ac94586b"), 3, 1, 18, 7));
-            b.AddThemeStyleboxOverride("hover", UiTheme.Box(new Color("21384aef"), UiTheme.Gold, 3, 1, 18, 7));
+            b.AddThemeStyleboxOverride("normal", UiTheme.Box(UiTheme.TitleButton, UiTheme.AtlasGold51, 3, 1, 18, 7));
+            b.AddThemeStyleboxOverride("hover", UiTheme.Box(UiTheme.AtlasBlue21, UiTheme.Gold, 3, 1, 18, 7));
             b.AddThemeColorOverride("font_hover_color", UiTheme.Gold);
             b.Pressed += action;
             col.AddChild(b);

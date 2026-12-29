@@ -56,14 +56,92 @@ public partial class Main
         var size = GetViewportRect().Size;
         using var proc = System.Diagnostics.Process.GetCurrentProcess();
         GD.Print($"SURVEY {size} frame40_ms={Time.GetTicksMsec()} rss={proc.WorkingSet64}");
+        // With --disable-render-loop only render the settled frames. Benchmarks
+        // always need continuous rendering and are deliberately skipped here.
+        bool stills = !RenderingServer.RenderLoopEnabled;
         void Save(string name)
         {
+            if (stills) RenderingServer.ForceDraw();
             using var image = GetViewport().GetTexture().GetImage();
             if(image.SaveJpg($"{output}/{name}.jpg",0.91f)!=Error.Ok) throw new InvalidOperationException(name);
             GD.Print($"VIEW {name}");
             AuditLayout(name);
         }
-        foreach(var mode in new[]{MapMode.Political, MapMode.Terrain})
+        _off.Add("Briefing");
+        CloseDesk();
+        Move(new Vector2(2, 76));
+        // Supply a separate test save with a distressed, eligible industry.
+        if (OS.GetEnvironment("MERIDIAN_FOCUS_CHECK") == "rescue")
+        {
+            _plant = _snap!.Industry!.Industries.First(x => !x.Rescue && (x.Closing || x.Distress > 0.15) && x.RescueProblem == null).Id;
+            OpenDesk("Factories");
+            foreach (string caption in new[] { "Keep plants open", "Stop paying" })
+            {
+                for (int i = 0; i < 8; i++) yield return true;
+                var action = Controls(_deskScroll).OfType<Button>().Single(b => b.IsVisibleInTree() && b.Text == caption && !b.Disabled);
+                _deskScroll.EnsureControlVisible(action);
+                for (int i = 0; i < 4; i++) yield return true;
+                bool expectedSupport = caption == "Keep plants open";
+                Save(expectedSupport ? "Factories-distress" : "Factories-support");
+                var point = ScreenRect(action).GetCenter();
+                Move(point);
+                yield return true;
+                Click(point);
+                ulong deadline = Time.GetTicksMsec() + 15000;
+                while (_snap!.Industry!.Industries.Single(x => x.Id == _plant).Rescue != expectedSupport)
+                {
+                    if (Time.GetTicksMsec() >= deadline) throw new InvalidOperationException("Rescue action failed: " + caption);
+                    yield return true;
+                }
+                Move(new Vector2(2, 76));
+                GD.Print("RESCUE accepted " + caption);
+            }
+            yield break;
+        }
+        // An isolated, paused campaign. Exercise live focus controls through the UI.
+        if (OS.GetEnvironment("MERIDIAN_FOCUS_CHECK") == "1")
+        {
+            TogglePolitics();
+            _politics.ShowTab(Ui.PoliticsPanel.FocusTab);
+            for (int i = 0; i < 8; i++) yield return true;
+            Save("Focus");
+            var scroll = Controls(_politics).OfType<ScrollContainer>().First(c => c.IsVisibleInTree() && c.Name == "Focus");
+            scroll.ScrollVertical = (int)scroll.GetVScrollBar().MaxValue;
+            for (int i = 0; i < 4; i++) yield return true;
+            Save("Focus-end");
+            scroll.ScrollVertical = 0;
+            foreach (string caption in new[] { "Rearm the nation", "Stop" })
+            {
+                for (int i = 0; i < 4; i++) yield return true;
+                var action = Controls(_politics).OfType<Button>().Single(b => b.IsVisibleInTree() && b.Text == caption && !b.Disabled);
+                scroll.EnsureControlVisible(action);
+                for (int i = 0; i < 4; i++) yield return true;
+                var point = ScreenRect(action).GetCenter();
+                Move(point);
+                yield return true;
+                Click(point);
+                bool expectedActive = caption != "Stop";
+                ulong deadline = Time.GetTicksMsec() + 15000;
+                while ((_snap!.PlayerFocus!.Current.Length > 0) != expectedActive && Time.GetTicksMsec() < deadline)
+                    yield return true;
+                if ((_snap!.PlayerFocus!.Current.Length > 0) != expectedActive)
+                    throw new InvalidOperationException("Focus action failed: " + caption);
+                GD.Print("FOCUS accepted " + caption);
+                Move(new Vector2(2, 76));
+                for (int i = 0; i < 6; i++) yield return true;
+                if (expectedActive) Save("Focus-active");
+            }
+            TogglePolitics();
+            OpenDesk("Factories");
+            for (int i = 0; i < 8; i++) yield return true;
+            Save("Factories");
+            _deskScroll.ScrollVertical = (int)_deskScroll.GetVScrollBar().MaxValue;
+            for (int i = 0; i < 4; i++) yield return true;
+            Save("Factories-end");
+            GD.Print("FOCUS complete");
+            yield break;
+        }
+        foreach (var mode in stills ? Array.Empty<MapMode>() : new[] { MapMode.Political, MapMode.Terrain })
         {
             SetMapMode(mode);
             for(int i=0;i<5;i++) yield return true;
@@ -80,15 +158,59 @@ public partial class Main
             Save("Bench-"+mode);
         }
         if(OS.GetEnvironment("MERIDIAN_SESSION")=="sample")yield break;
+        GD.Print($"SURVEY {_snap!.Date} loans={_snap.Finance?.Loans.Length} projects={_snap.Industry?.Projects.Length}");
+        if (OS.GetEnvironment("MERIDIAN_TRENDS") == "1")
+        {
+            foreach (string option in new[] { "Decision pause", "Contact pause", "Crisis pause", "Battle results" })
+                _off.Add(option);
+            ConfigureDeskClock();
+            _runner.Paused = true;
+            for (int month = 0; month < 6; month++)
+            {
+                var start = _snap.Date;
+                int days = DateTime.DaysInMonth(start.Year, start.Month) - start.Day + 1;
+                var advance = _runner.AdvanceAsync(days);
+                while (!advance.IsCompleted) yield return true;
+                advance.GetAwaiter().GetResult();
+                // Completion of AdvanceAsync precedes publication of its immutable snapshot.
+                ulong deadline = Time.GetTicksMsec() + 30000;
+                while (_runner.Snapshot.Date == start && Time.GetTicksMsec() < deadline)
+                    yield return true;
+                ApplySnapshot(_runner.Snapshot);
+                if (_snap.Date.DayNumber != start.DayNumber + days)
+                    throw new InvalidOperationException($"Trend survey needs six available campaign months ({start} + {days} reached {_snap.Date})");
+            }
+            CloseDesk();
+            ToggleBudget();
+            for (int i = 0; i < 5; i++) yield return true;
+            Save("Trend-Budget");
+            ToggleBudget();
+            TogglePolitics();
+            for (int i = 0; i < 5; i++) yield return true;
+            Save("Trend-Politics");
+            yield break;
+        }
+        bool accessible = OS.GetEnvironment("MERIDIAN_COLOURS") == "accessible";
+        if (accessible) _map.UseAccessibleColours(true);
         foreach(var (mode,button) in _modeButtons)
         {
             SetMapMode(mode);
             for(int i=0;i<3;i++) yield return true;
+            if (_veil.Visible || !_legend.IsVisibleInTree() || _legendRow.GetChildCount() == 0 ||
+                button.Icon == null || !ScreenRect(_lowerStrip).Encloses(ScreenRect(button)))
+                throw new InvalidOperationException($"Map key or control unavailable: {mode}");
             Save("Map-"+mode);
         }
+        if (accessible) yield break;
         SetMapMode(MapMode.Political);
-        _off.Add("Briefing");
-        CloseDesk();
+        foreach (var arrow in new[] { "›", "‹" })
+        {
+            var button = Controls(_topBar).OfType<Button>().Single(b => b.Text == arrow);
+            Click(ScreenRect(button).GetCenter());
+            for (int j=0;j<4;j++) yield return true;
+            if (arrow == "›") Save("Indicators-next");
+        }
+        Move(new Vector2(2, 76));
         foreach(var (panel,toggle) in new (Control,Action)[]{
             (_budget,ToggleBudget),(_trade,ToggleTrade),(_tech,ToggleTech),(_energy,ToggleEnergy),
             (_corporations,ToggleCorporations),(_politics,TogglePolitics),(_military,ToggleMilitary),
@@ -104,6 +226,13 @@ public partial class Main
                 if(panel.Visible && ScreenRect(panel).Intersects(ScreenRect(_outliner)) && _outliner.Visible) GD.Print($"COVERS {panel.GetType().Name} {tabs?.GetTabTitle(i)}");
                 GD.Print($"TAB {panel.GetType().Name} {i} {tabs?.GetTabTitle(i)} {ScreenRect(panel)}");
                 Save(panel.GetType().Name+"-"+i);
+                if (panel == _budget && Controls(panel).OfType<ScrollContainer>().FirstOrDefault() is {} form)
+                {
+                    form.ScrollVertical = (int)form.GetVScrollBar().MaxValue;
+                    for (int j=0;j<3;j++) yield return true;
+                    Save("Budget-end");
+                    form.ScrollVertical = 0;
+                }
             }
             toggle();
         }
@@ -112,6 +241,15 @@ public partial class Main
             OpenDesk(name);
             for(int j=0;j<4;j++)yield return true;
             Save("Office-"+name);
+            // Include the long sections below the fold when the campaign has activity.
+            if (OS.GetEnvironment("MERIDIAN_FULL_TABLES") == "1" && ((name == "Treasury" && _snap?.Finance?.Maturities.Length > 0) ||
+                (name == "Factories" && _snap?.Industry?.Projects.Length > 0)))
+            {
+                _deskScroll.ScrollVertical = (int)_deskScroll.GetVScrollBar().MaxValue;
+                for (int j=0;j<4;j++) yield return true;
+                Save("Office-"+name+"-end");
+                _deskScroll.ScrollVertical = 0;
+            }
         }
         foreach(var section in new[]{"Supply","Forces","Cabinet","Treasury","Build","Talks","Goals","Ages"})
         {
@@ -133,6 +271,12 @@ public partial class Main
         OpenMenu();
         for(int j=0;j<6;j++)yield return true;
         Save("Menu");
+        if (Controls(_menu).OfType<TabContainer>().FirstOrDefault() is {} settings)
+        {
+            settings.CurrentTab = 1;
+            for (int i = 0; i < 5; i++) yield return true;
+            Save("Menu-display");
+        }
         GD.Print("SURVEY complete");
     }
 
@@ -247,7 +391,12 @@ public partial class Main
                 if(need>l.Size.X+2) GD.Print($"CUT {page} | {l.Text.Trim()} | {need-l.Size.X:F0} px");
             }
             if(c is ScrollContainer s && s.GetHScrollBar().Visible && s.HorizontalScrollMode!=ScrollContainer.ScrollMode.Disabled) GD.Print($"SIDEWAYS {page} | {s.GetParent().GetType().Name} {r}");
-            if(c is PanelContainer && c.GetParent() is CanvasLayer && !screen.Encloses(r)) GD.Print($"OFFSCREEN {page} | {c.GetType().Name} {r}");
+            if (c is not PanelContainer || c == _topBar || c == _lowerStrip || c.GetParent() is Ui.Tooltips ||
+                (c.GetParent() is not CanvasLayer && c != _desk)) continue;
+            if (!screen.Encloses(r)) GD.Print($"OFFSCREEN {page} | {c.GetType().Name} {r}");
+            foreach (var bar in new PanelContainer[] { _topBar, _lowerStrip })
+                if (bar.IsVisibleInTree() && r.Intersects(ScreenRect(bar)))
+                    GD.Print($"UNDERBAR {page} | {(bar == _topBar ? "top" : "bottom")} | {c.GetType().Name} {r}");
         }
     }
 
@@ -840,7 +989,7 @@ public partial class Main
             {
                 foreach(var f in Hit($"{plant.Name}   {plant.Fill:P0}")) yield return f;
                 var quote=d.Quotes.First(q=>q.Industry==plant.Id && q.Problem==null);
-                foreach(var f in Hit($"Build +${quote.Capacity:N2}bn")) yield return f;
+                foreach(var f in Hit($"Build +{NationalMoney(quote.Capacity)}")) yield return f;
                 for(int i=0;i<100 && _snap.Industry!.Projects.Length==d.Projects.Length;i++) yield return true;
                 Check(_snap.Industry!.Projects.Any(p=>p.Public && p.Industry==plant.Id),"Fund equipment plant");
             }

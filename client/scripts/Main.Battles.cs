@@ -49,15 +49,15 @@ public partial class Main
         if(list.Count>1) Tap(row,"Next battle",()=>EnterField(list[(list.IndexOf(battle)+1)%list.Count].BattleId));
         var clock=Tap(row,"Play",ToggleClock);
         var meter=new ProgressBar { ShowPercentage=false,CustomMinimumSize=new Vector2(0,13),MaxValue=1 };
-        meter.AddThemeStyleboxOverride("fill",UiTheme.Box(new Color("ce805e"),null,3,0,0,0));
-        meter.AddThemeStyleboxOverride("background",UiTheme.Box(new Color("438cc2"),null,3,0,0,0));
+        meter.AddThemeStyleboxOverride("fill",UiTheme.Box(UiTheme.BattlesOrange59,null,3,0,0,0));
+        meter.AddThemeStyleboxOverride("background",UiTheme.Box(UiTheme.BattlesBlue51,null,3,0,0,0));
         _page.AddChild(meter);
         var summary=Copy(_page,"",14,InkLight,true);
         var sides=Row(_page,14);
         Action<LineView,double,int,double> Line(LineView x,bool attack)
         {
             var card=Sheet(sides);
-            var tint=attack?new Color("f4a180"):new Color("88cafe");
+            var tint=attack?UiTheme.BattlesOrange73:UiTheme.BattlesBlue76;
             Copy(card,attack?"ATTACKING":"DEFENDING",13,tint,true);
             var name=Copy(card,x.Name,19,null,true);
             var stage=Stage(card);

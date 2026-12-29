@@ -43,9 +43,7 @@ public partial class Ledger : PanelContainer
         AddChild(col);
         var head = new HBoxContainer();
         col.AddChild(head);
-        var title = new Label { Text = "LEDGER", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(title);
-        head.AddChild(title);
+        UiTheme.Heading(head, "LEDGER");
         var group = new ButtonGroup();
         foreach (string name in new[] { "Nations", "Corporations", "Resources", "Blocs" })
         {
@@ -59,11 +57,10 @@ public partial class Ledger : PanelContainer
                 Rebuild();
             };
             head.AddChild(tab);
+            UiTheme.Tab(tab, tab.ButtonPressed);
+            tab.Toggled += on => UiTheme.Tab(tab, on);
         }
-        var close = new Button { Text = "Close (L)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        UiTheme.Close(head, "L", () => CloseRequested?.Invoke());
 
         _tree = new Tree
         {
@@ -85,7 +82,7 @@ public partial class Ledger : PanelContainer
             if (_tree.GetSelected()?.GetMetadata(0).AsInt32() is int cap and > 0) { Hide(); ProvinceClicked?.Invoke(cap); }
         };
         col.AddChild(_tree);
-        col.AddChild(new Label { Text = "Click to sort. Double-click a nation, company or bloc for its capital. Resource prices use 1999 = 100.", Modulate = new Color(1, 1, 1, 0.6f) });
+        col.AddChild(new Label { Text = "Click to sort. Double-click a nation, company or bloc for its capital. Resource prices use 1999 = 100.", Modulate = UiTheme.LedgerWhite100Alpha60 });
     }
 
     public void Update(WorldSnapshot snap)
@@ -146,7 +143,7 @@ public partial class Ledger : PanelContainer
             item.SetText(0, r.Name);
             item.SetText(1, Meridian.Sim.Economy.EconomyPresentation.People(r.Population));
             item.SetText(2, Meridian.Sim.Economy.EconomyPresentation.Money(r.Gdp));
-            item.SetText(3, r.GdpPerCapita.ToString("N0") + " $");
+            item.SetText(3, "$" + r.GdpPerCapita.ToString("N0", System.Globalization.CultureInfo.InvariantCulture));
             item.SetText(4, r.TierName);
             item.SetText(5, r.Stability.ToString("+0.00;-0.00;0.00"));
             item.SetText(6, r.Rating);
@@ -163,7 +160,7 @@ public partial class Ledger : PanelContainer
                 item.SetTooltipText(i, $"{r.Name}   ·   {Columns[i]}   {item.GetText(i)}\n{Tooltips.Describe(breakdown)}");
             }
             if (r.Nation == _player)
-                for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, new Color(1f, 0.85f, 0.45f));
+                for (int c = 0; c < Columns.Length; c++) item.SetCustomColor(c, UiTheme.Gold);
         }
     }
 
@@ -178,7 +175,7 @@ public partial class Ledger : PanelContainer
         if (_page == 2 && snap.Market is { } market)
             foreach (var g in market.Goods)
                 rows.Add((0, [g.Name, g.PriceIndex * 100, g.Supply, g.Demand, g.Traded, g.Unmet, g.NationsShort],
-                    $"Price {g.Price:G4} bn per unit • 1999 base {g.BasePrice:G4} • annual volumes\n{Tooltips.Describe(FigureDetails.Market(g))}"));
+                    $"Price {Tooltips.UnitPrice(g.Price)} • 1999 base {Tooltips.UnitPrice(g.BasePrice)} • annual volumes\n{Tooltips.Describe(FigureDetails.Market(g))}"));
         if (_page == 3 && snap.DiplomacyWorld is { } diplomacy)
             foreach (var b in diplomacy.Blocs)
                 rows.Add((_capitals.GetValueOrDefault(b.Leader), [b.Name, b.Kind, b.LeaderName, b.Members.Length,
@@ -195,7 +192,7 @@ public partial class Ledger : PanelContainer
                 string text = cell is double v ? _page == 1 ? Money(v) : v.ToString("N2") : cell.ToString()!;
                 item.SetText(i, text);
                 item.SetTooltipText(i, text + "\n" + row.Tip);
-                if (cell is int or double) item.SetTextAlignment(i, HorizontalAlignment.Center);
+                if (cell is int or double) item.SetTextAlignment(i, HorizontalAlignment.Right);
             }
         }
     }

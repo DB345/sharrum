@@ -15,6 +15,7 @@ public partial class MilitaryPanel
     private GridContainer _newFronts = null!;
     private VBoxContainer _frontArmies = null!;
     private GridContainer _treaties = null!;
+    private Label _emptyFront = null!;
     private int _front;
 
     /// <summary>The province selected on the map (0 = none), used as a front's objective.</summary>
@@ -32,6 +33,7 @@ public partial class MilitaryPanel
         var box = Box("Fronts");
         Text(box).Text = "A front gives several armies one stance and one objective against a nation. They gather before a joint attack and spread out after it. " +
                          "Orders to a single army still work: moving it by hand takes it off its front.";
+        _emptyFront = UiTheme.Empty(box, "No fronts established", "");
         _fronts = Grid(box, 6);
         _frontText = Text(box);
         _frontArmies = new VBoxContainer();
@@ -47,7 +49,8 @@ public partial class MilitaryPanel
     {
         int nation = p.Nation;
         Header(_fronts, "Against", "Stance", "Objective", "Armies", "Now", "");
-        if (p.Fronts.Length == 0) Cell(_fronts, "No fronts.");
+        _fronts.Visible = p.Fronts.Length > 0;
+        _emptyFront.GetParent<Control>().GetParent<Control>().Visible = !_fronts.Visible;
         if (p.Fronts.All(f => f.Id != _front)) _front = p.Fronts.Length > 0 ? p.Fronts[0].Id : 0;
         foreach (var f in p.Fronts)
         {
@@ -90,7 +93,10 @@ public partial class MilitaryPanel
 
         var foes = p.Wars.SelectMany(w => w.Enemies).Concat(p.Targets.Where(t => t.ConflictProblem != "No shared land border.").OrderBy(t => t.Opinion).Select(t => t.Nation))
             .Distinct().Where(n => p.Fronts.All(f => f.Enemy != n)).Take(12).ToList();
-        if (foes.Count == 0) Cell(_newFronts, "Nobody borders us.");
+        _emptyFront.Text = foes.Count == 0
+            ? "No eligible neighbour or wartime opponent is available. Individual army orders still work."
+            : "Choose a neighbour or opponent below. Unassigned field armies join automatically. Use Manage to set their objective.";
+        if (foes.Count == 0) Cell(_newFronts, "No additional opponents available.");
         foreach (int foe in foes)
             Action(_newFronts, NationName(foe), null, "Open a front and give it every army that serves on no other front.", () => new FrontCommand
             {

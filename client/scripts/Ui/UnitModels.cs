@@ -28,11 +28,11 @@ public static class UnitModels
         ["air_defense"] = new[] { new Vector2[] { new(6, -12), new(10, -12) }, new Vector2[] { new(-13, -7), new(6, -7) } },
     };
 
-    private static readonly Color Skin = new("c9a27e");
-    private static readonly Color Dark = new("1d2117");
-    private static readonly Color Metal = new("2a2d2f");
-    private static readonly Color Flash = new("ffe27a");
-    private static readonly Color Dust = new(0.62f, 0.56f, 0.46f, 0.5f);
+    private static readonly Color Skin = MapPalette.ModelOchre64;
+    private static readonly Color Dark = MapPalette.ModelLeaf11;
+    private static readonly Color Metal = MapPalette.ModelGrey17;
+    private static readonly Color Flash = MapPalette.ModelGold74;
+    private static readonly Color Dust = MapPalette.ModelGold54Alpha50;
 
     /// <summary>Draws a land unit model. Seed staggers the animation of neighbouring armies.</summary>
     public static void Land(CanvasItem c, string type, Pose pose, float t, float seed, Color body, Color side, Sky sky = Sky.Clear)
@@ -42,7 +42,7 @@ public static class UnitModels
             // trampled snow around the unit
             var pts = new Vector2[14];
             for (int i = 0; i < 14; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 14) * 19, 0.6f + Mathf.Sin(i * Mathf.Tau / 14) * 4.2f);
-            c.DrawColoredPolygon(pts, new Color(0.95f, 0.97f, 1f, 0.3f));
+            c.DrawColoredPolygon(pts, MapPalette.ModelBlue98Alpha30);
         }
         float tt = t + seed * 3.7f;
         Shadow(c, 15);
@@ -81,19 +81,19 @@ public static class UnitModels
         if (sky == Sky.Clear) return;
         if (sky == Sky.Snow)
         {
-            var white = new Color(0.95f, 0.97f, 1f, 0.8f);
+            var white = MapPalette.ModelBlue98Alpha80;
             if (SnowLines.TryGetValue(type, out var lines))
                 foreach (var l in lines) c.DrawLine(l[0] + new Vector2(0.6f, 0.3f), l[1] + new Vector2(-0.6f, 0.3f), white, 0.9f);
             for (int i = 0; i < 9; i++)
             {
                 float k = Mathf.PosMod(t * 0.25f + i * 0.137f, 1f);
                 float x = -18 + Mathf.PosMod(i * 7.3f + Mathf.Sin(t + i) * 2, 36);
-                c.DrawCircle(new Vector2(x, -26 + k * 28), 0.7f, new Color(1, 1, 1, 0.9f * (1 - k * 0.5f)));
+                c.DrawCircle(new Vector2(x, -26 + k * 28), 0.7f, new Color(MapPalette.ArmiesWhite100, 0.9f * (1 - k * 0.5f)));
             }
         }
         else
         {
-            var rain = new Color(0.75f, 0.85f, 1f, 0.55f);
+            var rain = MapPalette.ModelBlue88Alpha55;
             for (int i = 0; i < 10; i++)
             {
                 float k = Mathf.PosMod(t * 1.6f + i * 0.17f, 1f);
@@ -120,15 +120,15 @@ public static class UnitModels
             for (int i = 0; i < 6; i++)
             {
                 float x = -22 + Mathf.PosMod(i * 9.7f - tt * 4f, 44);
-                c.DrawLine(new(x, 3 + (i % 3)), new(x + 3, 2.4f + (i % 3)), new Color(1, 1, 1, 0.55f), 0.9f);
+                c.DrawLine(new(x, 3 + (i % 3)), new(x + 3, 2.4f + (i % 3)), MapPalette.ModelWhite100Alpha55, 0.9f);
             }
             float spray = Mathf.Max(0, Mathf.Sin(tt * 1.9f));
             for (int i = 0; i < 4; i++)
-                c.DrawCircle(new Vector2(16 + i * 1.5f, -2 - spray * (3 + i * 2)), 0.9f + spray * 0.5f, new Color(1, 1, 1, 0.7f * spray));
+                c.DrawCircle(new Vector2(16 + i * 1.5f, -2 - spray * (3 + i * 2)), 0.9f + spray * 0.5f, new Color(MapPalette.ArmiesWhite100, 0.7f * spray));
         }
-        var hull = new Color("5d6670");
-        var deck = new Color("8a9298");
-        var foam = new Color(1, 1, 1, 0.55f);
+        var hull = MapPalette.ModelGrey40;
+        var deck = MapPalette.ModelGrey57;
+        var foam = MapPalette.ModelWhite100Alpha55;
         if (pose == Pose.Moving)
         {
             // a V-shaped wake opening behind the stern, with foam sliding back along it, and a bow wave
@@ -136,15 +136,15 @@ public static class UnitModels
             foreach (float side2 in new[] { -1f, 1f })
             {
                 var end = stern + new Vector2(-24, side2 * (5.5f + Mathf.Sin(tt*1.33f + side2)*0.53f));
-                c.DrawLine(stern, end, new Color(1, 1, 1, 0.22f), 1.4f);
+                c.DrawLine(stern, end, MapPalette.ModelWhite100Alpha22, 1.4f);
                 for (int i = 0; i < 3; i++)
                 {
                     float k = Mathf.PosMod(tt * 0.8f + i / 3f, 1f);
                     var a = stern.Lerp(end, k);
-                    c.DrawLine(a, stern.Lerp(end, Mathf.Min(1, k + 0.12f)), new Color(0.82f, 0.94f, 1, 0.49f * Mathf.Sin(k*Mathf.Pi)), 1.3f);
+                    c.DrawLine(a, stern.Lerp(end, Mathf.Min(1, k + 0.12f)), new Color(MapPalette.ModelAzure91, 0.49f * Mathf.Sin(k*Mathf.Pi)), 1.3f);
                 }
             }
-            c.DrawLine(stern, stern + new Vector2(-12, 0), new Color(1, 1, 1, 0.35f), 2.2f);
+            c.DrawLine(stern, stern + new Vector2(-12, 0), MapPalette.ModelWhite100Alpha35, 2.2f);
             float surge = Mathf.Sin(tt * 5f) * 0.6f;
             c.DrawColoredPolygon(new Vector2[] { new(14, -1), new(18.5f + surge, 1.2f), new(13, 1.6f) }, foam);
         }
@@ -154,7 +154,7 @@ public static class UnitModels
             float k = Mathf.PosMod(tt * 0.35f, 1f);
             var pts = new Vector2[25];
             for (int i = 0; i < 25; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 24) * (17 + k * 5), 1 + Mathf.Sin(i * Mathf.Tau / 24) * (3 + k * 2));
-            c.DrawPolyline(pts, new Color(0.87f, 0.97f, 1, 0.22f * Mathf.Sin(k*Mathf.Pi)), 0.8f);
+            c.DrawPolyline(pts, new Color(MapPalette.ModelAzure94, 0.22f * Mathf.Sin(k*Mathf.Pi)), 0.8f);
         }
         var o = new Vector2(0, bob);
         if (model != null)
@@ -170,8 +170,8 @@ public static class UnitModels
                 c.DrawColoredPolygon(Shift(o, new(-17, 0), new(17, 0), new(19, -3), new(-18, -3)), hull);
                 c.DrawColoredPolygon(Shift(o, new(-19, -3), new(19, -3), new(17, -5), new(-17, -5)), deck);
                 c.DrawRect(new Rect2(o + new Vector2(5, -10), new(4, 5)), hull.Darkened(0.2f));
-                c.DrawLine(o + new Vector2(-14, -4), o + new Vector2(12, -4), new Color(1, 1, 1, 0.5f), 0.6f);
-                for (int i = 0; i < 3; i++) PlaneIcon(c, o + new Vector2(-13 + i * 5.5f, -5.8f), new Color("4a5056"));
+                c.DrawLine(o + new Vector2(-14, -4), o + new Vector2(12, -4), MapPalette.ModelWhite100Alpha50, 0.6f);
+                for (int i = 0; i < 3; i++) PlaneIcon(c, o + new Vector2(-13 + i * 5.5f, -5.8f), MapPalette.ModelGrey31);
                 break;
             case "submarine":
                 c.DrawColoredPolygon(Shift(o, new(-15, 1), new(13, 1), new(16, -1), new(13, -3), new(-14, -3)), Metal);
@@ -179,9 +179,9 @@ public static class UnitModels
                 c.DrawLine(o + new Vector2(1, -7), o + new Vector2(1, -10), Metal, 0.8f);
                 break;
             case "transport":
-                c.DrawColoredPolygon(Shift(o, new(-15, 0), new(15, 0), new(17, -4), new(-16, -4)), new Color("6f5a4a"));
+                c.DrawColoredPolygon(Shift(o, new(-15, 0), new(15, 0), new(17, -4), new(-16, -4)), MapPalette.PlacesOchre36);
                 for (int i = 0; i < 4; i++)
-                    c.DrawRect(new Rect2(o + new Vector2(-10 + i * 5, -8), new(4, 4)), new Color[] { new("b4553f"), new("3f6fb4"), new("c9a03c"), new("4f8f4f") }[i]);
+                    c.DrawRect(new Rect2(o + new Vector2(-10 + i * 5, -8), new(4, 4)), new Color[] { MapPalette.PlacesOrange48, MapPalette.ModelBlue48, MapPalette.ModelGold51, MapPalette.ModelMint44 }[i]);
                 c.DrawRect(new Rect2(o + new Vector2(10, -9), new(4, 5)), deck);
                 break;
             case "patrol":
@@ -202,7 +202,7 @@ public static class UnitModels
 
     // ---------------------------------------------------------------- air
 
-    private static readonly Color Airframe = new("98a0a6");
+    private static readonly Color Airframe = MapPalette.ModelGrey62;
 
     /// <summary>
     /// An aircraft seen from above, nose along +x, about 22 units long (the caller rotates it to its heading).
@@ -213,7 +213,7 @@ public static class UnitModels
         if (model != null)
         {
             float span = role switch { "bomber" or "transport" => 38, "drone" => 26, _ => 34 };
-            var tint = silhouette ?? (shadow ? new Color(0,0,0,0.38f) : Colors.White);
+            var tint = silhouette ?? (shadow ? MapPalette.ModelBlack0Alpha38 : Colors.White);
             c.DrawTextureRect(model, new Rect2(-span/2,-span*0.375f,span,span*0.75f),false,tint);
             if (!shadow && silhouette == null)
             {
@@ -223,7 +223,7 @@ public static class UnitModels
             return;
         }
         if (silhouette is not null) shadow = true;
-        var body = silhouette ?? (shadow ? new Color(0, 0, 0, 0.22f) : Airframe);
+        var body = silhouette ?? (shadow ? MapPalette.ModelBlack0Alpha22 : Airframe);
         var line = shadow ? body : Airframe.Darkened(0.3f);
         switch (role)
         {
@@ -265,14 +265,14 @@ public static class UnitModels
                 {
                     c.DrawLine(new(-6.2f, -8.2f), new(-4.6f, -8.2f), side, 1.2f);
                     c.DrawLine(new(-6.2f, 8.2f), new(-4.6f, 8.2f), side, 1.2f);
-                    c.DrawCircle(new(5.5f, 0), 0.8f, new Color("2a3a48"));
+                    c.DrawCircle(new(5.5f, 0), 0.8f, MapPalette.ModelBlue22);
                 }
                 break;
         }
         if (!shadow && flying)
         {
             float x = role switch { "bomber" => -14.5f, "transport" => -13, "drone" => -7.5f, "cas" => -10.5f, _ => -10.5f };
-            if (role is "fighter" or "") c.DrawCircle(new(x, 0), 0.9f + Mathf.Sin(t * 30f) * 0.2f, new Color(1f, 0.7f, 0.3f, 0.9f));
+            if (role is "fighter" or "") c.DrawCircle(new(x, 0), 0.9f + Mathf.Sin(t * 30f) * 0.2f, MapPalette.ModelOchre65Alpha90);
         }
     }
 
@@ -291,22 +291,22 @@ public static class UnitModels
                     for (int i = 0; i < 3; i++)
                     {
                         float r = (k - 0.6f) / 0.4f;
-                        c.DrawCircle(ground + new Vector2(-i * 3.5f, 0), 1.5f + r * 3, new Color(1f, 0.6f + 0.3f * (1 - r), 0.25f, 0.8f * (1 - r)));
+                        c.DrawCircle(ground + new Vector2(-i * 3.5f, 0), 1.5f + r * 3, MapPalette.Exhaust(r));
                     }
                 break;
             case "cas":
                 // short tracer bursts at the ground
                 if (k % 0.5f < 0.15f)
-                    c.DrawLine(new(4, 0), ground + new Vector2(6, 0), new Color(1f, 0.85f, 0.4f, 0.8f), 0.8f);
+                    c.DrawLine(new(4, 0), ground + new Vector2(6, 0), MapPalette.ModelGold70Alpha80, 0.8f);
                 break;
             case "supply":
                 // a crate drifting down under a parachute
                 {
                     var p = Vector2.Zero.Lerp(ground, k);
-                    c.DrawArc(p + new Vector2(0, -3), 2.6f, Mathf.Pi, Mathf.Tau, 8, new Color("e8e4d8"), 1.2f);
-                    c.DrawLine(p + new Vector2(-2.6f, -3), p, new Color(1, 1, 1, 0.6f), 0.4f);
-                    c.DrawLine(p + new Vector2(2.6f, -3), p, new Color(1, 1, 1, 0.6f), 0.4f);
-                    c.DrawRect(new Rect2(p - new Vector2(1, 0), new(2, 2)), new Color("8a6a3e"));
+                    c.DrawArc(p + new Vector2(0, -3), 2.6f, Mathf.Pi, Mathf.Tau, 8, MapPalette.ModelGold88, 1.2f);
+                    c.DrawLine(p + new Vector2(-2.6f, -3), p, MapPalette.ModelWhite100Alpha60, 0.4f);
+                    c.DrawLine(p + new Vector2(2.6f, -3), p, MapPalette.ModelWhite100Alpha60, 0.4f);
+                    c.DrawRect(new Rect2(p - new Vector2(1, 0), new(2, 2)), MapPalette.RuinsOchre39);
                 }
                 break;
         }
@@ -342,7 +342,7 @@ public static class UnitModels
             {
                 float a = 0.45f * (1 - s / fadeLen);
                 var p = at + b * s + new Vector2(0, 8f / z);
-                var mark = new Color(0.12f, 0.1f, 0.08f, a);
+                var mark = new Color(MapPalette.ModelOchre10, a);
                 if (tracks)
                 {
                     c.DrawLine(p + n * 3.5f / z, p + n * 3.5f / z + b * step * 0.6f, mark, 1.6f / z);
@@ -363,7 +363,7 @@ public static class UnitModels
         float len = a.DistanceTo(b);
         if (len < 1e-4f) return;
         var d = (b - a) / len;
-        var road = raided ? new Color(0.95f, 0.25f, 0.15f, 0.55f + 0.35f * Mathf.Sin(t * 6)) : sea ? new Color(0.75f, 0.88f, 1f, 0.45f) : new Color(col.Lightened(0.3f), 0.55f);
+        var road = raided ? new Color(MapPalette.ModelRed55, 0.55f + 0.35f * Mathf.Sin(t * 6)) : sea ? MapPalette.ModelBlue88Alpha45 : new Color(col.Lightened(0.3f), 0.55f);
         float dot = (sea ? 2.5f : 3.5f) / z, gap = (sea ? 4f : 3f) / z;
         for (float s = 0; s < len; s += dot + gap) c.DrawLine(a + d * s, a + d * Mathf.Min(s + dot, len), road, (sea ? 1.1f : 1.6f) / z);
         // convoys: evenly spaced, looping toward the army
@@ -384,12 +384,12 @@ public static class UnitModels
             var w = (a + b) / 2;
             c.DrawSetTransform(w, 0, new Vector2(scale, scale));
             float f = 0.5f + 0.5f * Mathf.Sin(t * 11 + seed);
-            c.DrawCircle(new Vector2(0, -2), 4.5f, new Color(1f, 0.45f, 0.1f, 0.35f + 0.3f * f));
-            c.DrawColoredPolygon(new[] { new Vector2(-2.5f, 0), new(0, -6 - 2 * f), new(2.5f, 0) }, new Color(1f, 0.75f, 0.2f, 0.9f));
+            c.DrawCircle(new Vector2(0, -2), 4.5f, new Color(MapPalette.ModelOchre55, 0.35f + 0.3f * f));
+            c.DrawColoredPolygon(new[] { new Vector2(-2.5f, 0), new(0, -6 - 2 * f), new(2.5f, 0) }, MapPalette.ModelGold60Alpha90);
             for (int i = 0; i < 3; i++)
             {
                 float k = (t * 0.6f + i / 3f) % 1f;
-                c.DrawCircle(new Vector2(1.5f + k * 5, -7 - k * 12), 1.5f + k * 3, new Color(0.25f, 0.24f, 0.23f, 0.5f * (1 - k)));
+                c.DrawCircle(new Vector2(1.5f + k * 5, -7 - k * 12), 1.5f + k * 3, new Color(MapPalette.ModelGrey24, 0.5f * (1 - k)));
             }
             c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
@@ -399,35 +399,35 @@ public static class UnitModels
     private static void Truck(CanvasItem c, float t)
     {
         float bob = Mathf.Sin(t * 14) * 0.2f;
-        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 4.2f), new Color("5b6141"));
-        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 1.1f), new Color("6e7550"));
-        c.DrawRect(new Rect2(1.8f, -4 + bob, 3.2f, 3.2f), new Color("3f4530"));
-        c.DrawRect(new Rect2(3.2f, -3.6f + bob, 1.4f, 1.2f), new Color(0.7f, 0.85f, 0.95f, 0.8f));
-        c.DrawCircle(new Vector2(-3.3f, -0.4f), 1.1f, new Color("1c1c1c"));
-        c.DrawCircle(new Vector2(3.3f, -0.4f), 1.1f, new Color("1c1c1c"));
+        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 4.2f), MapPalette.ModelLime32);
+        c.DrawRect(new Rect2(-5, -5 + bob, 6.5f, 1.1f), MapPalette.ModelLime39);
+        c.DrawRect(new Rect2(1.8f, -4 + bob, 3.2f, 3.2f), MapPalette.ModelLime23);
+        c.DrawRect(new Rect2(3.2f, -3.6f + bob, 1.4f, 1.2f), MapPalette.ModelBlue82Alpha80);
+        c.DrawCircle(new Vector2(-3.3f, -0.4f), 1.1f, MapPalette.ModelGrey11);
+        c.DrawCircle(new Vector2(3.3f, -0.4f), 1.1f, MapPalette.ModelGrey11);
     }
 
     /// <summary>A small cargo ship facing +x on its waterline (y=0), about 14 px long.</summary>
     private static void Freighter(CanvasItem c, float t)
     {
         float roll = Mathf.Sin(t * 2) * 0.4f;
-        c.DrawColoredPolygon(new[] { new Vector2(-7, -2 + roll), new(6, -2 - roll), new(8, -3.2f - roll), new(5, 0.6f), new(-6, 0.6f) }, new Color("3d4650"));
-        c.DrawRect(new Rect2(-4.5f, -4.4f, 2.2f, 2.4f), new Color("b5573a"));
-        c.DrawRect(new Rect2(-2f, -4.4f, 2.2f, 2.4f), new Color("4f7a8a"));
-        c.DrawRect(new Rect2(0.5f, -4.4f, 2.2f, 2.4f), new Color("c99a3a"));
-        c.DrawRect(new Rect2(-6.5f, -6f, 2f, 4f), new Color("e6e2d6"));
-        c.DrawLine(new Vector2(-8.5f, 0.2f), new Vector2(-13, 0.6f), new Color(1, 1, 1, 0.45f), 0.6f);
+        c.DrawColoredPolygon(new[] { new Vector2(-7, -2 + roll), new(6, -2 - roll), new(8, -3.2f - roll), new(5, 0.6f), new(-6, 0.6f) }, MapPalette.ModelGrey28);
+        c.DrawRect(new Rect2(-4.5f, -4.4f, 2.2f, 2.4f), MapPalette.ModelOrange47);
+        c.DrawRect(new Rect2(-2f, -4.4f, 2.2f, 2.4f), MapPalette.ModelAzure43);
+        c.DrawRect(new Rect2(0.5f, -4.4f, 2.2f, 2.4f), MapPalette.ModelGold51S57);
+        c.DrawRect(new Rect2(-6.5f, -6f, 2f, 4f), MapPalette.ModelGold87);
+        c.DrawLine(new Vector2(-8.5f, 0.2f), new Vector2(-13, 0.6f), MapPalette.ModelWhite100Alpha45, 0.6f);
     }
 
     /// <summary>Veterancy chevrons (0..4) stacked upward from p, in screen pixels.</summary>
     public static void Chevrons(CanvasItem c, Vector2 p, int rank)
     {
-        var gold = new Color("e3c15a");
+        var gold = MapPalette.ModelGold62;
         for (int i = 0; i < rank; i++)
         {
             var o = p + new Vector2(0, -i * 4.2f);
             var v = new[] { o + new Vector2(-5, 0), o + new Vector2(0, -3.6f), o + new Vector2(5, 0) };
-            c.DrawPolyline(v, new Color(0, 0, 0, 0.75f), 3.4f);
+            c.DrawPolyline(v, MapPalette.ModelBlack0Alpha75, 3.4f);
             c.DrawPolyline(v, gold, 1.8f);
         }
     }
@@ -439,10 +439,10 @@ public static class UnitModels
     public static void SupplyWarning(CanvasItem c, Vector2 p, double supply, float t)
     {
         bool cut = supply <= 0;
-        var col = cut ? new Color(1f, 0.22f, 0.15f, 0.6f + 0.4f * Mathf.Sin(t * 7)) : new Color(1f, 0.7f, 0.2f);
-        c.DrawRect(new Rect2(p - new Vector2(5, 5), new Vector2(10, 10)), new Color(0.08f, 0.08f, 0.08f, 0.85f));
+        var col = cut ? new Color(MapPalette.ModelRed57, 0.6f + 0.4f * Mathf.Sin(t * 7)) : MapPalette.ModelOchre60;
+        c.DrawRect(new Rect2(p - new Vector2(5, 5), new Vector2(10, 10)), MapPalette.ModelGrey8Alpha85);
         c.DrawRect(new Rect2(p - new Vector2(5, 5), new Vector2(10, 10)), col, false, 1.2f);
-        c.DrawRect(new Rect2(p - new Vector2(3, 1), new Vector2(6, 4)), new Color("8a6a3e"));
+        c.DrawRect(new Rect2(p - new Vector2(3, 1), new Vector2(6, 4)), MapPalette.RuinsOchre39);
         c.DrawLine(p + new Vector2(-3, -2.5f), p + new Vector2(3, -2.5f), col, 1.2f);
         if (cut) { c.DrawLine(p + new Vector2(-4, -4), p + new Vector2(4, 4), col, 1.4f); }
     }
@@ -467,21 +467,21 @@ public static class UnitModels
             if (k < 0.16f)
             {
                 float f = k / 0.16f;
-                c.DrawCircle(at, 5 + f * 9, new Color(1f, 0.55f, 0.15f, 0.55f * (1 - f)));
-                c.DrawCircle(at, 3 + f * 5, new Color(1f, 0.9f, 0.55f, 1 - f * 0.5f));
+                c.DrawCircle(at, 5 + f * 9, new Color(MapPalette.ModelOchre57, 0.55f * (1 - f)));
+                c.DrawCircle(at, 3 + f * 5, new Color(MapPalette.ModelGold78, 1 - f * 0.5f));
             }
             if (k > 0.06f && k < 0.85f)
             {
                 float r = (k - 0.06f) / 0.79f;
-                var smoke = new Color(0.16f, 0.14f, 0.13f, 0.7f * (1 - r));
+                var smoke = new Color(MapPalette.ModelGrey15, 0.7f * (1 - r));
                 c.DrawCircle(at + new Vector2(r * 3, -r * 10), 4 + r * 8, smoke);
-                c.DrawCircle(at + new Vector2(-r * 4, -r * 5), 3 + r * 6, smoke * new Color(1.3f, 1.3f, 1.3f, 0.9f));
+                c.DrawCircle(at + new Vector2(-r * 4, -r * 5), 3 + r * 6, smoke * MapPalette.ModelGrey130Alpha90);
                 // flung earth
                 for (int d = 0; d < 3; d++)
                 {
                     float ang = -0.6f - d * 0.9f;
                     var p = at + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * r * 12 + new Vector2(0, r * r * 10);
-                    c.DrawCircle(p, 1.1f, new Color(0.25f, 0.2f, 0.15f, 1 - r));
+                    c.DrawCircle(p, 1.1f, new Color(MapPalette.ModelOchre20, 1 - r));
                 }
             }
         }
@@ -491,7 +491,7 @@ public static class UnitModels
             float dir = j % 2 == 0 ? 1 : -1;
             float x = dir * (-g * 0.6f + k * g * 1.2f);
             float y = -8 + j * 4;
-            c.DrawLine(new Vector2(x, y), new Vector2(x + dir * 8, y - 0.5f), new Color(1f, 0.82f, 0.4f, 0.95f * (1 - k)), 1.4f);
+            c.DrawLine(new Vector2(x, y), new Vector2(x + dir * 8, y - 0.5f), new Color(MapPalette.ModelGold70, 0.95f * (1 - k)), 1.4f);
         }
     }
 
@@ -516,8 +516,8 @@ public static class UnitModels
         c.DrawCircle(neck + new Vector2(0.2f, -2.9f * s), 1.9f * s, body.Darkened(0.25f));
         if (snow)
         {
-            c.DrawArc(neck + new Vector2(0.2f, -2.9f * s), 1.5f * s, Mathf.Pi * 1.1f, Mathf.Pi * 1.9f, 6, new Color(0.96f, 0.97f, 1f, 0.95f), 1f * s);
-            c.DrawLine(neck + new Vector2(-1.4f * s, 0.3f), neck + new Vector2(1.6f * s, 0.3f), new Color(0.96f, 0.97f, 1f, 0.8f), 0.8f * s);
+            c.DrawArc(neck + new Vector2(0.2f, -2.9f * s), 1.5f * s, Mathf.Pi * 1.1f, Mathf.Pi * 1.9f, 6, MapPalette.ModelNavy98Alpha95, 1f * s);
+            c.DrawLine(neck + new Vector2(-1.4f * s, 0.3f), neck + new Vector2(1.6f * s, 0.3f), MapPalette.ModelNavy98Alpha80, 0.8f * s);
         }
         // rifle: at the shoulder when firing, carried across the chest otherwise
         var shoulder = neck + new Vector2(0.4f, 1.6f * s);
@@ -553,7 +553,7 @@ public static class UnitModels
         var b0 = o + new Vector2(6 + recoil, -12);
         var b1 = b0 + new Vector2(13, -13 * Mathf.Tan(elev));
         c.DrawLine(b0, b1, body.Darkened(0.3f), 1.6f);
-        if (recoil < 0) { c.DrawCircle(b1 + new Vector2(2, 0), 2.6f, Flash); c.DrawCircle(b1 + new Vector2(4, -1), 1.8f, new Color(0.8f, 0.8f, 0.8f, 0.6f)); }
+        if (recoil < 0) { c.DrawCircle(b1 + new Vector2(2, 0), 2.6f, Flash); c.DrawCircle(b1 + new Vector2(4, -1), 1.8f, MapPalette.ModelGrey80Alpha60); }
         c.DrawCircle(o + new Vector2(-2, -14.8f), 1.2f, body.Darkened(0.35f));
     }
 
@@ -564,7 +564,7 @@ public static class UnitModels
         if (moving) DustTrail(c, new(-13, -1), t);
         var o = new Vector2(0, bob);
         c.DrawColoredPolygon(Shift(o, new(-13, -3), new(11, -3), new(15, -7), new(12, -12), new(-12, -12), new(-14, -8)), body);
-        c.DrawRect(new Rect2(o + new Vector2(5, -10.5f), new(4, 2.5f)), new Color("1c2a33"));
+        c.DrawRect(new Rect2(o + new Vector2(5, -10.5f), new(4, 2.5f)), MapPalette.ModelBlue15);
         c.DrawRect(new Rect2(o + new Vector2(-6, -14.5f), new(6, 2.5f)), body.Darkened(0.15f));
         c.DrawLine(o + new Vector2(0, -13.5f), o + new Vector2(8, -14.5f), Metal, 1f);
         float spin = moving ? t * 9f : 0;
@@ -605,14 +605,14 @@ public static class UnitModels
         {
             var m = root + dir * 18;
             c.DrawCircle(m, 3f, Flash);
-            c.DrawCircle(m + dir * 3 + new Vector2(0, -2), 2.5f, new Color(0.85f, 0.85f, 0.85f, 0.7f));
+            c.DrawCircle(m + dir * 3 + new Vector2(0, -2), 2.5f, MapPalette.ModelGrey85Alpha70);
         }
         else if (pose == Pose.Firing)
         {
             // lingering smoke drifting up after each shot
             float k = Mathf.PosMod(t * 0.8f, 1f);
             var m = root + dir * 18 + new Vector2(k * 3, -k * 8);
-            c.DrawCircle(m, 2 + k * 3, new Color(0.8f, 0.8f, 0.8f, 0.5f * (1 - k)));
+            c.DrawCircle(m, 2 + k * 3, new Color(MapPalette.ModelGrey80, 0.5f * (1 - k)));
         }
     }
 
@@ -625,7 +625,7 @@ public static class UnitModels
         // truck: cab and flatbed
         c.DrawRect(new Rect2(o + new Vector2(-13, -7), new(19, 3.5f)), body.Darkened(0.1f));
         c.DrawColoredPolygon(Shift(o, new(6, -4), new(13, -4), new(13, -9), new(10, -12), new(6, -12)), body);
-        c.DrawRect(new Rect2(o + new Vector2(9.5f, -10.5f), new(2.5f, 3f)), new Color("1c2a33"));
+        c.DrawRect(new Rect2(o + new Vector2(9.5f, -10.5f), new(2.5f, 3f)), MapPalette.ModelBlue15);
         // missile rack: raised and tracking when stationary, stowed when moving
         float raise = moving ? 0.02f : 0.6f + Mathf.Sin(t * 0.9f) * 0.08f;
         var pivot = o + new Vector2(-4, -7.5f);
@@ -634,8 +634,8 @@ public static class UnitModels
         for (int i = 0; i < 2; i++)
         {
             var a = pivot + up * (i * 2.2f + 0.8f) - dir * 6;
-            c.DrawLine(a, a + dir * 13, new Color("d8dcd4"), 1.7f);
-            c.DrawLine(a + dir * 12, a + dir * 13.5f, new Color("b4553f"), 1.7f);
+            c.DrawLine(a, a + dir * 13, MapPalette.ModelGrey85, 1.7f);
+            c.DrawLine(a + dir * 12, a + dir * 13.5f, MapPalette.PlacesOrange48, 1.7f);
         }
         // radar dish on the cab, always turning
         var mast = o + new Vector2(9, -12);
@@ -648,8 +648,8 @@ public static class UnitModels
             // a missile streaking away from the rack every couple of seconds
             float k = Mathf.PosMod(t * 0.5f, 1f);
             var m = pivot + up * 0.8f + dir * (12 + k * 40);
-            c.DrawLine(m - dir * 3, m, new Color("d8dcd4"), 1.3f);
-            c.DrawLine(m - dir * (3 + k * 14), m - dir * 3, new Color(0.9f, 0.9f, 0.9f, 0.45f * (1 - k)), 1.6f);
+            c.DrawLine(m - dir * 3, m, MapPalette.ModelGrey85, 1.3f);
+            c.DrawLine(m - dir * (3 + k * 14), m - dir * 3, new Color(MapPalette.FxGrey90, 0.45f * (1 - k)), 1.6f);
             c.DrawCircle(m - dir * 3.4f, 0.9f, Flash);
         }
     }
@@ -663,13 +663,13 @@ public static class UnitModels
         {
             var pts = new Vector2[16];
             for (int i = 0; i < 16; i++) pts[i] = new Vector2(Mathf.Cos(i * Mathf.Tau / 16) * r * k, 0.5f + Mathf.Sin(i * Mathf.Tau / 16) * r * k * 0.22f);
-            c.DrawColoredPolygon(pts, new Color(0, 0, 0, a));
+            c.DrawColoredPolygon(pts, new Color(MapPalette.IntelBlack0, a));
         }
     }
 
     private static void Pennant(CanvasItem c, Vector2 at, float t, Color side)
     {
-        c.DrawLine(at, at + new Vector2(0, -9), new Color("d6d1c4"), 0.8f);
+        c.DrawLine(at, at + new Vector2(0, -9), MapPalette.PlacesGold80, 0.8f);
         var pts = new Vector2[6];
         for (int i = 0; i < 3; i++)
         {
@@ -686,7 +686,7 @@ public static class UnitModels
         for (int i = 0; i < 3; i++)
         {
             float k = Mathf.PosMod(t * 1.4f + i / 3f, 1f);
-            c.DrawCircle(at + new Vector2(-k * 9, -k * 4), 1.4f + k * 2.6f, Dust * new Color(1, 1, 1, 1 - k));
+            c.DrawCircle(at + new Vector2(-k * 9, -k * 4), 1.4f + k * 2.6f, Dust * new Color(MapPalette.ArmiesWhite100, 1 - k));
         }
     }
 

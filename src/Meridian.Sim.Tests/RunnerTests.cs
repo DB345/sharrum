@@ -59,9 +59,10 @@ public class RunnerTests
     {
         var sim = NewSim();
         var d = sim.Content.Defines;
-        // Warm-up off the clock: two months of ticks JIT-compile the daily and monthly paths, so the
+        // Warm-up off the clock: four months of ticks and snapshots JIT-compile the daily and monthly paths, so the
         // measurement below is steady-state speed rather than first-call compilation.
-        for (int i = 0; i < 62; i++) sim.Step();
+        var warm = new Presentation.SnapshotBuilder(sim);
+        for (int i = 0; i < 120; i++) { sim.Step(); warm.Build(false, 5); }
         using var runner = new SimRunner(sim, speed: 5, paused: false);
         double target = runner.DaysPerSecond(5);
         // GDD 3: speed 5 finishes a game year in under 60 s.

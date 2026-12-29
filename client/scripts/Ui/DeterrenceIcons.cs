@@ -19,15 +19,7 @@ public static class DeterrenceIcons
         _ => DeterrenceMark.None,
     };
 
-    public static Color Colour(DeterrenceMark m) => new(m switch
-    {
-        DeterrenceMark.Program => "8fb6c9",
-        DeterrenceMark.Minimal => "e2c35a",
-        DeterrenceMark.Regional => "e88a3c",
-        DeterrenceMark.Strategic => "d2453f",
-        DeterrenceMark.Gap => "b05bd6",
-        _ => "46525a",
-    });
+    public static Color Colour(DeterrenceMark m) => MapPalette.Deterrence(m);
 
     public static string Title(DeterrenceMark m) => m switch
     {
@@ -53,7 +45,7 @@ public static class DeterrenceIcons
     public static void Draw(CanvasItem ci, Vector2 c, float r, DeterrenceMark m)
     {
         if (m == DeterrenceMark.None) return;
-        var ink = new Color("101820");
+        var ink = MapPalette.DeterrenceIconsBlue9;
         var col = Colour(m);
         float w = Mathf.Max(1f, r * 0.16f);
         switch (m)

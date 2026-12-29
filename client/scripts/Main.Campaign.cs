@@ -27,6 +27,7 @@ public partial class Main
     private static readonly int[] TintLevels = { 0, 25, 40, 55, 70, 85, 100 };
     private OptionButton _opacity = null!;
     private OptionButton _weather = null!;
+    private OptionButton _colourVision = null!;
     private OptionButton _quality = null!;
     private OptionButton _models = null!, _warFx = null!, _cities = null!, _perfChoice = null!;
     private PerfOverlay _perf = null!;
@@ -80,7 +81,7 @@ public partial class Main
         var open = new Button { Text = "Game  F10", FocusMode = Control.FocusModeEnum.None };
         _footer.AddChild(open);
         open.Pressed += OpenMenu;
-        _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(560,640) };
+        _menu = new AcceptDialog { Title = "Campaign & settings", OkButtonText = "Return to map", MinSize = new(640,500), Borderless = true };
         layer.AddChild(_menu);
         _sound = new SoundBoard();
         AddChild(_sound);
@@ -99,9 +100,20 @@ public partial class Main
         _confirm = new ConfirmationDialog { Title = "Confirm campaign change" };
         _menu.AddChild(_confirm);
         _confirm.Confirmed += () => _confirmed?.Invoke();
-        var body = new VBoxContainer();
-        _menu.AddChild(body);
-        body.AddThemeConstantOverride("separation", 6);
+        var shell = new VBoxContainer();
+        _menu.AddChild(shell);
+        var header = Row(shell);
+        UiTheme.Heading(header, "Campaign & settings");
+        UiTheme.Close(header, "Esc", () => _menu.Hide());
+        var tabs = new TabContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        shell.AddChild(tabs);
+        VBoxContainer Page(string name)
+        {
+            var scroll = new ScrollContainer { Name = name, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            tabs.AddChild(scroll);
+            return Stack(scroll);
+        }
+        var body = Page("Campaign");
         OptionButton Choice(string label, string[] choices, int index)
         {
             var row = new HBoxContainer();
@@ -138,7 +150,7 @@ public partial class Main
         _report = ActionButton(buttons, "Final report", ShowSummary);
         var tour = ActionButton(buttons, "First-year guide", () => { _menu.Hide(); StartTutorial(layer); });
         Tooltips.Attach(tour, "Replay the introductory tour.");
-        body.AddChild(new HSeparator());
+        body = Page("Display & sound");
         _resolution = Choice("Window", Sizes.Select(s => $"{s.X} × {s.Y}").ToArray(), Preference("resolution",0,Sizes.Length));
         _scale = Choice("Interface scale", Scales.Select(s => $"{s}%").ToArray(), Preference("scale",2,Scales.Length));
         _resolution.ItemSelected += _ => ScaleOptions();
@@ -146,6 +158,8 @@ public partial class Main
         _autosave = Choice("Autosave", new[] { "Off", "Every month", "Every January" }, Preference("autosave", 0, 3));
         _weather = Choice("Map weather (F7)", new[] { "Hidden", "Visible" }, Preference("weather", 1, 2));
         _map.SetWeather(_weather.Selected == 1);
+        _colourVision = Choice("Map colours", new[] { "Standard", "Colour-blind · blue / gold" }, Preference("map_colours", 0, 2));
+        _map.UseAccessibleColours(_colourVision.Selected == 1);
         _opacity = Choice("Political opacity", TintLevels.Select(t => $"{t}%").ToArray(),
             Preference("political_opacity", 3, TintLevels.Length));
         _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
@@ -171,9 +185,9 @@ public partial class Main
         Tooltips.Attach(_musicChoice, "Ambient music, darker while we are at war. Synthesised in the game: no downloads.");
         ApplyGraphics();
         if (!_checkCampaign && !_benchmark) ConfigureSaving();
-        ActionButton(body, "Apply settings", ApplyPreferences);
+        ActionButton(shell, "Apply settings", ApplyPreferences);
         _saveStatus = new Label { CustomMinimumSize = new(450, 24), MaxLinesVisible = 3, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        body.AddChild(_saveStatus);
+        shell.AddChild(_saveStatus);
         GetViewport().SizeChanged += ArrangePanels;
     }
 
@@ -226,7 +240,7 @@ public partial class Main
     {
         var v = GetViewportRect().Size;
         _outliner.Position = new(v.X - 232, 82);
-        _outliner.Size = new(220, Math.Max(140, v.Y - 165));
+        _outliner.Size = new(220, Math.Max(140, v.Y - 172));
         _ledger.Position = new((v.X - Ledger.Width) / 2, 80);
         _tech.Position = new(Math.Max(12,(v.X - TechPanel.Width) / 2), 80);
         _ai.Position = new(Math.Max(0,(v.X - 920) / 2), 80);
@@ -262,6 +276,9 @@ public partial class Main
         _map.SetPoliticalOpacity(TintLevels[_opacity.Selected]);
         _prefs.SetValue("game","political_opacity",_opacity.Selected);
         _prefs.SetValue("game","weather",_weather.Selected);
+        _prefs.SetValue("game","map_colours",_colourVision.Selected);
+        _map.UseAccessibleColours(_colourVision.Selected == 1);
+        UpdateLegend();
         _prefs.SetValue("game","resolution",_resolution.Selected);
         _prefs.SetValue("game","scale",_scale.Selected);
         _prefs.SetValue("game","autosave",_autosave.Selected);
@@ -285,12 +302,13 @@ public partial class Main
     {
         if (_menu.Visible || _busy || _ending.Visible) return;
         _weather.Select(_map.ShowWeather ? 1 : 0);
+        _colourVision.Select(_map.AccessibleColours ? 1 : 0);
         _resume = _link == null && !_runner.Paused && !_snap!.Finished;
         _runner.Paused = true;
         _saveStatus.Text = _lastAuto is { } auto ? auto.Error ?? $"Last autosave  ·  {auto.Date}" : "";
         RefreshMenu();
         _perfChoice.Select(_perf.Visible ? 1 : 0);
-        _menu.PopupCentered(new Vector2I(560, 640));
+        _menu.PopupCentered(new Vector2I(660, Math.Min(580, (int)GetViewportRect().Size.Y - 180)));
     }
 
     private void RefreshMenu()

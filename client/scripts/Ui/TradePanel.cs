@@ -29,33 +29,20 @@ public partial class TradePanel : PanelContainer
 
     private static string Money(double bn) => EconomyPresentation.Money(bn);
     private static string Pct(double v) => v.ToString("P0", CultureInfo.InvariantCulture);
-    /// <summary>Price per unit in millions, with enough digits for cheap goods.</summary>
-    private static string UnitPrice(double bn)
-    {
-        double m = bn * 1000;
-        string f = m >= 100 ? "N0" : m >= 10 ? "N1" : m >= 1 ? "N2" : "N3";
-        return m >= 1000 ? Money(bn) + "/u" : "$" + m.ToString(f, CultureInfo.InvariantCulture) + " m/u";
-    }
-
     private static string Units(double u) => u >= 100 ? u.ToString("N0", CultureInfo.InvariantCulture) : u.ToString("N1", CultureInfo.InvariantCulture);
 
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Green));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (X)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "X", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _t is null ? null : new TooltipContent(null, _t.TradeEffect));
         body.AddChild(_summary);
@@ -64,7 +51,7 @@ public partial class TradePanel : PanelContainer
         body.AddChild(_tabs);
         _market = Tab("World market", 7, out _);
         _goods = Tab("Our goods", 9, out var goodsBox);
-        _goodsNote = new Label { Modulate = new Color(1, 1, 1, 0.7f), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
+        _goodsNote = new Label { Modulate = UiTheme.CorporationWhite100Alpha70, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Width - 60, 0) };
         goodsBox.AddChild(_goodsNote);
         goodsBox.MoveChild(_goodsNote, 0);
         _partners = Tab("Agreements", 6, out var agreeBox);
@@ -117,7 +104,7 @@ public partial class TradePanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var n in names) Cell(grid, n, UiTheme.CorporationNavy82);
     }
 
     private Button SmallButton(Node grid, string text, bool enabled, string tip, Func<ICommand> command)
@@ -136,8 +123,8 @@ public partial class TradePanel : PanelContainer
         _t = snap.PlayerTrade;
         UpdateWorkforce(snap.Workforce);
         if (_m is null) return;
-        var bad = new Color(1f, 0.5f, 0.45f);
-        var good = new Color(0.6f, 0.95f, 0.55f);
+        var bad = UiTheme.Red;
+        var good = UiTheme.Green;
 
         // World market.
         Clear(_market);
@@ -146,14 +133,14 @@ public partial class TradePanel : PanelContainer
         {
             int first = _market.GetChildCount();
             Cell(_market, g.Name + (g.Strategic ? " ★" : ""), new Color(g.Color).Lightened(0.35f), g.Strategic ? "Strategic: depending on a rival for it is a vulnerability." : null);
-            Cell(_market, UnitPrice(g.Price));
+            Cell(_market, Tooltips.UnitPrice(g.Price));
             Cell(_market, (g.PriceIndex * 100).ToString("N0", CultureInfo.InvariantCulture), g.PriceIndex > 1.2 ? bad : g.PriceIndex < 0.85 ? good : null,
                 "Price index, 1999 = 100. Prices move toward the level where world supply meets demand.");
             Cell(_market, Units(g.Supply));
             Cell(_market, Units(g.Demand));
             Cell(_market, Units(g.Traded));
             Cell(_market, g.NationsShort > 0 ? $"{g.NationsShort} nations" : "-", g.NationsShort > 0 ? bad : null);
-            Tooltips.ExplainRow(_market, first, FigureDetails.Market(g), $"Price {UnitPrice(g.Price)}   ·   1999 {UnitPrice(g.BasePrice)}\nPrice index {g.PriceIndex * 100:N2}   ·   {g.NationsShort} nations short");
+            Tooltips.ExplainRow(_market, first, FigureDetails.Market(g), $"Price {Tooltips.UnitPrice(g.Price)}   ·   1999 {Tooltips.UnitPrice(g.BasePrice)}\nPrice index {g.PriceIndex * 100:N2}   ·   {g.NationsShort} nations short");
         }
 
         // Chokepoints.
@@ -261,7 +248,7 @@ public partial class TradePanel : PanelContainer
     {
         Clear(_work);
         if (w == null) { Cell(_work, "Choose a nation to manage production."); return; }
-        var warning = new Color(1f, 0.65f, 0.45f);
+        var warning = UiTheme.TradeOrange72;
         string mode = w.Automated ? "Automated production" : "Conventional production";
         Cell(_work, $"{mode}     Unemployment {w.Unemployment:P1}     Labor {w.Labor:+0.0;-0.0;0}     Stability {-w.Unrest:+0.0;-0.0;0}",
             tip: "Unemployment caused by automation. Labor and stability show the monthly target effects.");

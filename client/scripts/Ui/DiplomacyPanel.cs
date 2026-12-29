@@ -49,26 +49,21 @@ public partial class DiplomacyPanel : PanelContainer
     private WorldSnapshot? _current;
 
     private static string F(double v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
-    private static Color OpinionColor(double v) => v <= -50 ? new Color(1f, 0.45f, 0.4f) : v < 0 ? new Color(1f, 0.75f, 0.5f) : v >= 50 ? new Color(0.6f, 0.95f, 0.55f) : new Color(0.9f, 0.9f, 0.9f);
-    private static readonly Color Gold = new(1f, 0.85f, 0.45f);
+    private static Color OpinionColor(double v) => v <= -50 ? UiTheme.DiplomacyRed70 : v < 0 ? UiTheme.DiplomacyOchre75 : v >= 50 ? UiTheme.Green : UiTheme.DiplomacyGrey90;
+    private static readonly Color Gold = UiTheme.Gold;
 
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(Width, 0);
-        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Blue));
+        AddThemeStyleboxOverride("panel", UiTheme.Window(UiTheme.Gold));
         var body = new VBoxContainer();
         body.AddThemeConstantOverride("separation", 6);
         AddChild(body);
 
         var head = new HBoxContainer();
         body.AddChild(head);
-        _title = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        UiTheme.Title(_title);
-        head.AddChild(_title);
-        var close = new Button { Text = "Close (H)", FocusMode = FocusModeEnum.None };
-        UiTheme.CloseButton(close);
-        close.Pressed += () => CloseRequested?.Invoke();
-        head.AddChild(close);
+        _title = UiTheme.Heading(head);
+        UiTheme.Close(head, "H", () => CloseRequested?.Invoke());
         _summary = new Label { MouseFilter = MouseFilterEnum.Stop };
         Tooltips.Attach(_summary, () => _p is null ? null : new TooltipContent(null, _p.Income));
         body.AddChild(_summary);
@@ -181,7 +176,7 @@ public partial class DiplomacyPanel : PanelContainer
 
     private static void Header(Node grid, params string[] names)
     {
-        foreach (var n in names) Cell(grid, n, new Color(0.75f, 0.8f, 0.9f));
+        foreach (var n in names) Cell(grid, n, UiTheme.CorporationNavy82);
     }
 
     private Button Action(Node parent, string text, string? problem, string tip, Func<ICommand> command, Func<TooltipContent?>? tipFn = null)
@@ -243,7 +238,7 @@ public partial class DiplomacyPanel : PanelContainer
             Cell(_nations, F(n.Power, "N0"));
             Cell(_nations, F(n.Opinion, "+0;-0;0"), OpinionColor(n.Opinion), null, () => new TooltipContent(null, r.OpinionBreakdown));
             Cell(_nations, F(n.TheirOpinion, "+0;-0;0"), OpinionColor(n.TheirOpinion), null, () => new TooltipContent(null, r.TheirBreakdown));
-            Cell(_nations, Status(n), n.Rival || n.TheyRivalUs ? new Color(1f, 0.5f, 0.45f) : n.Allied ? new Color(0.55f, 0.8f, 1f) : null);
+            Cell(_nations, Status(n), n.Rival || n.TheyRivalUs ? UiTheme.Red : n.Allied ? UiTheme.DiplomacyBlue78 : null);
             Cell(_nations, string.Join(" ", n.Blocs));
             int id = n.Id;
             var b = new Button { Text = "Relations", FocusMode = FocusModeEnum.None };
@@ -327,7 +322,7 @@ public partial class DiplomacyPanel : PanelContainer
             var tt = t;
             Cell(_detail, t.Name);
             Cell(_detail, t.Active ? "in force" : t.Problem ?? (t.Acceptance!.Total > 0 ? "they would agree" : "they would refuse"),
-                t.Active ? new Color(0.6f, 0.95f, 0.55f) : t.Problem is not null ? new Color(0.6f, 0.6f, 0.6f) : t.Acceptance!.Total > 0 ? null : new Color(1f, 0.7f, 0.5f),
+                t.Active ? UiTheme.Green : t.Problem is not null ? UiTheme.Faint : t.Acceptance!.Total > 0 ? null : UiTheme.DiplomacyOchre75S100,
                 null, t.Acceptance is null ? null : () => new TooltipContent(null, tt.Acceptance));
             Cell(_detail, t.Active ? "" : F(t.Cost, "0"));
             string kind = t.Kind;
@@ -411,7 +406,7 @@ public partial class DiplomacyPanel : PanelContainer
             Cell(_powers, row.Name, row.Nation == snap.PlayerNation ? Gold : null);
             Cell(_powers, row.Tier);
             Cell(_powers, row.Defense);
-            Cell(_powers, row.Status, row.Gap ? new Color(1, 0.5f, 0.4f) : null);
+            Cell(_powers, row.Status, row.Gap ? UiTheme.DiplomacyOrange70 : null);
             Cell(_powers, row.Project);
         }
     }
@@ -456,7 +451,7 @@ public partial class DiplomacyPanel : PanelContainer
             Cell(_pending, r.TargetName);
             Cell(_pending, r.ProposerName);
             Cell(_pending, $"{r.Yes}/{r.No}/{r.Abstain}");
-            Cell(_pending, r.Vetoes.Length == 0 ? "" : string.Join(", ", r.Vetoes), new Color(1f, 0.55f, 0.45f));
+            Cell(_pending, r.Vetoes.Length == 0 ? "" : string.Join(", ", r.Vetoes), UiTheme.Red);
             Cell(_pending, r.PlayerReasons is null ? "" : r.PlayerInterest > 0 ? "yes" : r.PlayerInterest < 0 ? "no" : "abstain", null, null,
                 r.PlayerReasons is null ? null : () => new TooltipContent(null, rr.PlayerReasons));
             var row = new HBoxContainer();
@@ -480,7 +475,7 @@ public partial class DiplomacyPanel : PanelContainer
             Cell(_recent, r.Decided.ToString());
             Cell(_recent, r.Name);
             Cell(_recent, r.TargetName);
-            Cell(_recent, r.Status, r.Status == "passed" ? new Color(0.6f, 0.95f, 0.55f) : new Color(1f, 0.6f, 0.5f));
+            Cell(_recent, r.Status, r.Status == "passed" ? UiTheme.Green : UiTheme.DiplomacyOrange75);
             Cell(_recent, $"{r.Yes}/{r.No}/{r.Abstain}" + (r.Vetoes.Length > 0 ? " vetoed by " + string.Join(", ", r.Vetoes) : ""));
         }
     }

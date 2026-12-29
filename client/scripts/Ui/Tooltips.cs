@@ -185,7 +185,7 @@ public partial class Tooltips : CanvasLayer
         if (c.Breakdown is { } b)
         {
             var title = new Label { Text = b.Title };
-            title.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.45f));
+            title.AddThemeColorOverride("font_color", UiTheme.Gold);
             _body.AddChild(title);
             var grid = new GridContainer { Columns = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
             grid.AddThemeConstantOverride("h_separation", 24);
@@ -218,8 +218,16 @@ public partial class Tooltips : CanvasLayer
         var text = b.FormatValue(value);
         if (signed && value > 0 && !text.StartsWith('+')) text = "+" + text;
         var v = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Right };
-        if (signed && value != 0) v.AddThemeColorOverride("font_color", value > 0 ? new Color(0.55f, 0.9f, 0.5f) : new Color(1f, 0.45f, 0.4f));
+        if (signed && value != 0) v.AddThemeColorOverride("font_color", value > 0 ? UiTheme.TooltipsMint70 : UiTheme.DiplomacyRed70);
         grid.AddChild(v);
+    }
+
+    /// <summary>Price per unit in millions, with enough digits for cheap goods.</summary>
+    internal static string UnitPrice(double bn)
+    {
+        double m = bn * 1000;
+        string f = m >= 100 ? "N0" : m >= 10 ? "N1" : m >= 1 ? "N2" : "N3";
+        return m >= 1000 ? Meridian.Sim.Economy.EconomyPresentation.Money(bn) + "/u" : "$" + m.ToString(f, CultureInfo.InvariantCulture) + " m/u";
     }
 
     public static string Format(double v, string format) => v.ToString(format, CultureInfo.InvariantCulture);

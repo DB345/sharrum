@@ -78,13 +78,13 @@ public partial class MapView
             var glow = new List<Vector2>(_segments.Count * 2);
             foreach (var s in _segments) { glow.Add(s.A); glow.Add(s.B); }
             var pts = glow.ToArray();
-            DrawMultiline(pts, new Color(0.9f, 0.1f, 0.05f, 0.22f), 9f / z);
-            DrawMultiline(pts, new Color(0.15f, 0.02f, 0.02f, 0.8f), 3.6f / z);
-            DrawMultiline(pts, new Color(1f, 0.28f, 0.18f, 0.95f), 2f / z);
+            DrawMultiline(pts, MapPalette.WarRed48Alpha22, 9f / z);
+            DrawMultiline(pts, MapPalette.WarRed8Alpha80, 3.6f / z);
+            DrawMultiline(pts, MapPalette.WarRed59Alpha95, 2f / z);
             if (z < 2.5f) return;
             // teeth: small triangles every few pixels on both sides, like a front on a staff map
             float step = 18f / z, size = 5f / z;
-            var tooth = new Color(1f, 0.28f, 0.18f, 0.9f);
+            var tooth = MapPalette.WarRed59Alpha90;
             // Already a triangle. Polygon triangulation loses the signed area of
             // a sub-map-unit tooth at large world coordinates and high zoom.
             var colors = new[] { tooth, tooth, tooth };

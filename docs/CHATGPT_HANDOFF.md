@@ -1,3 +1,34 @@
+# Meridian 6.9 visual framework
+
+Review `chatgpt/alpha-6.9-visual-framework`. It began at `f36be6f` and incorporates `claude/alpha-6.9-base` through `fd837979ea98754c6a929e278ed723afcf4b452d` on top of `7980dd2` in a single-parent commit. For the next sync, compare against that upstream revision explicitly. The instructions below for 6.8 are historical.
+
+**Save format 23** comes from Claude's base, including migrations from 21 and 22. Keep the simulation, commands, network and content identical to that base when editing the presentation. Use a copy of any older playtest save. See [progress](PROGRESS.md) for current checks and remaining coverage.
+
+**Verified at `28a2176`.** The normal and survey builds compiled without warnings or errors. All 549 tests passed. The 1999, 2050 and 2151 checks used seed 1 and separate copies of populated saves for loan and construction orders. Timing was measured on Mesa llvmpipe. Measure on a physical GPU before drawing performance conclusions.
+
+## Repeating the checks
+
+Build the normal .NET 8 client and then a Debug build with the survey enabled. Run Godot 4.4.1 .NET at 1366×768 and 1920×1080. Use a separate writable directory per run.
+
+```sh
+dotnet build client/Meridian.Client.csproj -m:1
+dotnet build client/Meridian.Client.csproj -m:1 -p:MeridianUiTests=true
+mkdir -p /tmp/meridian-review
+MERIDIAN_SESSION=survey MERIDIAN_PLAY_DIR=/tmp/meridian-review \
+  godot --path client --resolution 1366x768 --disable-render-loop --audio-driver Dummy \
+  -- --nation 183 --world Map --click-probe
+```
+
+- For Politics → Focus and Factories, add `MERIDIAN_FOCUS_CHECK=1` to the survey environment on a fresh US start. It starts Rearm the nation and stops it, then captures the top and bottom of Factories. Use `MERIDIAN_FOCUS_CHECK=rescue` with `--load PATH` on a disposable campaign with an eligible distressed industry and funds to pay. This clicks Keep plants open and Stop paying, verifying both changes in the snapshot.
+- Add `--load PATH` after the game arguments and set `MERIDIAN_FULL_TABLES=1` to capture the last rows in active production and debt tables. Check the logged loan and project counts. Search the output for `CUT`, `SIDEWAYS`, `COVERS`, `OFFSCREEN` and `UNDERBAR`. Review every mode with the Office closed. Advance a month for the first financial report.
+- Set `MERIDIAN_COLOURS=accessible` for the alternate maps or `MERIDIAN_TRENDS=1` for a six-month observation run. Leave both session and output variables unset for the mouse and hover checks.
+- For timing, remove `--disable-render-loop` and use `MERIDIAN_SESSION=camera` with `--fixed-fps 60` before the argument separator. This fixes input steps while measuring elapsed wall time. Use the same renderer, map, resolution and machine on both builds. Stills deliberately skip timing samples.
+- Run `bash scripts/test.sh -c Release -m:1`, `python3 scripts/check_map_tips.py`, `python3 scripts/check_political_palette.py`, `python3 scripts/command_inventory.py --check` and `python3 scripts/codemap.py`.
+
+Wait for outside testing before age or world-project art, a filled century-review map, final coastal, Arctic or front art and new ship or aircraft models.
+
+---
+
 # Meridian 6.8 integration handoff
 
 Use `chatgpt/alpha-6.8-integration` for this preview. [Build 69be27a3](https://github.com/DB345/sharrum/commit/69be27a38031e0a7904e845f2354262d73641c7e) combines the 6.7.5 camera through ca0d7aed with the 6.8 simulation through 2fc1c390 and the migration from save format 12. Review [integration checks](PROGRESS.md) and [Claude’s change log](CLAUDE_6_8_PROGRESS.md) before continuing. Check for newer branch tips first.

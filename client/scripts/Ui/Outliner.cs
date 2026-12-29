@@ -29,7 +29,7 @@ public partial class Outliner : PanelContainer
         AddChild(scroll);
         scroll.AddChild(_col);
         _col.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        Size = new Vector2(WidthFor(GetViewportRect().Size.X), Math.Max(140, GetViewportRect().Size.Y - 165));
+        Size = new Vector2(WidthFor(GetViewportRect().Size.X), Math.Max(140, GetViewportRect().Size.Y - 172));
     }
 
     public void Update(WorldSnapshot snap)

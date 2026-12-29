@@ -23,14 +23,14 @@ public partial class AiOverlay : PanelContainer
         AddChild(body);
         var header = new HBoxContainer();
         body.AddChild(header);
-        header.AddChild(new Label { Text = "STRATEGIC AI    /    Decision history      ", Modulate = new Color("f4cf76") });
+        header.AddChild(new Label { Text = "STRATEGIC AI    /    Decision history      ", Modulate = UiTheme.AiOverlayGold71 });
         header.AddChild(_countries);
         _countries.ItemSelected += index => { _nation = _countries.GetItemId((int)index); Render(); };
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         var close = new Button { Text = "Close (F8)" };
         close.Pressed += Hide;
         header.AddChild(close);
-        body.AddChild(new Label { Text = "Latest choice per area    ·    Scores compare alternatives within one decision", Modulate = new Color("91b4ca") });
+        body.AddChild(new Label { Text = "Latest choice per area    ·    Scores compare alternatives within one decision", Modulate = UiTheme.AiOverlayBlue68 });
         var scroll = new ScrollContainer { CustomMinimumSize = new(880, 425), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         body.AddChild(scroll);
         scroll.AddChild(_rows);
@@ -71,7 +71,7 @@ public partial class AiOverlay : PanelContainer
         {
             var v = d.Value;
             _rows.AddChild(new Label { Text = $"{d.Date}     {d.Area.ToUpperInvariant()}    ·    {d.Action}     /     {Math.Round(v.Score, 3) + 0d:0.###}",
-                Modulate = new Color("93dcd4") });
+                Modulate = UiTheme.AiOverlayIce72 });
             _rows.AddChild(new Label { Text = $"{d.Reason}    ·    Gain {v.Gain:0.###}   Risk {v.Risk:0.###}   Weight {v.Weight:0.###}   Opportunity {v.Opportunity:P0}",
                 CustomMinimumSize = new(850, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart });
             _rows.AddChild(new HSeparator());
