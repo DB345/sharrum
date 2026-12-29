@@ -203,17 +203,19 @@ public sealed class StandIns
         if (MilitaryModel.UnitCount(_s, _n.Id) < 8 || Fitness() < 0.85) return;
         var p = MilitaryParams.For(_sim.Content);
         var forces = MilitaryAiSystem.Forces.Of(_sim);
-        double best = 1.5;
+        double best = 0;
         DeclareWarCommand? order = null;
         foreach (int o in new AmbitionWorld(_sim).LandNeighbours(_n.Id))
         {
             if (Deterrence.Strategy.Protected(_s, o, _n.Id) || Deterrence.Strategy.Umbrella(_s, o, _n.Id)) continue;
             double ratio = MilitaryAiSystem.SideStrength(_sim, forces, _n.Id, true, o, false) / Math.Max(0.01, MilitaryAiSystem.SideStrength(_sim, forces, o, false, _n.Id, false));
-            if (ratio <= best) continue;
+            if (ratio <= 1.5) continue;
             double opinion = DiplomacyModel.Opinion(_sim, _n.Id, o);
             var cause = MilitaryModel.CasusBelli(_sim, _n.Id, o).Append("none").Where(c => MilitaryModel.WarProblem(_sim, _n.Id, o, c) is null)
                 .OrderByDescending(c => MilitaryModel.Justification(p, c, opinion)).FirstOrDefault();
-            if (cause is not null) (best, order) = (ratio, new DeclareWarCommand { Nation = _n.Id, Target = o, Cb = cause });
+            // Land it can claim comes first: theft costs trade and friends.
+            double value = ratio + (cause == "claim" ? 100 : 0);
+            if (cause is not null && value > best) (best, order) = (value, new DeclareWarCommand { Nation = _n.Id, Target = o, Cb = cause });
         }
         if (order is not null && Try(order)) _wars++;
     }

@@ -113,6 +113,9 @@ public sealed class MilitaryParams
     public int TruceYears { get; }
     public int WarMergeMax { get; }
     public int CoreYears { get; }
+    public double CoreFadeYears { get; }
+    public double CoreFadeSeparatism { get; }
+    public double AeClaimed { get; }
     public double PeaceProvinceCost { get; }
     public double PeaceProvinceMin { get; }
     public double PeaceGoalDiscount { get; }
@@ -186,6 +189,8 @@ public sealed class MilitaryParams
     public double AiWarRivalFactor { get; }
     public double AiWarAimFactor { get; }
     public double AiWarClaimFactor { get; }
+    public double AiPeacePressGoalShare { get; }
+    public int AiWarTensionRecentYears { get; }
     public double AiWarCouncilFactor { get; }
     public double AiCallAcceptOpinion { get; }
     public double AiCallOffensiveOpinion { get; }
@@ -451,6 +456,9 @@ public sealed class MilitaryParams
         TruceYears = d.GetInt("military.truce_years");
         WarMergeMax = d.GetInt("military.war_merge_max");
         CoreYears = d.GetInt("military.core_years");
+        CoreFadeYears = d.GetDouble("military.core_fade_years");
+        CoreFadeSeparatism = d.GetDouble("military.core_fade_separatism");
+        AeClaimed = d.GetDouble("military.ae_claimed");
         PeaceProvinceCost = d.GetDouble("military.peace_province_cost");
         PeaceProvinceMin = d.GetDouble("military.peace_province_min");
         PeaceGoalDiscount = d.GetDouble("military.peace_goal_discount");
@@ -523,6 +531,8 @@ public sealed class MilitaryParams
         AiWarRivalFactor = d.GetDouble("ai_military.war_rival_factor");
         AiWarAimFactor = d.GetDouble("ai_military.war_aim_factor");
         AiWarClaimFactor = d.GetDouble("ai_military.war_claim_factor");
+        AiPeacePressGoalShare = d.GetDouble("ai_military.peace_press_goal_share");
+        AiWarTensionRecentYears = d.GetInt("ai_military.war_tension_recent_years");
         AiWarCouncilFactor = d.GetDouble("ai_military.war_council_factor");
         AiCallAcceptOpinion = d.GetDouble("ai_military.call_accept_opinion");
         AiCallOffensiveOpinion = d.GetDouble("ai_military.call_offensive_opinion");

@@ -1,5 +1,19 @@
 # Progress
 
+## Next build: conquest that lasts · 2026-12-29
+
+On `claude/alpha-6.9-base`, not yet on `main`. See [WAR_AIMS.md](WAR_AIMS.md).
+
+| Campaigns to 2200, seeds 1 to 3 | Before | Now |
+|---|---|---|
+| Decades over 25 wars | 2 of 60, worst 35 | 1 of 60, worst 26 |
+| Provinces with a new owner (target 10 to 15%) | 9.1 to 10.4% | 8.9 to 10.0% |
+| Conquered land the old owner still claims in 2199 | 100% | 26 to 35% |
+
+Land did not move closer to the target. An earlier note in this file compared 3.4 to 4.2% with that target. It used a narrower count, so the gap was smaller than stated. All 551 tests pass.
+
+Playtest: claim land with a focus, win the war, and check that you can afford more of it in the peace deal and that neighbours are less angry than after a war without a claim.
+
 ## Alpha 6.9 release · 2026-12-29
 
 Claude's simulation and ChatGPT's visual framework are combined on `claude/alpha-6.9-base` and `main`. The merge takes ChatGPT's tree (`a2f9ca4`), whose `src/` and `content/` equal `fd83797`.
@@ -194,7 +208,7 @@ Campaigns to 2200, seeds 1 to 3:
 | Wars per decade | 12 to 25 in 58 of 60 decades. **Two exceed the limit of 25:** 35 (seed 1, 2180s) and 28 (seed 3, 2110s) |
 | Wars fought over claims | 34 to 44% |
 | Government changes per decade | 17 to 40, inside the limits |
-| Land held by a nation other than its 1999 owner in 2199 | 3.4 to 4.2%. Conquest is still slower than the 10 to 15% target |
+| Provinces with a new owner in 2199 | 9.1 to 10.4% (target 10 to 15%) |
 
 ### Milestone 3: pass mark
 

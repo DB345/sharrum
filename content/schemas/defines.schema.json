@@ -5066,6 +5066,9 @@
         "truce_years",
         "war_merge_max",
         "core_years",
+        "core_fade_years",
+        "core_fade_separatism",
+        "ae_claimed",
         "peace_province_cost",
         "peace_province_min",
         "peace_goal_discount",
@@ -5344,6 +5347,18 @@
         "war_merge_max": {
           "type": "integer"
         },
+        "core_fade_years": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "core_fade_separatism": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ae_claimed": {
+          "type": "number",
+          "minimum": 0
+        },
         "core_years": {
           "type": "integer"
         },
@@ -5522,6 +5537,8 @@
         "supply_fallback",
         "defend_border_share",
         "peace_min_warscore",
+        "peace_press_goal_share",
+        "war_tension_recent_years",
         "peace_press_months",
         "peace_press_warscore",
         "peace_press_exhaustion",
@@ -5656,6 +5673,16 @@
         },
         "peace_min_warscore": {
           "type": "integer"
+        },
+        "peace_press_goal_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "war_tension_recent_years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
         },
         "peace_press_months": {
           "type": "integer",

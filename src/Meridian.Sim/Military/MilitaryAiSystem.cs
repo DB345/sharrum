@@ -408,6 +408,9 @@ public sealed class MilitaryAiSystem : ISimSystem
         double before = Math.Clamp(10 - (year - s.Military.StartYear + 1), 0, 10);
         double expected = p.AiWarTargetDecade;
         double actual = s.Military.WarYears.Count(y => y > year - 10) + p.AiWarTargetDecade * before / 10;
+        // A sudden run of wars cools tempers at once, not only when the whole decade has filled up.
+        int recent = p.AiWarTensionRecentYears;
+        if (before <= 0) actual = Math.Max(actual, s.Military.WarYears.Count(y => y > year - recent) * 10.0 / recent);
         return Math.Clamp(Math.Pow((expected + 1) / (actual + 1), p.AiWarTensionPower), p.AiWarTensionMin, p.AiWarTensionMax);
     }
 
@@ -648,7 +651,12 @@ public sealed class MilitaryAiSystem : ISimSystem
         var s = sim.State;
         var p = MilitaryParams.For(sim.Content);
         if (years * 12 >= p.AiPeacePressMonths || ws >= p.AiPeacePressWarscore || s.Nation(leader).Military.WarExhaustion >= p.AiPeacePressExhaustion) return false;
-        if (leader == w.AttackerLeader) return !MilitaryModel.GoalHeld(s, w);
+        if (leader == w.AttackerLeader)
+        {
+            // Holding one of five claimed provinces is not victory: fight on for most of them.
+            if (w.Goal.Count == 0) return !MilitaryModel.GoalHeld(s, w);
+            return w.Goal.Count(x => w.Attackers.Contains(s.Province(x).Controller)) < p.AiPeacePressGoalShare * w.Goal.Count;
+        }
         return s.Provinces.Any(x => x.Owner == leader && x.Controller != leader && w.Attackers.Contains(x.Controller));
     }
 

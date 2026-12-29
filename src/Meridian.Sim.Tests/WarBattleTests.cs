@@ -118,5 +118,46 @@ public class WarBattleTests
         // Holding the enemy capital is the goal of a war without claims.
         s.Province(s.Nation(Iraq).Capital).Controller = Usa;
         Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+        // A war for claimed land goes on until most of it is held, not just one province.
+        w.Goal = s.Provinces.Where(x => x.Owner == Iraq && x.Controller == Iraq).Take(4).Select(x => x.Id).ToList();
+        s.Province(w.Goal[0]).Controller = Usa;
+        Assert.True(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+        s.Province(w.Goal[1]).Controller = s.Province(w.Goal[2]).Controller = Usa;
+        Assert.False(MilitaryAiSystem.Pressing(sim, w, Usa, ws, 0.25));
+    }
+
+    [Fact]
+    public void OldClaimsFadeOnceTheHolderHasMadeTheLandItsOwn()
+    {
+        var sim = IndustryTests.Game();
+        var s = sim.State;
+        var land = s.Provinces.Where(x => x.Owner == Iraq && x.Id != s.Nation(Iraq).Capital).Take(6).ToList();
+        foreach (var x in land) { x.Owner = x.Controller = Usa; x.Cores = [Iraq, Usa]; x.Cores.Sort(); x.Separatism = 10; }
+        var restless = land[0];
+        restless.Separatism = 100;
+        var fresh = land[1];
+        fresh.Cores = [Iraq]; // conquered too recently to be a core of ours
+        var p = MilitaryParams.For(sim.Content);
+        for (int m = 0; m < 12 * p.CoreFadeYears * 6; m++) MilitarySystem.FadeClaims(sim);
+        Assert.Contains(Iraq, restless.Cores);
+        Assert.Contains(Iraq, fresh.Cores);
+        Assert.All(land.Skip(2), x => Assert.Equal([Usa], x.Cores));
+    }
+
+    [Fact]
+    public void TakingClaimedLandIsResentedLess()
+    {
+        double Resentment(bool claimed)
+        {
+            var sim = IndustryTests.Game();
+            var s = sim.State;
+            var x = s.Provinces.First(x => x.Owner == Iraq && x.Id != s.Nation(Iraq).Capital && x.Gdp > 0);
+            if (claimed) s.Nation(Usa).Focus.Claims.Add(new Ideas.LandClaim { Province = x.Id, UntilDay = s.Clock.Date.DayNumber + 999 });
+            MilitaryActions.Cede(sim, Iraq, Usa, [x.Id]);
+            return Brakes.Aggression(s, Iraq, Usa);
+        }
+        double plain = Resentment(false), just = Resentment(true);
+        Assert.True(plain < 0);
+        Assert.Equal(plain * MilitaryParams.For(IndustryTests.Game().Content).AeClaimed, just, 6);
     }
 }

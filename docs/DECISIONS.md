@@ -472,3 +472,11 @@ Keep benchmark mode isolated from saves and gameplay. Use monotonic frame interv
 - **Only spending above the starting budget counts,** or an untouched budget would look like effort.
 - **Drive reuses growth, stability and strain** instead of a separate penalty, so decline and its warnings work as before.
 - **Save format 23,** shared with leaders and focuses.
+
+## Alpha 6.10: conquest that lasts (2026-12-29)
+- **AI attackers fight for most of their goal.** Settling after one province of five made wars last five months and move little land.
+- **Lost land stops being claimed after generations.** Conquests were always disputed and usually taken back, so more land changed hands in peace deals without the map changing.
+- **Land with a claim costs half the war score and half the resentment.** Conquest should reward preparing a claim, not theft.
+- **Tried and dropped:** leaders who dream of empire fighting on past their goal. Land rose from 9.3% to 10.1%, but wars, government changes and new nations passed their limits.
+- **The brake on wars also looks at the last four years,** so a sudden run of wars cools down at once.
+- **Save format stays 23.** Nothing new is stored.

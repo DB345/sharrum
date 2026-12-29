@@ -23,6 +23,16 @@ The outcome is the average of national power (without unspent influence), income
 | `passive_never_best` | Doing nothing comes first from any start |
 | `no_snowball` | A conqueror multiplies its share of world GDP by more than 4 |
 
+## Results after the conquest changes (seeds 1–3, 20 years): all three pass on every seed
+
+| | Passive | Builder | Conqueror | Trader |
+|---|---|---|---|---|
+| United States | 0.74 | 0.95 | 0.80 | **0.98** |
+| Iran | 0.47 | 0.92 | 0.51 | **0.94** |
+| Ethiopia | 0.20 | **0.98** | 0.76 | 0.89 |
+
+Conquest now moves land (about 50 provinces for the United States on two seeds of three) and beats doing nothing on average, but it stays the hardest path. Iran's conqueror still loses land.
+
 ## Results with national drive (seeds 1–3, 20 years): all three pass
 
 | | Passive | Builder | Conqueror | Trader |

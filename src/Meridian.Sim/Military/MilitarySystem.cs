@@ -314,6 +314,8 @@ public sealed class MilitarySystem : IHourlySystem
             s.Military.CoreClaims.Remove(c);
         }
 
+        FadeClaims(sim);
+
         // Generals retire.
         foreach (var g in s.Military.Generals.ToList())
         {
@@ -322,6 +324,28 @@ public sealed class MilitarySystem : IHourlySystem
             foreach (var a in s.Military.Armies) if (a.General == g.Id) a.General = 0;
         }
         s.Military.Truces.RemoveAll(t => t.UntilDay <= today);
+    }
+
+    /// <summary>
+    /// Old claims fade over generations: once the holder calls the land its own and it has settled down, a living nation that lost it lets
+    /// go in time. Without this every conquest stayed disputed for ever and was usually taken back.
+    /// </summary>
+    public static void FadeClaims(Simulation sim)
+    {
+        var s = sim.State;
+        var p = MilitaryParams.For(sim.Content);
+        double fade = 1 / (12 * p.CoreFadeYears);
+        foreach (var pr in s.Provinces)
+        {
+            if (pr.Cores.Count < 2 || pr.Separatism >= p.CoreFadeSeparatism || !pr.Cores.Contains(pr.Owner)) continue;
+            foreach (int c in pr.Cores.Where(c => c != pr.Owner && s.Nation(c).Exists).ToList())
+            {
+                if (!s.Rng.Chance(fade)) continue;
+                pr.Cores.Remove(c);
+                if (s.IsHuman(c) || s.IsHuman(pr.Owner))
+                    MilitaryActions.Log(sim, "claim_faded", c, pr.Owner, $"{s.Nation(c).Name} no longer claims {sim.Map.Province(pr.Id).Name}. {s.Nation(pr.Owner).Name} has held it for generations.");
+            }
+        }
     }
 
     /// <summary>Occupied provinces resist: unrest grows unless troops hold them down, and a strong uprising frees the province.</summary>

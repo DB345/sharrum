@@ -14,6 +14,14 @@ A nation can go to war over a claim, rivalry or a Council mandate, as before, an
 
 The AI prefers a justified cause with something to win over plain rivalry.
 
+## Winning land
+
+- **Fighting for all of it:** an AI attacker used to settle once it held one claimed province. It now fights for 75% of them, for up to 24 months.
+- **Claimed land is cheaper and less resented:** half the war score and half the anger abroad.
+- **Old claims fade:** once the holder has a core (25 years) and the province has settled down, a nation that lost it gives up its claim after 40 years on average. Before, every lost province was claimed for ever.
+
+Results, seeds 1 to 3 to 2200: 9 to 10% of provinces have a new owner (target 10 to 15%), and 59 of 60 decades stay within 25 wars. The worst has 26; it was 35.
+
 ## Lasting terms
 
 | Term | Lasts | Effect |

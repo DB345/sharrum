@@ -655,6 +655,9 @@ public static class MilitaryActions
         double debt = Math.Max(0, fn.Economy.Debt) * (annexed ? 1 : all > 0 ? Math.Min(1, moved / all) : 0);
         Ledger.Debt(fn.Economy, "Ceded land", -debt);
         Ledger.Debt(tn.Economy, "Ceded land", debt);
+        // Land the taker could claim is resented less than plain theft.
+        double claimed = provinces.Where(x => s.Province(x).Cores.Contains(to) || tn.Focus.Claims.Any(c => c.Province == x)).Sum(x => Math.Max(0, s.Province(x).Gdp));
+        double resent = moved > 0 ? 1 - (1 - p.AeClaimed) * claimed / moved : 1;
         foreach (var x in provinces)
         {
             var pr = s.Province(x);
@@ -694,9 +697,9 @@ public static class MilitaryActions
             if (agreed || !x.Exists || x.Id == to) continue;
             double f = x.Id == from || DiplomacyActions.Touching(land, x.Id, from) ? p.AeNeighbour
                 : DiplomacyActions.CountryOf(sim, x.Id).Continent == continent ? p.AeContinent : p.AeFar;
-            AddOrMerge(s, x.Id, to, "aggression", -p.AePerShare * share * f, p.AeDecay);
+            AddOrMerge(s, x.Id, to, "aggression", -p.AePerShare * share * f * resent, p.AeDecay);
         }
-        if (!agreed) tn.Politics.Legitimacy = PoliticsModel.Clamp100(tn.Politics.Legitimacy - p.AeLegitimacy * share);
+        if (!agreed) tn.Politics.Legitimacy = PoliticsModel.Clamp100(tn.Politics.Legitimacy - p.AeLegitimacy * share * resent);
         Trade.TradeModel.Invalidate(sim);
         s.EconomyRevision++;
         MilitaryModel.Touch(s);
